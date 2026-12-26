@@ -74,6 +74,14 @@ async function press(key: string, seconds = 0.12) {
   await pass(seconds)
 }
 
+/** Tap a place on the game's own 256 by 224 screen. */
+async function tap(x: number, y: number) {
+  const box = await frame.locator('canvas').boundingBox()
+  assert(box)
+  await page.mouse.click(box.x + (x / 256) * box.width, box.y + (y / 224) * box.height)
+  await pass(0.12)
+}
+
 async function until(what: string, ready: (text: string) => boolean | Promise<boolean>) {
   for (let i = 0; i < 400; i++) {
     if (await ready(await heard())) return
@@ -244,7 +252,12 @@ try {
     await press('Enter')
     await read('good things.')
     await picture('shop')
-    await pick('Biro', 4)
+    // By tap this time. The first only picks it out, and says so.
+    await pass(3)
+    await tap(120, 55)
+    await until('a hint', (text) => text.endsWith('Tap again to buy.'))
+    assert.deepEqual((await saved()).run.gear, {})
+    await tap(120, 55)
     await pick('Paperback', 2)
     await pick('Leave', 1)
     await read('Mind how you go.')
@@ -284,7 +297,11 @@ try {
         await picture(on.to)
         continue
       }
-      await walkTo((thing) => thing === here)
+      // On its head, which is over the tile behind it
+      if (fight === 0) {
+        await tap(144, 98)
+        await until('the first fight', async () => (await saved()).run.battle !== null)
+      } else await walkTo((thing) => thing === here)
       if (fight === FIGHTS.length - 1) {
         await read('expects everything.')
         await pick('Switch it off')

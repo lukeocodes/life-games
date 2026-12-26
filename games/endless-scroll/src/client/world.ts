@@ -39,6 +39,8 @@ export class World implements Layer {
   private busy = false
   private title = 0
   private early: Facing | undefined
+  /** Where things you can meet were last drawn, back to front. */
+  private pictures: { thing: Thing; x: number; y: number; w: number; h: number }[] = []
 
   constructor(
     private readonly stage: Stage,
@@ -102,7 +104,12 @@ export class World implements Layer {
     }
     if (input.tap) {
       const { ox, oy } = this.camera()
-      const to = { x: Math.floor((input.tap.x + ox) / T), y: Math.floor((input.tap.y + oy) / T) }
+      const [x, y] = [input.tap.x + ox, input.tap.y + oy]
+      // Tall things reach over the tiles behind them, so go by the picture first.
+      const seen = this.pictures.findLast(
+        (p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h,
+      )
+      const to = seen?.thing ?? { x: Math.floor(x / T), y: Math.floor(y / T) }
       this.plan = route(this.map, this.play.run.won, { x: this.x, y: this.y }, to) ?? []
       this.goal = thingAt(this.map, this.play.run.won, to.x, to.y)
       if (this.goal && this.plan.length === 0 && this.beside(this.goal)) {
@@ -304,6 +311,7 @@ export class World implements Layer {
             label: GEAR[id].name,
             note: worn ? 'Yours' : `${GEAR[id].price}`,
             about: GEAR[id].about,
+            again: 'Tap again to buy.',
             off: worn || GEAR[id].price > gold,
           }
         }),
@@ -312,6 +320,7 @@ export class World implements Layer {
           label: `${ITEMS[id].name} (${bag[id]})`,
           note: `${ITEMS[id].price}`,
           about: ITEMS[id].about,
+          again: 'Tap again to buy.',
           off: ITEMS[id].price > gold,
         })),
       ]
@@ -426,6 +435,7 @@ export class World implements Layer {
 
     const { x, y } = this.spot()
     const items: { y: number; draw: () => void }[] = []
+    const pictures: World['pictures'] = []
     const stand = (image: HTMLCanvasElement, cx: number, base: number, shadow: number) => {
       items.push({
         y: base,
@@ -471,12 +481,11 @@ export class World implements Layer {
         )
         if (keeper) stand(keeper, thing.x * T + 8, thing.y * T - 1, 0)
       }
-      stand(
-        image,
-        thing.x * T + 8,
-        thing.y * T + (thing.kind === 'cave' ? 16 : 15) + hover,
-        Math.round(shadow),
-      )
+      const [cx, base] = [thing.x * T + 8, thing.y * T + (thing.kind === 'cave' ? 16 : 15) + hover]
+      stand(image, cx, base, Math.round(shadow))
+      // The cave is a way in, so a tap on it is a tap on the ground.
+      const { width: w, height: h } = image
+      if (thing.kind !== 'cave') pictures.push({ thing, x: cx - w / 2, y: base - h, w, h })
     }
     if (!dark)
       map.rows.forEach((row, ty) => {
@@ -487,6 +496,7 @@ export class World implements Layer {
     const frame = this.step < 1 ? (Math.floor(this.step * 2) + this.walked * 2) % 4 : 0
     stand(smallDot(this.facing, frame, dark), x + 8, y + 14, 14)
     for (const item of items.sort((a, b) => a.y - b.y)) item.draw()
+    this.pictures = pictures.sort((a, b) => a.y + a.h - (b.y + b.h))
 
     if (dark) this.darkness(screen, x + 8 - ox, y + 4 - oy)
     this.drawTop(screen)

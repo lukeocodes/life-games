@@ -22,6 +22,8 @@ export type Choice = {
   /** Shown under the menu while this is picked out. */
   about?: string
   off?: boolean
+  /** For what's easy to regret: the first tap only picks it out, and says this. */
+  again?: string
 }
 type MenuPlace = {
   x: number
@@ -172,9 +174,12 @@ export class Stage {
       const about = choices.some((choice) => choice.about)
       const cell = Math.floor((w - 12) / columns)
       const h = Math.max(place.h ?? 0, top - y + rows * 14 + (about ? 30 : 5))
+      // Whether a tap picked this one out, so another will take it.
+      let tapped = false
+      const hint = () => (tapped && !choices[at]?.off ? choices[at]?.again : undefined)
       const tell = () => {
         const { label = '', note, about: more } = choices[at] ?? {}
-        this.announce([label, note, more].filter(Boolean).join('. '))
+        this.announce([label, note, more, hint()].filter(Boolean).join('. '))
       }
       const finish = (answer: number | undefined) => {
         this.remove(layer)
@@ -200,6 +205,7 @@ export class Stage {
               if (columns > 1) return
               at = to < 0 ? choices.length - 1 : 0
             } else at = to
+            tapped = false
             this.sound.play('move')
             tell()
           }
@@ -216,7 +222,7 @@ export class Stage {
           // A tap on the card itself, but not on a choice, does nothing.
           screen.hit(x, y, w, h, () => {})
           if (title) screen.name(title, x + 9, y + 8, hue)
-          choices.forEach(({ label, note, off }, i) => {
+          choices.forEach(({ label, note, off, again }, i) => {
             const cx = x + 6 + (i % columns) * cell
             const cy = top + Math.floor(i / columns) * 14
             const on = i === at
@@ -226,15 +232,15 @@ export class Stage {
             screen.text(label, cx + 5, cy + 2, { colour })
             if (note) screen.text(note, cx + cell - 5 - measure(note), cy + 2, { colour })
             screen.hit(cx, cy - 1, cell, 14, () => {
-              // A first tap picks out a choice that has something to read, and a second takes it.
-              if (about && at !== i) {
+              if (again && !(tapped && at === i)) {
                 at = i
+                tapped = true
                 this.sound.play('move')
                 tell()
               } else pick(i)
             })
           })
-          const more = choices[at]?.about
+          const more = [choices[at]?.about, hint()].filter(Boolean).join(' ')
           if (more)
             screen.lines(wrap(more, w - 20).slice(0, 2), x + 10, top + rows * 14 + 3, {
               colour: screen.look.quiet,
