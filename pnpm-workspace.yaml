@@ -1,0 +1,6 @@
+packages:
+  - games/*
+  - packages/*
+  - art
+allowBuilds:
+  esbuild: true

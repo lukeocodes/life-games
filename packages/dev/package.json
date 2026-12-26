@@ -1,0 +1,16 @@
+{
+  "name": "@life-games/dev",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./node": "./src/node.ts",
+    "./pretend-life": "./src/pretend-life.ts",
+    "./vite": "./src/vite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "vite": "8.4.4"
+  }
+}
