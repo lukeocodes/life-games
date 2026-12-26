@@ -178,7 +178,7 @@ const page = (game: PretendGame) => `<!doctype html>
   textarea { width: 100%; box-sizing: border-box }
 </style>
 <header>Pretend Life, for building games. Nothing here is real.</header>
-<iframe title="${game.name}" src="${game.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+<iframe title="${game.name}" src="${game.url}" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
 <dialog id="consent">
   <p><b>${game.name}</b> wants to see your name and picture, and save your scores.</p>
   <button value="no">Don't allow</button> <button value="yes">Allow</button>
@@ -187,6 +187,10 @@ const page = (game: PretendGame) => `<!doctype html>
   <p>Share your score</p>
   <textarea rows="3" aria-label="Post"></textarea>
   <button value="no">Cancel</button> <button value="yes">Post</button>
+</dialog>
+<dialog id="open">
+  <p><b>${game.name}</b> wants to open <span></span> in a new tab.</p>
+  <button value="no">Cancel</button> <button value="yes">Open</button>
 </dialog>
 <script type="module">
   const frame = document.querySelector('iframe')
@@ -217,10 +221,17 @@ const page = (game: PretendGame) => `<!doctype html>
       'I scored ' + answer.score.toLocaleString('en') + ' at ${game.name}.'
     return { outcome: (await choose('share')) ? 'posted' : 'cancelled' }
   }
+  const open = async ({ url }) => {
+    if (!URL.canParse(url) || new URL(url).protocol !== 'https:') throw 'invalid_request'
+    document.querySelector('#open span').textContent = new URL(url).host
+    if (!(await choose('open'))) return { outcome: 'cancelled' }
+    window.open(url, '_blank', 'noopener')
+    return { outcome: 'opened' }
+  }
   addEventListener('message', async ({ data, origin: from, source }) => {
     if (from !== origin || source !== frame.contentWindow || data?.life !== 1) return
     const answer = { life: 1, id: data.id, type: 'result' }
-    const run = { authorize, share }[data.type]
+    const run = { authorize, share, open }[data.type]
     try {
       if (!run) throw 'invalid_request'
       source.postMessage({ ...answer, ok: true, data: await run(data) }, origin)
