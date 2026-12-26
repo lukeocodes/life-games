@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/jetbrains-mono/index.css'
 import '@fontsource-variable/karla/index.css'
 import { connectToLife, isFramed } from '@life-games/life/frame'
 import { App } from './App'

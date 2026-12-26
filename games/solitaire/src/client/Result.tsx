@@ -21,7 +21,12 @@ export function Result({ life, api, ending, dealing, onRetry, onNewGame }: Props
   const [sharing, setSharing] = useState<'no' | 'open' | 'posted' | 'failed'>('no')
 
   const newGame = (
-    <button type="button" className="button quiet" disabled={dealing === 'yes'} onClick={onNewGame}>
+    <button
+      type="button"
+      className="button outline"
+      disabled={dealing === 'yes'}
+      onClick={onNewGame}
+    >
       New game
     </button>
   )
@@ -52,9 +57,9 @@ export function Result({ life, api, ending, dealing, onRetry, onNewGame }: Props
   }
 
   return (
-    <Dialog title={saved?.isBest ? 'New high score!' : won ? 'You won!' : 'Game over'}>
+    <Dialog title={saved?.isBest ? 'New high score' : won ? 'You won' : 'Game over'}>
       <p className="big">{score.toLocaleString()}</p>
-      <p className="quiet">
+      <p className="hint">
         {won && `Won in ${clock(seconds)}. `}
         {saved?.isBest
           ? saved.previousBest === null
@@ -64,13 +69,18 @@ export function Result({ life, api, ending, dealing, onRetry, onNewGame }: Props
       </p>
       <div className="buttons">
         {saved?.isBest && sharing !== 'posted' && (
-          <button type="button" className="button" disabled={sharing === 'open'} onClick={share}>
+          <button
+            type="button"
+            className="button main"
+            disabled={sharing === 'open'}
+            onClick={share}
+          >
             Share on Life
           </button>
         )}
         {newGame}
       </div>
-      <p className="quiet" role="status">
+      <p className="hint status" role="status">
         {sharing === 'posted' && 'Shared on your profile.'}
         {sharing === 'failed' && 'Sharing didn’t work. Try again.'}
         {dealing === 'failed' && 'A new game couldn’t be dealt. Try again.'}

@@ -1,4 +1,4 @@
-import type { Card } from './cards'
+import type { Card } from './cards.ts'
 
 /** 128 bits, as 32 lowercase hex digits. */
 export const SEED = /^[0-9a-f]{32}$/

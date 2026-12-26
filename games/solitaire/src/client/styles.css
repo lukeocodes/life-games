@@ -1,24 +1,36 @@
+/* Life's own look: its colours, type and shapes, so the game sits in the page around it. */
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#0a0a0a, #fafafa);
-  --quiet: light-dark(#525252, #a3a3a3);
-  --ground: light-dark(#f0f2f5, #0a0a0a);
-  --surface: light-dark(#ffffff, #171717);
-  --on-ink: light-dark(#ffffff, #0a0a0a);
-  --line: light-dark(#d4d4d4, rgb(255 255 255 / 0.24));
-  --blue: #5263ff;
-  --orange: #ff9500;
+  --background: light-dark(#f0f2f5, #0a0a0a);
+  --card: light-dark(#ffffff, #171717);
+  --card-border: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.08));
+  --muted: light-dark(#f5f5f5, #262626);
+  --foreground: light-dark(#0a0a0a, #fafafa);
+  --muted-foreground: light-dark(#525252, #a3a3a3);
+  --faint-foreground: light-dark(#666666, #949494);
+  --border: light-dark(#d4d4d4, rgb(255 255 255 / 0.24));
+  --border-strong: light-dark(#a3a3a3, rgb(255 255 255 / 0.4));
+  --input: light-dark(#858585, #7d7d7d);
+  --primary: light-dark(#0a0a0a, #fafafa);
+  --primary-foreground: light-dark(#ffffff, #0a0a0a);
+  --hue: #ff3c30;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 6px rgb(0 0 0 / 0.04);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.06), 0 12px 32px rgb(0 0 0 / 0.14);
+  --radius-picture: 0.375rem;
+  --radius-row: 0.5rem;
+  --radius-card: 0.75rem;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
   font-family: "Karla Variable", Karla, system-ui, sans-serif;
-  color: var(--ink);
-  background: var(--ground);
+  line-height: 1.6;
+  color: var(--foreground);
+  background: var(--background);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
   box-sizing: border-box;
 }
-body {
-  margin: 0;
-}
+body,
 h1,
 h2,
 p,
@@ -26,56 +38,89 @@ dl,
 dd {
   margin: 0;
 }
-h1 {
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-}
-h2 {
-  font-size: 1.25rem;
+body {
+  font-size: 0.9375rem;
 }
 button {
   font: inherit;
   color: inherit;
 }
 :focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline: 0.125rem solid var(--foreground);
+  outline-offset: 0.1875rem;
 }
-.quiet {
-  color: var(--quiet);
+h1 {
+  font-size: 2.4375rem;
+  font-weight: 300;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+}
+.hint {
+  color: var(--muted-foreground);
 }
 
-/* Things you press are pills, as on Life. */
-.button,
-.table nav button {
+.button {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
-  border: 1px solid var(--ink);
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  border: 1px solid var(--primary);
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-weight: 600;
-  text-decoration: none;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3rem;
+  white-space: nowrap;
   cursor: pointer;
+  text-decoration: none;
+  text-decoration-thickness: 0.125rem;
+  text-decoration-color: var(--hue);
+  text-underline-offset: 0.25rem;
 }
-.button.quiet,
-.table nav button {
-  background: var(--surface);
-  color: var(--ink);
-  border-color: var(--line);
+.button:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
 }
-.button:disabled,
-.table nav button:disabled {
-  opacity: 0.45;
+.button:disabled {
+  opacity: 0.5;
   cursor: default;
+  text-decoration: none;
+}
+/* The one thing to press on a page. */
+.button.main {
+  min-height: 2.5rem;
+  padding-inline: 1.125rem;
+  font-size: 0.9375rem;
+  box-shadow: 0.25rem 0.25rem 0 var(--hue);
+}
+.button.outline {
+  background: transparent;
+  border-color: var(--input);
+  color: var(--foreground);
+}
+/* Room for a finger, without a bigger button. */
+@media (pointer: coarse) {
+  .button::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 2.75rem;
+    transform: translateY(-50%);
+  }
 }
 .buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.5rem 0.625rem;
 }
 
 .message,
@@ -92,10 +137,38 @@ button {
   justify-content: center;
 }
 .start > p {
-  max-width: 26rem;
+  max-width: 44ch;
+  color: var(--muted-foreground);
+  font-size: 1.0625rem;
+  line-height: 1.8125rem;
 }
-.start > h2 {
-  margin-top: 1.5rem;
+.panel {
+  width: min(100%, 31.25rem);
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+}
+.panel h2 {
+  font-size: 1.0625rem;
+}
+
+/* Four cards, held as a hand. */
+.hand {
+  --w: 5.5rem;
+  display: flex;
+  padding: 0.5rem 0 1rem;
+}
+.hand > span {
+  position: relative;
+  width: var(--w);
+  height: calc(var(--w) * 1.4);
+  margin: 0 -0.75rem;
+  border-radius: calc(var(--w) * 0.09);
+  transform: rotate(calc(var(--turn) * 7deg)) translateY(calc(var(--turn) * var(--turn) * 0.25rem));
 }
 
 /* The table. A card is as wide as seven fit across, or as the height allows. */
@@ -103,7 +176,7 @@ button {
   --gap: clamp(4px, 1cqw, 14px);
   --w: min(
     calc((100cqw - 2 * var(--edge) - 6 * var(--gap)) / 7),
-    calc((100dvh - 7.5rem) / 4.22 / 1.4)
+    calc((100dvh - 7rem) / 4.22 / 1.4)
   );
   --h: calc(var(--w) * 1.4);
   --edge: clamp(6px, 2cqw, 24px);
@@ -119,31 +192,40 @@ button {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  padding: 0.75rem var(--edge);
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem max(1rem, var(--edge));
+  background: var(--card);
+  box-shadow: var(--shadow-card);
 }
 .table dl {
   display: flex;
-  gap: 1.5rem;
+  gap: 1.75rem;
 }
 .table dl div {
   min-width: 3.5rem;
 }
 .table dt {
   font-size: 0.8125rem;
-  color: var(--quiet);
+  line-height: 1.375rem;
+  color: var(--faint-foreground);
 }
 .table dd {
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  line-height: 1.5rem;
 }
 .table nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.375rem;
 }
-.table nav button {
-  padding: 0 0.875rem;
+@container (max-width: 40rem) {
+  .table nav {
+    width: 100%;
+  }
+  .table nav .button {
+    flex: auto;
+    padding-inline: 0.5rem;
+  }
 }
 .notice {
   min-height: 1.5rem;
@@ -155,7 +237,7 @@ button {
   position: relative;
   width: calc(7 * var(--w) + 6 * var(--gap));
   height: calc(var(--h) * 4.22);
-  margin: 0.25rem auto 0;
+  margin: 1rem auto 0;
 }
 /* From one column to the next, for turning a drag in pixels into columns. */
 .measure {
@@ -179,16 +261,16 @@ button {
 .slot {
   display: grid;
   place-items: center;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   background: none;
-  color: var(--line);
+  color: var(--border);
 }
 .slot svg {
   width: 45%;
 }
 .stock {
   cursor: pointer;
-  color: var(--quiet);
+  color: var(--muted-foreground);
   /* Over the cards that wait in the stock, which can't be pressed themselves. */
   z-index: 100;
   border-color: transparent;
@@ -225,20 +307,23 @@ span.card {
   border-radius: inherit;
 }
 .back {
-  background:
-    radial-gradient(circle at center, rgb(255 255 255 / 0.55) 18%, transparent 20%) 0 0 / 22%
-    calc(22% / 1.4),
-    var(--blue);
-  border: calc(var(--w) * 0.05) solid #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  display: grid;
+  place-items: center;
+  border: 1px solid #000;
+  background: #0a0a0a;
+  /* A hairline just inside the edge, so cards in a pile stand apart. */
+  box-shadow: inset 0 0 0 calc(var(--w) * 0.03) #fff;
+}
+.back svg {
+  width: 34%;
 }
 .face {
   background: #fff;
   color: #0a0a0a;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+  border: 1px solid #a3a3a3;
 }
 .face.red {
-  color: #d3261b;
+  color: #ff3c30;
 }
 .corner {
   position: absolute;
@@ -255,6 +340,10 @@ span.card {
   font-weight: 700;
   letter-spacing: -0.04em;
 }
+/* A darker red for the letter, which has to be read. */
+.red .rank {
+  color: #d3261b;
+}
 .rank.ten {
   letter-spacing: -0.09em;
 }
@@ -267,6 +356,15 @@ span.card {
   bottom: 9%;
   width: 50%;
 }
+.court {
+  position: absolute;
+  left: 9%;
+  bottom: 3%;
+  width: 82%;
+}
+.up .back {
+  visibility: hidden;
+}
 .up .face {
   animation: turn 0.16s ease-out;
 }
@@ -275,7 +373,7 @@ span.card {
 }
 .hinted .face,
 .stock.hinted {
-  box-shadow: 0 0 0 4px var(--orange);
+  box-shadow: 0 0 0 4px #ff9500;
 }
 @keyframes turn {
   from {
@@ -292,32 +390,30 @@ span.card {
 }
 
 dialog {
-  width: min(26rem, calc(100vw - 2rem));
+  width: min(32.5rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   padding: 1.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  color: var(--ink);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-pop);
 }
 dialog[open] {
   display: grid;
-  gap: 1rem;
+  gap: 0.875rem;
 }
 dialog::backdrop {
   background: rgb(0 0 0 / 0.4);
 }
 .big {
-  font-size: 3rem;
-  font-weight: 800;
+  font-size: 4.5rem;
+  font-weight: 200;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
 }
-[role="status"]:empty {
+.status:empty {
   display: none;
-}
-.notice[role="status"]:empty {
-  display: block;
 }
 
 .leaderboard {
@@ -325,57 +421,82 @@ dialog::backdrop {
   padding: 0;
   list-style: none;
 }
-.start .leaderboard {
-  width: min(100%, 26rem);
-  text-align: left;
-}
 .leaderboard li {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.5rem;
-  border-top: 1px solid var(--line);
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--border);
 }
-.leaderboard li:first-child {
-  border-top: 0;
+.leaderboard li:first-child,
+.leaderboard .you,
+.leaderboard .you + li {
+  border-top-color: transparent;
 }
 .leaderboard .you {
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
+  margin-inline: -0.625rem;
+  padding-inline: 0.625rem;
+  border-radius: var(--radius-row);
+  background: var(--muted);
 }
 .place {
-  min-width: 1.5rem;
-  color: var(--quiet);
-  text-align: right;
+  flex: 0 0 1.5rem;
+}
+.place,
+.handle {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--faint-foreground);
 }
 .picture {
   display: grid;
   place-items: center;
+  flex: none;
   width: 2.25rem;
   height: 2.25rem;
-  flex: none;
-  border-radius: 0.375rem;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-picture);
   object-fit: cover;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-weight: 700;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+/* The five hues, for a letter that stands in for a picture. */
+.hue-0 {
+  background: #5263ff;
+  color: #ffffff;
+}
+.hue-1 {
+  background: #ff3c30;
+  color: #0a0a0a;
+}
+.hue-2 {
+  background: #ff9500;
+  color: #0a0a0a;
+}
+.hue-3 {
+  background: #9b4dff;
+  color: #0a0a0a;
+}
+.hue-4 {
+  background: #00c270;
+  color: #0a0a0a;
 }
 .who {
   flex: 1;
   min-width: 0;
   display: grid;
+  line-height: 1.25rem;
 }
-.who * {
+.who > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.who span {
-  color: var(--quiet);
-  font-size: 0.875rem;
+.name {
+  font-weight: 600;
 }
 .points {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -16,7 +16,7 @@ import {
   type Source,
   type Target,
 } from '../game/klondike'
-import { CardFace, SuitMark } from './CardFace'
+import { CardBack, CardFace, SuitMark } from './CardFace'
 import { carried, FOUNDATION_X, layout, type Place, STOCK_X, targetsNear, WASTE_X } from './layout'
 
 type Drag = {
@@ -141,16 +141,18 @@ export function Board({ game, locked, hinted, onMove }: Props) {
           game.stock.length > 0 ? `Turn a card. ${game.stock.length} left` : 'Turn the pile over'
         }
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M19 12a7 7 0 1 1-2-5m2.500-3v4h-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        {game.stock.length === 0 && (
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M19 12a7 7 0 1 1-2-5m2.500-3v4h-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </button>
       <span className="slot" style={at(WASTE_X, 0)} />
       {SUITS.map((suit, i) => (
@@ -185,7 +187,7 @@ export function Board({ game, locked, hinted, onMove }: Props) {
           return (
             <span key={card} className={className} style={style} aria-hidden="true">
               <span className="sides">
-                <span className="back" />
+                <CardBack />
                 {faceUp && <CardFace card={card} />}
               </span>
             </span>
@@ -207,7 +209,7 @@ export function Board({ game, locked, hinted, onMove }: Props) {
             onAnimationEnd={() => setRefused(undefined)}
           >
             <span className="sides">
-              <span className="back" />
+              <CardBack />
               <CardFace card={card} />
             </span>
           </button>

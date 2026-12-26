@@ -178,7 +178,7 @@ const page = (game: PretendGame) => `<!doctype html>
   textarea { width: 100%; box-sizing: border-box }
 </style>
 <header>Pretend Life, for building games. Nothing here is real.</header>
-<iframe title="${game.name}" src="${game.url}" sandbox="allow-scripts allow-same-origin"></iframe>
+<iframe title="${game.name}" src="${game.url}" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
 <dialog id="consent">
   <p><b>${game.name}</b> wants to see your name and picture, and save your scores.</p>
   <button value="no">Don't allow</button> <button value="yes">Allow</button>

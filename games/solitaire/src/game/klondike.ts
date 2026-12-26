@@ -1,5 +1,5 @@
-import { type Card, isRed, rankOf, suitIndex } from './cards'
-import { shuffle } from './shuffle'
+import { type Card, isRed, rankOf, suitIndex } from './cards.ts'
+import { shuffle } from './shuffle.ts'
 
 /**
  * Klondike, turning one card at a time. This file has no browser or server code in it:

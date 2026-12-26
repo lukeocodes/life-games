@@ -21,7 +21,8 @@ export default defineConfig(({ command, mode }) => {
   return {
     // The page needs to know which site may frame it. Nothing else here reaches the browser.
     define: { __LIFE_ORIGIN__: JSON.stringify(new URL(settings.LIFE_ORIGIN).origin) },
-    build: { outDir: 'dist/page' },
+    // The page's security policy allows files, not data in the styles, so inline nothing.
+    build: { outDir: 'dist/page', assetsInlineLimit: 0 },
     server: { port: 5180, strictPort: true },
     plugins: [
       react(),

@@ -2,18 +2,16 @@ import { describe, expect, it } from 'vitest'
 import { cardName, isRed, rankOf } from './cards'
 import {
   bestMove,
-  canFinish,
   deal,
   finalScore,
-  finish,
   type Game,
   hint,
   isWon,
-  type Move,
   moveBetween,
   play,
   replay,
 } from './klondike'
+import { playByHints } from './play-by-hints'
 import { shuffle } from './shuffle'
 
 const SEED = '00112233445566778899aabbccddeeff'
@@ -164,23 +162,6 @@ describe('moves', () => {
       expect(play(game, move), move).toBeUndefined()
   })
 })
-
-/** Plays by the hints, giving up when they run out or go round in circles. */
-function playByHints(seed: string): { game: Game; moves: Move[] } {
-  let game = deal(seed)
-  const moves: Move[] = []
-  while (!isWon(game) && moves.length < 600) {
-    const next = canFinish(game) ? finish(game) : [hint(game)]
-    if (next[0] === undefined) break
-    for (const move of next as Move[]) {
-      const after = play(game, move)
-      if (!after) throw new Error(`The hint ${move} breaks the rules`)
-      game = after
-      moves.push(move)
-    }
-  }
-  return { game, moves }
-}
 
 describe('whole games', () => {
   const games = Array.from({ length: 200 }, (_, i) => {

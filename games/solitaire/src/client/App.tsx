@@ -41,7 +41,7 @@ export function App({ life, api }: { life: LifeFrame; api: Api }) {
     const { title, text } = WHY[entry.why] ?? PROBLEM
     return (
       <Message title={title}>
-        <p>{text}</p>
+        <p className="hint">{text}</p>
         <button type="button" className="button" onClick={enter}>
           Try again
         </button>
