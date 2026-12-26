@@ -1,0 +1,387 @@
+:root {
+  color-scheme: light dark;
+  --ink: light-dark(#0a0a0a, #fafafa);
+  --quiet: light-dark(#525252, #a3a3a3);
+  --ground: light-dark(#f0f2f5, #0a0a0a);
+  --surface: light-dark(#ffffff, #171717);
+  --on-ink: light-dark(#ffffff, #0a0a0a);
+  --line: light-dark(#d4d4d4, rgb(255 255 255 / 0.24));
+  --blue: #5263ff;
+  --orange: #ff9500;
+  font-family: "Karla Variable", Karla, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: 1.25rem;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.quiet {
+  color: var(--quiet);
+}
+
+/* Things you press are pills, as on Life. */
+.button,
+.table nav button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button.quiet,
+.table nav button {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.button:disabled,
+.table nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.message,
+.start {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+.message {
+  justify-content: center;
+}
+.start > p {
+  max-width: 26rem;
+}
+.start > h2 {
+  margin-top: 1.5rem;
+}
+
+/* The table. A card is as wide as seven fit across, or as the height allows. */
+.table {
+  --gap: clamp(4px, 1cqw, 14px);
+  --w: min(
+    calc((100cqw - 2 * var(--edge) - 6 * var(--gap)) / 7),
+    calc((100dvh - 7.5rem) / 4.22 / 1.4)
+  );
+  --h: calc(var(--w) * 1.4);
+  --edge: clamp(6px, 2cqw, 24px);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+#root {
+  container-type: inline-size;
+}
+.table header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem var(--edge);
+}
+.table dl {
+  display: flex;
+  gap: 1.5rem;
+}
+.table dl div {
+  min-width: 3.5rem;
+}
+.table dt {
+  font-size: 0.8125rem;
+  color: var(--quiet);
+}
+.table dd {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.table nav {
+  display: flex;
+  gap: 0.375rem;
+}
+.table nav button {
+  padding: 0 0.875rem;
+}
+.notice {
+  min-height: 1.5rem;
+  padding: 0 var(--edge) 1rem;
+  text-align: center;
+}
+
+.board {
+  position: relative;
+  width: calc(7 * var(--w) + 6 * var(--gap));
+  height: calc(var(--h) * 4.22);
+  margin: 0.25rem auto 0;
+}
+/* From one column to the next, for turning a drag in pixels into columns. */
+.measure {
+  position: absolute;
+  width: calc(var(--w) + var(--gap));
+}
+.slot,
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--w);
+  height: var(--h);
+  padding: 0;
+  border-radius: calc(var(--w) * 0.09);
+  transform: translate(
+    calc(var(--x) * (var(--w) + var(--gap)) + var(--dx, 0px)),
+    calc(var(--y) * var(--h) + var(--dy, 0px))
+  );
+}
+.slot {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--line);
+}
+.slot svg {
+  width: 45%;
+}
+.stock {
+  cursor: pointer;
+  color: var(--quiet);
+  /* Over the cards that wait in the stock, which can't be pressed themselves. */
+  z-index: 100;
+  border-color: transparent;
+}
+.stock:disabled {
+  cursor: default;
+}
+
+.card {
+  border: 0;
+  background: none;
+  transition: transform 0.18s ease-out;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+span.card {
+  pointer-events: none;
+}
+.card.playable {
+  cursor: grab;
+  touch-action: none;
+}
+.card.held {
+  cursor: grabbing;
+  transition: none;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.3));
+}
+.sides,
+.face,
+.back {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.back {
+  background:
+    radial-gradient(circle at center, rgb(255 255 255 / 0.55) 18%, transparent 20%) 0 0 / 22%
+    calc(22% / 1.4),
+    var(--blue);
+  border: calc(var(--w) * 0.05) solid #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.face {
+  background: #fff;
+  color: #0a0a0a;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.face.red {
+  color: #d3261b;
+}
+.corner {
+  position: absolute;
+  top: calc(var(--w) * 0.05);
+  left: calc(var(--w) * 0.08);
+  right: calc(var(--w) * 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1;
+}
+.rank {
+  font-size: calc(var(--w) * 0.36);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.rank.ten {
+  letter-spacing: -0.09em;
+}
+.corner svg {
+  width: calc(var(--w) * 0.27);
+}
+.pip {
+  position: absolute;
+  left: 25%;
+  bottom: 9%;
+  width: 50%;
+}
+.up .face {
+  animation: turn 0.16s ease-out;
+}
+.refused {
+  animation: shake 0.24s;
+}
+.hinted .face,
+.stock.hinted {
+  box-shadow: 0 0 0 4px var(--orange);
+}
+@keyframes turn {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes shake {
+  25% {
+    margin-left: -4px;
+  }
+  75% {
+    margin-left: 4px;
+  }
+}
+
+dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog[open] {
+  display: grid;
+  gap: 1rem;
+}
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.big {
+  font-size: 3rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+[role="status"]:empty {
+  display: none;
+}
+.notice[role="status"]:empty {
+  display: block;
+}
+
+.leaderboard {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.start .leaderboard {
+  width: min(100%, 26rem);
+  text-align: left;
+}
+.leaderboard li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-top: 1px solid var(--line);
+}
+.leaderboard li:first-child {
+  border-top: 0;
+}
+.leaderboard .you {
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.place {
+  min-width: 1.5rem;
+  color: var(--quiet);
+  text-align: right;
+}
+.picture {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 0.375rem;
+  object-fit: cover;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 700;
+}
+.who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.who * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who span {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.points {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .card .face {
+    animation: none;
+    transition: none;
+  }
+}
