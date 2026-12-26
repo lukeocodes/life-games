@@ -36,6 +36,12 @@ export function Table({ life, api, you, found }: Props) {
   const [open, setOpen] = useState<'leaderboard' | 'end'>()
   const [help, setHelp] = useState<{ move: Move | undefined }>()
 
+  // The game can go while a dialog is open, if another tab ends it.
+  const playing = game !== undefined
+  useEffect(() => {
+    if (!playing) setOpen(undefined)
+  }, [playing])
+
   const makeMove = (move: Move) => {
     setHelp(undefined)
     table.move(move)
@@ -73,6 +79,7 @@ export function Table({ life, api, you, found }: Props) {
         >
           Deal
         </button>
+        {table.endedElsewhere && <p role="status">That game ended in another tab.</p>}
         {dealing === 'failed' && <p role="status">The cards couldn’t be dealt. Try again.</p>}
         <section className="panel">
           <h2>Leaderboard</h2>

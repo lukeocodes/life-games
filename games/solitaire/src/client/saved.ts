@@ -25,6 +25,15 @@ export function forget(): void {
   } catch {}
 }
 
+/** Runs when another tab saves or forgets the game. */
+export function onElsewhere(run: () => void): () => void {
+  const listen = (event: StorageEvent) => {
+    if (event.key === KEY || event.key === null) run()
+  }
+  window.addEventListener('storage', listen)
+  return () => window.removeEventListener('storage', listen)
+}
+
 export function load(playerId: string): SavedGame | undefined {
   try {
     const game = JSON.parse(localStorage.getItem(KEY) ?? 'null') as SavedGame | null

@@ -72,7 +72,8 @@ async function dealWinnable(page: Page, frame: FrameLocator): Promise<string> {
 }
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1100, height: 800 } })
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 } })
+  const page = await context.newPage()
   const problems: string[] = []
   page.on('console', (message) => {
     if (message.type() === 'error') problems.push(message.text())
@@ -161,6 +162,22 @@ try {
     await frame.getByRole('button', { name: 'Leaderboard' }).click()
     await frame.locator('.leaderboard .you').waitFor()
     await frame.getByRole('button', { name: 'Back to the game' }).click()
+  })
+
+  await step('keeps two tabs on the same game', async () => {
+    const other = await context.newPage()
+    await other.goto(`${LIFE}/games/solitaire`)
+    const there = other.frameLocator('iframe')
+    await there.locator('.board').waitFor()
+    await frame.locator('.stock').click()
+    await there.getByRole('button', { name: 'Undo', disabled: false }).waitFor()
+    await frame.getByRole('button', { name: 'End game' }).click()
+    await frame.getByRole('dialog').getByRole('button', { name: 'End game' }).click()
+    await there.getByText('That game ended in another tab.').waitFor()
+    assert.equal(await frame.locator('body').evaluate(() => localStorage.length), 0)
+    await frame.getByRole('button', { name: 'New game' }).click()
+    await there.locator('.board').waitFor()
+    await other.close()
   })
 
   await step('fits a phone', async () => {
