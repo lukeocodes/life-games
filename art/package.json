@@ -4,7 +4,8 @@
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
   "exports": {
-    "./cards": "./cards/index.ts"
+    "./cards": "./cards/index.ts",
+    "./rpg": "./rpg/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."
