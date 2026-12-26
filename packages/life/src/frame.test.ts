@@ -60,6 +60,13 @@ it('ignores answers from anyone but the page around it', async () => {
   expect(await life.share('score')).toBe('cancelled')
 })
 
+it('asks Life to open another site', async () => {
+  const url = 'https://pay.test/checkout'
+  const { life, asked } = frame((m) => [result(m, { ok: true, data: { outcome: 'opened' } })])
+  expect(await life.open(url)).toBe('opened')
+  expect(asked[0]?.message).toMatchObject({ type: 'open', url })
+})
+
 it('refuses a code with someone else’s state', async () => {
   const { life } = frame((m) => [result(m, { ok: true, data: { code: 'abc', state: 'other' } })])
   await expect(life.authorize('player:read')).rejects.toMatchObject({ code: 'invalid_response' })

@@ -1,6 +1,7 @@
 /**
- * The browser half. A game runs in a frame on Life's page and asks that page for two
- * things: a code to sign the player in with, and a dialog to share a score.
+ * The browser half. A game runs in a frame on Life's page and asks that page for three
+ * things: a code to sign the player in with, a dialog to share a score, and to open
+ * another site.
  */
 
 export type LifeFrameError =
@@ -32,6 +33,11 @@ export type LifeFrame = {
   authorize(scope: string): Promise<Authorization>
   /** Open Life's share dialog for a score Life has already accepted from your server. */
   share(scoreId: string): Promise<'posted' | 'cancelled'>
+  /**
+   * Ask the player to open an `https` address in a new tab. The frame can't open one itself.
+   * Call it when they press something.
+   */
+  open(url: string): Promise<'opened' | 'cancelled'>
 }
 
 /** False when someone opens the game's own address, outside Life. */
@@ -74,6 +80,11 @@ export function connectToLife(lifeOrigin: string, page: Window = window): LifeFr
     async share(scoreId) {
       const answer = await ask({ type: 'share', scoreId })
       return answer.outcome === 'posted' ? 'posted' : 'cancelled'
+    },
+
+    async open(url) {
+      const answer = await ask({ type: 'open', url })
+      return answer.outcome === 'opened' ? 'opened' : 'cancelled'
     },
   }
 }

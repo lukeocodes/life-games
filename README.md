@@ -49,10 +49,11 @@ const player = await life.player(accessToken)
 const { id, isBest, rank } = await life.submitScore(accessToken, 1200, playthroughId)
 ```
 
-Three things catch people out:
+Four things catch people out:
 
 - **Cookies don't work.** Browsers block them in a frame on another site. Keep your session in memory and send it in a header. [`seal.ts`](packages/life/src/seal.ts) makes one without a database.
 - **Don't trust a score from the page.** Anyone can change what a page sends. Solitaire sends its moves, and the server replays them.
+- **You can't open a tab or leave the frame.** On a press, call `life.open('https://…')`. Life asks the player, then opens it. If it's a checkout, have your server hear from the payment provider, because the new tab can't talk to your page.
 - **Only let Life frame you.** Send `Content-Security-Policy: frame-ancestors https://lifespace.social`.
 
 ## Make your own
