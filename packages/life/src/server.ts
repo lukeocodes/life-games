@@ -55,6 +55,9 @@ export class LifeError extends Error {
   }
 }
 
+/** A preview of Life takes about 20 seconds to wake. */
+const WAIT = 30_000
+
 export function createLife(settings: LifeSettings) {
   const { api, clientId, clientSecret, fetch: send = fetch } = settings
   const tokenUrl = settings.tokenUrl ?? `${api}/v1/play/token`
@@ -62,7 +65,7 @@ export function createLife(settings: LifeSettings) {
   async function call<T>(url: string, init: RequestInit): Promise<T> {
     let response: Response
     try {
-      response = await send(url, { ...init, signal: AbortSignal.timeout(10_000) })
+      response = await send(url, { ...init, signal: AbortSignal.timeout(WAIT) })
     } catch {
       throw new LifeError(0, 'unreachable')
     }

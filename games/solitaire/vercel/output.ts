@@ -22,7 +22,8 @@ write('functions/api.func/.vc-config.json', {
   runtime: 'nodejs24.x',
   handler: 'index.js',
   launcherType: 'Nodejs',
-  maxDuration: 30,
+  // Signing in makes two calls to Life, which may each take 30 seconds.
+  maxDuration: 90,
 })
 write('config.json', {
   version: 3,
