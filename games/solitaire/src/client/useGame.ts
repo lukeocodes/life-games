@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { canFinish, deal, finish, type Game, isWon, type Move, play } from '../game/klondike'
 import type { Finished } from '../server/app'
 import type { Api } from './api'
-import { forget, type SavedGame, save } from './saved'
+import { forget, load, onElsewhere, type SavedGame, save } from './saved'
 
 type Playing = {
   saved: SavedGame
@@ -33,6 +33,7 @@ export function useGame(api: Api, playerId: string, found: SavedGame | undefined
   const [playing, setPlaying] = useState<Playing | undefined>(() => found && restore(found))
   const [ending, setEnding] = useState<Ending>()
   const [dealing, setDealing] = useState<'no' | 'yes' | 'failed'>('no')
+  const [endedElsewhere, setEndedElsewhere] = useState(false)
   const games = useRef(0)
 
   const game = playing?.history.at(-1)
@@ -47,6 +48,7 @@ export function useGame(api: Api, playerId: string, found: SavedGame | undefined
       save(saved)
       setPlaying({ saved, history: [deal(seed)] })
       setEnding(undefined)
+      setEndedElsewhere(false)
       setDealing('no')
     } catch {
       setDealing('failed')
@@ -101,6 +103,18 @@ export function useGame(api: Api, playerId: string, found: SavedGame | undefined
     }
   }, [api, saved])
 
+  // Two tabs share one saved game, so they show the same one. Otherwise a tab left behind
+  // would save a finished game again. A tab that is ending or playing out its game carries on.
+  useEffect(() => {
+    if (ending) return
+    return onElsewhere(() => {
+      const theirs = load(playerId)
+      if (finishing && theirs?.deal === saved?.deal) return
+      setPlaying(theirs && restore(theirs))
+      setEndedElsewhere(!theirs && saved !== undefined)
+    })
+  }, [ending, finishing, playerId, saved])
+
   // Nothing is left to decide, so play the rest out.
   useEffect(() => {
     if (!game || !finishing || ending) return
@@ -121,6 +135,7 @@ export function useGame(api: Api, playerId: string, found: SavedGame | undefined
     locked: finishing || won || ending !== undefined,
     ending,
     dealing,
+    endedElsewhere,
     newGame,
     move,
     undo,
