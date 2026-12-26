@@ -1,0 +1,63 @@
+:root {
+  color-scheme: light dark;
+  --ground: #f0f2f5;
+  --words: #0a0a0a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0a0a0a;
+    --words: #fafafa;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--words);
+  font-family: Karla, system-ui, sans-serif;
+}
+
+#game {
+  outline: none;
+}
+
+canvas {
+  display: block;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Read out, not shown: the game draws its own words. */
+[role="status"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+main {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+h1 {
+  font-size: 1.5rem;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+a {
+  color: inherit;
+}
