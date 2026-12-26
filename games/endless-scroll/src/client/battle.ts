@@ -411,6 +411,7 @@ async function command(
           label: SKILLS[id].name,
           note: `${SKILLS[id].ink}`,
           about: SKILLS[id].about,
+          again: 'Tap again to use.',
           off: SKILLS[id].ink > run.ink,
         })),
         { ...MENU, columns: 2 },
@@ -423,6 +424,7 @@ async function command(
           label: ITEMS[id].name,
           note: `${run.bag[id]}`,
           about: ITEMS[id].about,
+          again: 'Tap again to use.',
           off: run.bag[id] < 1,
         })),
         { ...MENU },
@@ -498,7 +500,7 @@ export async function levelUp(stage: Stage, play: Play): Promise<void> {
   const card: Layer = {
     draw: (screen) => {
       screen.dim(0.5)
-      screen.card(48, 34, 160, learned ? 58 : 34)
+      screen.card(36, 34, 184, learned ? 58 : 34)
       screen.centred(`Level ${run.level}`, 128, 43, { size: 2 })
       if (learned) {
         screen.centred(`New skill: ${SKILLS[learned].name}`, 128, 65, { bold: true })
@@ -514,7 +516,7 @@ export async function levelUp(stage: Stage, play: Play): Promise<void> {
   const boosts = Object.keys(BOOSTS) as Boost[]
   const picked = await stage.choose(
     boosts.map((id) => ({ label: BOOSTS[id].name, note: BOOSTS[id].about })),
-    { x: 48, y: learned ? 100 : 76, w: 160, title: 'How do you want to grow?' },
+    { x: 36, y: learned ? 100 : 76, w: 184, title: 'How do you want to grow?' },
     false,
   )
   play.do(`grow:${boosts[picked ?? 0] as Boost}`)
