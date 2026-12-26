@@ -4,7 +4,7 @@
 # top of the repository, because that's where pnpm has to install from.
 [build]
   command = "pnpm --filter @life-games/endless-scroll build"
-  publish = "games/endless-scroll/dist"
+  publish = "games/endless-scroll/dist/page"
 
 [functions]
   directory = "games/endless-scroll/netlify/functions"

@@ -3,7 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { extname } from 'node:path'
 import { type Handler, onNode } from '@life-games/dev/node'
 
-const output = `${import.meta.dirname}/../dist`
+const output = `${import.meta.dirname}/../dist/page`
 
 const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -20,7 +20,10 @@ export async function serveOutput(port: number): Promise<Server> {
       const [, name, value] = /^ {2}([^:]+): (.*)$/.exec(line) ?? []
       return name && value ? [[name, value]] : []
     })
-  const { default: api, config } = await import('../netlify/functions/api.ts')
+  // By a name TypeScript can't follow, as it's plain JavaScript
+  const { default: api, config } = (await import(
+    `${import.meta.dirname}/../netlify/functions/api.mjs`
+  )) as { default: Handler; config: { path: string } }
   const toApi = config.path.replace('*', '')
 
   const handle: Handler = async (request) => {

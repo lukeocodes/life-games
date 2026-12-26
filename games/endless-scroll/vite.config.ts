@@ -23,7 +23,7 @@ export default defineConfig(({ command, mode }) => {
     // The page needs to know which site may frame it. Nothing else here reaches the browser.
     define: { __LIFE_ORIGIN__: JSON.stringify(lifeOrigin) },
     // The page's security policy allows files, not data in the styles, so inline nothing.
-    build: { assetsInlineLimit: 0 },
+    build: { outDir: 'dist/page', assetsInlineLimit: 0 },
     server: { port: 5181, strictPort: true },
     plugins: [
       netlifyHeaders(lifeOrigin),
