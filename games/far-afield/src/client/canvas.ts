@@ -1,0 +1,72 @@
+export type Colours = Record<
+  'sea' | 'rim' | 'open' | 'chosen' | 'locked' | 'locked-line' | 'line' | 'ink' | 'halo' | 'accent',
+  string
+>
+
+/** A canvas as sharp as the screen, redrawn at most once a frame and only when asked. */
+export class Surface {
+  readonly canvas: HTMLCanvasElement
+  readonly context: CanvasRenderingContext2D
+  width = 1
+  height = 1
+  colours = {} as Colours
+  draw: () => void = () => {}
+  private waiting = false
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas
+    this.context = canvas.getContext('2d') as CanvasRenderingContext2D
+    new ResizeObserver(() => this.fit()).observe(canvas.parentElement as HTMLElement)
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.fit())
+    this.fit()
+  }
+
+  private fit() {
+    const { width, height } = (this.canvas.parentElement as HTMLElement).getBoundingClientRect()
+    const dots = devicePixelRatio || 1
+    this.width = width
+    this.height = height
+    this.canvas.width = Math.round(width * dots)
+    this.canvas.height = Math.round(height * dots)
+    this.context.setTransform(dots, 0, 0, dots, 0, 0)
+    const style = getComputedStyle(this.canvas)
+    const names = 'sea rim open chosen locked locked-line line ink halo accent'.split(' ')
+    this.colours = Object.fromEntries(
+      names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]),
+    ) as Colours
+    this.redraw()
+  }
+
+  redraw() {
+    if (this.waiting) return
+    this.waiting = true
+    requestAnimationFrame(() => {
+      this.waiting = false
+      this.context.clearRect(0, 0, this.width, this.height)
+      this.draw()
+    })
+  }
+
+  label(text: string, x: number, y: number, size = 13, weight = 600) {
+    const { context, colours } = this
+    context.font = `${weight} ${size}px system-ui, sans-serif`
+    context.textAlign = 'center'
+    context.lineJoin = 'round'
+    context.lineWidth = 3.5
+    context.strokeStyle = colours.halo
+    context.strokeText(text, x, y)
+    context.fillStyle = colours.ink
+    context.fillText(text, x, y)
+  }
+
+  dot(x: number, y: number, radius: number, fill: string) {
+    const { context, colours } = this
+    context.beginPath()
+    context.arc(x, y, radius, 0, 2 * Math.PI)
+    context.fillStyle = fill
+    context.fill()
+    context.lineWidth = 1.5
+    context.strokeStyle = colours.halo
+    context.stroke()
+  }
+}

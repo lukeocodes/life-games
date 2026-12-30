@@ -1,0 +1,5 @@
+geopandas==1.2.1
+scikit-learn==1.10.0
+shapely==2.2.0
+topojson==2.2
+openpyxl

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Far Afield</title>
+    <link rel="icon" href="/icon.svg" />
+  </head>
+  <body>
+    <div id="game">
+      <header>
+        <h1>Far Afield</h1>
+        <p id="player"></p>
+      </header>
+      <main>
+        <section class="map" aria-label="Map">
+          <div id="view" role="application" aria-describedby="keys">
+            <canvas></canvas>
+          </div>
+          <p id="keys" class="unseen">
+            Arrow keys turn the globe, plus and minus zoom, and Enter opens the place in the
+            middle. Every place is also in the list.
+          </p>
+          <div class="zoom">
+            <button type="button" id="in" aria-label="Zoom in">+</button>
+            <button type="button" id="out" aria-label="Zoom out">−</button>
+          </div>
+        </section>
+        <aside id="panel"></aside>
+      </main>
+      <p role="status" class="unseen"></p>
+    </div>
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

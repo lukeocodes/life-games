@@ -1,0 +1,11 @@
+"$schema" = "https://json.schemastore.org/netlify.json"
+
+# In Netlify, set the package directory to games/far-afield. Paths here start at the
+# top of the repository, because that's where pnpm has to install from.
+[build]
+  command = "pnpm --filter @life-games/far-afield build"
+  publish = "games/far-afield/dist/page"
+
+[functions]
+  directory = "games/far-afield/netlify/functions"
+  node_bundler = "esbuild"

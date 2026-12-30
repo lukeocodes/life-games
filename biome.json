@@ -1,7 +1,14 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!**/.vercel", "!**/.netlify", "!**/test-results"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/.vercel",
+      "!**/.netlify",
+      "!**/test-results",
+      "!**/seeds/base"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

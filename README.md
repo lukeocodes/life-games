@@ -2,10 +2,11 @@
 
 Open source games for [Life](https://lifespace.social), and an example of how to build your own.
 
-| Game                                               | Hosted on | What it shows                                                   |
-| -------------------------------------------------- | --------- | --------------------------------------------------------------- |
-| [Solitaire](games/solitaire)                       | Vercel    | Signing in with Life, a leaderboard, and sharing a high score   |
-| [Dot and the Endless Scroll](games/endless-scroll) | Netlify   | A ten-minute RPG on a canvas, with a score the server works out |
+| Game                                               | Hosted on | What it shows                                                     |
+| -------------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| [Solitaire](games/solitaire)                       | Vercel    | Signing in with Life, a leaderboard, and sharing a high score     |
+| [Dot and the Endless Scroll](games/endless-scroll) | Netlify   | A ten-minute RPG on a canvas, with a score the server works out   |
+| [Far Afield](games/far-afield)                     | Netlify   | A wildlife game still being built, with a real world map as seeds |
 
 ## Try it
 

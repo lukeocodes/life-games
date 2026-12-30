@@ -208,6 +208,22 @@ importers:
         specifier: 8.4.4
         version: 8.4.4(@types/node@26.6.12)
 
+  games/far-afield:
+    dependencies:
+      '@life-games/life':
+        specifier: workspace:*
+        version: link:../../packages/life
+    devDependencies:
+      '@life-games/dev':
+        specifier: workspace:*
+        version: link:../../packages/dev
+      playwright:
+        specifier: 1.63.0
+        version: 1.63.0
+      vite:
+        specifier: 8.4.4
+        version: 8.4.4(@types/node@26.6.12)
+
   games/solitaire:
     dependencies:
       '@fontsource-variable/jetbrains-mono':

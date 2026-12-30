@@ -1,0 +1,51 @@
+# Seeds
+
+Everything Far Afield knows about the world, as plain text you can read and correct.
+
+| File                   | What's in it                                                                   |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `base/places.csv`      | The 249 places on the ISO 3166-1 list. `released` says which ones are open     |
+| `base/nations.csv`     | England, Scotland, Wales and Northern Ireland                                  |
+| `base/regions.csv`     | Regions that run some of their own affairs, and what they're made of           |
+| `base/decisions.csv`   | Our own list of names and disputed places, with what we decided and why        |
+| `base/biomes.csv`      | The 14 landscapes                                                              |
+| `base/maps.csv`        | Every map: its landscape, the sides that are sea, and the maps you can walk to |
+| `base/towns.csv`       | Towns, and camps where nobody lives                                            |
+| `base/routes.csv`      | Flights and trains between open towns                                          |
+| `base/animals.csv`     | Every animal, how rare it is and where it lives                                |
+| `base/settings.json`   | Numbers the whole game shares, such as the length of a day                     |
+| `base/world.json`      | The outline of every place, for the globe                                      |
+| `base/outlines/*.json` | The outline of every map in one place                                          |
+| `test`                 | Made-up data for development. Never used in production                         |
+
+## Drafts
+
+Rows marked `draft` were named by a script and nobody has checked them. In `decisions.csv` and `routes.csv`, `checked` says whether someone has compared the row with its source. Check a place's rows before you release it.
+
+The animals haven't been checked by hand yet.
+
+## Making them again
+
+The maps, towns and outlines come from [`tools/world`](../tools/world):
+
+```sh
+pip install -r requirements.txt
+python world.py .cache
+python seeds.py .cache
+```
+
+Unzip [Ecoregions2017](https://storage.googleapis.com/teow2016/Ecoregions2017.zip) into `.cache/eco` first. The rest downloads itself.
+
+**Don't do this once players have saved photos.** A photo remembers its map's id, and running the tools again can change them.
+
+## Where it comes from
+
+| Source                                                        | Used for                                      | Licence        |
+| ------------------------------------------------------------- | --------------------------------------------- | -------------- |
+| [Natural Earth](https://www.naturalearthdata.com)             | Outlines, disputed areas, cities and airports | Public domain  |
+| [Ecoregions2017](https://ecoregions.appspot.com) by RESOLVE   | Which landscape is where, and draft map names | CC BY 4.0      |
+| [Unicode CLDR](https://cldr.unicode.org)                      | English names of places and regions           | Unicode-3.0    |
+| ISO 3166                                                      | Which places count, and their codes           | Codes only     |
+| [GBIF](https://www.gbif.org), only records under CC0 or CC BY | Checking which countries an animal lives in   | CC0, CC BY 4.0 |
+
+Outlines and disputed areas start from Natural Earth, and `decisions.csv` changes them. Where the United Nations has a position, it wins. We read the UN's maps but never copy them, because their terms don't allow it.
