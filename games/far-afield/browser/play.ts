@@ -243,7 +243,12 @@ try {
   await step('finds an animal and photographs it', async () => {
     const [spot] = mapOf('GB-ENG-07').spots
     assert(spot)
-    await walkTo('GB-ENG-07', { x: spot.x - 90, y: spot.y + 10 }, 60)
+    // Come at it from downwind, or it smells them coming
+    const wind = await game.locator('.log').getByText('Wind from the').last().innerText()
+    const right = /west/.test(wind) ? 1 : /east/.test(wind) ? -1 : 0
+    const down = /north/.test(wind) ? 1 : /south/.test(wind) ? -1 : 0
+    const far = 90 / Math.hypot(right, down)
+    await walkTo('GB-ENG-07', { x: spot.x + right * far, y: spot.y + down * far }, 50)
     await game.getByRole('button', { name: 'Raise your camera' }).waitFor()
     await page.waitForTimeout(600)
     await picture('7-found')
@@ -303,7 +308,7 @@ try {
   })
 
   await step('uses whatever they point at, when two things are in reach', async () => {
-    const { land, spots } = mapOf('GB-ENG-07')
+    const { land, spots } = mapOf('GB-NIR-03')
     const [spot] = spots
     assert(spot)
     const stop = { x: land.start.x + 76, y: land.start.y - 10 }
@@ -324,9 +329,12 @@ try {
       .flatMap((dy) => near.map((dx) => [dx, dy] as const))
       .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
     search: for (let tries = 0; tries < 4; tries++) {
-      await skip((save) => (save.spot = [Math.round(x), Math.round(y), 1]))
+      await skip((save) => {
+        save.place = 'GB-NIR-03'
+        save.spot = [Math.round(x), Math.round(y), 1]
+      })
       await game.locator('.log', { hasText: 'Found: ' }).waitFor()
-      await prompt.getByText('Go into London').waitFor()
+      await prompt.getByText('Go into Belfast').waitFor()
       if (!tries) await picture('9-glow-near')
       for (const [dx, dy] of points) {
         await page.mouse.move(box.x + (from[0] ?? 0) + dx, box.y + (from[1] ?? 0) + dy)
@@ -338,12 +346,15 @@ try {
     assert(found, 'Pointing at the animal chooses it')
     await picture('9-glow-pointed')
     await page.mouse.move(box.x + 5, box.y + box.height - 5)
-    await prompt.getByText('Go into London').waitFor()
+    await prompt.getByText('Go into Belfast').waitFor()
   })
 
   await step('sells it at the picture desk', async () => {
     const { land } = mapOf('GB-ENG-07')
-    await skip((save) => (save.spot = [land.start.x + 40, land.start.y + 10, 1]))
+    await skip((save) => {
+      save.place = 'GB-ENG-07'
+      save.spot = [land.start.x + 40, land.start.y + 10, 1]
+    })
     await press('Go into London')
     await place.getByText('London').waitFor()
     await goIn('GB-ENG-T1', 'picture')

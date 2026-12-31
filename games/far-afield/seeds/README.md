@@ -14,6 +14,7 @@ Everything Far Afield knows about the world, as plain text you can read and corr
 | `base/routes.csv`       | Flights and trains between open towns                                                                                                                        |
 | `base/animals.csv`      | Every animal, how rare it is and where it lives                                                                                                              |
 | `base/wild.csv`         | Each animal in an open place: when and where to find it, how shy it is, how long it is and how to draw it                                                    |
+| `base/plants.csv` | Trees and bushes: how to draw each, the landscapes and maps it grows on, whether it likes water or towns, and how common it is |
 | `base/drawings.json`    | Animals drawn by hand. The rest are drawn from `wild.csv`                                                                                                    |
 | `base/kit.csv`          | Cameras, lenses, outdoor kit and boats                                                                                                                       |
 | `base/prices.csv`       | What travel costs                                                                                                                                            |
@@ -28,6 +29,8 @@ Everything Far Afield knows about the world, as plain text you can read and corr
 ## Drafts
 
 Rows marked `draft` were named by a script and nobody has checked them. In `decisions.csv` and `routes.csv`, `checked` says whether someone has compared the row with its source. Check a place's rows before you release it.
+
+Every plant's scientific name in `plants.csv` was matched with GBIF, which has records of it in that country. The maps, flowering times and how common each is are from general knowledge.
 
 The lengths, habits and homes in `wild.csv` are written from general knowledge, and nobody has checked each one against a source yet.
 

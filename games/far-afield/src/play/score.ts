@@ -47,13 +47,7 @@ export function sizeIn(box: ReturnType<typeof boxAt>, { w, h }: Frame, cm: numbe
  * Judge a photo: which animals are in it, and what each is worth. Whatever the person taking it is
  * under or behind doesn't get in the way.
  */
-export function judge(
-  frame: Frame,
-  subjects: Subject[],
-  land: Land,
-  grows: string,
-  from?: Point,
-): Seen[] {
+export function judge(frame: Frame, subjects: Subject[], land: Land, from?: Point): Seen[] {
   const seen = new Map<string, Seen>()
   for (const { animal, members, tag = '' } of subjects) {
     const full = fullShare(animal.cm)
@@ -61,7 +55,7 @@ export function judge(
     const who: string[] = []
     for (const [i, member] of members.entries()) {
       const box = boxAt(member, animal.colours)
-      const shown = shownOf(frame, box, member.y, land, grows, from)
+      const shown = shownOf(frame, box, member.y, land, from)
       const share = Math.max((box[2] - box[0]) / frame.w, (box[3] - box[1]) / frame.h)
       if (shown < SEEN || share < full * LEAST) continue
       who.push(`${tag}.${i}`)
@@ -92,7 +86,6 @@ export function shownOf(
   box: ReturnType<typeof boxAt>,
   foot: number,
   land: Land,
-  grows: string,
   from?: Point,
 ): number {
   const [left, top, right, bottom] = box
@@ -101,7 +94,7 @@ export function shownOf(
       Math.abs(thing.x - x) < 700 &&
       thing.y > foot &&
       thing.y - foot < 300 &&
-      !(from && isOver(thing, grows, from, LEANING)),
+      !(from && isOver(thing, from, LEANING)),
   )
   let shown = 0
   for (let i = 0; i < 5; i++)
@@ -109,7 +102,7 @@ export function shownOf(
       const px = left + ((right - left) * (i + 0.5)) / 5
       const py = top + ((bottom - top) * (j + 0.5)) / 5
       if (Math.abs(px - x) > w / 2 || Math.abs(py - y) > h / 2) continue
-      if (near.some((thing) => hides(thing, grows, px, py, foot))) continue
+      if (near.some((thing) => hides(thing, px, py, foot))) continue
       shown++
     }
   return shown / 25

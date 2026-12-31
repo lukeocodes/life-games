@@ -1,0 +1,400 @@
+import { CHOICES, type Facing } from './person.ts'
+
+/** One thing to choose about a drawing. With no `choices` and no `range`, it's either there or not. */
+export type Part = {
+  /** As it's written in a look: `stripes`, `horns=lyre` or `tail=1.2` */
+  word: string
+  name: string
+  /** The first is what it is if nobody says */
+  choices?: { id: string; name: string }[]
+  /** Any number of the choices go together, joined with `+` */
+  many?: true
+  /** The least, the most and the usual */
+  range?: [number, number, number]
+}
+/** One base drawing, and everything that can be changed about it */
+export type Shape = {
+  kind: 'animal' | 'plant' | 'person'
+  name: string
+  /** The heading it goes under in a list */
+  group: string
+  parts: Part[]
+  /**
+   * What each colour is for, in the order they're written, and what it is if nobody says.
+   * Hand-drawn animals only list the ones that recolour a whole coat.
+   */
+  colours: [name: string, colour: string][]
+}
+
+const words = (text: string) => text.split(' ').filter(Boolean)
+const choice = (word: string, name: string, ids: string): Part => ({
+  word,
+  name,
+  choices: words(ids).map((id) => ({ id, name: labelFor(id) })),
+})
+const shape = (
+  kind: Shape['kind'],
+  group: string,
+  name: string,
+  dyes: string,
+  has: string,
+  ...parts: Part[]
+): Shape => ({
+  kind,
+  name,
+  group,
+  parts: [...parts, ...words(has).map((word) => ({ word, name: labelFor(word) }))],
+  colours: dyes
+    ? dyes.split(', ').map((each) => {
+        const [name = '', colour = ''] = each.split(' #')
+        return [name, `#${colour}`]
+      })
+    : [],
+})
+const animal = (
+  group: string,
+  name: string,
+  dyes = '',
+  has = '',
+  ranges: Record<string, [number, number, number]> = {},
+  ...parts: Part[]
+) =>
+  shape(
+    'animal',
+    group,
+    name,
+    dyes,
+    has,
+    ...Object.entries(ranges).map(([word, range]) => ({
+      word,
+      name: LENGTHS[word] ?? labelFor(word),
+      range,
+    })),
+    ...parts,
+  )
+
+/** Some words mean a number for one shape, and yes or no for another */
+const LENGTHS: Record<string, string> = {
+  long: 'Body length',
+  fat: 'Weight',
+  neck: 'Neck length',
+}
+/** What to call a word when tidying it up isn't clear enough */
+const LABELS: Record<string, string> = {
+  agama: 'Bright head',
+  baboon: 'Heavy build',
+  bars: 'Barred',
+  bib: 'Pale throat',
+  bill: 'Bill length',
+  blunt: 'Blunt nose',
+  bristle: 'Bristly back',
+  bushy: 'Bushy tail',
+  cape: 'Dark cape',
+  cat: 'Cat build',
+  chin: 'Chin patch',
+  cocked: 'Tail held up',
+  coot: 'White forehead',
+  crow: 'Heavy bill',
+  deep: 'Deep body',
+  deer: 'Deer build',
+  down: 'Bill curves down',
+  dry: 'Dry season',
+  eyes: 'Eye spots',
+  fan: 'Fanned tail',
+  fat: 'Fat',
+  flat: 'Flat shell',
+  fork: 'Forked tail',
+  hammer: 'Hammerhead',
+  hare: 'Hare build',
+  hook: 'Hooked beak',
+  hump: 'Humped back',
+  leg: 'Leg length',
+  long: 'Long',
+  low: 'Short legs, long body',
+  mouse: 'Mouse build',
+  paddle: 'Flat tail',
+  parrot: 'Parrot beak',
+  pecker: 'Clings to trees',
+  plume: 'Head plume',
+  rhino: 'Rhino horns',
+  rings: 'Ringed tail',
+  rump: 'Rump stripe',
+  sail: 'Sail',
+  sea: 'At home at sea',
+  side: 'Dark side',
+  slope: 'Sloping back',
+  snout: 'Snout length',
+  socks: 'Dark socks',
+  spear: 'Spear nose',
+  spoon: 'Spoon bill',
+  tail: 'Tail length',
+  tails: 'Wing tails',
+  thick: 'Thick tail',
+  tip: 'Dark tail tip',
+  tips: 'Dark tips',
+  trunk: 'Trunk nose',
+  tufts: 'Ear tufts',
+  tuna: 'Crescent tail',
+  up: 'Bill curves up',
+}
+export const labelFor = (id: string) =>
+  LABELS[id] ?? (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll('-', ' ')
+
+const FEATHERS =
+  'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333, Legs #665544'
+const UP: [number, number, number] = [0.3, 2, 1]
+const WINGS = 'ragged eyes spots bands tips tails'
+const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
+const TRUNKS = 'straight leaning forked spreading many buttress bottle stilts twisted'
+const TIMES = 'always spring summer autumn winter dry rains'
+/** A tree or a bush. What time of year it is isn't here, because the same one stands all year. */
+const plant = (name: string, usual: string) =>
+  shape(
+    'plant',
+    'Plants',
+    name,
+    'Bark #6b5044, Leaves #4f8d42, Blossom #f6dfe6, Fruit #c0392b, Autumn leaves #dc8630',
+    '',
+    choice('trunk', 'Trunk', [usual, ...words(TRUNKS).filter((id) => id !== usual)].join(' ')),
+    choice(
+      'leaves',
+      'Leaves',
+      'round tall cone layered clumps airy weeping fronds fans tufts arms',
+    ),
+    choice('bark', 'Bark', 'plain banded ringed cracked flaky'),
+    choice('blossom', 'Blossom', 'none dots clusters candles hanging covered'),
+    choice('blooms', 'In blossom', TIMES),
+    choice('fruit', 'Fruit', 'none berries round cones pods sausages'),
+    choice('fruits', 'In fruit', TIMES),
+    choice('bare', 'Loses its leaves', 'never autumn winter dry'),
+    { word: 'tall', name: 'Height', range: [0.4, 1.6, 1] },
+    { word: 'wide', name: 'Width', range: [0.4, 1.4, 1] },
+    { word: 'thick', name: 'Trunk thickness', range: [0.3, 1.6, 1] },
+    { word: 'clear', name: 'Height of the lowest leaves', range: [0.02, 0.7, 0.3] },
+  )
+const FACES: Record<Facing, string> = {
+  SE: 'Half right',
+  S: 'Towards you',
+  SW: 'Half left',
+  W: 'Left',
+  NW: 'Away, half left',
+  N: 'Away',
+  NE: 'Away, half right',
+  E: 'Right',
+}
+
+/**
+ * Everything alive that can be drawn, and what can be changed about it. A test checks the
+ * animals against the words their drawings really look for.
+ */
+export const SHAPES: Record<string, Shape> = {
+  quad: animal(
+    'Mammals',
+    'Four-legged animal',
+    'Coat #998877, Underside #ddccbb, Markings #241f2b',
+    'mouse hare low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears rabbit-ears big-ears short tufts mask rhino tusk beard bib collar quills mane bristle',
+    { long: UP, leg: UP, fat: [0.6, 2, 1], neck: [0.1, 3, 0.8], tail: [0.1, 2, 0.5], snout: UP },
+    choice('horns', 'Horns', 'none short back ring lyre straight spiral bull'),
+  ),
+  monkey: animal(
+    'Mammals',
+    'Monkey',
+    'Coat #776655, Underside #ccbbaa, Face #222222',
+    'baboon big-eyes ears',
+  ),
+  bat: animal('Mammals', 'Bat', 'Body #664433, Wings #886644, Dark parts #332222', 'ears'),
+  elephant: animal('Mammals', 'Elephant'),
+  giraffe: animal('Mammals', 'Giraffe', 'Coat #f0d9a8, Patches #b25f2c'),
+  buffalo: animal('Mammals', 'Buffalo'),
+  zebra: animal('Mammals', 'Zebra'),
+  grevy: animal('Mammals', 'Zebra with fine stripes'),
+  pony: animal('Mammals', 'Pony', 'Coat #c08a5c, Mane #ead2b4'),
+  deer: animal('Mammals', 'Deer with antlers', 'Coat #b8693a, Pale parts #e6bd8d', 'spots'),
+  hind: animal('Mammals', 'Deer', 'Coat #b8693a, Pale parts #e6bd8d', 'spots'),
+  dikdik: animal('Mammals', 'Dik-dik'),
+  lion: animal('Mammals', 'Lion', 'Coat #d9a058, Mane #7e4526'),
+  lioness: animal('Mammals', 'Lioness'),
+  leopard: animal('Mammals', 'Leopard'),
+  cheetah: animal('Mammals', 'Cheetah'),
+  colobus: animal('Mammals', 'Colobus monkey'),
+  fox: animal('Mammals', 'Fox'),
+  badger: animal('Mammals', 'Badger'),
+  squirrel: animal('Mammals', 'Squirrel', 'Tail #dc7436, Body #c75a2a'),
+  hedgehog: animal('Mammals', 'Hedgehog'),
+  unicorn: animal('Mammals', 'Unicorn'),
+
+  bird: animal(
+    'Birds',
+    'Perching bird',
+    FEATHERS,
+    'small plump stout upright sea parrot pecker neck long-wing long-tail fork cocked crest crow big-bill horn-bill down hook spots bars bib collar mask stripe',
+    { leg: UP, bill: UP },
+  ),
+  wader: animal(
+    'Birds',
+    'Wading bird',
+    FEATHERS,
+    'small down up hook spoon crest back-crest plume crown stripe collar spots bars',
+    { leg: UP, neck: [0.1, 2, 0.42], bill: [0.2, 2.5, 0.8] },
+  ),
+  duck: animal('Birds', 'Duck', FEATHERS, 'tall neck long-tail coot sail crest big-bill chin'),
+  swan: animal('Birds', 'Swan', FEATHERS, 'tall long-tail coot sail crest big-bill chin'),
+  fowl: animal(
+    'Birds',
+    'Ground bird',
+    FEATHERS,
+    'tall fat fan long-tail crest big-bill spots bars stripe',
+    { leg: UP, bill: UP },
+  ),
+  raptor: animal(
+    'Birds',
+    'Bird of prey',
+    FEATHERS,
+    'small bald crest white-tail short-tail fork spots bars stripe bib',
+  ),
+  'perched-owl': animal('Birds', 'Owl', FEATHERS.replace('#333333', '#555555'), 'ears'),
+  pelican: animal(
+    'Birds',
+    'Pelican',
+    'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333',
+  ),
+  marabou: animal('Birds', 'Marabou stork'),
+  ostrich: animal('Birds', 'Ostrich'),
+  flamingo: animal('Birds', 'Flamingo', 'Body #f49ba4, Wing #d8475f'),
+  starling: animal('Birds', 'Starling'),
+  robin: animal('Birds', 'Robin'),
+  owl: animal('Birds', 'Barn owl'),
+  puffin: animal('Birds', 'Puffin'),
+
+  snake: animal(
+    'Reptiles and frogs',
+    'Snake',
+    'Back #776655, Belly #ccbb99, Markings #443322',
+    'fat hood zigzag chevrons blotches spots collar',
+  ),
+  lizard: animal(
+    'Reptiles and frogs',
+    'Lizard',
+    'Back #776655, Belly #ccbb99, Markings #443322',
+    'agama spots stripes crest',
+  ),
+  newt: animal(
+    'Reptiles and frogs',
+    'Newt',
+    'Back #776655, Belly #ccbb99, Markings #443322',
+    'agama spots stripes crest',
+  ),
+  croc: animal(
+    'Reptiles and frogs',
+    'Crocodile',
+    'Back #776655, Belly #ccbb99, Markings #443322',
+    'agama spots stripes',
+  ),
+  frog: animal(
+    'Reptiles and frogs',
+    'Frog',
+    'Back #778855, Belly #ddddaa, Markings #445533',
+    'fat stripe',
+  ),
+  turtle: animal(
+    'Reptiles and frogs',
+    'Turtle',
+    'Shell #667744, Skin #ccbb88, Markings #443322',
+    'flat sea hook',
+  ),
+  tortoise: animal('Reptiles and frogs', 'Tortoise'),
+  chameleon: animal('Reptiles and frogs', 'Chameleon', 'Skin #77b043, Pale parts #c3d564'),
+  dragon: animal('Reptiles and frogs', 'Dragon', 'Skin #cc2222, Belly #ee8855, Dark parts #882222'),
+
+  butterfly: animal(
+    'Small things',
+    'Butterfly',
+    'Wings #ee9944, Edges #332222, Spots #ffffff',
+    WINGS,
+  ),
+  moth: animal('Small things', 'Moth', 'Wings #ee9944, Edges #332222, Spots #ffffff', WINGS),
+  bee: animal('Small things', 'Bee', INSECT),
+  dragonfly: animal('Small things', 'Dragonfly', INSECT, 'bands'),
+  hopper: animal('Small things', 'Grasshopper', INSECT),
+  ant: animal('Small things', 'Ant', INSECT),
+  mantis: animal('Small things', 'Mantis', INSECT),
+  beetle: animal('Small things', 'Beetle', INSECT, 'round spots stripes jaws'),
+  spider: animal(
+    'Small things',
+    'Spider',
+    'Body #aa6644, Second #ffeedd, Third #332211',
+    'long-leg bands spots stripe hairy',
+  ),
+  snail: animal('Small things', 'Snail', 'Shell #aa8855, Skin #aa9988, Markings #665533', 'tall'),
+
+  fish: animal(
+    'Sea life',
+    'Fish',
+    'Back #556677, Side #ddddee, Fins #778899',
+    'long slim deep fat hump flat-head trunk jaw barbels big-fin sail spiny tuna spear spots bars stripes band zigzag scales',
+  ),
+  eel: animal('Sea life', 'Eel', 'Back #555533, Side #cccc88, Fins #444422', 'fat bill fish-tail'),
+  flatfish: animal(
+    'Sea life',
+    'Flatfish',
+    'Back #776655, Edge #998877, Spots #dd8844',
+    'round spots',
+  ),
+  shark: animal(
+    'Sea life',
+    'Shark',
+    'Back #667788, Belly #ddddee, Fins #556677',
+    'long hammer tips spots',
+  ),
+  ray: animal('Sea life', 'Ray', 'Back #aa8866, Edge #ddbbaa, Markings #775544', 'manta spots'),
+  sunfish: animal('Sea life', 'Sunfish', 'Back #889999, Side #bbcccc, Fins #667777'),
+  whale: animal(
+    'Sea life',
+    'Whale',
+    'Back #445566, Belly #ccccdd, Dark parts #223344',
+    'side patch scars long-fin',
+  ),
+  dolphin: animal(
+    'Sea life',
+    'Dolphin',
+    'Back #445566, Belly #ccccdd, Dark parts #223344',
+    'side patch scars blunt short long-fin',
+  ),
+  seal: animal('Sea life', 'Seal', 'Coat #777788, Belly #aaaabb, Dark parts #333344', 'plain'),
+  crab: animal('Sea life', 'Crab', 'Shell #aa5533, Second #cc7755, Dark parts #332222', 'eyes'),
+  lobster: animal('Sea life', 'Lobster', 'Shell #223355, Second #335577, Feelers #ee7722'),
+  jelly: animal('Sea life', 'Jellyfish', 'Bell #ccddee, Second #eeddff, Third #bb88cc'),
+
+  tree: plant('Tree', 'straight'),
+  bush: plant('Bush', 'many'),
+
+  person: shape(
+    'person',
+    'People',
+    'Person',
+    '',
+    '',
+    {
+      word: 'facing',
+      name: 'Facing',
+      choices: Object.entries(FACES).map(([id, name]) => ({ id, name })),
+    },
+    {
+      word: 'arms',
+      name: 'Arms',
+      choices: [
+        { id: 'down', name: 'Down' },
+        { id: 'camera', name: 'Taking a photo' },
+        { id: 'hold', name: 'Held out' },
+      ],
+    },
+    ...Object.entries(CHOICES).map(
+      ([word, { name, options, many }]): Part => ({
+        word,
+        name: name.replace(', as many as you like', ''),
+        choices: options.map(({ id, name }) => ({ id, name })),
+        ...(many ? { many } : {}),
+      }),
+    ),
+  ),
+}

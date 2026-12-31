@@ -10,9 +10,9 @@ const maps = seeds.places
   .filter((place) => place.released === 'yes')
   .flatMap((place) => {
     const file = placeFile(seeds, place.id ?? '')
-    return file.open ? file.maps : []
+    return file.open ? file.maps.map((map) => ({ ...map, plants: file.plants })) : []
   })
-const lands = new Map(maps.map((map) => [map.id, grow(map)]))
+const lands = new Map(maps.map((map) => [map.id, grow(map, map.plants)]))
 const landOf = (map: MapSeed) => lands.get(map.id) as Land
 
 /** Every tile someone can walk to from the middle. */
@@ -42,9 +42,12 @@ it('grows the same map every time', () => {
     hashOf([land.wet, land.path, land.solid, JSON.stringify(land.things)].join())
   const [one] = maps
   if (!one) throw new Error('No maps')
-  expect(print(grow(one))).toBe(print(landOf(one)))
-  // If this changes, old photos would too. Raise VERSION in land.ts, then update it.
-  expect(hashOf(maps.map((map) => print(landOf(map))).join())).toMatchInlineSnapshot(`4270227988`)
+  expect(print(grow(one, one.plants))).toBe(print(landOf(one)))
+  // If this changes, everything in old photos would move. Raise VERSION in land.ts, then update it.
+  const bare = (land: Land) => ({ ...land, things: land.things.map(({ plant, ...rest }) => rest) })
+  expect(hashOf(maps.map((map) => print(bare(landOf(map)))).join())).toMatchInlineSnapshot(
+    `4270227988`,
+  )
 })
 
 describe('every open map', () => {

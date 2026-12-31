@@ -534,7 +534,7 @@ export class Finder {
       // All of it's in the photo, but something's in front
       const { land, where } = scene
       const whole = { ...(box ? middleOf(box) : this.aim), w: 4000, h: 4000 }
-      const blocked = near && shownOf(whole, box, foot, land, where.grows, from) <= CLEAR
+      const blocked = near && shownOf(whole, box, foot, land, from) <= CLEAR
       words = [
         `${Math.round(this.mm)} mm`,
         film && `${left} left on the roll`,

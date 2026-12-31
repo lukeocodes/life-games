@@ -124,7 +124,7 @@ it('can always be photographed well by someone who gets close, whatever it’s u
           !standing.some(
             (from) =>
               !blocked(land, from.x, from.y) &&
-              judge(frame, [{ animal, members }], land, where.grows, from)[0]?.stars === 3,
+              judge(frame, [{ animal, members }], land, from)[0]?.stars === 3,
           )
         )
           hidden.push(`${where.id} ${spot.kind} ${animal.id}`)
@@ -175,17 +175,13 @@ it('makes most animals common, and a few very rare', () => {
 })
 
 describe('judging a photo', () => {
+  const plant = { look: 'tree leaves=round' }
   const lion = guide.animals.get('lion')
   if (!lion) throw new Error('No lion')
   const flat = { size: ACROSS.small, solid: new Uint8Array(64 * 64), things: [] as never[] }
   const members = membersOf(lion, { kind: 'open', x: 1000, y: 1000 }, 5, flat).slice(0, 1)
   const shot = (w: number, dx = 0) =>
-    judge(
-      { x: 1000 + dx, y: 975, w, h: w * 0.75 },
-      [{ animal: lion, members }],
-      flat as never,
-      'savanna',
-    )
+    judge({ x: 1000 + dx, y: 975, w, h: w * 0.75 }, [{ animal: lion, members }], flat as never)
 
   it('gives more the closer it is', () => {
     const [close, far] = [shot(130)[0], shot(700)[0]]
@@ -196,16 +192,10 @@ describe('judging a photo', () => {
 
   it('needs the animal to be in it, and not behind a tree', () => {
     expect(shot(200, 400)).toEqual([])
-    const tree = { kind: 'tree', look: 0, x: 1000, y: 1090, scale: 100 }
+    const tree = { kind: 'tree', plant, look: 0, x: 1000, y: 1090, scale: 100 }
     const hidden = { ...flat, things: [tree] }
     const from = (me?: { x: number; y: number }) =>
-      judge(
-        { x: 1000, y: 975, w: 130, h: 100 },
-        [{ animal: lion, members }],
-        hidden as never,
-        'broadleaf',
-        me,
-      )
+      judge({ x: 1000, y: 975, w: 130, h: 100 }, [{ animal: lion, members }], hidden as never, me)
     expect(from()).toEqual([])
     expect(from({ x: 700, y: 1000 })).toEqual([])
     // Unless they're under it too
@@ -220,19 +210,19 @@ describe('judging a photo', () => {
     // The leaves of a fig tree in front, over the back of one and nearly all of the other
     const [one, other] = [first, { ...first, x: 1150, y: 940 }]
     const [left, top, right, bottom] = boxAt(one, buffalo.colours)
-    const tree = { kind: 'tree', look: 0, x: other.x, y: 1034, scale: 100 }
-    const near = { ...tree, x: left - 30, y: top + 118 }
+    const tree = { kind: 'tree', plant, look: 0, x: other.x, y: 1034, scale: 100 }
+    const near = { ...tree, x: left - 30, y: top + 125 }
     const land = { ...flat, things: [tree, near] } as never
     const [x, y, w] = [(left + right) / 2, (top + bottom) / 2, 250]
     const photo = { x: x + 30, y, w, h: w * 0.75 }
     const subject = [{ animal: buffalo, members: [one, other] }]
-    const shown = shownOf(photo, [left, top, right, bottom], one.y, land, 'rainforest')
+    const shown = shownOf(photo, [left, top, right, bottom], one.y, land)
     expect(shown).toBeGreaterThan(0.6)
     expect(shown).toBeLessThan(0.9)
-    expect(judge(photo, subject, land, 'rainforest')[0]).toMatchObject({ many: 1, stars: 3 })
+    expect(judge(photo, subject, land)[0]).toMatchObject({ many: 1, stars: 3 })
     // From under both trees, both are in it
     const under = { x: 1080, y: 960 }
-    expect(judge(photo, subject, land, 'rainforest', under)[0]?.many).toBe(2)
+    expect(judge(photo, subject, land, under)[0]?.many).toBe(2)
   })
 
   it('pays extra for more species together', () => {
