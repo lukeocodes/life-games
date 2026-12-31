@@ -404,3 +404,10 @@ it('sends the score to Life when the board is opened', async () => {
   expect(board.you).toMatchObject({ rank: 2, score: 5000 })
   expect((await post('board')).scoreId).toBe(scoreId)
 })
+
+it('says whether saves can be read', async () => {
+  const health = () => app(new Request('https://game.test/api/health'))
+  expect(await (await health()).json()).toEqual({ ok: true })
+  store.load = () => Promise.reject(new Error('Down'))
+  expect((await health()).status).toBeGreaterThanOrEqual(500)
+})

@@ -120,6 +120,12 @@ export function createApp(settings: Settings, options: Options) {
       return {}
     },
 
+    /** Whether saves can be read. It says nothing about anyone's. */
+    'GET /api/health': async () => {
+      await store.load('nobody')
+      return { ok: true }
+    },
+
     /** A page of the album, from the newest back */
     'POST /api/photos': async (request): Promise<{ photos: Photo[]; more: boolean }> => {
       const { player } = await sessionOf(request)
