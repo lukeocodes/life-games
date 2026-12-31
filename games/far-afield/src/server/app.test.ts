@@ -1,17 +1,24 @@
+import { readFileSync } from 'node:fs'
+import { PGlite } from '@electric-sql/pglite'
 import { pretendLife } from '@life-games/dev/pretend-life'
 import { challengeFor } from '@life-games/life/frame'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { withPhoto } from '../client/shots.ts'
 import { middleOf, poseOf } from '../play/catch'
 import { withChanges } from '../play/changes.ts'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
 import { worthOf } from '../play/save'
+import type { Save } from '../play/save.ts'
+import { compose } from '../play/shoot.ts'
 import { isSong, type Spot, spotsOn } from '../play/spots'
 import { gameData, readSeeds } from '../seeds/read'
 import type { AnimalSeed } from '../seeds/types'
+import { momentAt } from '../world/clock.ts'
 import { createApp } from './app'
 import { looksFrom, type Me } from './play'
+import { createPostgresStore } from './postgres.ts'
 import { createMemoryStore, type Store } from './store'
 
 const SETTINGS = {
@@ -359,6 +366,139 @@ describe('film', () => {
     expect(worthOf(done.me).total).toBe(done.developed[0].points + 10)
     expect((await post('photos')).photos).toHaveLength(1)
   })
+})
+
+describe('photos sent together', () => {
+  /** Two animals near where they arrive, and the photos to take of them */
+  async function shots() {
+    await begin()
+    await post('go', { by: 'walk', to: 'GB-ENG-07' })
+    const { where, land, spots } = spotsAt('GB-ENG-07')
+    const { spots: busy } = await post('signs')
+    now += 60_000
+    const list = []
+    for (const spot of spots.filter(({ i, kind }) => busy.includes(i) && kind === 'grass')) {
+      const aim = { x: spot.x - 60, y: spot.y, away: 60, mm: 50, portrait: false }
+      const found = await post('find', { spot: spot.i, x: aim.x, y: aim.y })
+      now += 20_000
+      const animal = guide.animals.get(found.animal) as AnimalSeed
+      const member = membersOf(animal, spot, found.seed, land)[0]
+      if (!member) continue
+      const [left, top, right, bottom] = boxAt(member, animal.colours)
+      const at = { ...aim, cx: (left + right) / 2, cy: (top + bottom) / 2 }
+      const subject = { animal, spot, seed: found.seed }
+      const scene = { guide, where, land, save: found.me }
+      if (compose({ ...scene, moment: { day: 1, hour: 9 }, now }, at, [subject]))
+        list.push({ spot, body: { ...at, notes: [found.note] }, subject })
+      if (list.length === 2) break
+    }
+    expect(list).toHaveLength(2)
+    return list as [(typeof list)[0], (typeof list)[0]]
+  }
+  const album = async () => (await post('photos')).photos.map(({ n }: { n: number }) => n)
+
+  it('counts the same as if they came one at a time, and the same animals once', async () => {
+    const [one, two] = await shots()
+    const before = await store.load(YOU)
+    const at = now - 10_000
+    const wide = { ...one.body, mm: 28 }
+    // They walk for a while between the two animals
+    const bodies = [wide, wide, one.body, one.body].map((body, i) => ({
+      ...body,
+      at: at + i * 1000,
+    }))
+    const together = await post('keep', { photos: bodies })
+    expect(together.missed).toBeUndefined()
+    const kept = await store.load(YOU)
+
+    await store.keep(YOU, before?.save as Save, kept?.version)
+    const later = now
+    const news = []
+    for (const { at, ...body } of bodies) {
+      now = at
+      news.push(...(await post('photo', body)).news)
+    }
+    now = later
+    expect((await store.load(YOU))?.save).toEqual(kept?.save)
+    expect(news).toEqual(together.news)
+    expect(kept?.save.unsold).toHaveLength(1)
+    expect(kept?.save.best[one.subject.animal.id]?.times).toBe(1)
+    // And the same again later, on its own, is still the same
+    expect(await post('photo', one.body)).toMatchObject({ photo: null, again: 'same' })
+    expect(two.subject.spot.i).not.toBe(one.subject.spot.i)
+  })
+
+  it('leaves out any that break a rule, and keeps the rest', async () => {
+    const [{ body }] = await shots()
+    const at = now - 10_000
+    const photos = [
+      { ...body, at, mm: 28 },
+      // Too soon, nowhere near, made up, and nothing at all
+      { ...body, at: at + 100 },
+      { ...body, at: at + 2000, x: body.x + 6000 },
+      { ...body, at: at + 4000, cx: 'here' },
+      {},
+      null,
+    ]
+    const answer = await post('keep', { photos })
+    expect(answer.missed).toBe(4)
+    expect(await album()).toEqual([1])
+    // However many come, only so many are looked at
+    const many = Array.from({ length: 30 }, () => ({}))
+    expect((await post('keep', { photos: many })).missed).toBe(12)
+  })
+
+  it('keeps them even if what they came with is refused', async () => {
+    const [{ body }] = await shots()
+    const answer = await post('buy', { id: 'long-lens', photos: [{ ...body, at: now }] })
+    expect(answer).toMatchObject({ status: 200, refused: 'not_in_town' })
+    expect(answer.me.coins).toBe(100)
+    expect(await album()).toEqual([1])
+  })
+
+  it('leaves the page knowing exactly what the server does', async () => {
+    const [{ body, subject }] = await shots()
+    const { where, land } = spotsAt('GB-ENG-07')
+    const kept = await store.load(YOU)
+    const { me: before } = await post('signs')
+    const moment = momentAt(now, before.waited, guide.world.minutesPerGameDay, where.at)
+    const photo = compose({ guide, save: before, where, land, moment, now }, body, [subject])
+    if (!photo || !kept) throw new Error('No photo')
+    const { jobs, achievements } = guide.world
+    const rules = { jobs, achievements, animals: guide.animals }
+    const { me, matters } = withPhoto(before, photo, guide, rules)
+    const after = await post('photo', body)
+    expect(matters).toBe(true)
+    expect(after.photo).toEqual({ ...photo, n: 1 })
+    // The server moves quests on, and knows where they're standing
+    const same = ({ quest: _, spot: __, ...rest }: Me) => rest
+    expect(same(me)).toEqual(same(after.me))
+  })
+})
+
+it('still knows the same animals when it sees them, after their photo is packed away', async () => {
+  const db = new PGlite()
+  await db.exec(readFileSync(`${import.meta.dirname}/../../schema.sql`, 'utf8'))
+  store = createPostgresStore(async (text, values) => {
+    return (await db.query<Record<string, unknown>>(text, values)).rows
+  })
+  app = createApp(SETTINGS, { data, store, clock: () => now })
+  await begin()
+  await post('go', { by: 'walk', to: 'GB-ENG-07' })
+  await cheat((save) => {
+    save.counts.photos = 127
+  })
+  const spot = spotsAt('GB-ENG-07').spots[0] as Spot
+  const { photo } = await shoot(spot)
+  expect(photo.photo.n).toBe(128)
+  const { rows } = await db.query('select n from photos')
+  expect(rows).toEqual([{ n: -1 }])
+  expect((await shoot(spot)).photo).toMatchObject({ photo: null, again: 'same' })
+  const { who: _, ...drawn } = photo.photo
+  expect((await post('photos')).photos).toEqual([
+    { ...drawn, at: Math.round(drawn.at / 1000) * 1000 },
+  ])
+  await db.close()
 })
 
 it('sends only what changed to a page that has the last version', async () => {

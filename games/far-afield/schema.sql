@@ -10,7 +10,8 @@ create table if not exists saves (
   changed_at timestamptz not null default now()
 );
 
--- The rows of each player's album. They go when the save does.
+-- The rows of each player's album. They go when the save does. A row whose number is below 0 is a
+-- pack of 128 photos, which src/server/pack.ts reads and writes.
 create table if not exists photos (
   player text not null references saves (player) on delete cascade,
   n integer not null,

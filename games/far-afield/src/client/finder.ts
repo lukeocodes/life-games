@@ -2,9 +2,9 @@ import { frameFor, isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
 import { awayFrom, middleOf, type Pose } from '../play/catch.ts'
 import { boxAt } from '../play/meet.ts'
 import { CLEAR, shownOf, sizeIn } from '../play/score.ts'
+import type { Caught } from '../play/shoot.ts'
 import { isSong } from '../play/spots.ts'
 import type { Moment } from '../world/clock.ts'
-import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el, tile } from './dom.ts'
@@ -13,6 +13,7 @@ import { type IconName, icon, thingIcon } from './icons.ts'
 import { FAINT, warm } from './photo.ts'
 import type { Item, Scene } from './scene.ts'
 import { actionFor, isCalm, keyFor } from './settings.ts'
+import type { Taken } from './shots.ts'
 import { play } from './sound.ts'
 
 const AIMS: Record<string, [number, number]> = {
@@ -26,7 +27,12 @@ const BINOCULARS = 300
 
 export type Tool = 'camera' | 'binoculars'
 /** A fish they're holding up, which is all the camera's for until it's put away */
-export type Held = { note: string; pose: Pose; items: Item[]; at: { x: number; y: number } }
+export type Held = {
+  caught: Caught & { note: string }
+  pose: Pose
+  items: Item[]
+  at: { x: number; y: number }
+}
 /** Which way up they had the camera last */
 let portrait = false
 type Setting = {
@@ -42,7 +48,7 @@ type Setting = {
   /** Everyone and everything standing up, apart from the player */
   items: (now: number) => Item[]
   moment: () => Moment
-  taken: (answer: Answer<'photo'>) => void
+  taken: (answer: Taken) => void
   /** Whether a panel's open on top, so the keys are for that */
   covered: () => boolean
   /** Do anything a key can do that isn't aiming, zooming or taking a photo. Says whether it did */
@@ -315,17 +321,23 @@ export class Finder {
           (each) => Math.hypot(each.x - this.aim.x, each.y - this.aim.y) < this.wide + 80,
         ),
       )
-    const answer = await context.act('photo', {
-      notes: near.slice(0, 8).map(({ note }) => note),
-      x: me.x,
-      y: me.y,
-      away: this.away,
-      mm: this.mm,
-      cx: this.aim.x,
-      cy: this.aim.y,
-      portrait,
-      ...(held ? { catch: held.note } : {}),
-    })
+    const { where, land } = this.to.scene
+    const answer = await context.shots.take(
+      {
+        aim: {
+          x: me.x,
+          y: me.y,
+          away: this.away,
+          mm: this.mm,
+          cx: this.aim.x,
+          cy: this.aim.y,
+          portrait,
+        },
+        found: held ? [] : near.slice(0, 8),
+        held: held?.caught,
+      },
+      { where, land, moment: this.to.moment() },
+    )
     if (answer) taken(answer)
     // The server won't take two in a second
     setTimeout(() => (this.busy = false), 950)

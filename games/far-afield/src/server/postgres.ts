@@ -1,4 +1,5 @@
 import type { Photo, Save } from '../play/save.ts'
+import { pack, unpack } from './pack.ts'
 import type { Store } from './store.ts'
 
 /** Runs one statement and gives its rows */
@@ -9,6 +10,13 @@ export type PostgresStore = Store & {
   bring(player: string, save: Save, photos: Photo[]): Promise<void>
 }
 
+/** How many photos go in a pack. Bigger ones save little more, and take longer to look inside */
+const PACK = 128
+/** Which pack a photo belongs in. They're in the same table, with numbers that no photo has */
+const packOf = (n: number) => -Math.ceil(n / PACK)
+type PhotoRow = { n: number; photo: Photo | { pack: string } }
+const isPack = (photo: PhotoRow['photo']): photo is { pack: string } => 'pack' in photo
+
 /** How many saves to remember */
 const REMEMBERED = 100
 /** Where a new save's versions start. The time, so a game that's begun again never repeats one */
@@ -17,6 +25,8 @@ const FIRST = '(extract(epoch from clock_timestamp()) * 1000)::bigint'
 /**
  * Saves in Postgres, in the tables that schema.sql makes. It remembers the saves it used last, and
  * only asks for one again if it has changed since, because what a database sends out is limited.
+ *
+ * Each photo has a row to itself until there's a pack's worth, and then they share one.
  */
 export function createPostgresStore(query: Query): PostgresStore {
   const known = new Map<string, { version: string; save: string }>()
@@ -28,6 +38,53 @@ export function createPostgresStore(query: Query): PostgresStore {
       known.delete(old)
     }
   }
+
+  /** Pack every photo up to this number that isn't yet. Nothing goes until its pack is in. */
+  async function packUpTo(player: string, last: number) {
+    const loose = (await query(
+      'select n, photo from photos where player = $1 and n between 1 and $2 order by n',
+      [player, last],
+    )) as PhotoRow[]
+    const groups = new Map<number, PhotoRow[]>()
+    for (const row of loose) groups.set(packOf(row.n), [...(groups.get(packOf(row.n)) ?? []), row])
+    // Asked for after the photos, so if something else has just packed some, this has them
+    const before = await rowsOf(player, [...groups.keys()])
+    for (const [n, rows] of groups) {
+      const photos = new Map<number, Photo>()
+      for (const { n: at, photo } of before)
+        if (at === n && isPack(photo))
+          for (const each of unpack(photo.pack)) photos.set(each.n, each)
+      const already = photos.size
+      for (const { photo } of rows) if (!isPack(photo)) photos.set(photo.n, photo)
+      const done = pack([...photos.values()])
+      if (!done) continue
+      const packed = new Set(done.packed.map((photo) => photo.n))
+      const gone = rows.map((row) => row.n).filter((each) => packed.has(each))
+      // Never lose any that were in there before
+      if (!gone.length || packed.size < already) continue
+      // All or nothing. If the photos aren't all still there, something else is packing them
+      await query(
+        `with mine as (
+           select n from photos where player = $1
+           and n in (select value::integer from json_array_elements_text($3::json)) for update
+         ), put as (
+           insert into photos (player, n, photo)
+           select $1, $2::integer, $4::json where (select count(*) from mine) = $5::integer
+           on conflict (player, n) do update set photo = excluded.photo returning player
+         )
+         delete from photos using put where photos.player = put.player
+         and photos.n in (select n from mine)`,
+        [player, n, JSON.stringify(gone), JSON.stringify({ pack: done.pack }), gone.length],
+      )
+    }
+  }
+
+  const rowsOf = async (player: string, numbers: number[]) =>
+    (await query(
+      `select n, photo from photos where player = $1
+       and n in (select value::integer from json_array_elements_text($2::json))`,
+      [player, JSON.stringify(numbers)],
+    )) as PhotoRow[]
 
   return {
     async load(player) {
@@ -73,14 +130,18 @@ export function createPostgresStore(query: Query): PostgresStore {
          on conflict (player, n) do update set photo = excluded.photo`,
         [player, JSON.stringify(photos)],
       )
+      const numbers = photos.map(({ n }) => n)
+      const last = Math.floor(Math.max(...numbers) / PACK) * PACK
+      if (last < Math.min(...numbers)) return
+      // They're safe already, so if packing goes wrong it can wait for next time
+      await packUpTo(player, last).catch((error) => console.error(error))
     },
     async photos(player, numbers) {
-      const rows = await query(
-        `select photo from photos where player = $1
-         and n in (select value::integer from json_array_elements_text($2::json))`,
-        [player, JSON.stringify(numbers)],
-      )
-      const found = new Map(rows.map(({ photo }) => [(photo as Photo).n, photo as Photo]))
+      const rows = await rowsOf(player, [...new Set([...numbers, ...numbers.map(packOf)])])
+      const found = new Map<number, Photo>()
+      for (const { photo } of rows)
+        for (const each of isPack(photo) ? unpack(photo.pack) : [photo])
+          if (!isPack(photo) || !found.has(each.n)) found.set(each.n, each)
       return numbers.flatMap((n) => found.get(n) ?? [])
     },
     async bring(player, save, photos) {

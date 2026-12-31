@@ -74,6 +74,80 @@ it('only asks for a save again once it has changed', async () => {
   expect((await one.load('sam'))?.save.coins).toBe(2)
 })
 
+it('packs photos together once there are enough, and still finds each one', async () => {
+  await store.keep('sam', save)
+  await store.keep('alex', save)
+  const real = (n: number): Photo => ({
+    n,
+    at: 1_800_000_000_000 + n * 7000,
+    map: 'KE-15',
+    day: 12,
+    hour: 9.25,
+    x: 700.5,
+    y: 400.1,
+    w: 120,
+    camera: 'first-camera',
+    film: false,
+    seen: [{ id: 'lion', many: 1, points: 9, stars: 2, seed: n * 999, spot: ['open', 720, 402] }],
+    points: 9,
+  })
+  const some = (from: number, to: number) =>
+    Array.from({ length: to - from + 1 }, (_, i) => real(from + i))
+  const rows = async () =>
+    (
+      await db.query<{ n: number }>("select n from photos where player = 'sam' order by n")
+    ).rows.map(({ n }) => n)
+  await store.addPhotos('alex', some(1, 3))
+  // Photo 5 is still on a roll of film, and 9 isn't like any that can be packed
+  const odd = { ...real(9), x: 0.123 }
+  await store.addPhotos('sam', [...some(1, 4), ...some(6, 8), odd, ...some(10, 127)])
+  expect(await rows()).toHaveLength(126)
+  await store.addPhotos('sam', some(128, 130))
+  expect(await rows()).toEqual([-1, 9, 129, 130])
+  expect(await store.photos('sam', [130, 128, 9, 5, 1])).toEqual([
+    real(130),
+    real(128),
+    odd,
+    real(1),
+  ])
+
+  // The film is developed, and goes in with the rest next time
+  await store.addPhotos('sam', [real(5)])
+  await store.addPhotos('sam', some(131, 256))
+  expect(await rows()).toEqual([-2, -1, 9])
+  const all = Array.from({ length: 256 }, (_, i) => i + 1)
+  expect(await store.photos('sam', all)).toEqual(all.map((n) => (n === 9 ? odd : real(n))))
+  expect(await store.photos('alex', [1, 2, 3])).toEqual(some(1, 3))
+  await store.remove('sam')
+  expect(await store.photos('sam', all)).toEqual([])
+})
+
+it('leaves photos alone if something else is packing them', async () => {
+  await store.keep('sam', save)
+  const sharing = createPostgresStore(async (text, values) => {
+    // One goes just before its pack is put in
+    if (text.includes('for update')) await db.exec('delete from photos where n = 7')
+    return (await db.query<Record<string, unknown>>(text, values)).rows
+  })
+  const all = Array.from({ length: 128 }, (_, i) => ({
+    ...photo(i + 1),
+    at: 0,
+    day: 1,
+    hour: 0,
+    x: 0,
+    y: 0,
+    w: 1,
+    camera: '',
+    film: false,
+    seen: [],
+    points: 0,
+  }))
+  await sharing.addPhotos('sam', all)
+  const { rows } = await db.query('select n from photos where n < 0')
+  expect(rows).toEqual([])
+  expect(await store.photos('sam', [6, 7, 8])).toEqual([all[5], all[7]])
+})
+
 it('brings a game over from the old store once, with its photos', async () => {
   const old = createMemoryStore()
   const moving = createMovingStore(old, store)
