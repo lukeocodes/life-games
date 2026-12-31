@@ -306,7 +306,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       const seen =
         held && fish && pose
           ? judgeCatch(frame, pose, fish, held.cm)
-          : judge(frame, subjects, land, where.grows, me)
+          : judge(frame, subjects, land, me)
       if (!seen.length) return { photo: null, film, left: save.film.left, news: [] }
 
       const moment = momentOf(now, save, where)

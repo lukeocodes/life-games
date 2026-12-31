@@ -1,5 +1,6 @@
-import type { TownSeed } from '../seeds/types.ts'
+import type { PlantSeed, TownSeed } from '../seeds/types.ts'
 import { type Land, type Thing, TILE } from './land.ts'
+import { growingOn } from './plants.ts'
 import { hashOf, noise, roll } from './random.ts'
 
 /** Tiles along each side of a town */
@@ -20,10 +21,21 @@ export const BUILDINGS: Record<string, { wide: number; door: number }> = {
   house: { wide: 200, door: 60 },
 }
 
-type Around = { sea: string; trains: boolean; port: boolean; wild: string }
+type Around = {
+  sea: string
+  trains: boolean
+  port: boolean
+  /** The map it's on, that map's landscape, and what could grow there */
+  wild: string
+  biome: string
+  plants: PlantSeed[]
+}
 
 /** Lay out a town: three streets of buildings round a square, and a harbour if it's a port. */
-export function growTown(town: Pick<TownSeed, 'id'>, { sea, trains, port, wild }: Around): Land {
+export function growTown(
+  town: Pick<TownSeed, 'id'>,
+  { sea, trains, port, wild, biome, plants }: Around,
+): Land {
   const size = TOWN_SIZE
   const seed = hashOf(`town:${town.id}`)
   const corners = size + 1
@@ -48,8 +60,18 @@ export function growTown(town: Pick<TownSeed, 'id'>, { sea, trains, port, wild }
   const pave = (x0: number, y0: number, x1: number, y1: number) => {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) paved[y * size + x] = 1
   }
+  const growing = growingOn(plants, { id: wild, biome }, town.id)
   const stand = (kind: string, x: number, y: number, scale = 100, look = 0) => {
-    things.push({ kind, look, x: x * TILE + 16, y: y * TILE + 20, scale })
+    const grows = kind === 'tree' || kind === 'bush'
+    const plant = grows ? growing(kind === 'bush', false, x, y) : undefined
+    things.push({
+      kind,
+      look,
+      x: x * TILE + 16,
+      y: y * TILE + 20,
+      scale,
+      ...(plant ? { plant } : {}),
+    })
     solid[y * size + x] = 1
   }
 

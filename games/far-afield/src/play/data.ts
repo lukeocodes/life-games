@@ -1,4 +1,11 @@
-import type { AnimalSeed, MapSeed, RouteSeed, SeaSeed, WorldFile } from '../seeds/types.ts'
+import type {
+  AnimalSeed,
+  MapSeed,
+  PlantSeed,
+  RouteSeed,
+  SeaSeed,
+  WorldFile,
+} from '../seeds/types.ts'
 import { grow, type Land } from '../world/land.ts'
 import { growSea } from '../world/sea.ts'
 import { growTown } from '../world/town.ts'
@@ -6,7 +13,7 @@ import { growTown } from '../world/town.ts'
 /** The seeds that both the page and the server play by. */
 export type GameData = {
   world: Omit<WorldFile, 'outline'>
-  places: Record<string, { maps: MapSeed[]; animals: AnimalSeed[] }>
+  places: Record<string, { maps: MapSeed[]; animals: AnimalSeed[]; plants: PlantSeed[] }>
 }
 
 export type Guide = ReturnType<typeof guideTo>
@@ -33,6 +40,7 @@ export function guideTo({ world, places }: GameData) {
     /** Every species once, however many places it's in */
     animals,
     animalsIn: (place: string) => places[place]?.animals ?? [],
+    plantsIn: (place: string) => places[place]?.plants ?? [],
     /** The place a map or a town is in: `KE` for `KE-05`, and for the sea off Mombasa */
     placeOf: (id: string) => (seas.get(id)?.town ?? id).slice(0, 2),
     /** Whether you can get from one map to another without crossing the sea */
@@ -125,12 +133,15 @@ export function habitatOf(guide: Guide, id: string): { id: string; name: string 
 
 export function landAt(guide: Guide, where: Where): Land {
   if (where.kind === 'sea') return growSea(where)
-  if (where.kind === 'map') return grow(where)
+  const plants = guide.plantsIn(guide.placeOf(where.id))
+  if (where.kind === 'map') return grow(where, plants)
   const routes = guide.routesFrom(where.id)
   return growTown(where, {
     sea: where.sea,
     trains: routes.some(({ kind }) => kind === 'train'),
     port: guide.seasFrom(where.id).length > 0,
     wild: where.nextTo[0]?.to ?? '',
+    biome: where.grows,
+    plants,
   })
 }

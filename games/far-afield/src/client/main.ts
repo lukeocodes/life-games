@@ -37,7 +37,8 @@ void run()
 function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {
   const places: GameData['places'] = {}
   files.forEach((file, i) => {
-    if (file.open) places[i ? 'KE' : 'GB'] = { maps: file.maps, animals: file.animals }
+    if (file.open)
+      places[i ? 'KE' : 'GB'] = { maps: file.maps, animals: file.animals, plants: file.plants }
   })
   return guideTo({ world, places })
 }
