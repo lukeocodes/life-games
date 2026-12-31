@@ -436,7 +436,38 @@ describe('getting about', () => {
     const flown = await post('go', { by: 'flight', to: 'KE-T1' })
     expect(flown.me).toMatchObject({ coins: 150, stamps: ['GB', 'KE'] })
     expect(flown.news.map((each: { id: string }) => each.id)).toContain('kenya')
-    expect((await post('go', { by: 'train', to: 'KE-T2' })).me.coins).toBe(110)
+    const { me } = await post('go', { by: 'train', to: 'KE-T2' })
+    expect(me.coins).toBe(110)
+    expect(me.trips).toEqual({
+      dots: ['GB-ENG-T1', 'KE-T1', 'KE-T2'],
+      lines: [
+        [0, 1, 'a'],
+        [1, 2, 'l'],
+      ],
+      last: 'KE-T2',
+    })
+  })
+
+  it('joins two towns when someone walks out of one and takes a bus to the other', async () => {
+    await begin()
+    await post('go', { by: 'walk', to: 'GB-ENG-07' })
+    expect((await post('go', { by: 'walk', to: 'GB-ENG-T1' })).me.trips.lines).toEqual([])
+    await post('go', { by: 'walk', to: 'GB-ENG-07' })
+    const { me } = await post('go', { by: 'bus', to: 'GB-WLS-T1' })
+    expect(me.trips).toMatchObject({ dots: ['GB-ENG-T1', 'GB-WLS-T1'], lines: [[0, 1, 'l']] })
+  })
+
+  it('starts keeping journeys in a game from before they were kept', async () => {
+    await begin()
+    await cheat((save) => {
+      delete (save as Partial<typeof save>).trips
+      save.place = 'GB-ENG-07'
+    })
+    expect((await post('go', { by: 'bus', to: 'GB-SCT-T1' })).me.trips).toEqual({
+      dots: ['GB-SCT-T1'],
+      lines: [],
+      last: 'GB-SCT-T1',
+    })
   })
 
   it('hires a boat, or uses their own, and always gets back to port', async () => {

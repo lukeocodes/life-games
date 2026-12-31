@@ -175,7 +175,7 @@ async function run() {
       world,
       surface,
       say,
-      been: () => context.me && { place: context.me.place, maps: context.me.maps },
+      been: () => context.me,
       close: () => game?.resume(),
     })
 
