@@ -26,6 +26,7 @@ import { wayTo } from './quests.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
+import type { Taken } from './shots.ts'
 import { around, play } from './sound.ts'
 
 const WALK = 160
@@ -551,7 +552,7 @@ export class Game {
 
   private kept = false
   /** Hold up what they've caught, and get the camera out. Who's taking the photo is best not asked. */
-  private holdUp({ note, animal, cm, at: [x, y] }: Answer<'land'>) {
+  private holdUp({ note, animal, cm, cast, at: [x, y] }: Answer<'land'>) {
     const { context, scene } = this
     const fish = context.guide.animals.get(animal)
     if (!fish) return
@@ -563,7 +564,7 @@ export class Game {
     play('found')
     this.kept = false
     this.raise('camera', {
-      note,
+      caught: { note, animal: fish, cm, cast, at: [x, y] },
       at: { x, y },
       pose: poseOf(fish, cm, x, y),
       items: catchItems(
@@ -587,7 +588,7 @@ export class Game {
     this.context.me.kit.some((id) => this.context.guide.kit.get(id)?.kind === 'rod')
 
   /** A print of the photo just taken, for a few seconds. */
-  private showPhoto(answer: Answer<'photo'>) {
+  private showPhoto(answer: Taken) {
     this.shownUntil = performance.now() + 5200
     const { log, guide } = this.context
     const film = answer.film

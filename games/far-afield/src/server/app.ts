@@ -3,7 +3,7 @@ import { createLife, LifeError, type Player } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
 import { type Changes, changesTo } from '../play/changes.ts'
 import type { GameData } from '../play/data.ts'
-import type { News, Photo } from '../play/save.ts'
+import type { News, Photo, Save } from '../play/save.ts'
 import { createPlay, type Me, type Turn } from './play.ts'
 import { Refusal } from './refusal.ts'
 import type { Store } from './store.ts'
@@ -34,14 +34,27 @@ type Latest = { me: Me | null; rev: string }
 /** For playing without Life. The key is all that brings them back to their save. */
 export type Guest = SignedIn & { key: string }
 /** What every action answers with, besides its own news */
-export type Acted = { me: Me; now: number; build: string; news?: News[] }
+export type Acted = {
+  me: Me
+  now: number
+  build: string
+  news?: News[]
+  /** Why the action itself couldn't happen, when the photos that came with it did */
+  refused?: string
+  /** How many of those photos couldn't be kept */
+  missed?: number
+}
 /** How that's sent: only what changed, if the page has the version from just before */
-export type Sent = Omit<Acted, 'me'> & { rev: string } & (
-    | { me: Me }
-    | { from: string; changes: Changes }
-  )
+export type Sent = Omit<Acted, 'me'> & {
+  rev: string
+} & ({ me: Me } | { from: string; changes: Changes })
 
 const LONGEST_BODY = 8_000
+/** With photos in it as well, which bring a note for each animal */
+const WITH_PHOTOS = 40_000
+/** The most photos to bring at once, and how long ago they can be from */
+const MOST_PHOTOS = 12
+const LATE = 30 * 60_000
 const PAGE = 24
 const HOUR = 3_600_000
 /** How long a guest's key is good for after they last played */
@@ -81,30 +94,78 @@ export function createApp(settings: Settings, options: Options) {
     return session
   }
 
-  /** Load a save, do one thing to it, and keep it. Nothing is kept if anything goes wrong. */
+  /**
+   * Take the photos that the page has been holding on to, in order, as if each had come when it was
+   * taken. Every rule holds, so one that breaks any is left out, and the rest still count.
+   */
+  async function catchUp(player: string, save: Save, held: Record<string, unknown>[], now: number) {
+    const done = { save, news: [] as News[], photos: [] as Photo[], missed: 0 }
+    for (const body of held) {
+      const at = typeof body.at === 'number' && Number.isFinite(body.at) ? body.at : now
+      const turn: Turn = {
+        player,
+        save: structuredClone(done.save),
+        body,
+        now: Math.min(now, Math.max(now - LATE, at)),
+        photos: [],
+      }
+      try {
+        const { news } = await play.actions.photo(turn)
+        done.save = turn.save
+        done.news.push(...news)
+        done.photos.push(...turn.photos)
+      } catch (error) {
+        if (!(error instanceof Refusal)) throw error
+        done.missed++
+      }
+    }
+    return done
+  }
+
+  /**
+   * Load a save, do one thing to it, and keep it. Nothing is kept if anything goes wrong, except
+   * photos that came with it.
+   */
   async function act(
     player: string,
     action: string,
     run: (turn: Turn) => Promise<object>,
     body: Record<string, unknown>,
   ): Promise<Sent> {
+    const held = Array.isArray(body.photos)
+      ? body.photos.filter((each) => each && typeof each === 'object').slice(0, MOST_PHOTOS)
+      : []
     // If another tab got in first, start again from what it left
     for (let tries = 0; tries < 3; tries++) {
       const kept = await store.load(player)
       if (!kept) throw new Refusal(409, 'no_save')
       const before = JSON.stringify(kept.save)
-      const turn: Turn = { player, save: kept.save, body, now: clock(), photos: [] }
-      play.ready(turn.save, player, turn.now, action)
-      const answer = await run(turn)
+      const now = clock()
+      play.ready(kept.save, player, now, action)
+      const early = await catchUp(player, kept.save, held, now)
+      let turn: Turn = { player, save: early.save, body, now, photos: [] }
+      let answer: { news?: News[]; refused?: string } = {}
+      if (held.length) turn.save = structuredClone(early.save)
+      try {
+        answer = await run(turn)
+      } catch (error) {
+        if (!held.length || !(error instanceof Refusal)) throw error
+        turn = { ...turn, save: early.save, photos: [] }
+        answer = { refused: error.code }
+      }
+      const photos = [...early.photos, ...turn.photos]
+      const news = [...early.news, ...(answer.news ?? [])]
       const changed = JSON.stringify(turn.save) !== before
       const rev = changed ? await store.keep(player, turn.save, kept.version) : kept.version
       if (!rev) continue
-      if (turn.photos.length) await store.addPhotos(player, turn.photos)
+      if (photos.length) await store.addPhotos(player, photos)
       const me = play.view(turn.save)
       const from = kept.version
       return {
         ...answer,
-        now: turn.now,
+        ...(news.length || answer.news ? { news } : {}),
+        ...(early.missed ? { missed: early.missed } : {}),
+        now,
         build: BUILD,
         rev,
         ...(body.rev === from
@@ -215,7 +276,7 @@ export function createApp(settings: Settings, options: Options) {
   for (const [name, run] of Object.entries(play.actions))
     routes[`POST /api/${name}`] = async (request) => {
       const { player } = await sessionOf(request)
-      return act(player.id, name, run, await bodyOf(request))
+      return act(player.id, name, run, await bodyOf(request, WITH_PHOTOS))
     }
 
   return async function handle(request: Request): Promise<Response> {
@@ -245,9 +306,9 @@ export function createApp(settings: Settings, options: Options) {
 const answer = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
-async function bodyOf(request: Request): Promise<Record<string, unknown>> {
+async function bodyOf(request: Request, longest = LONGEST_BODY): Promise<Record<string, unknown>> {
   const text = await request.text()
-  if (text.length > LONGEST_BODY) throw new Refusal(413, 'too_long')
+  if (text.length > longest) throw new Refusal(413, 'too_long')
   try {
     const body = JSON.parse(text)
     if (body && typeof body === 'object') return body

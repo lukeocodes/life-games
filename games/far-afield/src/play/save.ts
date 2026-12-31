@@ -299,7 +299,7 @@ export function pay(save: Save, coins: number) {
 
 /** How a photo compares with those already taken of exactly the same animals. */
 export function againOf(
-  save: Save,
+  save: Pick<Save, 'taken'>,
   who: string | undefined,
   points: number,
 ): 'new' | 'better' | 'same' {

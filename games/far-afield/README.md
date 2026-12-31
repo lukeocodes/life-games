@@ -40,11 +40,11 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
 
-**It asks for as little as it can**, because free hosting limits how often a page can ask. When someone finds an animal, the server also says what else is in that area, and that holds until the animals move on. Answers carry only what changed in the save, which `src/play/changes.ts` works out and the page puts back together.
+**It asks for as little as it can**, because free hosting limits how often a page can ask. When someone finds an animal, the server also says what else is in that area, and that holds until the animals move on. Answers carry only what changed in the save, which `src/play/changes.ts` works out and the page puts back together. The page works out each photo itself with `src/play/shoot.ts`, and most wait up to 45 seconds to go along with whatever it asks next. The server then does every sum again, and has the last word.
 
 **Quests are made for each player.** `src/play/quests.ts` writes them from where someone is, what they've photographed and what they own, so no two people follow the same line. Any fare is paid for, and the animal they're looking for will be there.
 
-**Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look.
+**Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look. In Postgres they're packed together, 128 to a row, which `src/server/pack.ts` gets down to about 35 bytes each.
 
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats: `lioness pattern=rosettes` is a leopard, and `pony pattern=stripes` is a zebra. `src/art/patterns.ts` has the coats, and any of them goes on any animal.
 

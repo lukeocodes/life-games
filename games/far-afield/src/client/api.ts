@@ -21,6 +21,10 @@ export type Answer<Name extends Action> = Awaited<ReturnType<Actions[Name]>> & A
 
 export type Api = ReturnType<typeof createApi>
 
+type Waiting = { collect: () => object[]; sent: (many: number) => void }
+/** Sending the same photos again would only get the same answer */
+const HOPELESS = ['no_save', 'too_long', 'bad_request']
+
 /** Where a guest's key is kept. It's the only way back to their game. */
 const KEY = 'far-afield-guest'
 export const guestKey = {
@@ -41,12 +45,18 @@ export function createApi(
   /** Their game as the server last told it, and which version that was */
   let known: Me | null = null
   let rev = ''
+  /** Photos that are waiting to go with something, if there are any */
+  let photos: Waiting = { collect: () => [], sent: () => {} }
+  /** Settles when the photos on their way have arrived */
+  let carrying: Promise<unknown> | undefined
 
   async function once<T>(name: string, body: unknown): Promise<T> {
     let response: Response
     try {
       response = await send(`/api/${name}`, {
         method: 'POST',
+        // So that the last photos still arrive if the page is closing
+        keepalive: name === 'keep',
         headers: { authorization: `Bearer ${session}`, 'content-type': 'application/json' },
         body: JSON.stringify(body ?? {}),
       })
@@ -74,6 +84,7 @@ export function createApi(
 
   /** A session ends after a few hours, so sign in again and carry on. */
   async function call<T>(name: string, body?: unknown): Promise<T> {
+    if (photos.collect().length) await act('keep').catch(() => {})
     return again(() => once<T>(name, body))
   }
 
@@ -87,10 +98,29 @@ export function createApi(
     }
   }
 
-  /** Do something in the game. Only what changed comes back, so put it together with the rest. */
+  /**
+   * Do something in the game, and send any photos that are waiting. Only what changed comes back, so
+   * put it together with the rest.
+   */
   async function act(name: string, body?: object): Promise<Acted> {
+    // Photos have to arrive before whatever was done after them
+    while (carrying) await carrying
+    const waiting = photos.collect()
+    if (!waiting.length) return ask(name, body)
+    const asked = ask(name, { ...body, photos: waiting })
+    carrying = asked
+      .catch(() => {})
+      .then(() => {
+        carrying = undefined
+      })
+    return asked
+  }
+
+  async function ask(name: string, body: { photos?: object[] } = {}): Promise<Acted> {
+    const many = body.photos?.length ?? 0
     try {
       const sent = await again(() => once<Sent>(name, { ...body, rev }))
+      photos.sent(many)
       if ('me' in sent) {
         known = sent.me
         rev = sent.rev
@@ -102,13 +132,23 @@ export function createApi(
       if (!known) throw new ApiError('server_error')
       return { ...sent, me: { ...known } }
     } catch (error) {
+      // Try the photos again later, unless the server got them and will never take them
+      if (error instanceof ApiError && HOPELESS.includes(error.code)) photos.sent(many)
       // Something may be shown that never happened, so ask for all of it next time
       rev = ''
       throw error
     }
   }
 
-  return { signIn, call, act }
+  return {
+    signIn,
+    call,
+    act,
+    /** Bring these photos along whenever there's something to ask */
+    carry(waiting: Waiting) {
+      photos = waiting
+    },
+  }
 }
 
 /** What went wrong, in words */

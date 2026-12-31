@@ -39,6 +39,7 @@ const CLOSE_ENOUGH = 150
 
 export type Group = {
   spot: Spot
+  seed: number
   note: string
   animal: AnimalSeed
   members: Member[]
@@ -220,6 +221,7 @@ export class Field {
     const group: Group = {
       spot,
       note: answer.note,
+      seed: answer.seed,
       animal,
       members,
       since: performance.now(),
@@ -285,10 +287,10 @@ export class Field {
   }
 
   /** The animals near enough to be in a photo */
-  subjects(): (Subject & { note: string })[] {
+  subjects(): (Subject & { note: string; spot: Spot; seed: number })[] {
     return this.groups
       .filter(({ fled }) => !fled)
-      .map(({ animal, members, note }) => ({ animal, members, note }))
+      .map(({ animal, members, note, spot, seed }) => ({ animal, members, note, spot, seed }))
   }
 
   // Drawing

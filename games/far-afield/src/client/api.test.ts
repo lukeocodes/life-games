@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createApi } from './api.ts'
 
 type Reply = { status?: number; [name: string]: unknown }
@@ -55,4 +55,58 @@ it('signs in again when the session ends, and carries on from there', async () =
   await api.signIn()
   expect((await api.act('wait')).me.coins).toBe(2)
   expect(asked.at(-1)?.rev).toBe('7')
+})
+
+describe('photos that are waiting', () => {
+  /** Holds photos as the game does, and gives them up once they've been dealt with */
+  function holding(api: ReturnType<typeof createApi>, ...photos: object[]) {
+    api.carry({ collect: () => [...photos], sent: (many) => photos.splice(0, many) })
+    return photos
+  }
+  const done = (rev: string) => ({ rev, me: { coins: 1, met: [] } })
+
+  it('go along with whatever is asked next, once', async () => {
+    const { api, asked } = withReplies(guest, done('2'), done('3'))
+    await api.signIn()
+    const photos = holding(api, { at: 1 }, { at: 2 })
+    await api.act('find')
+    await api.act('find')
+    expect(photos).toEqual([])
+    expect(asked.map((each) => (each as { photos?: object[] }).photos?.length)).toEqual([
+      undefined,
+      2,
+      undefined,
+    ])
+  })
+
+  it('arrive before anything done after them, and before the album is read', async () => {
+    const { api, asked } = withReplies(guest, done('2'), done('3'), done('4'), { photos: [] })
+    await api.signIn()
+    const photos = holding(api, { at: 1 })
+    await Promise.all([api.act('find'), api.act('go')])
+    // The second waited, so it already knew what the first one changed
+    expect(asked.map(({ name, rev }) => [name, rev]).slice(1)).toEqual([
+      ['find', '1'],
+      ['go', '2'],
+    ])
+    photos.push({ at: 2 })
+    await api.call('photos')
+    expect(asked.map(({ name }) => name).slice(3)).toEqual(['keep', 'photos'])
+  })
+
+  it('are tried again if they may not have arrived, but not if they never will', async () => {
+    const { api } = withReplies(
+      guest,
+      { status: 500, error: 'server_error' },
+      { status: 409, error: 'busy' },
+      { status: 409, error: 'no_save' },
+    )
+    await api.signIn()
+    const photos = holding(api, { at: 1 })
+    await expect(api.act('keep')).rejects.toThrow('server_error')
+    await expect(api.act('keep')).rejects.toThrow('busy')
+    expect(photos).toHaveLength(1)
+    await expect(api.act('keep')).rejects.toThrow('no_save')
+    expect(photos).toEqual([])
+  })
 })
