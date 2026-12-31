@@ -128,9 +128,76 @@ try {
     await picture('kenya')
   })
 
+  await step('walks round a map and over the edge into the next one', async () => {
+    const view = game.locator('#view')
+    const place = game.locator('.where h2')
+    await panel.getByRole('button', { name: 'Turkana' }).first().click()
+    await panel.getByRole('button', { name: 'Walk here' }).click()
+    await place.getByText('Turkana').waitFor()
+    await panel.waitFor({ state: 'hidden' })
+    const marker = game.locator('.marker')
+    const spot = () => marker.getAttribute('style')
+    const before = await spot()
+    await page.keyboard.down('Shift')
+    await page.keyboard.down('ArrowUp')
+    await page.waitForTimeout(400)
+    await page.keyboard.up('ArrowUp')
+    await page.keyboard.up('Shift')
+    assert.notEqual(await spot(), before)
+    await picture('walk')
+
+    // The map from above names every way out
+    await game.getByRole('button', { name: 'Map from above' }).click()
+    await game.locator('.to', { hasText: 'Chalbi' }).waitFor()
+    assert.equal(await game.locator('.to', { hasText: 'Uganda' }).count(), 3)
+    await picture('above')
+    await game.getByRole('button', { name: 'Map from above' }).click()
+
+    // Follow the path to Chalbi by tapping towards it
+    const target = await game
+      .locator('.to', { hasText: 'Chalbi' })
+      .evaluate((label) => Number.parseFloat((label as HTMLElement).style.top))
+    const box = await view.boundingBox()
+    assert(box)
+    for (let tries = 0; tries < 40; tries++) {
+      if ((await place.textContent()) !== 'Turkana') break
+      // The view is 1,032 units across, and the map is 2,048
+      const y = Number(((await spot()) ?? '').match(/top: ([\d.]+)/)?.[1])
+      const down = (30 + (target - y) * 20.48) * (box.width / 1032)
+      const reach = box.height / 2 - 10
+      await page.mouse.click(
+        box.x + box.width - 3,
+        box.y + box.height / 2 + Math.max(-reach, Math.min(reach, down)),
+      )
+      await page.waitForTimeout(700)
+    }
+    assert.equal(await place.textContent(), 'Chalbi')
+    // They come in on the west side, the side Turkana is on, and may have taken a few steps since
+    assert(Number.parseFloat((await spot())?.match(/left: ([\d.]+)/)?.[1] ?? '99') < 20)
+    await picture('next-map')
+  })
+
+  await step('waits for the evening', async () => {
+    const clock = game.locator('.where p')
+    await game.getByRole('button', { name: 'Wait' }).click()
+    await game.getByRole('button', { name: 'Until dusk' }).click()
+    await clock.getByText(/^1[89]:/).waitFor()
+    await game.getByRole('button', { name: 'Wait' }).click()
+    await game.getByRole('button', { name: '3 hours' }).click()
+    await clock.getByText(/^2[12]:/).waitFor()
+    await picture('night')
+    await game.getByRole('button', { name: 'Leave' }).click()
+    await panel.locator('#chosen h3', { hasText: 'Chalbi' }).waitFor()
+  })
+
   await step('fits a phone', async () => {
     await page.setViewportSize({ width: 390, height: 780 })
     await picture('phone-kenya')
+    await panel.getByRole('button', { name: 'Walk here' }).click()
+    await game.locator('.where').waitFor()
+    await page.waitForTimeout(300)
+    await picture('phone-walk')
+    await game.locator('#view').press('Escape')
     await panel.getByRole('button', { name: 'Globe' }).click()
     await picture('phone-globe')
     const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)

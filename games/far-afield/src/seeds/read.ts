@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import type { MapSeed, PlaceFile, RouteSeed, Topology, TownSeed, WorldFile } from './types.ts'
+import type { MapSeed, PlaceFile, RouteSeed, Side, Topology, TownSeed, WorldFile } from './types.ts'
 
 /** The seeds as written, one list of rows for each file. */
 export type Seeds = ReturnType<typeof readSeeds>
@@ -69,6 +69,7 @@ export function worldFile(seeds: Seeds): WorldFile {
       .filter((route) => open.has(placeOf(route.from)) && open.has(placeOf(route.to)))
       .map(({ from = '', to = '', kind }) => ({ from, to, kind: kind as RouteSeed['kind'] })),
     outline: seeds.world,
+    minutesPerGameDay: seeds.settings.minutesPerGameDay,
   }
 }
 
@@ -97,11 +98,23 @@ const townOf = (row: Record<string, string>): TownSeed => ({
   at: [Number(row.lon), Number(row.lat)],
 })
 
+/** `KE-05@E38` is Samburu, on the east side, 38% of the way down it. */
+export const nextTo = (text = ''): MapSeed['nextTo'] =>
+  text
+    .split(' ')
+    .filter(Boolean)
+    .map((way) => {
+      const [to = '', where = ''] = way.split('@')
+      return { to, side: where[0] as Side, along: Number(where.slice(1)) }
+    })
+
 const mapOf = (row: Record<string, string>): MapSeed => ({
   id: row.id ?? '',
   part: row.part ?? '',
   name: row.name ?? '',
   biome: row.biome ?? '',
   sea: row.sea ?? '',
-  nextTo: row.next_to?.split(' ').filter(Boolean) ?? [],
+  size: row.size as MapSeed['size'],
+  at: [Number(row.lon), Number(row.lat)],
+  nextTo: nextTo(row.next_to),
 })

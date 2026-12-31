@@ -6,6 +6,7 @@ import { button, count, el } from './dom.ts'
 import { type Found, GlobeView } from './globe.ts'
 import type { Point } from './projection.ts'
 import { shapesOf } from './shapes.ts'
+import { Walk } from './walk.ts'
 
 const SIDES: Record<string, string> = { N: 'north', E: 'east', S: 'south', W: 'west' }
 const SOURCES = [
@@ -36,6 +37,7 @@ export async function openAtlas(life: LifeFrame) {
   const globe = new GlobeView(surface, world, shapes)
   const biomes = new Map(world.biomes.map((biome) => [biome.id, biome]))
   let country: CountryView | undefined
+  let walk: Walk | undefined
 
   const say = (text: string) => {
     status.textContent = text
@@ -211,11 +213,11 @@ export async function openAtlas(life: LifeFrame) {
     for (const each of panel.querySelectorAll<HTMLElement>('[data-map]'))
       each.toggleAttribute('aria-current', each.dataset.map === map.id)
     const towns = world.towns.filter((town) => town.map === map.id)
-    const next = map.nextTo.flatMap((id) => {
-      const own = file.maps.find((other) => other.id === id)
+    const next = map.nextTo.flatMap(({ to }) => {
+      const own = file.maps.find((other) => other.id === to)
       return own ? [own] : []
     })
-    const abroad = [...new Set(map.nextTo.map((id) => id.slice(0, 2)))]
+    const abroad = [...new Set(map.nextTo.map(({ to }) => to.slice(0, 2)))]
       .filter((id) => !map.id.startsWith(id))
       .map((id) => world.places.find((place) => place.id === id)?.name)
     const sea = [...map.sea].map((side) => SIDES[side])
@@ -225,24 +227,47 @@ export async function openAtlas(life: LifeFrame) {
       sea.length === 4 ? 'Sea all round' : sea.length > 0 && `Sea to the ${listed(sea)}`,
       abroad.length > 0 && `Borders ${listed(abroad)}`,
     ].filter(Boolean)
-    document
-      .querySelector('#chosen')
-      ?.replaceChildren(
+    document.querySelector('#chosen')?.replaceChildren(
+      el(
+        'section',
+        { className: 'card' },
+        el('h3', { textContent: map.name }),
+        el('ul', {}, ...facts.map((fact) => el('li', { textContent: String(fact) }))),
+        button('Walk here', () => startWalk(file, view, map), 'main'),
+        next.length > 0 && el('p', { textContent: 'You can walk to:' }),
         el(
-          'section',
-          { className: 'card' },
-          el('h3', { textContent: map.name }),
-          el('ul', {}, ...facts.map((fact) => el('li', { textContent: String(fact) }))),
-          next.length > 0 && el('p', { textContent: 'You can walk to:' }),
-          el(
-            'p',
-            { className: 'links' },
-            ...next.map((other) => button(other.name, () => chooseMap(file, view, other))),
-          ),
+          'p',
+          { className: 'links' },
+          ...next.map((other) => button(other.name, () => chooseMap(file, view, other))),
         ),
-      )
+      ),
+    )
     panel.scrollTo({ top: 0 })
     say(`${map.name}. ${facts.join('. ')}`)
+  }
+
+  function startWalk(file: OpenPlace, from: CountryView, map: MapSeed) {
+    const label = view.getAttribute('aria-label') ?? ''
+    walk = new Walk(
+      {
+        surface,
+        view,
+        maps: file.maps,
+        minutesPerDay: world.minutesPerGameDay,
+        beyond: (id) =>
+          world.places.find((each) => id.startsWith(each.id))?.name ?? 'The next place',
+        say,
+        leave: (last) => {
+          walk = undefined
+          view.setAttribute('aria-label', label)
+          surface.draw = from.draw
+          surface.redraw()
+          chooseMap(file, from, last)
+          panel.querySelector<HTMLElement>('#chosen .main')?.focus()
+        },
+      },
+      map,
+    )
   }
 
   const swatch = (biome: string) => {
@@ -264,6 +289,7 @@ export async function openAtlas(life: LifeFrame) {
     return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0
   }
   canvas.addEventListener('pointerdown', (event) => {
+    if (walk) return
     if (!pointers.size) moved = 0
     pointers.set(event.pointerId, at(event))
     canvas.setPointerCapture(event.pointerId)
@@ -288,7 +314,7 @@ export async function openAtlas(life: LifeFrame) {
   canvas.addEventListener(
     'wheel',
     (event) => {
-      if (country) return
+      if (country || walk) return
       event.preventDefault()
       globe.zoomBy(Math.exp(-event.deltaY * 0.0015))
     },
@@ -302,6 +328,7 @@ export async function openAtlas(life: LifeFrame) {
   }
 
   view.addEventListener('keydown', (event) => {
+    if (walk) return
     if (country) {
       if (event.key === 'Escape') panel.querySelector('button')?.click()
       return

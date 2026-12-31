@@ -21,15 +21,20 @@ export type PlaceSeed = { id: string; name: string; at: LonLat; maps: number; op
 export type TownSeed = { id: string; map: string; name: string; at: LonLat }
 export type RouteSeed = { from: string; to: string; kind: 'flight' | 'train' }
 export type BiomeSeed = { id: string; name: string; colour: string }
+export type Side = 'N' | 'E' | 'S' | 'W'
 export type MapSeed = {
   id: string
+  size: 'small' | 'medium' | 'large'
+  /** Its middle, which sets where the sun is */
+  at: LonLat
   /** The nation or region it's in, if it has one */
   part: string
   name: string
   biome: string
   /** The sides that are sea, such as `NE` for north and east */
   sea: string
-  nextTo: string[]
+  /** Maps you can walk to, the side they're on, and how far along it out of 100 */
+  nextTo: { to: string; side: Side; along: number }[]
 }
 
 export type WorldFile = {
@@ -40,6 +45,8 @@ export type WorldFile = {
   towns: TownSeed[]
   routes: RouteSeed[]
   outline: Topology
+  /** Real minutes for each day in the game */
+  minutesPerGameDay: number
 }
 
 export type OpenPlace = {

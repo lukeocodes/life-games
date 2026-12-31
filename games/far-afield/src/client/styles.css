@@ -294,6 +294,151 @@ summary {
   color: var(--accent);
 }
 
+/* Walking round a map */
+.walking aside {
+  display: none;
+}
+
+#game.walking > main {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.walking canvas {
+  cursor: pointer;
+}
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud > * {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.where,
+.note {
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.where {
+  top: 0.75rem;
+  left: 0.75rem;
+  max-width: calc(100% - 10rem);
+  pointer-events: none;
+}
+
+.note {
+  bottom: 4.5rem;
+  left: 50%;
+  translate: -50%;
+  pointer-events: none;
+}
+
+.note:empty {
+  display: none;
+}
+
+.hud .bar {
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.hud .bar > * {
+  pointer-events: auto;
+}
+
+.waits {
+  position: absolute;
+  right: 0;
+  bottom: 3.25rem;
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.waits[hidden] {
+  display: none;
+}
+
+.hud .small {
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 7.5rem;
+  height: 7.5rem;
+  padding: 0;
+  border: 3px solid var(--card);
+}
+
+.hud .small.big {
+  width: min(100% - 1.5rem, 34rem, 100vh - 12rem);
+  height: auto;
+  aspect-ratio: 1;
+  z-index: 1;
+}
+
+.small canvas {
+  border-radius: 0.3rem;
+  image-rendering: pixelated;
+}
+
+.marker {
+  position: absolute;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #d5402b;
+  translate: -50% -50%;
+}
+
+.to {
+  display: none;
+  position: absolute;
+  width: max-content;
+  max-width: 45%;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.3rem;
+  background: var(--card);
+  font-size: 0.85rem;
+}
+
+.big .to {
+  display: block;
+}
+
+.to.locked {
+  color: var(--soft);
+  opacity: 0.85;
+}
+
+.to-N {
+  translate: -50% 0.3rem;
+}
+
+.to-S {
+  translate: -50% calc(-100% - 0.3rem);
+}
+
+.to-W {
+  translate: 0.3rem -50%;
+}
+
+.to-E {
+  translate: calc(-100% - 0.3rem) -50%;
+}
+
 /* Read out, not shown */
 .unseen {
   position: absolute;

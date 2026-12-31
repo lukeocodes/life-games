@@ -15,7 +15,7 @@ import numpy as np
 import shapely
 import topojson
 
-from world import CACHE, HERE, SEEDS, polygons, read, rows
+from world import CACHE, HERE, SEEDS, km2, polygons, read, rows
 
 warnings.filterwarnings("ignore")
 RELEASED = {"GB", "KE"}
@@ -33,6 +33,8 @@ TOWNS = {
     "NL": ["Amsterdam"], "BO": ["La Paz", "Santa Cruz"], "BJ": ["Cotonou"], "TZ": ["Dodoma", "Dar es Salaam"],
     "EH": [("Laayoune", -13.2, 27.15)], "LK": ["Colombo"], "SZ": ["Mbabane"], "CI": ["Yamoussoukro", "Abidjan"], "AQ": [("Antarctic Peninsula Camp", None, None)],
 }
+# Maps that only touch because small islands are shared between them. These need a boat
+NOT_ON_FOOT = {("GB-SCT-01", "GB-SCT-04")}
 NOT_TOWNS = {"Jerusalem", "Sevastopol", "Simferopol", "Hargeisa", "Bir Lehlou", "Northern Cyprus", "Pristina"}
 # The main settlement of small islands the data leaves out
 SETTLEMENTS = {
@@ -141,6 +143,47 @@ def coasts(shape):
     return "".join(s for s, all_, sea in zip("NESW", sides, seas) if all_ and sea / all_ > 0.25)
 
 
+def sizes(members, maps):
+    """Small, medium or large. Bigger places have bigger maps, and the widest stretches get them."""
+    area = sum(maps[i]["km2"] for i in members)
+    n = len(members)
+    large = 0 if area < 500_000 else n // 4
+    medium = 0 if area < 10_000 else (n - large) // 2
+    order = sorted(members, key=lambda i: -maps[i]["km2"])
+    return {i: "large" if k < large else "medium" if k < large + medium else "small" for k, i in enumerate(order)}
+
+
+def ways(m, others, sea):
+    """Which side of the map each neighbour is on, and how far along it (0 is west or north).
+
+    A way out never goes through the sea, so it moves round the corner, or that side stops being sea.
+    """
+    sides = defaultdict(list)
+    for o in others:
+        dx = ((o["at"].x - m["at"].x + 180) % 360 - 180) * math.cos(math.radians(m["at"].y))
+        dy = o["at"].y - m["at"].y
+        across, up = "E" if dx > 0 else "W", "N" if dy > 0 else "S"
+        side, other, lean = (across, up, dy / abs(dx or 1)) if abs(dx) > abs(dy) else (up, across, dx / abs(dy or 1))
+        if side in sea and other not in sea and abs(lean) > 0.35:
+            lean = (1 if (dx if other in "NS" else dy) > 0 else -1) * 0.9
+            side = other
+        sea = sea.replace(side, "")
+        sides[side].append((50 + 38 * lean * (-1 if side in "EW" else 1), o["id"]))
+    out = {}
+    for side, found in sides.items():
+        found.sort()
+        gap = min(12, 80 / max(1, len(found) - 1))
+        spots = [min(90, max(10, at)) for at, _ in found]
+        for k in range(1, len(spots)):
+            spots[k] = max(spots[k], spots[k - 1] + gap)
+        slip = max(0, spots[-1] - 90)
+        for k in range(len(spots) - 1, -1, -1):
+            spots[k] = min(spots[k], 90 - gap * (len(spots) - 1 - k)) if slip else spots[k]
+        for (_, name), at in zip(found, spots):
+            out[name] = f"{name}@{side}{round(at)}"
+    return " ".join(out[k] for k in sorted(out)), sea
+
+
 def main():
     global LAND
     LAND = land_grid()
@@ -187,7 +230,7 @@ def main():
                 if shape.envelope.intersects(cell.envelope) and shape.intersection(cell).area > cell.area / 2:
                     region = code
             maps.append({"id": f"{part or place}-{i:02}" if len(cells) < 100 else f"{place}-{i:03}", "place": place, "part": part or region, "own": part or place,
-                         "name": name, "biome": biome, "draft": draft, "shape": cell, "step": step, "rough": light(cell), "at": cell.representative_point()})
+                         "name": name, "biome": biome, "draft": draft, "shape": cell, "step": step, "km2": km2(cell), "rough": light(cell), "at": cell.representative_point()})
 
     # Maps in one place are neighbours if they touch. Two places' maps are if the places share a border
     tree = shapely.STRtree([m["rough"] for m in maps])
@@ -202,10 +245,10 @@ def main():
             if i >= j or (m["place"], o["place"]) not in borders and m["place"] != o["place"]:
                 continue
             if m["own"] == o["own"]:
-                near = m["rough"].distance(o["rough"]) < m["step"] * 0.9
+                near = m["rough"].distance(o["rough"]) < m["step"] * 0.1
             else:
                 near = m["rough"].distance(o["rough"]) < min(0.12, 1.5 * max(m["step"], o["step"]) + 0.004)
-            if near:
+            if near and tuple(sorted((m["id"], o["id"]))) not in NOT_ON_FOOT:
                 links[i].add(j)
                 links[j].add(i)
     sides = [coasts(m["rough"]) for m in maps]
@@ -260,9 +303,11 @@ def main():
     write("places.csv", ["id", "name", "lon", "lat", "released"], [
         [p, names[p], round(main_land[p].x, 2), round(main_land[p].y, 2), "yes" if p in RELEASED else "no"] for p in sorted(shapes)])
     write("nations.csv", ["id", "place", "name"], [[c, "GB", n] for c, n in NATIONS.items()])
-    write("maps.csv", ["id", "place", "part", "name", "biome", "lon", "lat", "sea", "next_to", "draft"], [
-        [m["id"], m["place"], m["part"], m["name"], m["biome"], round(m["at"].x, 2), round(m["at"].y, 2), sides[i],
-         " ".join(sorted(maps[j]["id"] for j in links[i])), "yes" if m["draft"] else "no"] for i, m in enumerate(maps)])
+    size = {i: s for members in by_own.values() for i, s in sizes(members, maps).items()}
+    out = [ways(m, [maps[j] for j in sorted(links[i])], sides[i]) for i, m in enumerate(maps)]
+    write("maps.csv", ["id", "place", "part", "name", "biome", "size", "lon", "lat", "sea", "next_to", "draft"], [
+        [m["id"], m["place"], m["part"], m["name"], m["biome"], size[i], round(m["at"].x, 2), round(m["at"].y, 2), out[i][1],
+         out[i][0], "yes" if m["draft"] else "no"] for i, m in enumerate(maps)])
     write("towns.csv", ["id", "map", "name", "lon", "lat", "kind", "airport", "draft"], towns)
 
     os.makedirs(os.path.join(SEEDS, "outlines"), exist_ok=True)

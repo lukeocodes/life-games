@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { filesFrom } from './plugin'
-import { parseCsv, placeFile, readSeeds, worldFile } from './read'
+import { nextTo, parseCsv, placeFile, readSeeds, worldFile } from './read'
 
 const seeds = readSeeds()
 const ids = (rows: Record<string, string>[]) => rows.map((row) => row.id ?? '')
 const maps = new Map(seeds.maps.map((map) => [map.id ?? '', map]))
+const neighbours = (map?: Record<string, string>) => nextTo(map?.next_to).map((way) => way.to)
 const words = (text = '') => text.split(' ').filter(Boolean)
 
 it('reads commas and quotes inside a cell', () => {
@@ -58,15 +59,24 @@ describe('the world', () => {
 
   it('lets you walk back the way you came', () => {
     for (const [id, map] of maps)
-      for (const next of words(map.next_to))
-        expect(words(maps.get(next)?.next_to), `${id} to ${next}`).toContain(id)
+      for (const next of neighbours(map))
+        expect(neighbours(maps.get(next)), `${id} to ${next}`).toContain(id)
+  })
+
+  it('never puts a way out in the sea', () => {
+    for (const map of seeds.maps)
+      for (const { to, side, along } of nextTo(map.next_to)) {
+        expect(map.sea, `${map.id} to ${to}`).not.toContain(side)
+        expect(along).toBeGreaterThanOrEqual(10)
+        expect(along).toBeLessThanOrEqual(90)
+      }
   })
 
   it('lets you walk between Northern Ireland and Ireland, but not from Great Britain', () => {
     const abroad = (part: string) =>
       seeds.maps
         .filter((map) => map.id?.startsWith(part))
-        .flatMap((map) => words(map.next_to))
+        .flatMap(neighbours)
         .some((id) => id.startsWith('IE'))
     expect(abroad('GB-NIR')).toBe(true)
     expect(['GB-ENG', 'GB-SCT', 'GB-WLS'].some(abroad)).toBe(false)
