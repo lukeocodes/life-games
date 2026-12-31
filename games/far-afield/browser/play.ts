@@ -798,6 +798,34 @@ try {
     await page.setViewportSize({ width: 1200, height: 860 })
   })
 
+  await step('draws no more than it needs to, so phones stay cool', async () => {
+    await skip(() => {})
+    await page.waitForTimeout(1500)
+    /** How many pictures it draws in a second */
+    const pictures = () =>
+      game.locator('#view canvas').evaluate(async (canvas) => {
+        const brush = (canvas as HTMLCanvasElement).getContext('2d') as CanvasRenderingContext2D
+        let many = 0
+        brush.clearRect = (...area) => {
+          many++
+          CanvasRenderingContext2D.prototype.clearRect.apply(brush, area)
+        }
+        await new Promise((done) => setTimeout(done, 1000))
+        Reflect.deleteProperty(brush, 'clearRect')
+        return many
+      })
+    const standing = await pictures()
+    assert(standing > 2 && standing < 36, `Drew ${standing} pictures in a second, standing still`)
+    await game.locator('.dock').getByRole('button', { name: 'Kit' }).click()
+    await sheet.getByRole('heading', { name: 'Kit' }).waitFor()
+    await page.waitForTimeout(600)
+    const behind = await pictures()
+    assert(behind < 2, `Drew ${behind} pictures in a second behind a panel`)
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+    assert((await pictures()) > 2, 'Draws again once the panel’s closed')
+  })
+
   await step('follows a quest to the end, and is offered more', async () => {
     await skip((save) => {
       const steps = [{ rule: 'sell', words: 'Sell a photo', place: 'KE-T2' }]

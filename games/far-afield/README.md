@@ -52,6 +52,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The weather is worked out, never saved.** `src/world/weather.ts` turns a day, an hour and a place into wind, cloud, rain, snow, fog and storms, and how much snow is lying. Everyone somewhere shares it, and a photo is drawn again in the weather it was taken in, so changing those sums changes old photos.
 
+**Phones stay cool.** Every dot drawn is heat, so the game draws at most 60 pictures a second, 30 while only the wind moves, and none behind an open panel. It draws at most two dots for each pixel. In `src/client/scene.ts`, things are drawn once and kept, with their empty edges cut off, and anything out of view is left out. Blurs are slow, so never draw one every frame.
+
 **Facts are looked up, not stored.** When someone presses “Learn more”, `src/client/library.ts` asks Wikipedia about the animal's scientific name or the habitat's article, and GBIF for its conservation status. The player's own browser asks, so each player has their own share of Wikipedia's limits, and Wikipedia and GBIF see their IP address. It keeps the plain text of the parts worth reading and drops the rest, links included.
 
 **Every shop has its own look.** They're in `src/client/stores`, one file each, and share the pieces in `pieces.ts`. Nothing in them is a picture file: `views.ts` draws the fronts, the goods and the animals with the game's own drawings, and `route-map.ts` zooms the world map to fit a journey. `seeds/base/views.csv` says what's in the picture of each town and sea, so a new one needs a line there.

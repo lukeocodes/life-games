@@ -63,7 +63,16 @@ export type Glow = 'faint' | 'bright' | undefined
 export type View = { x: number; y: number; wide: number; tall: number }
 type Four = [number, number, number, number]
 type Vector = readonly [number, number]
-type Sprite = { picture: HTMLCanvasElement; shade: HTMLCanvasElement; dots: number }
+type Sprite = {
+  picture: HTMLCanvasElement
+  shade: HTMLCanvasElement
+  dots: number
+  /** Where the picture's left and top edges are from its foot, once the empty edges are cut off */
+  left: number
+  top: number
+  /** The light round it when it can be used, made the first time it's needed */
+  halos: Partial<Record<'faint' | 'bright', HTMLCanvasElement>>
+}
 
 /** Draws any part of one map, at any time and any size: for walking, for a camera, or for the album. */
 export class Scene {
@@ -75,7 +84,6 @@ export class Scene {
   private readonly sprites = new Map<string, Sprite>()
   private readonly shadows = document.createElement('canvas')
   private readonly glow = document.createElement('canvas')
-  private readonly shape = document.createElement('canvas')
   private readonly things: Item[]
   private readonly lamps: Item[]
   /** The weather in the picture being drawn, if things in it can move */
@@ -180,8 +188,7 @@ export class Scene {
       const hides = me && thing && isOver(thing, me, options.faint ? LEANING : undefined)
       const alpha = (each.alpha ?? 1) * (hides ? faint : 1)
       const glow = options.glow?.(each)
-      if (glow) this.drawGlow(context, each, dots, alpha, glow)
-      this.drawItem(context, each, dots, alpha)
+      this.drawItem(context, view, each, dots, alpha, glow)
     }
     const tint = tintAt(light.height, weather, still)
     if (tint) this.drawTint(context, view, tint, dark, options.torch ? me : undefined)
@@ -209,9 +216,12 @@ export class Scene {
   ) {
     const { glow } = this
     const scale = 0.25
-    glow.width = Math.ceil(view.wide * scale)
-    glow.height = Math.ceil(view.tall * scale)
+    // Making a canvas again is slow, so only when the view's a new size
+    const [width, height] = [Math.ceil(view.wide * scale), Math.ceil(view.tall * scale)]
+    if (glow.width !== width) glow.width = width
+    if (glow.height !== height) glow.height = height
     const brush = glow.getContext('2d') as CanvasRenderingContext2D
+    brush.globalCompositeOperation = 'copy'
     brush.fillStyle = tint
     brush.fillRect(0, 0, glow.width, glow.height)
     brush.globalCompositeOperation = 'lighten'
@@ -330,7 +340,9 @@ export class Scene {
     dark.globalCompositeOperation = 'source-in'
     dark.fillStyle = '#3a2440'
     dark.fillRect(0, 0, shade.width, shade.height)
-    const sprite = { picture, shade, dots }
+    const sprite = { ...cut(picture, shade), dots, halos: {} } as Sprite
+    sprite.left = left - sprite.left / dots
+    sprite.top = up - sprite.top / dots
     this.sprites.set(key, sprite)
     this.latest.set(plain, sprite)
     trim(this.sprites, 160)
@@ -346,16 +358,32 @@ export class Scene {
     return Math.min(step, 1400 / Math.max(left + right, up + down))
   }
 
-  private drawItem(context: CanvasRenderingContext2D, item: Item, dots: number, alpha: number) {
-    const { picture, dots: sharp } = this.sprite(item, this.sharpness(item, dots))
-    context.save()
-    context.globalAlpha = alpha
-    context.translate(item.x, item.y - (item.up ?? 0))
+  private drawItem(
+    context: CanvasRenderingContext2D,
+    view: View,
+    item: Item,
+    dots: number,
+    alpha: number,
+    glow: Glow,
+  ) {
     const push = this.push(item)
     const upright = [-(item.sway ?? 0), -1] as const
+    const { x, scale } = item
+    const y = item.y - (item.up ?? 0)
+    if (!isIn(view, x, y, item, upright, push, glow ? MARGIN : 0)) return
+    const sprite = this.sprite(item, this.sharpness(item, dots))
+    const { picture, dots: sharp, left, top } = sprite
+    context.save()
+    context.globalAlpha = alpha
+    context.translate(x, y)
     // How far its top moves, in dots, says how many pieces it takes to look like a curve
-    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * item.scale * dots, 8)
-    bend(context, picture, sharp, item, item.scale, upright, push, cuts)
+    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, 8)
+    if (glow) {
+      const halo = haloOf(sprite, scale, glow)
+      const margin = MARGIN / scale
+      bend(context, halo, sharp, left + margin, top + margin, item, upright, push, cuts)
+    }
+    bend(context, picture, sharp, left, top, item, upright, push, cuts)
     context.restore()
   }
 
@@ -365,42 +393,6 @@ export class Scene {
     const far = 0.27 * bends * gustAt(this.wind, x, y)
     // We look down at an angle, so leaning north or south looks shorter
     return [far * this.wind.way[0], far * this.wind.way[1] * 0.55]
-  }
-
-  /** A thin bright edge, and a soft light round that */
-  private drawGlow(
-    context: CanvasRenderingContext2D,
-    item: Item,
-    dots: number,
-    alpha: number,
-    glow: Glow,
-  ) {
-    // A bent plant is drawn in pieces, and only the whole of it should glow
-    const { shape } = this
-    const margin = 60
-    const [left, up, right, down] = item.reach.map((far) => far * item.scale + margin) as Four
-    shape.width = Math.ceil((left + right) * dots)
-    shape.height = Math.ceil((up + down) * dots)
-    const brush = shape.getContext('2d') as CanvasRenderingContext2D
-    const [x, y] = [item.x - left, item.y - (item.up ?? 0) - up]
-    brush.setTransform(dots, 0, 0, dots, -x * dots, -y * dots)
-    this.drawItem(brush, item, dots, 1)
-    const put = () => context.drawImage(shape, x, y, shape.width / dots, shape.height / dots)
-    context.save()
-    context.globalAlpha = alpha
-    context.shadowColor = glow === 'bright' ? '#fff0b8' : 'rgb(255 240 184 / 0.7)'
-    // Shadows are measured in dots, however the map's scaled
-    context.shadowBlur = (glow === 'bright' ? 22 : 12) * dots
-    put()
-    if (glow === 'bright') put()
-    context.shadowBlur = 0
-    const edge = (glow === 'bright' ? 2.6 : 1.6) * dots
-    for (let i = 0; i < 8; i++) {
-      context.shadowOffsetX = Math.cos((i * Math.PI) / 4) * edge
-      context.shadowOffsetY = Math.sin((i * Math.PI) / 4) * edge
-      put()
-    }
-    context.restore()
   }
 
   /** Everything in view, or whose shadow could be, from back to front. */
@@ -440,13 +432,14 @@ export class Scene {
     lean: Vector,
     cuts: number,
   ) {
-    const { shade, picture, dots: sharp } = this.sprite(item, this.sharpness(item, dots))
     const high = item.up ?? 0
-    const [x, y] = [item.x + lean[0] * high - view.x, item.y + lean[1] * high - view.y]
-    brush.setTransform(k, 0, 0, k, x * k, y * k)
+    const [x, y] = [item.x + lean[0] * high, item.y + lean[1] * high]
     const push = this.push(item)
+    if (!isIn(view, x, y, item, lean, push, 0)) return
+    const { shade, picture, dots: sharp, left, top } = this.sprite(item, this.sharpness(item, dots))
+    brush.setTransform(k, 0, 0, k, (x - view.x) * k, (y - view.y) * k)
     const less = (sharp * shade.width) / picture.width
-    bend(brush, shade, less, item, item.scale, lean, push, push === NOWHERE ? 1 : cuts)
+    bend(brush, shade, less, left, top, item, lean, push, push === NOWHERE ? 1 : cuts)
   }
 
   private drawShadows(
@@ -504,6 +497,113 @@ function trim(made: Map<string, unknown>, most: number) {
   for (const old of made.keys()) {
     if (made.size <= most) break
     made.delete(old)
+  }
+}
+
+/** Whether any of something standing at a point, or of its shadow, is in view. `rise` is as for `bend`. */
+function isIn(
+  view: View,
+  x: number,
+  y: number,
+  { reach: [left, up, right, down], scale }: Item,
+  rise: Vector,
+  push: Vector,
+  spare: number,
+): boolean {
+  const [topX, topY] = [(rise[0] + push[0]) * up * scale, (rise[1] + push[1]) * up * scale]
+  const [footX, footY] = [Math.abs(rise[0]) * down * scale, Math.abs(rise[1]) * down * scale]
+  const side = Math.max(left, right) * scale + spare
+  return (
+    x + Math.max(0, topX) + footX + side > view.x &&
+    x + Math.min(0, topX) - footX - side < view.x + view.wide &&
+    y + Math.max(0, topY) + footY + spare > view.y &&
+    y + Math.min(0, topY) - footY - spare < view.y + view.tall
+  )
+}
+
+/** How far a glow can reach, on the map */
+const MARGIN = 60
+/** A thin bright edge round something, and a soft light round that. Blurring's slow, so it's done once. */
+function haloOf({ picture, dots, halos }: Sprite, scale: number, glow: 'faint' | 'bright') {
+  const already = halos[glow]
+  if (already) return already
+  const unit = dots / scale
+  const halo = document.createElement('canvas')
+  const margin = MARGIN * unit
+  halo.width = Math.ceil(picture.width + margin * 2)
+  halo.height = Math.ceil(picture.height + margin * 2)
+  const brush = halo.getContext('2d') as CanvasRenderingContext2D
+  const put = () => brush.drawImage(picture, margin, margin)
+  const bright = glow === 'bright'
+  brush.shadowColor = bright ? '#fff0b8' : 'rgb(255 240 184 / 0.7)'
+  brush.shadowBlur = (bright ? 22 : 12) * unit
+  put()
+  if (bright) put()
+  brush.shadowBlur = 0
+  const edge = (bright ? 2.6 : 1.6) * unit
+  for (let i = 0; i < 8; i++) {
+    brush.shadowOffsetX = Math.cos((i * Math.PI) / 4) * edge
+    brush.shadowOffsetY = Math.sin((i * Math.PI) / 4) * edge
+    put()
+  }
+  halos[glow] = halo
+  return halo
+}
+
+/** A small copy of a picture, for finding its edges */
+let small: CanvasRenderingContext2D | undefined
+const CELLS = 48
+/**
+ * Cut the empty edges off a picture and its shade, because every dot costs the same to draw, empty or
+ * not. Says how much came off the left and the top.
+ */
+function cut(picture: HTMLCanvasElement, shade: HTMLCanvasElement) {
+  if (!small) {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = CELLS
+    small = canvas.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D
+    small.imageSmoothingQuality = 'high'
+    small.globalCompositeOperation = 'copy'
+  }
+  small.drawImage(picture, 0, 0, CELLS, CELLS)
+  const { data } = small.getImageData(0, 0, CELLS, CELLS)
+  let [l, t, r, b] = [CELLS, CELLS, -1, -1]
+  for (let y = 0; y < CELLS; y++)
+    for (let x = 0; x < CELLS; x++)
+      if (data[(y * CELLS + x) * 4 + 3]) {
+        l = Math.min(l, x)
+        r = Math.max(r, x)
+        t = Math.min(t, y)
+        b = Math.max(b, y)
+      }
+  // A cell to spare all round, in case something thin was lost in the small copy
+  ;[l, t, r, b] = [
+    Math.max(0, l - 1),
+    Math.max(0, t - 1),
+    Math.min(CELLS, r + 2),
+    Math.min(CELLS, b + 2),
+  ]
+  const [wide, tall] = [(r - l) / CELLS, (b - t) / CELLS]
+  if (r <= l || wide * tall > 0.85) return { picture, shade, left: 0, top: 0 }
+  const part = (from: HTMLCanvasElement, x: number, y: number, width: number, height: number) => {
+    const to = document.createElement('canvas')
+    to.width = width
+    to.height = height
+    to.getContext('2d')?.drawImage(from, -x, -y)
+    return to
+  }
+  // Whole dots of the shade, so that both are cut in the same place
+  const less = [picture.width / shade.width, picture.height / shade.height] as const
+  const sx = Math.floor((l / CELLS) * shade.width)
+  const sy = Math.floor((t / CELLS) * shade.height)
+  const sw = Math.min(shade.width - sx, Math.ceil(wide * shade.width) + 1)
+  const sh = Math.min(shade.height - sy, Math.ceil(tall * shade.height) + 1)
+  const [x, y] = [Math.round(sx * less[0]), Math.round(sy * less[1])]
+  return {
+    picture: part(picture, x, y, Math.round(sw * less[0]), Math.round(sh * less[1])),
+    shade: part(shade, sx, sy, sw, sh),
+    left: x,
+    top: y,
   }
 }
 
@@ -568,8 +668,10 @@ function bend(
   context: CanvasRenderingContext2D,
   picture: HTMLCanvasElement,
   sharp: number,
-  { reach: [left, up], flip }: Item,
-  size: number,
+  /** Where the picture's left and top edges are, from the foot */
+  left: number,
+  top: number,
+  { reach: [, up], flip, scale: size }: Item,
   rise: Vector,
   push: Vector,
   cuts: number,
@@ -584,13 +686,15 @@ function bend(
     for (let i = 0; i < 3; i++) h = ((line - f) / (d * size) - push[1] * over(h)) / rise[1]
     return h
   }
-  let low = up - tall
+  let low = top - tall
   for (let i = 1; i <= cuts; i++) {
     const last = i === cuts
     // One piece leans all the way over. With more, the foot stays where it is
-    const high = last ? up : rise[1] === -1 ? edge((up * i) / cuts) : (up * i) / cuts
+    const whole = last ? up : rise[1] === -1 ? edge((up * i) / cuts) : (up * i) / cuts
+    // The picture may stop short of the top, but it leans as if it didn't
+    const high = last ? top : Math.min(top, whole)
     if (high <= low) continue
-    const [from, to] = [Math.max(0, low), high]
+    const [from, to] = [Math.max(0, low), Math.max(whole, 1)]
     const slope = (over(to) - over(from)) / (to - from)
     const more = over(from) - slope * from
     const [vx, vy] = [rise[0] + push[0] * slope, rise[1] + push[1] * slope]
@@ -606,7 +710,7 @@ function bend(
     context.drawImage(
       picture,
       0,
-      (up - high) * sharp,
+      (top - high) * sharp,
       picture.width,
       (high - low) * sharp,
       -left,

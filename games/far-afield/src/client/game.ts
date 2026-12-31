@@ -92,6 +92,15 @@ type Target = Use & {
   spot?: Spot
 }
 
+/**
+ * The least time between pictures, in milliseconds: while they're doing something, and while there's
+ * only the wind to watch. Phones get hot drawing more than anyone can see. Each is a little short,
+ * because frames never come exactly on time.
+ */
+const BUSY = 1000 / 60 - 4
+const QUIET = 1000 / 30 - 4
+/** The most dots for each pixel. On a phone's screen nobody can see the difference a third makes */
+const SHARPEST = 2
 /** How long it takes to read a change of words, in milliseconds */
 const READING = 350
 
@@ -120,6 +129,12 @@ export class Game {
   private finger: Point | undefined
   private fingerSince = 0
   private last = performance.now()
+  /** When the last picture was due, and when they last did anything that needs smooth drawing */
+  private drawn = 0
+  private stirred = 0
+  /** Whether a panel was open in the last picture, and when the sounds behind it were last heard to */
+  private behind = false
+  private heard = 0
   private waited = 0
   private waiting: { from: number; to: number; began: number } | undefined
   private going = false
@@ -230,6 +245,15 @@ export class Game {
     this.hud.hidden = true
     this.finder?.stop()
     this.fishing?.stop()
+    this.surface.due = () => true
+    this.sharpen(3)
+  }
+
+  /** How sharp to draw. The world map hardly ever changes, so it can be as sharp as the screen. */
+  private sharpen(dots: number) {
+    if (this.surface.sharpest === dots) return
+    this.surface.sharpest = dots
+    this.surface.fit()
   }
 
   resume() {
@@ -241,7 +265,9 @@ export class Game {
       `You, walking. Use the arrow keys, and hold ${keyFor('run')} to run. ${keyFor('camera')} raises your camera and Escape opens the menu`,
     )
     this.surface.draw = this.draw
-    this.surface.redraw()
+    this.surface.due = this.due
+    this.sharpen(SHARPEST)
+    this.surface.redraw(true)
     this.refresh()
     this.view.focus()
   }
@@ -372,6 +398,8 @@ export class Game {
     if (this.quest && this.quest !== quest) void this.field.load()
     this.quest = quest
     this.drawBar()
+    // What they're wearing may have changed, behind a panel that's open
+    this.surface.redraw(true)
   }
 
   /** The slots and the buttons beside them, with the key for each */
@@ -1114,6 +1142,32 @@ export class Game {
     return { ...item, up: hop }
   }
 
+  /** Whether to draw now. Nothing moves behind a panel, and wind and rain need fewer pictures than walking. */
+  private due = (now: number): boolean => {
+    const { sheet, finder, fishing, field } = this
+    const waiting = this.waiting && this.waiting.to > this.waiting.from
+    if (sheet.isOpen && this.behind && !waiting) {
+      if (!finder && now - this.heard > 250) {
+        this.heard = now
+        this.tell()
+      }
+      return false
+    }
+    if (
+      this.finger ||
+      this.held.size ||
+      this.route.length ||
+      waiting ||
+      fishing ||
+      finder?.moving ||
+      field.groups.some(({ fled }) => fled)
+    )
+      this.stirred = now
+    if (now - this.drawn < (now - this.stirred < 300 ? BUSY : QUIET)) return false
+    this.drawn = now
+    return true
+  }
+
   private draw = () => {
     if (this.paused) return
     const now = performance.now()
@@ -1135,6 +1189,7 @@ export class Game {
       this.shownUntil = 0
       this.shown.replaceChildren()
     }
+    this.behind = this.sheet.isOpen
     if (this.finder) this.finder.draw()
     else this.drawWalk(now)
     this.surface.redraw()
@@ -1329,7 +1384,8 @@ export class Game {
     const [x, y] = this.weather().way
     const arrow = wind.querySelector('.arrow') as SVGElement
     // A vane points into the wind, and winds are named for where they come from
-    arrow.style.rotate = `${Math.atan2(-y, -x)}rad`
+    // In whole degrees, so that the page isn't painted again for every breath
+    arrow.style.rotate = `${Math.round((Math.atan2(-y, -x) * 180) / Math.PI)}deg`
     const from = wayOf(-x, -y)
     if (from !== this.windFrom) {
       wind.setAttribute('aria-label', `Wind from the ${from}`)
