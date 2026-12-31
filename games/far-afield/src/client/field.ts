@@ -1,4 +1,5 @@
 import type { Where } from '../play/data.ts'
+import { fearAfter } from '../play/fear.ts'
 import { boxAt, type Member, membersOf } from '../play/meet.ts'
 import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
@@ -33,8 +34,6 @@ const CLOSE: Partial<Record<SpotKind, number>> = {
   water: 180,
 }
 const CLOSE_ENOUGH = 150
-/** How close the ordinary animal lets someone walk */
-const NERVE = 46
 
 export type Group = {
   spot: Spot
@@ -203,17 +202,16 @@ export class Field {
     const { kit, looks, off } = this.context.me
     const has = (id: string) => kit.includes(id) && !off.includes(id)
     const { animal } = group
-    const still = speed < 5
-    let near = NERVE * Math.max(0.25, animal.shy) * (isSong(group.spot.kind) ? 1.5 : 1)
-    if (looks.feet === 'quiet-boots') near *= 0.72
-    if (looks.coat === 'camouflage-jacket') near *= 0.78
-    if (speed > 200) near *= 1.8
-    // The wind carries their scent
-    near *= 1 + 0.35 * this.downwind(group.spot, me)
-    const close = Math.max(0, Math.min(1, (near * 2 - group.away) / near))
-    const hidden = still && has('hide')
-    group.fear += (close && !hidden ? close * (still ? 0.12 : 0.75) : -0.25) * seconds
-    group.fear = Math.max(0, group.fear)
+    group.fear = fearAfter(group.fear, seconds, {
+      shy: animal.shy,
+      singing: isSong(group.spot.kind),
+      away: group.away,
+      speed,
+      downwind: this.downwind(group.spot, me),
+      boots: looks.feet === 'quiet-boots',
+      camouflage: looks.coat === 'camouflage-jacket',
+      hide: has('hide'),
+    })
     // Nothing stays for ever
     if (now - group.since > 120_000 && group.away > 260) group.fear = 1
     if (group.fear < 1) return
@@ -504,7 +502,7 @@ export class Field {
       }
     }
     for (const { members, fear, fled, animal } of this.groups) {
-      if (fled || fear < 0.3) continue
+      if (fled || fear < 0.15) continue
       const [first] = members
       if (!first) continue
       const y = boxAt(first, animal.colours)[1] - 12

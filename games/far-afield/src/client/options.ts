@@ -218,7 +218,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Finding animals',
           'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',
-          'Running scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it calms down.',
+          'Running scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
         ),
         ...part(
           'The wind',
