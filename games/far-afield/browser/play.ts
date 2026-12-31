@@ -773,6 +773,9 @@ try {
       await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
       if (name !== 'Settings') await sheet.getByRole('button', { name: 'Close' }).click()
     }
+    // Turn the music off
+    await sheet.getByRole('slider', { name: 'Music' }).fill('0')
+    await sheet.locator('.volume output', { hasText: 'Off' }).waitFor()
     // Give the kit another key, and use it
     await sheet.getByRole('button', { name: /^Kit: I/ }).click()
     await page.keyboard.press('j')

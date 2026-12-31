@@ -3,7 +3,7 @@ import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
 import { poseOf } from '../play/catch.ts'
 import { type Where, whereIs } from '../play/data.ts'
-import { boxAt } from '../play/meet.ts'
+import { boxAt, whenAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
 import { isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
@@ -12,6 +12,7 @@ import { blocked, type Land, TILE } from '../world/land.ts'
 import { type Place, routeTo } from '../world/route.ts'
 import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
 import type { Answer } from './api.ts'
+import { callers } from './calls.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
@@ -1258,6 +1259,18 @@ export class Game {
     )
   }
 
+  /** What could be heard from far away, here and now */
+  private callers(): string[] {
+    const { where, scene } = this
+    const { guide } = this.context
+    const moment = this.moment()
+    return callers(guide.animalsIn(guide.placeOf(where.id)), where, {
+      when: whenAt(moment, where.at),
+      day: moment.day,
+      season: scene.season,
+    })
+  }
+
   /** Keep the words on screen right, touching the page only when they change. */
   private tell() {
     const set = (element: HTMLElement, text: string) => {
@@ -1290,6 +1303,10 @@ export class Game {
       wind: weather.strong,
       rain: weather.rain,
       flash: flashAt(weather),
+      heat: weather.heat,
+      home: this.context.guide.seas.get(this.where.id)?.town ?? this.where.id,
+      biome: this.where.biome,
+      callers: () => this.callers(),
       song:
         bird && bird.away < 900
           ? {
