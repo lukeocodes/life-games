@@ -57,4 +57,6 @@ Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netl
 1. Make a database, and run [`schema.sql`](schema.sql) on it.
 2. Add its connection string to the Netlify project as a secret called `DATABASE_URL`, and deploy again.
 
+**Previews** use the same Netlify project with their own values, so they never touch real games. Make a `staging` branch of the database, then give `DATABASE_URL`, `SESSION_SECRET` and `LIFE_CLIENT_SECRET` a separate value for Deploy Previews. If your project isn't linked to a repository, upload a zip to Netlify's [build API](https://open-api.netlify.com/#tag/build/operation/createSiteBuild) with `draft=true` to get a preview instead of a live deploy.
+
 Games already in Netlify Blobs move over when their players come back. To keep saves somewhere else, write another `Store` like the ones in `src/server`.
