@@ -4,6 +4,7 @@ import type {
   AnimalSeed,
   MapSeed,
   PlaceFile,
+  PlantSeed,
   Rarity,
   RouteSeed,
   SeaSeed,
@@ -45,6 +46,7 @@ export function readSeeds(folder = BASE) {
     routes: csv('routes'),
     animals: csv('animals'),
     wild: csv('wild'),
+    plants: csv('plants'),
     kit: csv('kit'),
     prices: csv('prices'),
     jobs: csv('jobs'),
@@ -143,6 +145,7 @@ export function placeFile(seeds: Seeds, id: string): PlaceFile {
       .map(({ id = '', name = '' }) => ({ id, name })),
     maps: seeds.maps.filter((map) => map.place === id).map(mapOf),
     animals: animalsOf(seeds, id),
+    plants: plantsOf(seeds, id),
   }
 }
 
@@ -152,15 +155,33 @@ export function gameData(seeds: Seeds): GameData {
   const places: GameData['places'] = {}
   for (const id of released(seeds)) {
     const file = placeFile(seeds, id ?? '')
-    if (file.open) places[id ?? ''] = { maps: file.maps, animals: file.animals }
+    if (file.open)
+      places[id ?? ''] = { maps: file.maps, animals: file.animals, plants: file.plants }
   }
   return { world, places }
 }
 
+const words = (text = '') => text.split(' ').filter(Boolean)
+
+/** The trees and bushes of one place */
+const plantsOf = (seeds: Seeds, place: string): PlantSeed[] =>
+  seeds.plants
+    .filter((row) => words(row.places).includes(place))
+    .map((row) => ({
+      id: row.id ?? '',
+      name: row.name ?? '',
+      scientific: row.scientific ?? '',
+      look: row.look ?? '',
+      colours: words(row.colours),
+      biomes: words(row.biomes),
+      maps: words(row.maps),
+      where: words(row.where),
+      many: Number(row.many),
+    }))
+
 /** The wild animals of one place, with what the big list says about each. */
 function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {
   const all = new Map(seeds.animals.map((animal) => [animal.id, animal]))
-  const words = (text = '') => text.split(' ').filter(Boolean)
   return seeds.wild
     .filter((row) => row.place === place)
     .map((row) => {

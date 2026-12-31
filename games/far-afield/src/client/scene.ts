@@ -2,6 +2,7 @@ import { type Drawings, drawAnimal } from '../art/beasts.ts'
 import type { Box } from '../art/box.ts'
 import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import { drawGround, overhead, PIECE } from '../art/ground.ts'
+import { drawLiving, plantReach } from '../art/living.ts'
 import { paletteFor, type Season, seasonOf } from '../art/palette.ts'
 import { type Mark, type Palette, paint } from '../art/pen.ts'
 import { boat, type Facing, PERSON_REACH, type Pose, person } from '../art/person.ts'
@@ -11,7 +12,6 @@ import { isOver, LEANING } from '../play/cover.ts'
 import type { Where } from '../play/data.ts'
 import type { Member } from '../play/meet.ts'
 import type { Looks } from '../play/save.ts'
-import { GROWTH } from '../world/biomes.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
 import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
@@ -46,7 +46,7 @@ export type Item = {
   sway?: number
   alpha?: number
   /** Trees and buildings let us see whoever's behind them */
-  thing?: Pick<Thing, 'kind' | 'x' | 'y' | 'scale'>
+  thing?: Pick<Thing, 'kind' | 'x' | 'y' | 'scale' | 'plant'>
   shadow?: false
   /** The animals it's one of, if it's an animal on the map */
   group?: object
@@ -74,16 +74,20 @@ export class Scene {
   constructor(where: Where, land: Land) {
     this.where = where
     this.land = land
-    const leafy = () => this.season !== 'winter' && this.season !== 'snow'
     this.things = land.things.map((each) => {
-      const kind = each.kind === 'tree' ? (GROWTH[where.grows]?.tree ?? 'oak') : each.kind
+      const { kind, plant, look } = each
       return {
-        key: `${kind}${each.look}`,
-        drawing: () => ({
-          marks: townThing(kind, each.look) ?? thing(kind, each.look, leafy()),
-          palette: this.palette,
-        }),
-        reach: TOWN_REACH[kind] ?? REACH[kind] ?? [50, 50, 50, 10],
+        key: `${plant?.id ?? kind}${look}`,
+        drawing: () =>
+          plant
+            ? drawLiving(plant.look, plant.colours, { season: this.season, seed: look })
+            : {
+                marks: townThing(kind, look) ?? thing(kind, look),
+                palette: this.palette,
+              },
+        reach: plant
+          ? plantReach(plant.look, look)
+          : (TOWN_REACH[kind] ?? REACH[kind] ?? [50, 50, 50, 10]),
         x: each.x,
         y: each.y,
         scale: each.scale / 100,
@@ -136,8 +140,7 @@ export class Scene {
       const { thing } = each
       // Nothing stands between the camera and someone posing for it
       if (clear && thing && each.y > clear.y && Math.abs(each.x - clear.x) < 260) continue
-      const hides =
-        me && thing && isOver(thing, this.where.grows, me, options.faint ? LEANING : undefined)
+      const hides = me && thing && isOver(thing, me, options.faint ? LEANING : undefined)
       const alpha = (each.alpha ?? 1) * (hides ? faint : 1)
       const glow = options.glow?.(each)
       if (glow) this.drawGlow(context, each, dots, alpha, glow)

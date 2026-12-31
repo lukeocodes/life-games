@@ -48,6 +48,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
 
+**So are trees.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. The season changes them. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
+
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
 ## Make your own graphics
@@ -62,6 +64,7 @@ Everything alive in the game is drawn from a line of text, and you can use the s
 pnpm draw red-fox                       # Something from the game
 pnpm draw red-fox lion --png --size 512 # Two of them, as PNGs
 pnpm draw "quad cat stripes #d9824a"    # Something new: a shape, some words, then colours in order
+pnpm draw "english-oak season=autumn"   # A plant in one season. It shows them all otherwise
 pnpm draw "red-fox #dd6a2a=#4a90d9"     # One colour swapped for another
 pnpm draw --list owl                    # Search everything in the game
 pnpm draw --shapes quad                 # What a shape can have

@@ -68,6 +68,22 @@ export type AnimalSeed = {
   /** The starts of ids of maps it's on, or with a `-`, that it isn't */
   maps: string[]
 }
+/** A tree or a bush, and where in a place it really grows */
+export type PlantSeed = {
+  id: string
+  name: string
+  scientific: string
+  /** Read by `src/art/living.ts`, with colours for bark, leaves, blossom, fruit and autumn */
+  look: string
+  colours: string[]
+  biomes: string[]
+  /** The maps it's on, or with a `!`, that it isn't. None means all of them */
+  maps: string[]
+  /** `wild`, `water` for beside it, and `town` */
+  where: string[]
+  /** How many there are, next to the others */
+  many: number
+}
 export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Very rare' | 'Once in a lifetime'
 
 export type KitSeed = {
@@ -118,5 +134,6 @@ export type OpenPlace = {
   nations: { id: string; name: string }[]
   maps: MapSeed[]
   animals: AnimalSeed[]
+  plants: PlantSeed[]
 }
 export type PlaceFile = OpenPlace | { open: false; outline: Topology }

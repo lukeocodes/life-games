@@ -145,9 +145,33 @@ const FEATHERS =
 const UP: [number, number, number] = [0.3, 2, 1]
 const WINGS = 'ragged eyes spots bands tips tails'
 const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
-const VARIETY = choice('variety', 'Variety', '1 2 3 4')
-const WET_OR_DRY = choice('season', 'Season', 'dry rains')
-const SEASONS = choice('season', 'Season', 'summer autumn winter snow spring')
+const TRUNKS = 'straight leaning forked spreading many buttress bottle stilts twisted'
+const TIMES = 'always spring summer autumn winter dry rains'
+/** A tree or a bush. What time of year it is isn't here, because the same one stands all year. */
+const plant = (name: string, usual: string) =>
+  shape(
+    'plant',
+    'Plants',
+    name,
+    'Bark #6b5044, Leaves #4f8d42, Blossom #f6dfe6, Fruit #c0392b, Autumn leaves #dc8630',
+    '',
+    choice('trunk', 'Trunk', [usual, ...words(TRUNKS).filter((id) => id !== usual)].join(' ')),
+    choice(
+      'leaves',
+      'Leaves',
+      'round tall cone layered clumps airy weeping fronds fans tufts arms',
+    ),
+    choice('bark', 'Bark', 'plain banded ringed cracked flaky'),
+    choice('blossom', 'Blossom', 'none dots clusters candles hanging covered'),
+    choice('blooms', 'In blossom', TIMES),
+    choice('fruit', 'Fruit', 'none berries round cones pods sausages'),
+    choice('fruits', 'In fruit', TIMES),
+    choice('bare', 'Loses its leaves', 'never autumn winter dry'),
+    { word: 'tall', name: 'Height', range: [0.4, 1.6, 1] },
+    { word: 'wide', name: 'Width', range: [0.4, 1.4, 1] },
+    { word: 'thick', name: 'Trunk thickness', range: [0.3, 1.6, 1] },
+    { word: 'clear', name: 'Height of the lowest leaves', range: [0.02, 0.7, 0.3] },
+  )
 const FACES: Record<Facing, string> = {
   SE: 'Half right',
   S: 'Towards you',
@@ -341,11 +365,8 @@ export const SHAPES: Record<string, Shape> = {
   lobster: animal('Sea life', 'Lobster', 'Shell #223355, Second #335577, Feelers #ee7722'),
   jelly: animal('Sea life', 'Jellyfish', 'Bell #ccddee, Second #eeddff, Third #bb88cc'),
 
-  acacia: shape('plant', 'Plants', 'Umbrella thorn', '', '', VARIETY, WET_OR_DRY),
-  fig: shape('plant', 'Plants', 'Fig', '', '', VARIETY, WET_OR_DRY),
-  oak: shape('plant', 'Plants', 'Oak', '', '', VARIETY, SEASONS),
-  pine: shape('plant', 'Plants', 'Pine', '', '', VARIETY, SEASONS),
-  bush: shape('plant', 'Plants', 'Bush', '', '', VARIETY, SEASONS),
+  tree: plant('Tree', 'straight'),
+  bush: plant('Bush', 'many'),
 
   person: shape(
     'person',

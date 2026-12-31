@@ -80,7 +80,7 @@ try {
   await other.screenshot({ path: `${pictures}/make-phone.png` })
 
   // A person, a plant and a hand-drawn animal, with a surprise each
-  for (const name of ['Person', 'Oak', 'Red fox']) {
+  for (const name of ['Person', 'English oak', 'Red fox']) {
     await page.getByLabel('Search').fill(name)
     await page.getByRole('button', { name, exact: true }).click()
     const before = await page.locator('.stage').innerHTML()

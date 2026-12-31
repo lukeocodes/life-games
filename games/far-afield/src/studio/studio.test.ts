@@ -71,7 +71,7 @@ describe('a recipe', () => {
     for (const text of [
       'quad cat stripes tail=1.2 horns=lyre #998877 #ddccbb #241f2b=#000000',
       'person hair=afro face=freckles+beard facing=NW',
-      'oak variety=2 season=autumn',
+      'tree trunk=forked tall=1.2 season=autumn variety=2',
     ]) {
       const { recipe, problems } = readRecipe(text)
       expect(problems).toEqual([])

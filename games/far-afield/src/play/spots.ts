@@ -1,7 +1,7 @@
 import type { MapSeed } from '../seeds/types.ts'
 import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf, roll } from '../world/random.ts'
-import { hides } from './cover.ts'
+import { hides, perchOf } from './cover.ts'
 
 /** Somewhere on a map that something might be */
 export type SpotKind =
@@ -79,10 +79,7 @@ const IN_TOWN: [SpotKind, number, number][] = [
  * Every place on a map where an animal could be. They come from the map's own number, so they're
  * always the same, and knowing them all says nothing about which have anything in them.
  */
-export function spotsOn(
-  map: Pick<MapSeed, 'id' | 'biome'> & { grows?: string },
-  land: Land,
-): Spot[] {
+export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] {
   const seed = hashOf(`spots:${map.id}`)
   const { size, solid, path, wet } = land
   const corner = (x: number, y: number) => wet[y * (size + 1) + x] ?? 0
@@ -111,7 +108,7 @@ export function spotsOn(
         const thing = things.get((y + j) * size + x + i)
         if (thing)
           for (const [dx, high] of map.biome === 'town' ? [...AROUND, ...ABOUT] : AROUND)
-            if (hides(thing, map.grows ?? map.biome, px + dx, foot - up - high, foot)) return true
+            if (hides(thing, px + dx, foot - up - high, foot)) return true
       }
     return false
   }
@@ -183,7 +180,13 @@ export function spotsOn(
       // sing where they can be seen, and so does whatever's first
       if (
         (isSong(kind) || (kind === first && !own.length)) &&
-        hidden(x, y, kind === 'tree' ? 50 : 16, STANDS[kind] ?? 18, kind === 'song' ? 90 : 0)
+        hidden(
+          x,
+          y,
+          kind === 'tree' ? 50 : 16,
+          STANDS[kind] ?? 18,
+          kind === 'song' ? perchOf(things.get(y * size + x))[1] : 0,
+        )
       )
         continue
       // Spread out from its own kind, and a little from the rest

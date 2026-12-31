@@ -14,6 +14,7 @@ const HELP = `Draw anything alive in Far Afield, or something new, as an SVG or 
   pnpm draw red-fox                        Something from the game
   pnpm draw red-fox lion osprey --png      Several at once, as PNGs
   pnpm draw "quad cat stripes #d9824a"     Something new, from a shape and some words
+  pnpm draw "english-oak season=autumn"    A plant in one season. It shows them all otherwise
   pnpm draw "red-fox #dd6a2a=#4a90d9"      Something from the game, with a colour swapped
   pnpm draw --all                          Everything alive in the game, into graphics/
   pnpm draw --all --png --out pictures     The same, as PNGs

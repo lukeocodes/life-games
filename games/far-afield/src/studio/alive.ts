@@ -1,5 +1,4 @@
 import { OUTFITS } from '../art/person.ts'
-import { SHAPES } from '../art/shapes.ts'
 import type { Seeds } from '../seeds/read.ts'
 
 /** Something alive in the game, and the recipe that draws it */
@@ -42,20 +41,16 @@ export function everythingAlive(seeds: Seeds): Alive[] {
       recipe: `${look} ${colours}`.trim(),
     })
   }
-  const plants = Object.entries(SHAPES)
-    .filter(([, shape]) => shape.kind === 'plant')
-    .flatMap(([id, { name, parts }]) =>
-      (parts.find(({ word }) => word === 'variety')?.choices ?? []).map(
-        (variety): Alive => ({
-          id: `${id}-${variety.id}`,
-          name: `${name} ${variety.id}`,
-          scientific: '',
-          kind: 'plants',
-          group: 'Plant',
-          recipe: `${id} variety=${variety.id}`,
-        }),
-      ),
-    )
+  const plants = seeds.plants.map(
+    ({ id = '', name = '', scientific = '', look = '', colours = '' }): Alive => ({
+      id,
+      name,
+      scientific,
+      kind: 'plants',
+      group: 'Plant',
+      recipe: `${look} ${colours}`.trim(),
+    }),
+  )
   const people = OUTFITS.map(({ name, looks }, i): Alive => {
     const worn = Object.entries(looks).map(([part, choice]) => `${part}=${choice}`)
     return {

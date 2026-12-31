@@ -3,7 +3,7 @@ import type { AnimalSeed, MapSeed, Rarity } from '../seeds/types.ts'
 import { lightAt, type Moment } from '../world/clock.ts'
 import { type Land, TILE } from '../world/land.ts'
 import { roll } from '../world/random.ts'
-import { hides } from './cover.ts'
+import { hides, perchOf } from './cover.ts'
 import { isSong, type SpotKind, STANDS } from './spots.ts'
 
 /** What's on a map stays for this many hours of the game's day. */
@@ -128,6 +128,16 @@ export function membersOf(
   const reach = reachOf(animal.cm)
   const members: Member[] = []
   const inTree = spot.kind === 'song'
+  const perch = perchOf(
+    inTree
+      ? land.things.find(
+          (each) =>
+            each.kind === 'tree' &&
+            Math.floor(each.x / TILE) === Math.floor(spot.x / TILE) &&
+            Math.floor(each.y / TILE) === Math.floor(spot.y / TILE),
+        )
+      : undefined,
+  )
   const wet = spot.kind === 'inshore' || spot.kind === 'offshore'
   for (let i = 0; members.length < many && i < many * 5; i++) {
     const far = i === 0 ? 0 : reach * (0.55 + 0.32 * Math.sqrt(i))
@@ -145,13 +155,13 @@ export function membersOf(
     )
       continue
     // In a town, none of a group stands behind a building
-    if (i > 0 && spot.kind === 'town' && land.things.some((each) => hides(each, '', x, y - 12, y)))
+    if (i > 0 && spot.kind === 'town' && land.things.some((each) => hides(each, x, y - 12, y)))
       continue
     members.push({
       look: members.length ? partnerOf(animal.look) : animal.look,
       x,
       y,
-      up: inTree ? 70 + roll(seed, i, 4, 50) : 0,
+      up: inTree ? perch[0] + roll(seed, i, 4, Math.max(1, perch[1] - perch[0])) : 0,
       flip: roll(seed, i, 5, 2) === 1,
       scale: scale * (members.length ? 0.86 + roll(seed, i, 6, 15) / 100 : 1),
     })

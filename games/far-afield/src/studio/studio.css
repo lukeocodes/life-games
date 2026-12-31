@@ -154,6 +154,7 @@
     gap: 0.9rem;
   }
 
+  #maker .work,
   #maker .made {
     display: contents;
   }
@@ -179,17 +180,16 @@
 }
 
 @media (min-width: 56rem) {
+  /* The picture stays in view beside the controls, and stops where they do */
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
   #maker .made {
     position: sticky;
     top: 1rem;
-  }
-
-  #maker {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  #maker .intro,
-  #maker .begin {
-    grid-column: 1 / -1;
   }
 }

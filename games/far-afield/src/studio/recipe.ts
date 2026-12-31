@@ -1,10 +1,10 @@
-import { type Drawings, drawAnimal } from '../art/beasts.ts'
+import type { Drawings } from '../art/beasts.ts'
 import { type Box, boxOf } from '../art/box.ts'
-import { paletteFor, type Season } from '../art/palette.ts'
+import { drawLiving } from '../art/living.ts'
+import type { Season } from '../art/palette.ts'
 import type { Mark, Palette } from '../art/pen.ts'
 import { type Facing, type Pose, person } from '../art/person.ts'
-import { thing } from '../art/scenery.ts'
-import { SHAPES, type Shape } from '../art/shapes.ts'
+import { type Part, SHAPES, type Shape } from '../art/shapes.ts'
 
 /**
  * One drawing, as a line of text: a shape, what's different about it, its colours in order, then
@@ -20,14 +20,28 @@ export type Recipe = {
 /** A finished drawing, with every colour written out */
 export type Drawn = { marks: Mark[]; box: Box }
 
-/** The landscape each plant's colours come from */
-const LANDS: Record<string, string> = {
-  acacia: 'savanna',
-  fig: 'rainforest',
-  oak: 'broadleaf',
-  pine: 'conifer',
-  bush: 'broadleaf',
-}
+/** What isn't part of a plant's look, but changes how it's drawn */
+const WHEN: Part[] = [
+  {
+    word: 'season',
+    name: 'Season',
+    choices: [
+      { id: 'any', name: 'All at once' },
+      { id: 'spring', name: 'Spring' },
+      { id: 'summer', name: 'Summer' },
+      { id: 'autumn', name: 'Autumn' },
+      { id: 'winter', name: 'Winter' },
+      { id: 'snow', name: 'Snow' },
+      { id: 'dry', name: 'Dry season' },
+      { id: 'rains', name: 'Rains' },
+    ],
+  },
+  {
+    word: 'variety',
+    name: 'Variety',
+    choices: ['1', '2', '3', '4'].map((id) => ({ id, name: id })),
+  },
+]
 
 const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
 /** `#ABC` as `#aabbcc`, so the same colour's always written the same way */
@@ -35,8 +49,10 @@ export const longHex = (colour: string) =>
   (colour.length === 4 ? colour.replace(/[^#]/g, '$&$&') : colour).toLowerCase()
 
 /** What a shape is, and nothing for names every object has, such as `constructor`. */
-export const shapeOf = (name: string): Shape | undefined =>
-  Object.hasOwn(SHAPES, name) ? SHAPES[name] : undefined
+export function shapeOf(name: string): Shape | undefined {
+  const shape = Object.hasOwn(SHAPES, name) ? SHAPES[name] : undefined
+  return shape?.kind === 'plant' ? { ...shape, parts: [...WHEN, ...shape.parts] } : shape
+}
 
 /**
  * Read a recipe. It leaves out what it can't use and says what that was, so a page can carry on
@@ -97,16 +113,6 @@ function pictureOf(
   colours: string[],
   drawings: Drawings,
 ): { marks: Mark[]; palette: Palette; box?: Box } {
-  const land = LANDS[shape]
-  if (land) {
-    const seasons = shapeOf(shape)?.parts.find(({ word }) => word === 'season')?.choices
-    const season = (parts.season ?? seasons?.[0]?.id) as Season
-    const leafy = season !== 'winter' && season !== 'snow'
-    return {
-      marks: thing(shape, Number(parts.variety ?? 1) - 1, leafy),
-      palette: paletteFor(land, season),
-    }
-  }
   if (shape === 'person') {
     const { facing = 'SE', arms = 'down', ...looks } = parts
     return person(
@@ -119,7 +125,12 @@ function pictureOf(
       },
     )
   }
-  return drawAnimal(lookOf(shape, parts), colours, drawings)
+  const { season = 'any', variety = '1', ...rest } = parts
+  return drawLiving(lookOf(shape, rest), colours, {
+    drawings,
+    seed: Number(variety) - 1,
+    ...(season === 'any' ? {} : { season: season as Season }),
+  })
 }
 
 /** Draw it with the game's own art. */

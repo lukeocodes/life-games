@@ -1,5 +1,6 @@
-import type { MapSeed, Side } from '../seeds/types.ts'
+import type { MapSeed, PlantSeed, Side } from '../seeds/types.ts'
 import { GROWTH } from './biomes.ts'
+import { growingOn } from './plants.ts'
 import { hashOf, noise, roll } from './random.ts'
 
 /** Raise this when a change here would move anything, so that old photos keep their landscape. */
@@ -9,6 +10,8 @@ export const ACROSS = { small: 64, medium: 128, large: 256 } as const
 export const TILE = 32
 /** Tiles of thick growth round the edge. Only a way out goes through it. */
 const EDGE = 2
+/** How near the water some trees like to be */
+const BANK = -34
 
 export type Thing = {
   /** `tree`, `bush`, `rock` or `sign`, or in a town, a building or something in the street */
@@ -20,6 +23,8 @@ export type Thing = {
   y: number
   /** Out of 100 */
   scale: number
+  /** Which kind of tree or bush it is */
+  plant?: PlantSeed | undefined
 }
 
 export type Way = { to: string; side: Side; x: number; y: number }
@@ -49,8 +54,12 @@ export type Land = {
 }
 
 /** Grow a whole map from its line in the seeds. The same line always grows the same map. */
-export function grow(map: Pick<MapSeed, 'id' | 'biome' | 'size' | 'sea' | 'nextTo'>): Land {
+export function grow(
+  map: Pick<MapSeed, 'id' | 'biome' | 'size' | 'sea' | 'nextTo'>,
+  plants: PlantSeed[] = [],
+): Land {
   const growth = GROWTH[map.biome]
+  const growing = growingOn(plants, map)
   if (!growth) throw new Error(`Nothing grows in ${map.biome} yet`)
   const seed = hashOf(`${VERSION}:${map.id}`)
   const size = ACROSS[map.size]
@@ -125,6 +134,7 @@ export function grow(map: Pick<MapSeed, 'id' | 'biome' | 'size' | 'sea' | 'nextT
       x: x * TILE + 10 + roll(seed + 61, x, y, 13),
       y: y * TILE + 14 + roll(seed + 62, x, y, 13),
       scale,
+      ...(kind === 'rock' ? {} : { plant: growing(kind === 'bush', wetness(x, y) > BANK, x, y) }),
     })
     solid[y * size + x] = 1
   }
