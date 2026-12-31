@@ -52,4 +52,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 Follow the steps for [Dot and the Endless Scroll](../endless-scroll/README.md#put-it-on-netlify), but set the package directory to `games/far-afield`.
 
-Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. To keep them somewhere else, write another `Store` like the two in `src/server`.
+Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. To keep them in Postgres instead, as ours does on [Neon](https://neon.com)'s free plan:
+
+1. Make a database, and run [`schema.sql`](schema.sql) on it.
+2. Add its connection string to the Netlify project as a secret called `DATABASE_URL`, and deploy again.
+
+Games already in Netlify Blobs move over when their players come back. To keep saves somewhere else, write another `Store` like the ones in `src/server`.
