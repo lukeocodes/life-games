@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { readSeeds, worldFile } from '../seeds/read'
 import type { LonLat } from '../seeds/types'
-import { between, Globe, shortWay } from './projection'
+import { between, Globe, kmBetween, shortWay } from './projection'
 import { contains, shapesOf } from './shapes'
 
 const shapes = shapesOf(worldFile(readSeeds()).outline)
@@ -49,4 +49,8 @@ it('flies the short way between two towns', () => {
   const path = between([-0.1, 51.5], [36.8, -1.3])
   expect(path[0]?.[0]).toBeCloseTo(-0.1)
   expect(path.at(-1)?.[1]).toBeCloseTo(-1.3)
+})
+
+it('knows how far it is from London to Nairobi', () => {
+  expect(kmBetween([-0.119, 51.502], [36.815, -1.281])).toBeCloseTo(6818, -1)
 })

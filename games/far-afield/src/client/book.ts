@@ -1,4 +1,5 @@
 import { button, el } from './dom.ts'
+import { icon } from './icons.ts'
 
 /** Two facing pages. A phone shows them one after the other */
 export type Spread = {
@@ -21,6 +22,7 @@ export class Book {
   private readonly right = el('div', { className: 'leaf right' })
   private readonly before = button('', () => this.turn(-1), 'corner before')
   private readonly after = button('', () => this.turn(1), 'corner after')
+  private readonly number = el('span', { className: 'number' })
   private readonly narrow = matchMedia('(max-width: 44rem)')
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)')
   private turning: Animation | undefined
@@ -31,7 +33,10 @@ export class Book {
     this.turned = turned
     this.before.ariaLabel = 'Previous page'
     this.after.ariaLabel = 'Next page'
-    this.view.append(this.left, this.right, this.before, this.after)
+    // At the corners there's only room for the arrow. A phone has the words as well
+    this.before.append(icon('back'), el('span', { textContent: 'Back' }))
+    this.after.append(el('span', { textContent: 'Next' }), icon('back'))
+    this.view.append(this.left, this.right, this.before, this.number, this.after)
     this.narrow.addEventListener('change', () => {
       this.finish?.()
       this.side = 0
@@ -114,6 +119,7 @@ export class Book {
     const held = this.view.contains(document.activeElement)
     this.left.replaceChildren(...(left ? [left] : []))
     this.right.replaceChildren(...(right ? [right] : []))
+    this.number.textContent = `Page ${this.at * 2 + this.side + 1}`
     this.before.hidden = this.at === 0 && !(this.narrow.matches && this.side)
     this.after.hidden =
       this.at === this.spreads.length - 1 &&

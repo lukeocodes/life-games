@@ -92,6 +92,9 @@ type Target = Use & {
   spot?: Spot
 }
 
+/** How long it takes to read a change of words, in milliseconds */
+const READING = 350
+
 /** The game itself: someone walking about, and everything they can do. */
 export class Game {
   private readonly context: Context
@@ -143,7 +146,13 @@ export class Game {
   private windFrom = ''
   private readonly slots = el('div', { className: 'slot-bar' })
   private readonly screens = el('div', { className: 'screens' })
-  private readonly prompt = button('', () => this.target?.act(), 'main prompt')
+  private readonly prompt = button('', () => this.press(this.pressed), 'main prompt')
+  /** What the button offered when they put their finger on it */
+  private pressed: Target | undefined
+  /** What's on offer, and what was until a moment ago */
+  private offer: { target?: Target | undefined; before?: Target | undefined; since: number } = {
+    since: 0,
+  }
   private readonly offered = el('span')
   private readonly key = el('kbd')
   private readonly port = button('Back to port', () => void this.goToPort(), 'port')
@@ -177,6 +186,8 @@ export class Game {
     })
     this.prompt.hidden = true
     this.prompt.append(this.offered, this.key)
+    this.prompt.addEventListener('pointerdown', () => (this.pressed = this.meant()))
+    this.prompt.addEventListener('keydown', () => (this.pressed = undefined))
     this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
     this.small.onclick = () => {
@@ -932,7 +943,20 @@ export class Game {
   private use() {
     const door = this.atDoor()
     if (door) this.goIn(door.id)
-    else this.target?.act()
+    else this.press()
+  }
+
+  /** What someone pressing now has read. An animal can turn up just as they reach for the button. */
+  private meant(): Target | undefined {
+    const { target, before, since } = this.offer
+    return before && performance.now() - since < READING ? before : target
+  }
+
+  private press(target = this.meant()) {
+    this.pressed = undefined
+    if (!target || this.fishing) return
+    this.target = target
+    target.act()
   }
 
   private goIn(id: string) {
@@ -1247,6 +1271,12 @@ export class Game {
     const { me, land } = this
     const { target } = this
     set(this.note, target ? (target.note ?? '') : this.hint())
+    if (target?.words !== this.offer.target?.words)
+      this.offer = {
+        before: target?.words ? this.offer.target : undefined,
+        since: performance.now(),
+      }
+    this.offer.target = target?.words ? target : undefined
     set(this.offered, target?.words ?? '')
     set(this.key, keyFor('use'))
     if (this.prompt.hidden !== !target?.words) this.prompt.hidden = !target?.words

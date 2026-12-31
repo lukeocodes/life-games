@@ -1,3 +1,6 @@
+// First, so that anything with styles of its own comes after them
+import '@fontsource-variable/national-park'
+import './styles.css'
 import { connectToLife, isFramed } from '@life-games/life/frame'
 import type { Drawings } from '../art/beasts.ts'
 import { BUILD } from '../build.ts'
@@ -19,8 +22,6 @@ import { Sheet } from './sheet.ts'
 import { Shots } from './shots.ts'
 import { play as sound, wake } from './sound.ts'
 import { begin } from './start.ts'
-import '@fontsource-variable/national-park'
-import './styles.css'
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
 
@@ -150,6 +151,7 @@ async function run() {
       api,
       guide,
       drawings,
+      outlines: [world, ...files].map(({ outline }) => outline),
       now: () => Date.now() + ahead,
       say,
       tell,

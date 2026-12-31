@@ -242,10 +242,6 @@ kbd {
   font-size: 0.92rem;
 }
 
-.purse {
-  font-weight: 700;
-}
-
 .problem {
   color: var(--accent);
 }
@@ -1002,13 +998,6 @@ canvas.thing {
   display: none;
 }
 
-.times {
-  color: var(--accent);
-  font-family: var(--display);
-  font-size: 1.15rem;
-  font-weight: 800;
-}
-
 .shown .tag {
   color: var(--brass);
 }
@@ -1494,6 +1483,29 @@ canvas.animal {
   background: var(--edge);
   box-shadow: none;
   clip-path: polygon(90% 0, 100% 0, 100% 100%, 0 100%, 0 90%);
+  color: var(--ink);
+}
+
+.corner .icon {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.4rem;
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.corner.after .icon {
+  scale: -1 1;
+}
+
+.corner.before .icon {
+  right: auto;
+  left: 0.3rem;
+}
+
+.corner span,
+.book .number {
+  display: none;
 }
 
 .corner.after {
@@ -1508,6 +1520,7 @@ canvas.animal {
 .corner:hover,
 .corner:focus-visible {
   background: var(--accent);
+  color: var(--paper);
 }
 
 .edges {
@@ -1886,6 +1899,7 @@ canvas.animal {
   .look-up input {
     flex: 1;
     width: auto;
+    min-width: 0;
   }
 
   .open-book .inside {
@@ -1893,8 +1907,60 @@ canvas.animal {
   }
 
   .book {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 3.2rem;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
     border-width: 0.25rem;
+  }
+
+  .leaf.right {
+    grid-column: 1 / -1;
+  }
+
+  /* Under the page, where they're easy to see and to reach with a thumb */
+  .corner,
+  .corner.before {
+    position: static;
+    display: flex;
+    grid-row: 2;
+    align-items: center;
+    gap: 0.4rem;
+    width: auto;
+    height: auto;
+    padding: 0 0.8rem;
+    background: var(--main);
+    clip-path: none;
+    color: var(--main-words);
+    font-size: 1.05rem;
+  }
+
+  .corner.before {
+    grid-column: 1;
+    background: var(--edge);
+    color: var(--ink);
+  }
+
+  .corner.after {
+    grid-column: 3;
+    justify-content: end;
+  }
+
+  .corner .icon {
+    position: static;
+  }
+
+  .corner span {
+    display: inline;
+  }
+
+  .book .number {
+    display: grid;
+    grid-row: 2;
+    grid-column: 2;
+    place-items: center;
+    padding: 0 0.6rem;
+    color: var(--soft);
+    white-space: nowrap;
   }
 
   .leaf.left {
@@ -1902,15 +1968,16 @@ canvas.animal {
   }
 
   .air {
+    bottom: 3.2rem;
     left: 0;
   }
 
   .page {
-    padding: 1rem 1rem 3.4rem;
+    padding: 1rem;
   }
 
-  .page.reading {
-    padding-bottom: 3.4rem;
+  .reading .credit {
+    padding-right: 0;
   }
 
   .animal-page .holder,
@@ -2585,11 +2652,4 @@ legend {
 /* Whatever's scrolled to stays clear of the mirror */
 .inside:has(.mirror) {
   scroll-padding: 14rem 0 1rem;
-}
-
-.card .wanted {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 0.5rem;
 }

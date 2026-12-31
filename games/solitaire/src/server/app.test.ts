@@ -146,7 +146,9 @@ describe('scores', () => {
     const refused = async (body: unknown) =>
       (await call('POST', '/api/scores', session, body)).body.error
     expect(await refused({ deal: other.body.deal, moves })).toBe('not_a_real_game')
-    expect(await refused({ deal: `${deal.slice(0, -2)}AA`, moves })).toBe('unknown_deal')
+    // One letter different, whatever it was to begin with
+    const forged = `${deal.slice(0, -2)}${deal.at(-2) === 'A' ? 'B' : 'A'}${deal.at(-1)}`
+    expect(await refused({ deal: forged, moves })).toBe('unknown_deal')
     // A session is sealed with the same secret, but it isn't a deal.
     expect(await refused({ deal: session, moves })).toBe('unknown_deal')
     expect(await refused({ deal, moves: 'd' })).toBe('bad_request')

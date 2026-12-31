@@ -186,6 +186,15 @@ export function migrate(save: Save): Save {
   return save
 }
 
+/** How far through a job they are today, and how far it goes */
+export function progressOfJob(
+  { id, rule }: Pick<JobSeed, 'id' | 'rule'>,
+  today: Save['today'],
+): [done: number, all: number] {
+  const { times } = ruleFrom(rule)
+  return [Math.min(times, today.jobs[id] ?? 0), times]
+}
+
 /** Three jobs for a real day, the same for everybody with the kit to do them. */
 export function jobsOn(day: number, jobs: JobSeed[], kit: string[]): JobSeed[] {
   const able = jobs.filter(

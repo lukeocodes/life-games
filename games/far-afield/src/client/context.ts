@@ -1,6 +1,7 @@
 import type { LifeFrame } from '@life-games/life/frame'
 import type { Drawings } from '../art/beasts.ts'
 import type { Guide } from '../play/data.ts'
+import type { Topology } from '../seeds/types.ts'
 import type { Me } from '../server/play.ts'
 import type { Action, Answer, Api } from './api.ts'
 import { button, el } from './dom.ts'
@@ -14,6 +15,8 @@ export type Context = {
   api: Api
   guide: Guide
   drawings: Drawings
+  /** The shape of the world, then of each open place's maps */
+  outlines: Topology[]
   me: Me
   /** The server's clock */
   now: () => number

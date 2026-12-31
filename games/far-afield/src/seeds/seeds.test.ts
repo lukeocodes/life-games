@@ -1,9 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { guideTo, type Where, whereIs } from '../play/data'
+import { livesOn } from '../play/meet'
+import type { SpotKind } from '../play/spots'
 import { filesFrom } from './plugin'
-import { nextTo, parseCsv, placeFile, readSeeds, worldFile } from './read'
+import { gameData, nextTo, parseCsv, placeFile, readSeeds, worldFile } from './read'
 
 const seeds = readSeeds()
+const KINDS = 'open grass flowers tree water song town inshore offshore'.split(' ') as SpotKind[]
 const ids = (rows: Record<string, string>[]) => rows.map((row) => row.id ?? '')
 const maps = new Map(seeds.maps.map((map) => [map.id ?? '', map]))
 const neighbours = (map?: Record<string, string>) => nextTo(map?.next_to).map((way) => way.to)
@@ -109,6 +113,18 @@ describe('towns and routes', () => {
     }
     expect(reached.size).toBe(file.towns.length)
   })
+})
+
+it('has a picture of every open town and sea, of animals that live there', () => {
+  const data = gameData(seeds)
+  const guide = guideTo(data)
+  const { views, towns, seas } = data.world
+  expect(views.map(({ id }) => id).toSorted()).toEqual(ids([...towns, ...seas] as never).toSorted())
+  for (const { id, map, animals } of views) {
+    const where = whereIs(guide, map)
+    const here = livesOn(guide.animalsIn(guide.placeOf(id)), where as Where, KINDS)
+    for (const animal of animals) expect(ids(here as never), `${id} on ${map}`).toContain(animal.id)
+  }
 })
 
 describe('what the page can see', () => {
