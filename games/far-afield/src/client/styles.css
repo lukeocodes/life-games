@@ -638,7 +638,7 @@ aside > button {
   translate: calc(-100% - 0.3rem) -50%;
 }
 
-/* A brass compass that hangs off the corner of the little map */
+/* A wind vane that hangs off the corner of the little map */
 .wind {
   top: 7rem;
   right: 6.6rem;
@@ -646,7 +646,7 @@ aside > button {
   pointer-events: none;
 }
 
-.dial {
+.vane {
   position: absolute;
   top: 0;
   right: 0;
@@ -656,49 +656,51 @@ aside > button {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
 }
 
-.dial svg {
+.vane svg {
   display: block;
 }
 
-.dial path {
+.vane path {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.dial .rim {
-  fill: var(--brass);
-  stroke: #a97519;
-}
-
-.dial .face {
-  fill: var(--thread);
-  stroke: #a97519;
-}
-
-.dial .ticks,
-.dial .north {
-  fill: none;
-  stroke: #59665c;
-  stroke-width: 1.6;
-}
-
-.dial .north {
-  stroke: #a94b17;
+.vane .plate {
+  fill: var(--canvas);
+  stroke: var(--brass);
   stroke-width: 2;
 }
 
-.dial .needle {
-  fill: var(--canvas-high);
+.vane .arms,
+.vane .points {
+  fill: none;
+  stroke: var(--brass);
+  stroke-width: 2;
+}
+
+.vane .points {
   stroke: var(--thread);
+  stroke-width: 1.7;
+}
+
+.vane .arrow {
+  fill: var(--thread);
+  stroke: var(--canvas-low);
   stroke-width: 1.5;
+  paint-order: stroke;
 }
 
-.good .needle {
-  fill: #2f8a4b;
+.vane .cap {
+  fill: var(--brass);
+  stroke: var(--canvas-low);
 }
 
-.bad .needle {
-  fill: #d5402b;
+.good .arrow {
+  fill: #6fcf7f;
+}
+
+.bad .arrow {
+  fill: #ff7a5c;
 }
 
 /* The words come out from under the map */
@@ -1839,7 +1841,7 @@ legend {
     right: 3.9rem;
   }
 
-  .dial {
+  .vane {
     width: 3.4rem;
     height: 3.4rem;
   }

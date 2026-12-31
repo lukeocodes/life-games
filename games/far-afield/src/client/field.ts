@@ -59,6 +59,8 @@ export class Field {
   lead: number | undefined
   readonly spots: Spot[]
   private until = 0
+  /** How far the wind has carried something light, and when that was worked out */
+  private carried: [x: number, y: number, at: number] = [0, 0, 0]
   private loading = false
   private readonly context: Context
   private readonly where: Where
@@ -317,16 +319,19 @@ export class Field {
   drawWind(context: CanvasRenderingContext2D, view: View, now: number) {
     if (this.calm) return
     const [wx, wy] = this.wind()
+    // A little at a time, because the wind turns and what's already blown past doesn't
+    const [cx, cy, at] = this.carried
+    const seconds = Math.min(0.1, Math.max(0, now - at) / 1000)
+    this.carried = [cx + wx * seconds, cy + wy * seconds, now]
     context.strokeStyle = '#fffdf7'
     context.lineCap = 'round'
     context.lineWidth = 2
     const wrap = (n: number, long: number) => ((n % long) + long) % long
     for (let i = 0; i < 16; i++) {
       const fast = 70 + (i % 5) * 16
-      const far = (now / 1000) * fast
-      const x = view.x + wrap(i * 379 + wx * far - view.x, view.wide)
+      const x = view.x + wrap(i * 379 + this.carried[0] * fast - view.x, view.wide)
       const bob = Math.sin(now / 420 + i * 2) * 9
-      const y = view.y + wrap(i * 523 + wy * far - view.y, view.tall) + bob
+      const y = view.y + wrap(i * 523 + this.carried[1] * fast - view.y, view.tall) + bob
       // Each fades in and out, so none pops at the edge
       const edge = Math.min(x - view.x, view.x + view.wide - x, y - view.y, view.y + view.tall - y)
       context.globalAlpha = Math.max(0, Math.min(1, edge / 60)) * (0.25 + 0.3 * ((i % 3) / 2))

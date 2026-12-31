@@ -222,7 +222,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'The wind',
-          'The arrow under the little map shows which way the wind blows, and your scent goes with it. Come at an animal from the side the wind blows towards, and it notices you later.',
+          'The wind vane by the little map points to where the wind’s coming from, and your scent goes the other way. Keep an animal on the side it points to, and it notices you later.',
         ),
         ...part(
           'Taking photos',

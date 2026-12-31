@@ -16,7 +16,7 @@ import { button, count, el } from './dom.ts'
 import { Field, type Group } from './field.ts'
 import { Finder, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
-import { dial, type IconName, icon, thingIcon } from './icons.ts'
+import { type IconName, icon, thingIcon, vane } from './icons.ts'
 import { coins, createPanels, type Panels } from './panels.ts'
 import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
@@ -179,7 +179,7 @@ export class Game {
     }
     this.tracker.onclick = () => this.panels.openQuests()
     this.wind.append(
-      el('span', { className: 'dial' }, dial()),
+      el('span', { className: 'vane' }, vane()),
       el('span', { className: 'wind-words' }),
     )
     this.slots.setAttribute('role', 'group')
@@ -629,7 +629,8 @@ export class Game {
         reach: 95,
         rank: 1,
         words: town ? `Go into ${town.name}` : 'Take the bus',
-        tap: true,
+        // Walking past it with the mouse shouldn't take them to town
+        tap: !town,
         act: () => (town ? void this.go(town.id, 'walk') : this.panels.openBus()),
       })
     }
@@ -1171,9 +1172,9 @@ export class Game {
     const [x, y] = field.wind()
     const angle = Math.atan2(y, x)
     const words = wind.lastElementChild as HTMLElement
-    const needle = wind.querySelector('.needle') as SVGElement
-    needle.style.rotate = `${angle}rad`
-    // Winds are named for where they come from
+    const arrow = wind.querySelector('.arrow') as SVGElement
+    // A vane points into the wind, and winds are named for where they come from
+    arrow.style.rotate = `${angle + Math.PI}rad`
     const from = POINTS[(Math.round((angle + Math.PI) / (Math.PI / 4)) + 8) % 8]
     const near = field.groups
       .filter(({ fled, away }) => !fled && away < 600)

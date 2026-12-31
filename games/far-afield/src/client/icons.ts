@@ -43,26 +43,25 @@ export function icon(name: IconName): SVGElement {
   return svg
 }
 
-/** A compass whose needle points the way the wind blows. It's drawn pointing east. */
-export function dial(): SVGElement {
+/** A wind vane, whose arrow points to where the wind comes from. It's drawn pointing east. */
+export function vane(): SVGElement {
   const svg = document.createElementNS(SVG, 'svg')
   svg.setAttribute('viewBox', '-32 -32 64 64')
   svg.setAttribute('aria-hidden', 'true')
-  const ticks = Array.from({ length: 16 }, (_, i) => {
-    const [x, y] = [Math.cos((i * Math.PI) / 8), Math.sin((i * Math.PI) / 8)]
-    const from = i % 4 ? 22.5 : 19.5
-    return `M${(x * from).toFixed(1)} ${(y * from).toFixed(1)}L${(x * 25).toFixed(1)} ${(y * 25).toFixed(1)}`
-  }).join('')
   for (const [name, d] of [
-    ['rim', 'M0 -31a31 31 0 1 0 0 62a31 31 0 1 0 0 -62z'],
-    ['face', 'M0 -26.5a26.5 26.5 0 1 0 0 53a26.5 26.5 0 1 0 0 -53z'],
-    ['ticks', ticks],
-    ['north', 'M-3.500 -11.500V-19.500L3.500 -11.500V-19.500'],
-    // An arrow with a streaming tail
+    ['plate', 'M0 -31a31 31 0 1 0 0 62a31 31 0 1 0 0 -62z'],
+    ['arms', 'M0 -17V17M-17 0H17'],
+    // N, E, S and W on the ends of the arms
     [
-      'needle',
-      'M21 0L5 -8.500V-3.500H-7Q-13 -3.500 -18 -8L-15 0L-18 8Q-13 3.500 -7 3.500H5V8.500z',
+      'points',
+      'M-2.800 -20.500V-27.500L2.800 -20.500V-27.500M26.500 -3.500H22V3.500H26.500M22 0H25.500M2.500 21.300Q0 19.700 -1.900 21.300Q-3 23.300 0 24Q3 24.700 1.900 26.700Q0 28.300 -2.500 26.700M-28 -3.500L-26 3.500L-24 -2L-22 3.500L-20 -3.500',
     ],
+    // A pointed head, a thin shaft and a broad tail for the wind to push
+    [
+      'arrow',
+      'M23 0L10 -7.500L12.500 -1.800H-8L-13 -9H-23L-17.500 0L-23 9H-13L-8 1.800H12.500L10 7.500z',
+    ],
+    ['cap', 'M0 -4a4 4 0 1 0 0 8a4 4 0 1 0 0 -8z'],
   ] as const) {
     const path = document.createElementNS(SVG, 'path')
     path.setAttribute('class', name)
