@@ -1,10 +1,12 @@
 import type { LifeFrame } from '@life-games/life/frame'
+import { drawnFrom } from '../play/trips.ts'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
-import type { Surface } from './canvas.ts'
+import type { Me } from '../server/play.ts'
+import { type Surface, WAYS, wayColour } from './canvas.ts'
 import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
 import { button, count, el, tile } from './dom.ts'
-import { type Found, GlobeView } from './globe.ts'
+import { type Found, GlobeView, type Travels } from './globe.ts'
 import { icon } from './icons.ts'
 import type { Point } from './projection.ts'
 import { actionFor } from './settings.ts'
@@ -29,7 +31,7 @@ type Atlas = {
   surface: Surface
   say: (text: string) => void
   /** Where they are and have been, once they're playing */
-  been: () => { place: string; maps: string[] } | undefined
+  been: () => Pick<Me, 'place' | 'maps' | 'towns' | 'trips'> | undefined
   close: () => void
 }
 
@@ -61,6 +63,18 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     surface.fit()
   }
 
+  /** Everywhere they've travelled, ready to draw */
+  const travels = () => {
+    const me = been()
+    return me && { ...drawnFrom(world, me.trips, me.towns), here: me.trips.last }
+  }
+  const lineKey = (names: (keyof typeof WAYS)[]) =>
+    names.map((name) => {
+      const line = el('span', { className: 'line' })
+      line.style.background = `var(--${name})`
+      return el('li', {}, line, WAYS[name])
+    })
+
   // The globe
 
   function showGlobe(chosen?: Found) {
@@ -74,10 +88,12 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
 
   function showFound(found?: Found) {
     const place = found && 'place' in found ? found.place : undefined
+    globe.travels = travels()
     globe.chosen = place?.id ?? (found && 'area' in found ? `area:${found.area.id}` : undefined)
     surface.redraw()
     panel.replaceChildren(
       ...backToGame(),
+      ...journeys(globe.travels),
       ...(place ? [placeCard(place)] : found && 'area' in found ? [areaCard(found.area)] : []),
       ...listOfPlaces(),
       about(),
@@ -91,6 +107,17 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     been()
       ? [heading('World map', 'Back', 'Esc', icon('close'), back)]
       : [el('h2', { textContent: 'World map' })]
+
+  function journeys(been: Travels | undefined) {
+    if (!been) return []
+    const used = new Set(been.lines.map(({ by }) => wayColour(by)))
+    const key = (Object.keys(WAYS) as (keyof typeof WAYS)[]).filter((name) => used.has(name))
+    if (!key.length)
+      return [
+        el('p', { className: 'soft', textContent: 'Your journeys will show up here as lines.' }),
+      ]
+    return [el('ul', { className: 'key', ariaLabel: 'Your journeys' }, ...lineKey(key))]
+  }
 
   const placeCard = (place: PlaceSeed) =>
     el(
@@ -176,7 +203,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
       )
       return
     }
-    const opened = new CountryView(surface, world, shapes, place, file)
+    const opened = new CountryView(surface, world, shapes, place, file, travels())
     country = opened
     zoom.hidden = true
     view.setAttribute('aria-label', `Map of ${place.name}`)
@@ -208,9 +235,21 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
         'ul',
         { className: 'key' },
         ...used.map((id) => el('li', {}, swatch(id), biomes.get(id)?.name)),
-        el('li', { textContent: '— Train' }),
-        el('li', { textContent: '- - Flight' }),
+        ...lineKey(
+          world.seas.some(({ town }) => town.startsWith(place.id))
+            ? ['by-air', 'by-sea', 'by-land']
+            : ['by-air', 'by-land'],
+        ),
       ),
+      ...(been()
+        ? [
+            el('p', {
+              className: 'soft',
+              textContent:
+                'Thick lines are journeys you’ve made. Thin ones are flights and trains you could take.',
+            }),
+          ]
+        : []),
       ...parts.flatMap((part) => [
         el('h3', { textContent: part.name }),
         el(

@@ -1,3 +1,4 @@
+import type { Drawn } from '../play/trips.ts'
 import type { LonLat, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Surface } from './canvas.ts'
 import { between, Globe, type Point, wrap } from './projection.ts'
@@ -7,6 +8,7 @@ import { contains, type Shape } from './shapes.ts'
 const CLOSEST = 7
 const AREA = 'area:'
 
+export type Travels = Drawn & { here: string }
 export type Found = { place: PlaceSeed } | { area: { id: string; label: string } }
 
 /** The whole world, turned by dragging. Open places are coloured and the rest are grey. */
@@ -14,6 +16,8 @@ export class GlobeView {
   readonly globe = new Globe()
   zoom = 1
   chosen: string | undefined
+  /** Where they've been, once they're playing */
+  travels: Travels | undefined
   private readonly surface: Surface
   private readonly world: WorldFile
   private readonly shapes: Shape[]
@@ -47,18 +51,18 @@ export class GlobeView {
       for (const ring of shape.rings) seen = globe.trace(context, ring) || seen
       if (!seen) continue
       const chosen = shape.id === this.chosen
-      context.fillStyle =
-        colours[place?.open ? (chosen ? 'accent' : 'open') : chosen ? 'chosen' : 'locked']
+      context.fillStyle = colours[place?.open ? 'open' : chosen ? 'chosen' : 'locked']
       context.fill('evenodd')
       // A border nobody has settled is dotted
       context.setLineDash(place ? [] : [2, 3])
-      context.lineWidth = place ? 0.6 : 1.1
-      context.strokeStyle = place ? colours['locked-line'] : colours.ink
+      const outlined = !place || (chosen && place.open)
+      context.lineWidth = outlined ? (place ? 1.8 : 1.1) : 0.6
+      context.strokeStyle = colours[outlined ? 'ink' : 'locked-line']
       context.stroke()
       context.setLineDash([])
     }
     this.drawSmall()
-    this.drawRoutes()
+    this.drawTravels()
     this.drawLabels()
   }
 
@@ -81,28 +85,29 @@ export class GlobeView {
     return ((this.sizes.get(id) ?? 0) * Math.PI * this.globe.radius) / 180
   }
 
-  private drawRoutes() {
-    const { context, colours } = this.surface
-    const towns = new Map(this.world.towns.map((town) => [town.id, town]))
-    context.strokeStyle = colours.accent
-    context.lineWidth = 1.6
-    for (const { from, to, kind } of this.world.routes) {
-      const a = towns.get(from)
-      const b = towns.get(to)
-      if (!a || !b || kind !== 'flight') continue
-      context.beginPath()
+  /** Each line of their travels once, and a dot at each end */
+  private drawTravels() {
+    const { surface, globe, travels } = this
+    for (const town of this.world.towns) {
+      const [x, y, z] = globe.project(...town.at)
+      if (z > 0) surface.dot(x, y, 2, surface.colours['locked-line'])
+    }
+    if (!travels) return
+    const lines = travels.lines.map(({ from, to, by, dotted }) => {
+      const path = new Path2D()
       let drawing = false
-      for (const [lon, lat] of between(a.at, b.at)) {
-        const [x, y, z] = this.globe.project(lon, lat)
-        if (z > 0 && drawing) context.lineTo(x, y)
-        else if (z > 0) context.moveTo(x, y)
+      for (const at of between(from.at, to.at)) {
+        const [x, y, z] = globe.project(...at)
+        if (z > 0 && drawing) path.lineTo(x, y)
+        else if (z > 0) path.moveTo(x, y)
         drawing = z > 0
       }
-      context.stroke()
-    }
-    for (const town of towns.values()) {
-      const [x, y, z] = this.globe.project(...town.at)
-      if (z > 0) this.surface.dot(x, y, 2.6, colours.accent)
+      return { path, by, dotted }
+    })
+    surface.lines(lines)
+    for (const { id, at, stopped } of travels.dots) {
+      const [x, y, z] = globe.project(...at)
+      if (z > 0) surface.stop(x, y, id === travels.here ? 5 : 3.2, stopped)
     }
   }
 
@@ -113,10 +118,24 @@ export class GlobeView {
       if (z > 0.15) this.surface.label(place.name, x, y - 12)
     }
     if (this.zoom < 3) return
+    this.drawStops()
     for (const area of this.world.areas) {
       const at = this.middleOf(AREA + area.id)
       const [x, y, z] = at ? this.globe.project(...at) : [0, 0, 0]
       if (area.label && z > 0.3) this.surface.label(area.label, x, y + 4, 11, 500)
+    }
+  }
+
+  /** The names of where they've been, as far as there's room for them */
+  private drawStops() {
+    const { travels, globe, surface } = this
+    const taken: [number, number][] = []
+    const last = (id: string) => Number(id === travels?.here)
+    for (const { name, at } of travels?.dots.toSorted((a, b) => last(b.id) - last(a.id)) ?? []) {
+      const [x, y, z] = globe.project(...at)
+      if (z < 0.15 || taken.some(([a, b]) => Math.abs(a - x) < 76 && Math.abs(b - y) < 16)) continue
+      taken.push([x, y])
+      surface.label(name, x, y + 17, 12)
     }
   }
 
