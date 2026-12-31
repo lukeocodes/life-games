@@ -1,12 +1,16 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, type Plugin } from 'vite'
 import { readSeeds } from '../games/far-afield/src/seeds/read.ts'
-import { headersFor } from '../games/far-afield/src/server/headers.ts'
 import { everythingAlive } from './src/alive.ts'
 
 const GAME = `${import.meta.dirname}/../games/far-afield`
-// Nobody else's page needs to show this one in a frame
-const HEADERS = headersFor("'none'")
+// The page only needs its own files, and nobody else's page needs to show it in a frame
+const HEADERS = {
+  'content-security-policy':
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+}
 
 export default defineConfig({
   // The game's icon, and its font's licence
