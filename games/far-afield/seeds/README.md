@@ -49,3 +49,5 @@ Unzip [Ecoregions2017](https://storage.googleapis.com/teow2016/Ecoregions2017.zi
 | [GBIF](https://www.gbif.org), only records under CC0 or CC BY | Checking which countries an animal lives in   | CC0, CC BY 4.0 |
 
 Outlines and disputed areas start from Natural Earth, and `decisions.csv` changes them. Where the United Nations has a position, it wins. We read the UN's maps but never copy them, because their terms don't allow it.
+
+We compared our outlines with the [World Bank's official boundaries](https://datacatalog.worldbank.org/search/dataset/0038272) and decided not to use them. They're Natural Earth's outlines too, but they draw Taiwan as part of China, and join places like Martinique and Svalbard to France and Norway. Everywhere else, the only big differences are areas in `decisions.csv`. We couldn't compare Russia and Fiji, because their shapes are broken in that file.
