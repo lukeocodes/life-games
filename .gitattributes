@@ -1,0 +1,2 @@
+# Drawn by `pnpm draw --all`, so a change to them says nothing on its own
+games/far-afield/graphics/**/*.svg linguist-generated=true

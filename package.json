@@ -15,6 +15,7 @@
     "test:browser": "pnpm -r --if-present test:browser",
     "lint": "biome check .",
     "format": "biome check --write .",
+    "draw": "node games/far-afield/draw.ts",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
   },
   "devDependencies": {

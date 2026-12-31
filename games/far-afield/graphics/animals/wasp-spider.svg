@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -103 136 138" width="136" height="138" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Wasp spider (Argiope bruennichi)">
+<title>Wasp spider (Argiope bruennichi)</title>
+<desc>Made with Far Afield's graphics maker, from: spider bands #fd4 #222 #eec</desc>
+<path fill="none" stroke="#eeeecc" stroke-width="4" d="M36 -34L8 -82L-14 -95.8M36 -34L8 -62L-14 -61.8M36 -34L8 -36L-14 -9.6M36 -34L8 -14L-14 27.8M56 -34L84 -82L106 -95.8M56 -34L84 -62L106 -61.8M56 -34L84 -36L106 -9.6M56 -34L84 -14L106 27.8"/>
+<path fill="#bfa633" d="M35 -46a11 12 0 1 0 22 0a11 12 0 1 0 -22 0z"/>
+<clipPath id="wasp-spider-1"><path d="M46 -44C52.7 -44 63 -37.7 66 -32C69 -26.3 67.3 -15.3 64 -10C60.7 -4.7 52 0 46 0C40 0 31.3 -4.7 28 -10C24.7 -15.3 23 -26.3 26 -32C29 -37.7 39.3 -44 46 -44Z"/></clipPath><g clip-path="url(#wasp-spider-1)"><path fill="#a6902c" d="M46 -44C52.7 -44 63 -37.7 66 -32C69 -26.3 67.3 -15.3 64 -10C60.7 -4.7 52 0 46 0C40 0 31.3 -4.7 28 -10C24.7 -15.3 23 -26.3 26 -32C29 -37.7 39.3 -44 46 -44Z"/><g transform="translate(-2 -3)"><path fill="#ffdd44" d="M46 -44C52.7 -44 63 -37.7 66 -32C69 -26.3 67.3 -15.3 64 -10C60.7 -4.7 52 0 46 0C40 0 31.3 -4.7 28 -10C24.7 -15.3 23 -26.3 26 -32C29 -37.7 39.3 -44 46 -44Z"/></g><path fill="none" stroke="#222222" stroke-width="6" d="M20 -36h60M20 -24h60M20 -12h60"/></g>
+<path fill="#241f2b" d="M40 -54a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"/>
+<path fill="#241f2b" d="M48 -54a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z"/>
+</svg>

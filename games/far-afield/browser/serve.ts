@@ -31,7 +31,7 @@ export async function serveOutput(port: number): Promise<{ server: Server; store
   const handle: Handler = async (request) => {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/api/')) return api(request)
-    const file = `${output}${pathname === '/' ? '/index.html' : pathname}`
+    const file = `${output}${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`
     if (!existsSync(file)) return new Response('Not found', { status: 404, headers })
     const type = TYPES[extname(file)] ?? 'application/octet-stream'
     return new Response(readFileSync(file), { headers: [...headers, ['content-type', type]] })

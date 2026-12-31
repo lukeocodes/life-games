@@ -28,6 +28,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/seeds`         | Turns the seeds into the files the page asks for                       |
 | `src/world`         | Grows a map from its line in the seeds, and tells the time             |
 | `src/art`           | Every drawing, and the colours for each season                         |
+| `src/studio`        | The graphics maker: the page at `/make/`, and what `pnpm draw` uses    |
+| [`graphics`](graphics) | An SVG of everything alive in the game                              |
 | `src/play`          | The rules, which the page and the server share                         |
 | `src/client`        | Everything you see, on a canvas with no libraries                      |
 | `src/server`        | Signing in, guests, saves, and the last word on every rule             |
@@ -47,6 +49,27 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
 
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
+
+## Make your own graphics
+
+Everything alive in the game is drawn from a line of text, and you can use the same drawings for anything you like. There are two ways to make one, and both save SVG or PNG.
+
+**On a page.** Open `/make/` beside the game, such as <http://localhost:5182/make/> on your machine. Start from anything in the game or a blank shape, change it, and save it. The page's address is a link to your drawing.
+
+**From the command line.** Run these at the top of the repository:
+
+```sh
+pnpm draw red-fox                       # Something from the game
+pnpm draw red-fox lion --png --size 512 # Two of them, as PNGs
+pnpm draw "quad cat stripes #d9824a"    # Something new: a shape, some words, then colours in order
+pnpm draw "red-fox #dd6a2a=#4a90d9"     # One colour swapped for another
+pnpm draw --list owl                    # Search everything in the game
+pnpm draw --shapes quad                 # What a shape can have
+```
+
+[`graphics`](graphics) has an SVG of every animal, plant and person in the places that are open. If you change a drawing or a line in the seeds, run `pnpm draw --all` to draw them again. A test fails if you forget.
+
+They're MIT, like the code. To add a new shape, or a new word for one, draw it in `src/art` and list it in `src/art/shapes.ts`. The page and the command line both read that list.
 
 ## Put it on Netlify
 

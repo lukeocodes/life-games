@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -81 92 85" width="92" height="85" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Goliath beetle (Goliathus goliatus)">
+<title>Goliath beetle (Goliathus goliatus)</title>
+<desc>Made with Far Afield's graphics maker, from: beetle stripes #5a2a22 #f0ebe0 #1f1a18</desc>
+<path fill="none" stroke="#241f2b" stroke-width="4" d="M22 -46l-14 -8M20 -28h-14M24 -12l-12 8M70 -46l14 -8M72 -28h14M68 -12l12 8"/>
+<path fill="#f0ebe0" d="M30 -66a16 11 0 1 0 32 0a16 11 0 1 0 -32 0z"/>
+<path fill="#f0ebe0" d="M26 -56a20 11 0 1 0 40 0a20 11 0 1 0 -40 0z"/>
+<clipPath id="goliath-beetle-1"><path d="M46 -62C53.3 -62 64.3 -51.7 68 -44C71.7 -36.3 71.7 -23.3 68 -16C64.3 -8.7 53.3 0 46 0C38.7 0 27.7 -8.7 24 -16C20.3 -23.3 20.3 -36.3 24 -44C27.7 -51.7 38.7 -62 46 -62Z"/></clipPath><g clip-path="url(#goliath-beetle-1)"><path fill="#3b1b16" d="M46 -62C53.3 -62 64.3 -51.7 68 -44C71.7 -36.3 71.7 -23.3 68 -16C64.3 -8.7 53.3 0 46 0C38.7 0 27.7 -8.7 24 -16C20.3 -23.3 20.3 -36.3 24 -44C27.7 -51.7 38.7 -62 46 -62Z"/><g transform="translate(-3 -3)"><path fill="#5a2a22" d="M46 -62C53.3 -62 64.3 -51.7 68 -44C71.7 -36.3 71.7 -23.3 68 -16C64.3 -8.7 53.3 0 46 0C38.7 0 27.7 -8.7 24 -16C20.3 -23.3 20.3 -36.3 24 -44C27.7 -51.7 38.7 -62 46 -62Z"/></g><path fill="none" stroke="#241f2b" stroke-width="2.4" d="M46 -80v90"/>
+<path fill="none" stroke="#f0ebe0" stroke-width="6" d="M34 -70v70M58 -70v70"/></g>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -96 100 108" width="100" height="108" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Moon jellyfish (Aurelia aurita)">
+<title>Moon jellyfish (Aurelia aurita)</title>
+<desc>Made with Far Afield's graphics maker, from: jelly #cde #edf #b8c</desc>
+<path fill="none" stroke="#ccddee" stroke-width="3" d="M20 -40q-10 20 0 40M34 -38q8 20 0 42M50 -38q-8 20 0 44M66 -38q8 20 0 42M80 -40q10 20 0 38"/>
+<clipPath id="moon-jellyfish-1"><path d="M4 -42C1.7 -48.7 6.3 -67.7 14 -76C21.7 -84.3 38 -92 50 -92C62 -92 78.3 -84.3 86 -76C93.7 -67.7 98.3 -48.7 96 -42C93.7 -35.3 79.7 -36 72 -36C64.3 -36 57.3 -42 50 -42C42.7 -42 35.7 -36 28 -36C20.3 -36 6.3 -35.3 4 -42Z"/></clipPath><g clip-path="url(#moon-jellyfish-1)"><path fill="#a7b5c3" d="M4 -42C1.7 -48.7 6.3 -67.7 14 -76C21.7 -84.3 38 -92 50 -92C62 -92 78.3 -84.3 86 -76C93.7 -67.7 98.3 -48.7 96 -42C93.7 -35.3 79.7 -36 72 -36C64.3 -36 57.3 -42 50 -42C42.7 -42 35.7 -36 28 -36C20.3 -36 6.3 -35.3 4 -42Z"/><g transform="translate(-2 -5)"><path fill="#ccddee" d="M4 -42C1.7 -48.7 6.3 -67.7 14 -76C21.7 -84.3 38 -92 50 -92C62 -92 78.3 -84.3 86 -76C93.7 -67.7 98.3 -48.7 96 -42C93.7 -35.3 79.7 -36 72 -36C64.3 -36 57.3 -42 50 -42C42.7 -42 35.7 -36 28 -36C20.3 -36 6.3 -35.3 4 -42Z"/></g><path fill="#bb88cc" d="M27 -66a9 7 0 1 0 18 0a9 7 0 1 0 -18 0z"/>
+<path fill="#bb88cc" d="M53 -66a9 7 0 1 0 18 0a9 7 0 1 0 -18 0z"/>
+<path fill="#eeddff" d="M41 -52a9 5 0 1 0 18 0a9 5 0 1 0 -18 0z"/></g>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-22 -80 205 160" width="205" height="160" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Turbot (Scophthalmus maximus)">
+<title>Turbot (Scophthalmus maximus)</title>
+<desc>Made with Far Afield's graphics maker, from: flatfish round #987 #ba9 #654</desc>
+<path fill="#bbaa99" d="M24 0C24 -6.7 -3.7 -20 -10 -20C-16.3 -20 -14 -6.7 -14 0C-14 6.7 -16.3 20 -10 20C-3.7 20 24 6.7 24 0Z"/>
+<path fill="#bbaa99" d="M14 0C14 -22.3 38 -56 54 -67C70 -78 92.3 -77.2 110 -66C127.7 -54.8 160 -22 160 0C160 22 127.7 54.8 110 66C92.3 77.2 70 78 54 67C38 56 14 22.3 14 0Z"/>
+<clipPath id="turbot-1"><path d="M14 0C14 -19.3 38 -48.8 54 -58C70 -67.2 90.7 -64 110 -55C129.3 -46 160 -14.5 170 -4C180 6.5 180 -1.8 170 8C160 17.8 129.3 46.7 110 55C90.7 63.3 70 67.2 54 58C38 48.8 14 19.3 14 0Z"/></clipPath><g clip-path="url(#turbot-1)"><path fill="#736659" d="M14 0C14 -19.3 38 -48.8 54 -58C70 -67.2 90.7 -64 110 -55C129.3 -46 160 -14.5 170 -4C180 6.5 180 -1.8 170 8C160 17.8 129.3 46.7 110 55C90.7 63.3 70 67.2 54 58C38 48.8 14 19.3 14 0Z"/><g transform="translate(-2 -4)"><path fill="#998877" d="M14 0C14 -19.3 38 -48.8 54 -58C70 -67.2 90.7 -64 110 -55C129.3 -46 160 -14.5 170 -4C180 6.5 180 -1.8 170 8C160 17.8 129.3 46.7 110 55C90.7 63.3 70 67.2 54 58C38 48.8 14 19.3 14 0Z"/></g><path fill="none" stroke="#665544" stroke-width="5" d="M50 -20h.1M80 -28h.1M66 10h.1M100 8h.1M40 8h.1M112 -18h.1M84 26h.1M126 12h.1"/></g>
+<path fill="none" stroke="#736659" stroke-width="2" d="M24 0H140"/>
+<path fill="#f6eedb" d="M143 -12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"/>
+<path fill="#241f2b" d="M146 -12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"/>
+<path fill="#f6eedb" d="M147 4a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"/>
+<path fill="#241f2b" d="M150 4a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z"/>
+</svg>

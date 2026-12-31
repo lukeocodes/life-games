@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
+import { everythingAlive } from '../studio/alive.ts'
 import { gameData, placeFile, readSeeds, type Seeds, worldFile } from './read.ts'
 
 /** Every file the page can ask for, by its path. */
@@ -11,6 +12,7 @@ export function filesFrom(seeds: Seeds): Map<string, string> {
     'seeds/drawings.json',
     readFileSync(`${import.meta.dirname}/../../seeds/base/drawings.json`, 'utf8'),
   )
+  files.set('seeds/alive.json', JSON.stringify(everythingAlive(seeds)))
   return files
 }
 

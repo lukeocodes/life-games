@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-109 -107 283 214" width="283" height="214" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Oceanic manta ray (Mobula birostris)">
+<title>Oceanic manta ray (Mobula birostris)</title>
+<desc>Made with Far Afield's graphics maker, from: ray manta #26282e #f2f2f0 #1a1b20</desc>
+<path fill="none" stroke="#26282e" stroke-width="5" d="M20 0Q-40 8 -96 -6"/>
+<path fill="none" stroke="#26282e" stroke-width="10" d="M134 -16l24 -5M134 16l24 5"/>
+<clipPath id="oceanic-manta-ray-1"><path d="M14 0C14 -11.3 43.3 -18 50 -34C56.7 -50 54 -96 54 -96C54 -96 90 -51 104 -38C118 -25 132.3 -27.3 138 -18C143.7 -8.7 143.7 8.7 138 18C132.3 27.3 118 25 104 38C90 51 54 96 54 96C54 96 56.7 50 50 34C43.3 18 14 11.3 14 0Z"/></clipPath><g clip-path="url(#oceanic-manta-ray-1)"><path fill="#1d1e23" d="M14 0C14 -11.3 43.3 -18 50 -34C56.7 -50 54 -96 54 -96C54 -96 90 -51 104 -38C118 -25 132.3 -27.3 138 -18C143.7 -8.7 143.7 8.7 138 18C132.3 27.3 118 25 104 38C90 51 54 96 54 96C54 96 56.7 50 50 34C43.3 18 14 11.3 14 0Z"/><g transform="translate(-3 -3)"><path fill="#26282e" d="M14 0C14 -11.3 43.3 -18 50 -34C56.7 -50 54 -96 54 -96C54 -96 90 -51 104 -38C118 -25 132.3 -27.3 138 -18C143.7 -8.7 143.7 8.7 138 18C132.3 27.3 118 25 104 38C90 51 54 96 54 96C54 96 56.7 50 50 34C43.3 18 14 11.3 14 0Z"/></g><path fill="#f2f2f0" d="M90 -50C96 -48.3 114.3 -26.7 116 -20C117.7 -13.3 106 -8.3 100 -10C94 -11.7 81.7 -23.3 80 -30C78.3 -36.7 84 -51.7 90 -50Z"/>
+<path fill="#f2f2f0" d="M90 50C96 48.3 114.3 26.7 116 20C117.7 13.3 106 8.3 100 10C94 11.7 81.7 23.3 80 30C78.3 36.7 84 51.7 90 50Z"/></g>
+<path fill="#241f2b" d="M114 -12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"/>
+<path fill="#241f2b" d="M114 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"/>
+</svg>

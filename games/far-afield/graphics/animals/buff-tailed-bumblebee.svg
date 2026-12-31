@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -73 101 78" width="101" height="78" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Buff-tailed bumblebee (Bombus terrestris)">
+<title>Buff-tailed bumblebee (Bombus terrestris)</title>
+<desc>Made with Far Afield's graphics maker, from: bee #222 #ec4 #dcb</desc>
+<path fill="#ffffff" fill-opacity="0.72" d="M6 -58a24 11 0 1 0 48 0a24 11 0 1 0 -48 0z"/>
+<path fill="#ffffff" fill-opacity="0.72" d="M38 -58a20 10 0 1 0 40 0a20 10 0 1 0 -40 0z"/>
+<clipPath id="buff-tailed-bumblebee-1"><path d="M4 -26C3.7 -32 12.7 -42.3 22 -46C31.3 -49.7 49.7 -50.7 60 -48C70.3 -45.3 82.3 -36 84 -30C85.7 -24 80 -15.3 70 -12C60 -8.7 35 -7.7 24 -10C13 -12.3 4.3 -20 4 -26Z"/></clipPath><g clip-path="url(#buff-tailed-bumblebee-1)"><path fill="#181818" d="M4 -26C3.7 -32 12.7 -42.3 22 -46C31.3 -49.7 49.7 -50.7 60 -48C70.3 -45.3 82.3 -36 84 -30C85.7 -24 80 -15.3 70 -12C60 -8.7 35 -7.7 24 -10C13 -12.3 4.3 -20 4 -26Z"/><g transform="translate(-1 -4)"><path fill="#222222" d="M4 -26C3.7 -32 12.7 -42.3 22 -46C31.3 -49.7 49.7 -50.7 60 -48C70.3 -45.3 82.3 -36 84 -30C85.7 -24 80 -15.3 70 -12C60 -8.7 35 -7.7 24 -10C13 -12.3 4.3 -20 4 -26Z"/></g><path fill="none" stroke="#eecc44" stroke-width="12" d="M22 -56v60M66 -56v60"/>
+<path fill="none" stroke="#ddccbb" stroke-width="14" d="M4 -40v30"/></g>
+<path fill="#241f2b" d="M72 -28a10 10 0 1 0 20 0a10 10 0 1 0 -20 0z"/>
+<path fill="none" stroke="#241f2b" stroke-width="2.4" d="M86 -36l10 -12M50 -12l4 12M36 -12l-3 12M64 -12l6 12"/>
+<path fill="#f6eedb" d="M83.4 -30a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z"/>
+</svg>
