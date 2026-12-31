@@ -11,6 +11,7 @@ import { chromium } from 'playwright'
 import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
 import type { Save } from '../src/play/save.ts'
 import { type SpotKind, spotsOn } from '../src/play/spots.ts'
+import { newTrips, travelled } from '../src/play/trips.ts'
 import { gameData, readSeeds } from '../src/seeds/read.ts'
 import { TILE } from '../src/world/land.ts'
 import { routeTo } from '../src/world/route.ts'
@@ -440,7 +441,7 @@ try {
     // An animal in reach comes before the water, so fish where there isn't one
     let quiet = false
     const rivers = mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')
-    for (const [each, away] of [110, 80, 140].flatMap((far) =>
+    for (const [each, away] of [110, 80, 140, 60, 165].flatMap((far) =>
       rivers.map((river) => [river, far] as const),
     )) {
       await standBy('GB-ENG-07', 'river', [each.i], away)
@@ -449,6 +450,7 @@ try {
       quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
       if (quiet) break
     }
+    if (!quiet) await picture('16-no-water')
     assert(quiet, 'Nowhere quiet to fish')
     await press('Fish here')
     await game.getByText('Waiting for a bite').waitFor()
@@ -622,10 +624,38 @@ try {
 
   await step('looks at the world, where only the UK and Kenya open', async () => {
     const panel = game.locator('#panel')
+    // Sailing from London, back and forth to Nairobi, and through Belfast without stopping
+    await skip((save) => {
+      save.towns = ['GB-ENG-T1', 'GB-SCT-T1', 'KE-T1', 'KE-T2']
+      save.trips = newTrips('GB-ENG-T1')
+      for (const [to, by] of [
+        ['SEA-02', 'boat'],
+        ['GB-ENG-T1', 'port'],
+        ['GB-NIR-T1', 'flight'],
+        ['GB-SCT-T1', 'flight'],
+        ['GB-ENG-T1', 'train'],
+        ['KE-T1', 'flight'],
+        ['GB-ENG-T1', 'flight'],
+        ['KE-T1', 'flight'],
+        ['KE-T2', 'train'],
+      ] as const)
+        travelled(save.trips, to, by)
+      assert.equal(save.trips.lines.length, 6)
+    })
     await press('Menu')
     await press('World map')
+    assert.deepEqual(await panel.locator('.key li').allTextContents(), ['Plane', 'Boat', 'Land'])
     assert.equal(await panel.locator('.places li').count(), 249)
     await picture('22-world')
+    await panel.getByRole('searchbox').fill('united k')
+    await panel.locator('.places button', { hasText: 'United Kingdom' }).click()
+    for (let i = 0; i < 6; i++) await press('Zoom in')
+    await page.waitForTimeout(800)
+    await picture('22-world-close')
+    await panel.getByRole('button', { name: 'Open United Kingdom' }).click()
+    await panel.locator('[data-map]').first().waitFor()
+    await picture('22-uk')
+    await panel.getByRole('button', { name: 'Globe' }).click()
     await panel.getByRole('searchbox').fill('fra')
     await panel.getByRole('button', { name: 'France' }).click()
     await panel.getByText('Not open yet').waitFor()

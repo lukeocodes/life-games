@@ -28,6 +28,8 @@ import {
 } from '../play/save.ts'
 import { bonusOf, judge } from '../play/score.ts'
 import { type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
+import { travelled } from '../play/trips.ts'
+import type { Leg } from '../play/ways.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { momentAt } from '../world/clock.ts'
 import type { Land } from '../world/land.ts'
@@ -198,9 +200,10 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     if (!save.best[id] && !save.met.includes(id)) save.met.push(id)
   }
 
-  function arrive(save: Save, to: string) {
+  function arrive(save: Save, to: string, by: Leg['by']) {
     save.place = to
     save.spot = [0, 0, 0]
+    if (guide.towns.has(to) || guide.seas.has(to)) travelled(save.trips, to, by)
     if (guide.towns.has(to)) {
       if (!save.towns.includes(to)) save.towns.push(to)
     } else if (!guide.seas.has(to) && !save.maps.includes(to)) save.maps.push(to)
@@ -607,7 +610,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       }
       if (save.coins < price) throw new Refusal(400, 'not_enough')
       save.coins -= price
-      arrive(save, to)
+      arrive(save, to, body.by as Leg['by'])
       // In another country there are other people to ask, with ways there that they can afford
       const { quest } = save
       if (!quest.now && quest.offers.length && guide.placeOf(to) !== guide.placeOf(place))

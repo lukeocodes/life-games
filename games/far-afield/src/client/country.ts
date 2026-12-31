@@ -1,5 +1,6 @@
-import type { PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
+import type { LonLat, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Surface } from './canvas.ts'
+import type { Travels } from './globe.ts'
 import { type Flat, flatten, type Point, shortWay } from './projection.ts'
 import { boundsOf, type Shape, shapesOf } from './shapes.ts'
 
@@ -11,6 +12,7 @@ export class CountryView {
   private readonly around: Shape[]
   private readonly place: PlaceSeed
   private readonly file: PlaceFile
+  private readonly travels: Travels | undefined
   private readonly shapes: Shape[]
   private readonly biomes: Map<string, string>
   private readonly paths = new Map<string, Path2D>()
@@ -22,12 +24,14 @@ export class CountryView {
     around: Shape[],
     place: PlaceSeed,
     file: PlaceFile,
+    travels?: Travels,
   ) {
     this.surface = surface
     this.world = world
     this.around = around
     this.place = place
     this.file = file
+    this.travels = travels
     this.shapes = shapesOf(file.outline)
     const colours = new Map(world.biomes.map((biome) => [biome.id, biome.colour]))
     this.biomes = new Map(
@@ -77,24 +81,39 @@ export class CountryView {
     if (!file.open) return
 
     const towns = new Map(this.world.towns.map((town) => [town.id, town]))
-    context.strokeStyle = colours.ink
-    context.lineWidth = 1.5
+    const join = (a: LonLat, b: LonLat) => {
+      const path = new Path2D()
+      path.moveTo(...this.flat.project(...a))
+      path.lineTo(...this.flat.project(...b))
+      return path
+    }
+    // Thin lines for the ways there are, and thick ones on top for those they've taken
+    context.lineWidth = 1.2
     for (const { from, to, kind } of this.world.routes) {
       const a = towns.get(from)
       const b = towns.get(to)
       if (!a || !b || !from.startsWith(this.place.id) || !to.startsWith(this.place.id)) continue
-      context.setLineDash(kind === 'flight' ? [5, 5] : [])
-      context.beginPath()
-      context.moveTo(...this.flat.project(...a.at))
-      context.lineTo(...this.flat.project(...b.at))
-      context.stroke()
+      context.strokeStyle = colours[kind === 'flight' ? 'by-air' : 'by-land']
+      context.stroke(join(a.at, b.at))
     }
-    context.setLineDash([])
-    for (const town of towns.values()) {
-      if (!town.id.startsWith(this.place.id)) continue
-      const [x, y] = this.flat.project(...town.at)
-      surface.dot(x, y, 5, colours.accent)
-      surface.label(town.name, x, y - 11)
+    const seas = new Map(this.world.seas.map((sea) => [sea.id, sea.town]))
+    const isHere = ({ id }: { id: string }) => (seas.get(id) ?? id).startsWith(this.place.id)
+    const lines = this.travels?.lines.filter(({ from, to }) => isHere(from) && isHere(to)) ?? []
+    surface.lines(
+      lines.map(({ from, to, by, dotted }) => ({ path: join(from.at, to.at), by, dotted })),
+      3,
+    )
+    const dots = new Map(this.travels?.dots.filter(isHere).map((dot) => [dot.id, dot]))
+    for (const town of towns.values())
+      if (town.id.startsWith(this.place.id) && !dots.has(town.id)) {
+        const [x, y] = this.flat.project(...town.at)
+        surface.dot(x, y, 4, colours.soft)
+        surface.label(town.name, x, y - 11)
+      }
+    for (const { id, name, at, stopped } of dots.values()) {
+      const [x, y] = this.flat.project(...at)
+      surface.stop(x, y, id === this.travels?.here ? 6.5 : 4.5, stopped)
+      surface.label(name, x, y - 11)
     }
   }
 

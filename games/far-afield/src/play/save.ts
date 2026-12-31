@@ -3,6 +3,7 @@ import { at, hashOf } from '../world/random.ts'
 import type { When } from './meet.ts'
 import type { Quest } from './quests.ts'
 import type { Seen } from './score.ts'
+import { newTrips, type Trips } from './trips.ts'
 
 /**
  * How someone looks, and what they're wearing. Each is a choice from `CHOICES` in
@@ -76,6 +77,8 @@ export type Save = {
   maps: string[]
   towns: string[]
   stamps: string[]
+  /** The lines on their world map */
+  trips: Trips
   unsold: Unsold[]
   /** What starts again each real day */
   today: { day: number; sold: Record<string, number>; jobs: Record<string, number> }
@@ -148,6 +151,7 @@ export function newSave(looks: Looks, town: string, now: number): Save {
     maps: [],
     towns: [town],
     stamps: [town.slice(0, 2)],
+    trips: newTrips(town),
     unsold: [],
     today: { day: dayOf(now), sold: {}, jobs: {} },
     tally: {},
@@ -176,6 +180,8 @@ export function migrate(save: Save): Save {
   save.taken ??= []
   save.met ??= []
   save.quest ??= { done: 0, tries: 0, offers: [], log: [], tickets: [] }
+  // Earlier journeys weren't kept, so their lines start from the town they're in now, if they're in one
+  save.trips ??= newTrips(save.towns.includes(save.place) ? save.place : '')
   delete old.steps
   return save
 }

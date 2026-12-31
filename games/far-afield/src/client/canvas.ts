@@ -1,5 +1,22 @@
+import type { Mode } from '../play/trips.ts'
+
+/** What each way of travelling is called on a map, by its colour */
+export const WAYS = { 'by-air': 'Plane', 'by-sea': 'Boat', 'by-land': 'Land' }
+export const wayColour = (by: Mode) => (by === 'a' ? 'by-air' : by === 's' ? 'by-sea' : 'by-land')
+
 export type Colours = Record<
-  'sea' | 'rim' | 'open' | 'chosen' | 'locked' | 'locked-line' | 'line' | 'ink' | 'halo' | 'accent',
+  | 'sea'
+  | 'rim'
+  | 'open'
+  | 'chosen'
+  | 'locked'
+  | 'locked-line'
+  | 'line'
+  | 'ink'
+  | 'soft'
+  | 'halo'
+  | 'accent'
+  | keyof typeof WAYS,
   string
 >
 
@@ -33,7 +50,10 @@ export class Surface {
     this.canvas.height = Math.round(height * dots)
     this.context.setTransform(dots, 0, 0, dots, 0, 0)
     const style = getComputedStyle(this.canvas)
-    const names = 'sea rim open chosen locked locked-line line ink halo accent'.split(' ')
+    const names =
+      'sea rim open chosen locked locked-line line ink soft halo accent by-air by-sea by-land'.split(
+        ' ',
+      )
     this.colours = Object.fromEntries(
       names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]),
     ) as Colours
@@ -60,6 +80,33 @@ export class Surface {
     context.strokeText(text, x, y)
     context.fillStyle = colours.ink
     context.fillText(text, x, y)
+  }
+
+  /** Lines of travel, with a pale edge under them all so that they show up on any land */
+  lines(lines: { path: Path2D; by: Mode; dotted?: boolean }[], width = 2.2) {
+    const { context, colours } = this
+    context.save()
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    context.strokeStyle = colours.halo
+    context.lineWidth = width + 2.2
+    for (const { path } of lines) context.stroke(path)
+    context.lineWidth = width
+    for (const { path, by, dotted } of lines) {
+      context.setLineDash(dotted ? [0.1, width * 2.4] : [])
+      context.strokeStyle = colours[wayColour(by)]
+      context.stroke(path)
+    }
+    context.restore()
+  }
+
+  /** Somewhere they've been. It's hollow if they only passed through. */
+  stop(x: number, y: number, radius: number, stopped: boolean) {
+    if (stopped) return this.dot(x, y, radius, this.colours.ink)
+    const { context, colours } = this
+    this.dot(x, y, radius, colours.halo)
+    context.strokeStyle = colours.ink
+    context.stroke()
   }
 
   dot(x: number, y: number, radius: number, fill: string) {

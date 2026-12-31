@@ -19,6 +19,9 @@
   --halo: #fffdf7;
   --accent: #a94b17;
   --main: #a94b17;
+  --by-air: #b8410a;
+  --by-sea: #1450c8;
+  --by-land: #1c1c1c;
   --main-low: #7a3209;
   --main-words: #fff;
   --well: #e9e0c9;
@@ -50,6 +53,9 @@
     --halo: #161d1a;
     --accent: #f0a35e;
     --main: #e9a04f;
+    --by-air: #ffb066;
+    --by-sea: #74c4ff;
+    --by-land: #fff;
     --main-low: #a9672a;
     --main-words: #1d1206;
     --well: #131b17;
@@ -479,6 +485,15 @@ aside > * {
   width: 0.85rem;
   height: 0.85rem;
   border-radius: 0.25rem;
+}
+
+/* On its own scrap of map, so its colour looks the same as it does there */
+.key .line {
+  width: 1.6rem;
+  height: 0.25rem;
+  margin: 0 0.2rem;
+  border-radius: 1rem;
+  outline: 3px solid var(--halo);
 }
 
 /* The title */
