@@ -69,7 +69,11 @@ const picture = (name: string) => page.screenshot({ path: `${pictures}/${name}.p
 const press = (name: string | RegExp) => game.getByRole('button', { name }).first().click()
 /** Press a key and let go, long enough for the game to see it */
 const tap = (key: string) => page.keyboard.press(key, { delay: 60 })
+/** `--only=bird,fish` plays the start and then just the steps with those words in their names */
+const only = process.argv.find((each) => each.startsWith('--only='))?.slice(7)
+let played = 0
 const step = async (name: string, run: () => Promise<void>) => {
+  if (only && played++ > 1 && !only.split(',').some((word) => name.includes(word))) return
   await run()
   console.log(`✓ ${name}`)
 }
@@ -245,7 +249,12 @@ try {
     await tap('1')
     await page.waitForTimeout(500)
     await picture('8-camera')
-    await game.getByRole('button', { name: 'Take the photo' }).click()
+    assert.equal(await game.locator('.finder').getByRole('slider').inputValue(), '50')
+    await tap('r')
+    await page.waitForTimeout(150)
+    await picture('8-portrait')
+    await tap('r')
+    await game.getByRole('button', { name: 'Take photo' }).click()
     await game.locator('.shown strong').waitFor()
     await page.waitForTimeout(400)
     await picture('9-photo')
@@ -384,7 +393,7 @@ try {
   await step('spots a bird through binoculars, then photographs it', async () => {
     let song: Awaited<ReturnType<typeof standBy>> | undefined
     await skip((save) => {
-      save.kit.push('long-lens')
+      save.kit = [...new Set([...save.kit, 'long-lens', 'binoculars', 'first-rod'])]
       save.lens = 'long-lens'
       save.waited += (((34 - ((Date.now() / 60_000) % 24)) % 24) + 24) % 24
     })
@@ -400,21 +409,29 @@ try {
     await press('Look for the bird')
     await page.waitForTimeout(300)
     await picture('13-binoculars')
-    // It starts 130 to one side
-    const me = (await saved()).spot
-    const side = song.x > me[0] ? 'ArrowRight' : 'ArrowLeft'
-    await page.keyboard.down(side)
-    await page.waitForTimeout(640)
-    await page.keyboard.up(side)
-    await page.keyboard.down('ArrowUp')
-    await page.waitForTimeout(330)
-    await page.keyboard.up('ArrowUp')
-    await game.locator('.found', { hasText: 'Switch to your camera' }).waitFor({ timeout: 6000 })
+    // It starts 130 to one side of whichever bird's nearest, and a little low
+    const hold = async (key: string, ms: number) => {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(ms)
+      await page.keyboard.up(key)
+    }
+    const spotted = game.locator('.found', { hasText: 'Switch to your camera' })
+    await hold('ArrowUp', 330)
+    await hold('ArrowRight', 640)
+    if (
+      !(await spotted.waitFor({ timeout: 2500 }).then(
+        () => true,
+        () => false,
+      ))
+    ) {
+      await hold('ArrowLeft', 1280)
+      await spotted.waitFor({ timeout: 6000 })
+    }
     await picture('14-bird')
     await game.locator('.finder').getByRole('button', { name: 'Camera' }).click()
     await page.waitForTimeout(400)
     await picture('15-long-lens')
-    await game.getByRole('button', { name: 'Take the photo' }).click()
+    await game.getByRole('button', { name: 'Take photo' }).click()
     await game.locator('.shown strong').waitFor()
     await tap('Escape')
   })
@@ -422,8 +439,11 @@ try {
   await step('catches a fish', async () => {
     // An animal in reach comes before the water, so fish where there isn't one
     let quiet = false
-    for (const each of mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')) {
-      await standBy('GB-ENG-07', 'river', [each.i], 110)
+    const rivers = mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')
+    for (const [each, away] of [110, 80, 140].flatMap((far) =>
+      rivers.map((river) => [river, far] as const),
+    )) {
+      await standBy('GB-ENG-07', 'river', [each.i], away)
       // Nobody can cast in the same second as taking a photo
       await page.waitForTimeout(900)
       quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
@@ -431,22 +451,32 @@ try {
     }
     assert(quiet, 'Nowhere quiet to fish')
     await press('Fish here')
-    await game.getByText('Wait for a bite').waitFor()
+    await game.getByText('Waiting for a bite').waitFor()
     await picture('16-fishing')
-    // Missing a bite loses nothing
-    await game.locator('.prompt', { hasText: 'Reel it in' }).waitFor()
-    await game.getByText('Wait for a bite').waitFor()
-    await game.locator('.prompt', { hasText: 'Reel it in' }).waitFor()
-    await picture('16-fishing-bite')
-    await tap('e')
-    await game.locator('.log', { hasText: 'Caught: ' }).waitFor()
+    // It comes up by itself, and then taking the photo is up to them
+    await game.locator('.log', { hasText: 'Caught: ' }).waitFor({ timeout: 15000 })
+    await game.locator('.finder').waitFor()
+    const { photos } = (await saved()).counts
+    await page.waitForTimeout(400)
+    await picture('17-pose')
+    await tap('r')
+    for (let i = 0; i < 6; i++) await tap('=')
+    await page.waitForTimeout(200)
+    await picture('17-pose-portrait')
+    await tap(' ')
+    await game.locator('.shown strong').waitFor()
+    assert.equal((await saved()).counts.photos, photos + 1)
+    await page.waitForTimeout(500)
+    await picture('17-catch')
+    await tap('r')
+    await tap('Escape')
+    await game.locator('.log', { hasText: 'You let the fish go' }).waitFor()
     // Walking off puts the rod away
     await page.waitForTimeout(900)
     await press('Fish here')
-    await game.getByText('Wait for a bite').waitFor()
+    await game.getByText('Waiting for a bite').waitFor()
     await tap('d')
-    await game.getByText('Wait for a bite').waitFor({ state: 'hidden' })
-    await picture('17-catch')
+    await game.getByText('Waiting for a bite').waitFor({ state: 'hidden' })
   })
 
   await step('flies to Kenya, after dark', async () => {
@@ -573,7 +603,7 @@ try {
     assert.equal(await panel.locator('[data-map]').count(), 19)
     await picture('23-kenya')
     await panel.getByRole('button', { name: 'Globe' }).click()
-    await panel.getByRole('button', { name: 'Back to the game' }).click()
+    await tap('Escape')
     await place.getByText('Mombasa', { exact: true }).waitFor()
   })
 

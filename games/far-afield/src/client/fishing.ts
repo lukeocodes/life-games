@@ -3,21 +3,21 @@ import type { Answer } from './api.ts'
 import type { Context } from './context.ts'
 import { play } from './sound.ts'
 
-/** How long a bite lasts. If they miss it, another comes along. */
-const BITE = 5000
+/** How long the line takes to come in */
+const REEL = 900
 
 /**
- * Someone at the water's edge with a line out. One press casts and one reels in, and nothing's lost
- * by being slow: it's a way to photograph a fish, not a test.
+ * Someone at the water's edge with a line out. They cast, and in a few seconds a fish comes up by
+ * itself: finding out which one is the point, and then photographing it.
  */
 export class Fishing {
   readonly spot: Spot
   private readonly context: Context
   private readonly me: { x: number; y: number }
   private readonly done: (caught?: Answer<'land'>) => void
-  private state: 'casting' | 'waiting' | 'biting' | 'reeling' | 'over' = 'casting'
+  private state: 'casting' | 'waiting' | 'reeling' | 'landing' | 'over' = 'casting'
   private note = ''
-  private since = performance.now()
+  private since = 0
   private until = 0
 
   constructor(
@@ -41,29 +41,17 @@ export class Fishing {
     this.note = cast.note
     play('splash')
     this.context.say('Your line’s in the water')
-    this.wait(cast.bite)
-  }
-
-  private wait(long: number) {
     this.state = 'waiting'
-    this.until = performance.now() + long
+    this.until = performance.now() + cast.bite
   }
 
-  get biting() {
-    return this.state === 'biting'
-  }
-
-  /** What to say while there's nothing to press */
   get words() {
-    return this.state === 'reeling' ? 'Got it!' : 'Wait for a bite. Walk away to stop'
+    return this.state === 'casting' || this.state === 'waiting'
+      ? 'Waiting for a bite. Walk away to stop'
+      : 'You’ve got one!'
   }
 
-  /** Reel it in, if there's something on the line. */
-  async pull() {
-    if (this.state !== 'biting') return
-    this.state = 'reeling'
-    this.since = performance.now()
-    play('splash')
+  private async land() {
     const caught = await this.context.act('land', { note: this.note })
     this.stop(caught)
   }
@@ -75,20 +63,24 @@ export class Fishing {
   }
 
   step(now: number) {
-    if (now < this.until) return
-    if (this.state === 'waiting') {
-      this.state = 'biting'
-      this.until = now + BITE
+    if (this.state === 'waiting' && now > this.until) {
+      this.state = 'reeling'
+      this.since = now
       play('bite')
-      this.context.say('A bite! Reel it in')
-    } else if (this.state === 'biting') this.wait(1800)
+      this.context.say('You’ve got one!')
+    } else if (this.state === 'reeling' && now > this.since + REEL) {
+      this.state = 'landing'
+      play('splash')
+      void this.land()
+    }
   }
 
   /** The rod, the line, and the float at the end of it */
   draw(context: CanvasRenderingContext2D, now: number, flip: boolean) {
-    const { spot, me, biting } = this
-    const bob = biting ? Math.sin(now / 45) * 4 + 5 : Math.sin(now / 500) * 1.5
-    const t = this.state === 'reeling' ? Math.min(0.75, (now - this.since) / 700) : 0
+    const { spot, me } = this
+    const on = this.state === 'reeling' || this.state === 'landing'
+    const t = on ? Math.min(0.8, (now - this.since) / REEL) : 0
+    const bob = on ? Math.sin(now / 45) * 3 : Math.sin(now / 500) * 1.5
     const [x, y] = [spot.x + (me.x - spot.x) * t, spot.y + (me.y - spot.y) * t - 4 + bob]
     const [hx, hy] = [me.x + (flip ? -46 : 46), me.y - 76]
     context.lineCap = 'round'
@@ -102,7 +94,7 @@ export class Fishing {
     context.lineWidth = 1.2
     context.beginPath()
     context.moveTo(hx, hy)
-    context.quadraticCurveTo((hx + x) / 2, (hy + y) / 2 + (biting || t ? 6 : 46), x, y)
+    context.quadraticCurveTo((hx + x) / 2, (hy + y) / 2 + (on ? 6 : 46), x, y)
     context.stroke()
     context.fillStyle = '#e2532b'
     context.beginPath()
@@ -112,17 +104,5 @@ export class Fishing {
     context.beginPath()
     context.arc(x, y, 5, Math.PI, 0)
     context.fill()
-    if (!biting) return
-    context.fillStyle = '#ffd45e'
-    context.strokeStyle = '#23302b'
-    context.lineWidth = 3
-    context.beginPath()
-    context.arc(x, y - 40, 17, 0, 7)
-    context.stroke()
-    context.fill()
-    context.font = '800 24px system-ui, sans-serif'
-    context.textAlign = 'center'
-    context.fillStyle = '#23302b'
-    context.fillText('!', x, y - 31)
   }
 }

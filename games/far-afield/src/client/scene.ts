@@ -6,12 +6,14 @@ import { paletteFor, type Season, seasonOf } from '../art/palette.ts'
 import { type Mark, type Palette, paint } from '../art/pen.ts'
 import { boat, type Facing, PERSON_REACH, type Pose, person } from '../art/person.ts'
 import { REACH, thing } from '../art/scenery.ts'
+import { poseOf } from '../play/catch.ts'
+import { isOver, LEANING } from '../play/cover.ts'
 import type { Where } from '../play/data.ts'
 import type { Member } from '../play/meet.ts'
 import type { Looks } from '../play/save.ts'
 import { GROWTH } from '../world/biomes.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
-import { type Land, TILE } from '../world/land.ts'
+import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
 
 /** The colour of the light at each height of the sun */
@@ -44,7 +46,7 @@ export type Item = {
   sway?: number
   alpha?: number
   /** Trees and buildings let us see whoever's behind them */
-  covers?: boolean
+  thing?: Pick<Thing, 'kind' | 'x' | 'y' | 'scale'>
   shadow?: false
   /** The animals it's one of, if it's an animal on the map */
   group?: object
@@ -86,7 +88,7 @@ export class Scene {
         y: each.y,
         scale: each.scale / 100,
         flip: each.kind === 'sign' && each.look === 1,
-        covers: each.kind === 'tree' || Boolean(TOWN_REACH[kind]),
+        thing: each,
       }
     })
     this.lamps = this.things.filter(({ key }) => key.startsWith('lamp'))
@@ -113,6 +115,8 @@ export class Scene {
     extra: Item[],
     options: {
       me?: { x: number; y: number }
+      /** How faintly to draw whatever they're under or behind */
+      faint?: number
       under?: () => void
       torch?: boolean
       clear?: { x: number; y: number }
@@ -127,20 +131,14 @@ export class Scene {
     if (light.dark > 0.01) this.drawShadows(context, view, dots, items, light)
     const dark = Math.max(0, Math.min(1, (3 - light.height) / 9))
     if (dark && this.lamps.length) this.drawLampShadows(context, view, dots, items, dark)
-    const { me, clear } = options
+    const { me, clear, faint = 0.45 } = options
     for (const each of items) {
-      const [left, up, right] = each.reach
+      const { thing } = each
       // Nothing stands between the camera and someone posing for it
-      if (clear && each.covers && each.y > clear.y && Math.abs(each.x - clear.x) < 260) continue
-      const size = each.scale
+      if (clear && thing && each.y > clear.y && Math.abs(each.x - clear.x) < 260) continue
       const hides =
-        me &&
-        each.covers &&
-        each.y > me.y &&
-        each.y - me.y < up * size &&
-        me.x > each.x - left * size - 10 &&
-        me.x < each.x + right * size + 10
-      const alpha = (each.alpha ?? 1) * (hides ? 0.45 : 1)
+        me && thing && isOver(thing, this.where.grows, me, options.faint ? LEANING : undefined)
+      const alpha = (each.alpha ?? 1) * (hides ? faint : 1)
       const glow = options.glow?.(each)
       if (glow) this.drawGlow(context, each, dots, alpha, glow)
       this.drawItem(context, each, dots, alpha)
@@ -471,11 +469,18 @@ export function personItem(
 }
 
 /** Boats are only drawn from the side, so whoever's aboard sits side on too. */
-export function sailorItem(looks: Looks, x: number, y: number, facing: Facing, size: number): Item {
+export function sailorItem(
+  looks: Looks,
+  x: number,
+  y: number,
+  facing: Facing,
+  size: number,
+  arms?: 'hold',
+): Item {
   return {
-    key: `sailor${size}${JSON.stringify(looks)}`,
+    key: `sailor${size}${arms}${JSON.stringify(looks)}`,
     drawing: () => {
-      const { marks, palette } = person(looks, { facing: 'E' })
+      const { marks, palette } = person(looks, arms ? { facing: 'SE', arms } : { facing: 'E' })
       return { marks: [{ move: [1, 0, 0, 1, 0, -6], marks }, ...boat(size)], palette }
     },
     reach: [160, 136, 176, 14],
@@ -486,37 +491,36 @@ export function sailorItem(looks: Looks, x: number, y: number, facing: Facing, s
   }
 }
 
-/** Someone holding up what they caught, at its real size next to them. */
+/** Someone holding up what they caught, at its real size next to them. At sea they're in a boat. */
 export function catchItems(
   looks: Looks,
   fish: { look: string; colours: string[]; cm: number },
-  x: number,
-  y: number,
+  { x, y }: { x: number; y: number },
   cold: boolean,
   drawings: Drawings,
+  boatSize?: number,
 ): Item[] {
-  const holder = personItem(looks, x - 8, y, 'SE', { arms: 'hold', cold })
+  const { scale, hung, at } = poseOf(fish, fish.cm, x, y)
   const picture = pictureOf(fish.look, fish.colours, drawings)
   const [left, top, right, bottom] = picture.box as Box
-  // Someone 170 cm tall is about 72 units
-  const k = Math.max(9, fish.cm * 0.43) / Math.max(right - left, bottom - top)
   const [mx, my] = [(left + right) / 2, (top + bottom) / 2]
-  const hung = fish.cm >= 150
-  const long = (right - left) * k
-  const marks: Mark[] = hung
-    ? [{ move: [0, -1, 1, 0, -my, mx], marks: picture.marks }]
-    : [{ move: [1, 0, 0, 1, -mx, -my], marks: picture.marks }]
+  const move: [number, number, number, number, number, number] = hung
+    ? [0, -1, 1, 0, -my, mx]
+    : [1, 0, 0, 1, -mx, -my]
   const reach = Math.max(right - left, bottom - top) / 2 + 6
   return [
-    holder,
+    boatSize
+      ? sailorItem(looks, x, y, 'SE', boatSize, 'hold')
+      : personItem(looks, x, y, 'SE', { arms: 'hold', cold }),
     {
       key: `catch${fish.look}${fish.colours}${hung}`,
-      drawing: () => ({ marks, palette: picture.palette }),
+      drawing: () => ({ marks: [{ move, marks: picture.marks }], palette: picture.palette }),
       reach: [reach, reach, reach, reach],
-      x: hung ? x + 34 : x + 10,
-      y: y + 1,
-      up: hung ? long / 2 + 3 : 34,
-      scale: k,
+      x: at.x,
+      // In front of them, wherever its middle is
+      y: y + 7,
+      up: y + 7 - at.y,
+      scale,
       shadow: false,
     },
   ]

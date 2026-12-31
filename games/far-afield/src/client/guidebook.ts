@@ -25,7 +25,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
 
   const isSecret = ({ rarity, id }: AnimalSeed) =>
     // A legend stays a secret until someone's found it
-    rarity === 'Once in a lifetime' && !context.me.best[id]
+    rarity === 'Once in a lifetime' && !context.me.best[id] && !context.me.met.includes(id)
 
   /** What they'd have to buy before they could photograph it */
   function lacks({ seen, fight, cm }: AnimalSeed): string {
@@ -177,11 +177,12 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
 
   function speciesRow(animal: AnimalSeed, onlyHere = false, places = ''): HTMLElement {
     const best = context.me.best[animal.id]
+    const met = context.me.met.includes(animal.id)
     const need = lacks(animal)
     return el(
       'li',
       {},
-      picture(animal, Boolean(best)),
+      picture(animal, Boolean(best) || met),
       el(
         'div',
         {},
@@ -190,7 +191,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
         text(
           best
             ? `${stars(best.stars)} ${best.cm ? `Longest: ${best.cm} cm. ` : ''}Photographed ${best.times === 1 ? 'once' : `${best.times} times`}.`
-            : `Look ${whereWords(animal)}.${need ? ` ${need}.` : ''}${onlyHere ? ' Only found here.' : ''}`,
+            : `${met ? 'Seen, but not photographed yet. ' : ''}Look ${whereWords(animal)}.${need ? ` ${need}.` : ''}${onlyHere ? ' Only found here.' : ''}`,
           'soft',
         ),
         places && text(places, 'soft'),
@@ -206,11 +207,11 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
     const { me } = context
     country ||= guide.placeOf(me.place)
     const animals = guide.animalsIn(country).filter((animal) => !isSecret(animal))
+    // Photographed, then seen, then the rest
+    const known = (id: string) => (id in me.best ? 2 : me.met.includes(id) ? 1 : 0)
     const shown = animals
       .filter((animal) => !group || animal.group === group)
-      .sort(
-        (a, b) => Number(b.id in me.best) - Number(a.id in me.best) || a.name.localeCompare(b.name),
-      )
+      .sort((a, b) => known(b.id) - known(a.id) || a.name.localeCompare(b.name))
     const homes = new Map<string, string[]>()
     for (const id of placesIn(country))
       for (const animal of onIt(id, shown)) {

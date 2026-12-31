@@ -1,5 +1,6 @@
 import { gameApi, pretendLifePlugin } from '@life-games/dev/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { buildName } from './src/seeds/build.ts'
 import { seedData, seedFiles } from './src/seeds/plugin.ts'
 import { gameData, readSeeds } from './src/seeds/read.ts'
 import { headersFor } from './src/server/headers.ts'
@@ -22,8 +23,11 @@ export default defineConfig(({ command, mode }) => {
   const lifeOrigin = new URL(settings.LIFE_ORIGIN).origin
 
   return {
-    // The page needs to know which site may frame it. Nothing else here reaches the browser.
-    define: { __LIFE_ORIGIN__: JSON.stringify(lifeOrigin) },
+    // The page needs to know which site may frame it, and which build it is. Nothing else here reaches the browser.
+    define: {
+      __LIFE_ORIGIN__: JSON.stringify(lifeOrigin),
+      __BUILD__: JSON.stringify(buildName()),
+    },
     // The page's security policy allows files, not data in the styles, so inline nothing.
     build: { outDir: 'dist/page', assetsInlineLimit: 0 },
     server: { port: 5182, strictPort: true },

@@ -227,6 +227,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Taking photos',
           'Raise your camera, put the animal in the middle and fill the frame. Bigger, clearer and rarer photos are all worth more, but you’ll only find out how much at a picture desk.',
+          `Getting closer makes an animal bigger in your photo, and so does zooming in. ${keyFor('turn')} turns the camera on its side. If a tree or a building’s in the way, get under it or behind it too, and you’ll see past it.`,
           'Your first photo of a species pays a bonus. Later ones pay less, but every new animal counts, and so does every new group in one photo. The very same animals again don’t. Taking each one alone and then together pays the most, if they’ll stay for it.',
         ),
         ...part(
@@ -236,7 +237,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Birds and fish',
           'Bigger birds are easy to see on the ground. Small ones sing from the treetops and the water’s edge, where you’ll see a note over them. Go nearer, raise your binoculars and hold the bird in the ring. Then switch to your camera without moving.',
-          'With a rod, you can fish wherever there are rings on the water. Cast, wait for the float to dip, then reel it in. A stronger rod finds bigger fish.',
+          'With a rod, you can fish wherever there are rings on the water. Cast, and in a few seconds a fish comes up. Then take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
         ),
         ...part(
           'Towns',

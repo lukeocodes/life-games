@@ -15,7 +15,7 @@ export const ACTIONS: Action[] = [
   ),
   ...actions(
     'Kit',
-    'camera|Raise your camera|KeyC, binoculars|Raise your binoculars|KeyB, fish|Fish|KeyF, shutter|Take the photo|Space, closer|Zoom in|Equal, wider|Zoom out|Minus',
+    'camera|Raise your camera|KeyC, binoculars|Raise your binoculars|KeyB, fish|Fish|KeyF, shutter|Take the photo|Space, closer|Zoom in|Equal, wider|Zoom out|Minus, turn|Turn the camera on its side|KeyR',
   ),
   ...actions(
     'Slots',

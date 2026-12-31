@@ -323,28 +323,37 @@ export class Field {
     }
     context.lineWidth = 2.4
     context.strokeStyle = scene.palette.waterL ?? '#bcdde2'
+    const rod = this.has('rod')
     for (const spot of this.spots) {
       const { kind, x, y } = spot
       const splash = (kind === 'inshore' || kind === 'offshore') && this.signs.has(spot.i)
       if (!isWater(kind) && !splash) continue
       for (const late of [0, 0.5]) {
         const ring = (t + late + spot.i * 0.13) % 1
-        context.globalAlpha = (1 - ring) * 0.9
+        const [bold, wide] = rod || splash ? [0.9, 26] : [0.6, 20]
+        context.globalAlpha = (1 - ring) * bold
         context.beginPath()
-        context.ellipse(x, y, 6 + ring * 26, 3 + ring * 13, 0, 0, 7)
+        context.ellipse(x, y, 6 + ring * wide, 3 + (ring * wide) / 2, 0, 0, 7)
         context.stroke()
       }
-      if (kind === 'river' || kind === 'surf') this.drawFish(context, x, y, now + spot.i * 900)
+      if (kind === 'river' || kind === 'surf')
+        this.drawFish(context, x, y, now + spot.i * 900, rod ? 0.9 : 0.6)
     }
     context.globalAlpha = 1
   }
 
   /** A fish that jumps now and then, so that ripples aren't mistaken for rain */
-  private drawFish(context: CanvasRenderingContext2D, x: number, y: number, now: number) {
+  private drawFish(
+    context: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    now: number,
+    bold: number,
+  ) {
     const t = this.calm ? 0.5 : (now % 4200) / 700
     if (t > 1) return
     context.save()
-    context.globalAlpha = 0.9
+    context.globalAlpha = bold
     context.translate(x - 16 + t * 32, y - Math.sin(t * Math.PI) * 24)
     context.rotate((t - 0.5) * 2)
     context.fillStyle = '#6b8796'
@@ -385,6 +394,11 @@ export class Field {
     context.globalAlpha = 1
   }
 
+  /** Whether they own what it takes to follow a sign. Those they can't follow yet are a bit fainter. */
+  private has(what: 'binoculars' | 'rod') {
+    return this.context.me.kit.some((id) => id === what || id.endsWith(`-${what}`))
+  }
+
   /** Where the note over a singing bird goes, so that it can be drawn and pressed */
   noteAt({ kind, x, y }: Spot, now: number): Point {
     const bob = this.calm ? 0 : Math.sin(now / 420 + x) * 4
@@ -394,7 +408,7 @@ export class Field {
   /** A small bird, too far off to name, and a note over it that's hard to miss */
   private drawSinger(context: CanvasRenderingContext2D, spot: Spot, now: number) {
     const wanted = spot.i === this.lead
-    const [x, y] = this.noteAt(spot, now)
+    const [bold, size] = wanted || this.has('binoculars') ? [1, 1] : [0.72, 0.8]
     const beat = this.calm ? 0.4 : ((now + spot.i * 370) % 1500) / 1500
     // It hops, and looks the other way now and then
     const turn = Math.floor(now / 2300 + spot.i) % 3 ? 1 : -1
@@ -402,6 +416,7 @@ export class Field {
       ? 0
       : Math.max(0, Math.sin(now / 160 + spot.i)) * (now % 2300 < 500 ? 5 : 0)
     context.save()
+    context.globalAlpha = bold
     context.translate(spot.x, spot.y - (spot.kind === 'song' ? 88 : 4) - hop)
     context.scale(turn, 1)
     context.fillStyle = '#23302b'
@@ -420,13 +435,17 @@ export class Field {
     context.fill()
     context.restore()
 
-    context.globalAlpha = (1 - beat) * 0.8
+    context.save()
+    context.translate(...this.noteAt(spot, now))
+    context.scale(size, size)
+    const [x, y] = [0, 0]
+    context.globalAlpha = (1 - beat) * 0.8 * bold
     context.strokeStyle = wanted ? '#ff8a4c' : '#ffd45e'
     context.lineWidth = 3
     context.beginPath()
     context.arc(x, y, 18 + beat * 20, 0, 7)
     context.stroke()
-    context.globalAlpha = 1
+    context.globalAlpha = bold
     context.fillStyle = wanted ? '#ff8a4c' : '#ffd45e'
     context.strokeStyle = '#23302b'
     context.beginPath()
@@ -449,6 +468,7 @@ export class Field {
     context.lineTo(x + 8.4, y - 10)
     context.lineTo(x + 8.4, y + 4)
     context.stroke()
+    context.restore()
   }
 
   /** Signs in the air: rustling, birdsong, and how frightened each animal is */
@@ -506,8 +526,7 @@ export class Field {
     me: { x: number; y: number },
     view: View,
   ): { text: string; x: number; y: number } | undefined {
-    const { kit } = this.context.me
-    const rod = kit.some((id) => id.endsWith('-rod'))
+    const [binoculars, rod] = [this.has('binoculars'), this.has('rod')]
     const inside = ({ x, y }: Spot) =>
       x > view.x + 30 &&
       x < view.x + view.wide - 30 &&
@@ -516,9 +535,7 @@ export class Field {
     if (this.groups.some(({ fled }) => !fled)) return
     const near = [...this.signs.values()]
       .map(({ spot }) => spot)
-      .filter(
-        ({ kind }) => (!isSong(kind) || kit.includes('binoculars')) && (!isWater(kind) || rod),
-      )
+      .filter(({ kind }) => (!isSong(kind) || binoculars) && (!isWater(kind) || rod))
       .sort(
         (a, b) =>
           Number(b.i === this.lead) - Number(a.i === this.lead) ||

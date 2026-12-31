@@ -1,6 +1,7 @@
 import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
+import { poseOf } from '../play/catch.ts'
 import { type Where, whereIs } from '../play/data.ts'
 import { boxAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
@@ -14,14 +15,14 @@ import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
 import { Field, type Group, nameOf, wayOf } from './field.ts'
-import { Finder, type Tool } from './finder.ts'
+import { Finder, type Held, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
 import { coins, createPanels, type Panels } from './panels.ts'
 import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
 import { wayTo } from './quests.ts'
-import { type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
+import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
 import { around, play } from './sound.ts'
@@ -374,7 +375,7 @@ export class Game {
       ...SCREENS.map(([action, picture, name]) => {
         const key = action === 'menu' ? 'Esc' : keyFor(action)
         const open = button('', () => this.openScreen(action), 'screen')
-        open.append(icon(picture))
+        open.append(icon(picture), el('kbd', { textContent: key, ariaHidden: 'true' }))
         open.title = `${name} (${key})`
         open.setAttribute('aria-label', name)
         return open
@@ -463,7 +464,7 @@ export class Game {
   }
 
   /** Raise a camera or binoculars, swap one for the other, or put away what's already up. */
-  private raise(tool: Tool) {
+  private raise(tool: Tool, held?: Held) {
     if (this.sheet.isOpen) return
     this.fishing?.stop()
     if (tool === 'binoculars' && !this.context.me.kit.includes('binoculars')) {
@@ -481,10 +482,14 @@ export class Game {
       field: this.field,
       scene: this.scene,
       me: this.me,
-      toward: tool === 'camera' ? this.target?.group : undefined,
+      toward: tool === 'camera' && !held ? this.target?.group : undefined,
+      held,
       items: (now) => [...this.field.items(this.scene, now), ...this.stops()],
       moment: this.moment,
-      taken: (answer) => this.showPhoto(answer),
+      taken: (answer) => {
+        this.showPhoto(answer)
+        if (answer.photo?.fish) this.kept = true
+      },
       covered: () => this.sheet.isOpen,
       act: (action) => this.act(action),
       done: (next) => {
@@ -492,7 +497,9 @@ export class Game {
         this.hud.classList.remove('looking')
         this.drawBar()
         this.resumeWalking()
-        if (next) this.raise(next)
+        // Another lens or camera, and they're still holding it
+        if (next) this.raise(next, next === 'camera' ? held : undefined)
+        if (held && next !== 'camera') this.letGo()
       },
     })
     this.drawBar()
@@ -506,8 +513,7 @@ export class Game {
   }
 
   private fish() {
-    if (this.fishing) return void this.fishing.pull()
-    if (this.sheet.isOpen) return
+    if (this.fishing || this.sheet.isOpen) return
     if (!this.hasRod()) {
       this.context.tell('You need a rod. The outdoor shop sells them')
       return
@@ -525,18 +531,52 @@ export class Game {
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
     this.fishing = new Fishing(this.context, this.me, near.spot, (caught) => {
       this.fishing = undefined
-      if (caught) this.showPhoto(caught)
+      if (caught) this.holdUp(caught)
     })
+  }
+
+  private kept = false
+  /** Hold up what they've caught, and get the camera out. Who's taking the photo is best not asked. */
+  private holdUp({ note, animal, cm, at: [x, y] }: Answer<'land'>) {
+    const { context, scene } = this
+    const fish = context.guide.animals.get(animal)
+    if (!fish) return
+    const isNew = !context.me.best[animal]
+    context.log.add(
+      `Caught: ${fish.name}, ${cm.toLocaleString('en-GB')} cm.${isNew ? ' New to you!' : ''} Take its photo`,
+      'found',
+    )
+    play('found')
+    this.kept = false
+    this.raise('camera', {
+      note,
+      at: { x, y },
+      pose: poseOf(fish, cm, x, y),
+      items: catchItems(
+        context.me.looks,
+        { ...fish, cm },
+        { x, y },
+        isCold(scene, this.moment().day),
+        context.drawings,
+        context.guide.seas.get(this.where.id)?.boat,
+      ),
+    })
+  }
+
+  private letGo() {
+    this.context.log.add(
+      this.kept ? 'You let the fish go' : 'You let the fish go, without a photo of it',
+    )
   }
 
   private hasRod = () =>
     this.context.me.kit.some((id) => this.context.guide.kit.get(id)?.kind === 'rod')
 
   /** A print of the photo just taken, for a few seconds. */
-  private showPhoto(answer: Answer<'photo'> | Answer<'land'>) {
+  private showPhoto(answer: Answer<'photo'>) {
     this.shownUntil = performance.now() + 5200
     const { log, guide } = this.context
-    const film = 'film' in answer && answer.film
+    const film = answer.film
     const lines = (...words: string[]) =>
       this.shown.replaceChildren(...words.map((textContent) => el('p', { textContent })))
     if (film) {
@@ -711,8 +751,8 @@ export class Game {
         reach: 1,
         rank: 0,
         box: [NaN, NaN, NaN, NaN],
-        ...(fishing.biting ? { words: 'Reel it in' } : { note: fishing.words }),
-        act: () => void fishing.pull(),
+        note: fishing.words,
+        act: () => {},
       }
       return
     }
@@ -798,7 +838,7 @@ export class Game {
         } else if (event.repeat) return
         else if (action === 'menu' && this.fishing) this.fishing.stop()
         else if (action === 'menu' && this.small.classList.contains('big')) this.spread(false)
-        else if (action === 'use' || (event.key === ' ' && this.fishing)) this.use()
+        else if (action === 'use') this.use()
         else if (!this.act(action)) return
         event.preventDefault()
       },
@@ -814,7 +854,6 @@ export class Game {
       'pointerdown',
       (event) => {
         if (!event.isPrimary || busy()) return
-        if (this.fishing?.biting) return void this.fishing.pull()
         this.fishing?.stop()
         canvas.setPointerCapture(event.pointerId)
         this.finger = at(event)
@@ -1011,7 +1050,7 @@ export class Game {
         x: x + 76,
         y: y - 18,
         scale: 0.62,
-        covers: true,
+        thing: { kind: 'busstop', x: x + 76, y: y - 18, scale: 62 },
       },
     ]
   }
@@ -1202,6 +1241,8 @@ export class Game {
           ? {
               i: bird.spot.i,
               near: 1 - bird.away / 900,
+              // A bit quieter until they can look for it
+              loud: this.context.me.kit.includes('binoculars') ? 1 : 0.65,
               side: Math.max(-0.9, Math.min(0.9, (bird.spot.x - me.x) / 450)),
             }
           : undefined,

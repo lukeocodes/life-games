@@ -1,12 +1,14 @@
 import { pretendLife } from '@life-games/dev/pretend-life'
 import { challengeFor } from '@life-games/life/frame'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { middleOf, poseOf } from '../play/catch'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
 import { worthOf } from '../play/save'
 import { type Spot, spotsOn } from '../play/spots'
 import { gameData, readSeeds } from '../seeds/read'
+import type { AnimalSeed } from '../seeds/types'
 import { createApp } from './app'
 import { looksFrom, type Me } from './play'
 import { createMemoryStore, type Store } from './store'
@@ -312,6 +314,20 @@ describe('film', () => {
   })
 })
 
+it('says which build it is, so that an old page can tell', async () => {
+  await begin()
+  expect((await post('signs', {})).build).toBe('dev')
+})
+
+it('remembers what they’ve seen until they photograph it', async () => {
+  const me = await begin()
+  expect(me.met).toEqual([])
+  await post('go', { by: 'walk', to: 'GB-ENG-07' })
+  const { found, photo } = await shoot(spotsAt('GB-ENG-07').spots[0] as Spot)
+  expect(found.me.met).toEqual([found.animal])
+  expect(photo.me.met).toEqual([])
+})
+
 describe('fishing', () => {
   it('needs a rod, then decides the fish at the cast', async () => {
     await begin()
@@ -328,10 +344,34 @@ describe('fishing', () => {
     now += 5000
     // Whatever bites is something the rod can land
     const landed = await post('land', { note: cast.note })
-    expect(landed.photo.fish.cm).toBeGreaterThan(2)
-    expect(landed.me.counts.photos).toBe(1)
+    expect(landed.cm).toBeGreaterThan(2)
+    expect(landed.me.met).toEqual([landed.animal])
+    // Taking the photo is up to them
+    expect(landed.me.counts.photos).toBe(0)
     // Each cast lands one fish
     expect((await post('land', { note: cast.note })).error).toBe('got_away')
+
+    const pose = poseOf(
+      guide.animals.get(landed.animal) as AnimalSeed,
+      landed.cm,
+      landed.at[0],
+      landed.at[1],
+    )
+    const { x, y } = middleOf(pose.all)
+    const take = async (mm: number, note = landed.note) => {
+      now += 1000
+      const me = { x: landed.at[0], y: landed.at[1] }
+      return post('photo', { catch: note, ...me, cx: x, cy: y, mm, portrait: true })
+    }
+    const wide = await take(28)
+    expect(wide.photo).toMatchObject({ portrait: true, fish: { cm: landed.cm, at: landed.at } })
+    expect(wide.me.met).toEqual([])
+    expect(wide.me.best[landed.animal]).toBeTruthy()
+    // The same again earns nothing, and nobody can make one up
+    expect((await take(28)).photo).toBeNull()
+    expect((await take(28, 'made up')).error).toBe('got_away')
+    const { photos } = await post('photos')
+    expect(photos).toHaveLength(1)
   })
 })
 

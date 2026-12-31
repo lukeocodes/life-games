@@ -1,7 +1,8 @@
 import type { Sealer } from '@life-games/life/seal'
 import { seasonOf } from '../art/palette.ts'
 import { CHOICES, isMany } from '../art/person.ts'
-import { isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
+import { frameFor, isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
+import { awayFrom, judgeCatch, poseOf } from '../play/catch.ts'
 import { type GameData, guideTo, landAt, type Where, whereIs } from '../play/data.ts'
 import { timesFor, wantsAt } from '../play/desk.ts'
 import { isBusy, livesAt, membersOf, pickOne, STAY, tierOf, whenAt } from '../play/meet.ts'
@@ -25,7 +26,7 @@ import {
   SWITCHED,
   worthOf,
 } from '../play/save.ts'
-import { bonusOf, fishPoints, fishStars, judge } from '../play/score.ts'
+import { bonusOf, judge } from '../play/score.ts'
 import { type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { momentAt } from '../world/clock.ts'
@@ -50,6 +51,8 @@ export type Me = Omit<Save, 'film' | 'taken'> & {
 /** The faster of running and cycling, in units a second, with some to spare */
 const FASTEST = 680
 const NOTE_LASTS = 5 * 60_000
+/** How long they can go on taking photos of one fish */
+const CATCH_LASTS = 30 * 60_000
 
 type Found = { spot: Pick<Spot, 'kind' | 'x' | 'y' | 'i'>; animal: string; seed: number }
 /** The hour a new player's first day begins */
@@ -58,6 +61,8 @@ const MORNING = 9
 const FIRST_FIND = 28
 
 type FoundNote = Found & { player: string; place: string }
+/** A fish that's been landed, and whoever's holding it */
+type CatchNote = Omit<FishNote, 'at'> & { at: [x: number, y: number] }
 type FishNote = {
   player: string
   place: string
@@ -189,6 +194,10 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     if (!guide.towns.has(save.place)) throw new Refusal(400, 'not_in_town')
   }
 
+  const meet = (save: Save, id: string) => {
+    if (!save.best[id] && !save.met.includes(id)) save.met.push(id)
+  }
+
   function arrive(save: Save, to: string) {
     save.place = to
     save.spot = [0, 0, 0]
@@ -224,6 +233,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       if (!found) throw new Refusal(404, 'nothing_there')
       if (animalOf(found.animal).seen === 'rod') throw new Refusal(400, 'needs_rod')
       const note: FoundNote = { ...found, player, place: where.id }
+      meet(save, found.animal)
       return {
         note: await sealer.seal('found', note, now + NOTE_LASTS),
         spot: spot.i,
@@ -246,7 +256,14 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         save.film.left = guide.kit.get('film-roll')?.strength ?? 24
       }
 
-      const notes = Array.isArray(body.notes) ? body.notes.slice(0, 8) : []
+      const held =
+        typeof body.catch === 'string' && (await sealer.open<CatchNote>('catch', body.catch, now))
+      if (body.catch && !(held && held.player === player && held.place === where.id))
+        throw new Refusal(400, 'got_away')
+      const fish = held ? animalOf(held.animal) : undefined
+      const pose = held && fish ? poseOf(fish, held.cm, ...held.at) : undefined
+
+      const notes = !held && Array.isArray(body.notes) ? body.notes.slice(0, 8) : []
       const found = new Map<number, Found>()
       for (const sealed of notes) {
         const note =
@@ -270,24 +287,37 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
           members.map((each) => Math.hypot(each.x - me.x, each.y - me.y)),
         ),
       )
-      const away = Math.max(numberIn(body.away, 0, 1200), subjects.length ? nearest - 40 : 0)
-      const w = widthAt(away, mm, isCloseUp(save.lens))
-      const frame = { x: numberIn(body.cx, -500, 9000), y: numberIn(body.cy, -500, 9000), w }
+      const away = pose
+        ? awayFrom(pose)
+        : Math.max(numberIn(body.away, 0, 1200), subjects.length ? nearest - 40 : 0)
+      const portrait = body.portrait === true
+      const frame = {
+        x: numberIn(body.cx, -500, 9000),
+        y: numberIn(body.cy, -500, 9000),
+        ...frameFor(widthAt(away, mm, isCloseUp(save.lens)), portrait),
+      }
       if (Math.hypot(frame.x - me.x, frame.y - me.y) > 900) throw new Refusal(400, 'too_far')
 
       save.last = now
       if (film) save.film.left--
-      const seen = judge(frame, subjects, land, where.grows)
+      const seen =
+        held && fish && pose
+          ? judgeCatch(frame, pose, fish, held.cm)
+          : judge(frame, subjects, land, where.grows, me)
       if (!seen.length) return { photo: null, film, left: save.film.left, news: [] }
 
       const moment = momentOf(now, save, where)
       const sum = seen.reduce((total, each) => total + each.points, 0)
       const points = Math.round(sum * (1 + bonusOf(seen.length, film)))
       // The same animals again count once, at their best
-      const who = `${where.id}:${seen
-        .flatMap((each) => each.who ?? [])
-        .sort()
-        .join()}`
+      const who = `${where.id}:${
+        held
+          ? `fish.${held.cast}`
+          : seen
+              .flatMap((each) => each.who ?? [])
+              .sort()
+              .join()
+      }`
       const again = againOf(save, who, points)
       if (again === 'same' && !film) return { photo: null, again, film, left: 0, news: [] }
       const photo: Photo = {
@@ -298,7 +328,9 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         hour: Math.round(moment.hour * 100) / 100,
         x: Math.round(frame.x * 10) / 10,
         y: Math.round(frame.y * 10) / 10,
-        w: Math.round(w * 10) / 10,
+        w: Math.round(frame.w * 10) / 10,
+        ...(portrait ? { portrait } : {}),
+        from: [Math.round(me.x), Math.round(me.y)],
         camera: save.camera,
         film,
         who,
@@ -307,10 +339,13 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
           return {
             ...each,
             seed: from?.seed ?? 0,
-            spot: [from?.spot.kind ?? '', from?.spot.x ?? 0, from?.spot.y ?? 0],
+            spot: held
+              ? ['held', ...held.at]
+              : [from?.spot.kind ?? '', from?.spot.x ?? 0, from?.spot.y ?? 0],
           }
         }),
         points,
+        ...(held ? { fish: { cm: held.cm, looks: save.looks, at: held.at } } : {}),
       }
       if (film) {
         save.film.shots.push(photo)
@@ -372,6 +407,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       }
     },
 
+    /** Lift the fish out. It's theirs to hold up, and what it earns depends on the photo. */
     async land(turn: Turn) {
       const { save, body, now, player } = turn
       const note = await sealer.open<FishNote>('fish', String(body.note), now)
@@ -384,44 +420,14 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       if (fish.fight > Math.max(0, ...save.kit.map((id) => rodOf(id))))
         throw new Refusal(400, 'got_away')
       save.counts.casts++
-      const { where } = placeOf(save.place)
-      const moment = momentOf(now, save, where)
-      const points = fishPoints(fish, note.cm)
-      const [x, y] = save.spot
-      const photo: Photo = {
-        n: ++save.counts.photos,
-        at: now,
-        map: where.id,
-        day: moment.day,
-        hour: Math.round(moment.hour * 100) / 100,
-        x,
-        y,
-        // Room for them and the fish, which are drawn at the same scale
-        w: Math.round(Math.max(105, Math.min(360, note.cm * 0.75 + 70))),
-        camera: save.camera,
-        film: false,
-        seen: [
-          {
-            id: fish.id,
-            many: 1,
-            points,
-            stars: fishStars(note.cm),
-            seed: 0,
-            spot: ['held', x, y],
-          },
-        ],
-        points,
-        fish: { cm: note.cm, looks: save.looks },
+      const held: CatchNote = { ...note, at: [save.spot[0], save.spot[1]] }
+      meet(save, fish.id)
+      return {
+        note: await sealer.seal('catch', held, now + CATCH_LASTS),
+        animal: fish.id,
+        cm: note.cm,
+        at: held.at,
       }
-      turn.photos.push(photo)
-      const isNew = save.best[fish.id] ? [] : [fish.id]
-      const facts = factsOf(photo, save)
-      const news = [
-        ...record(save, photo, facts, rules),
-        ...happened(turn, { photo: facts }),
-        ...award(save, rules, now),
-      ]
-      return { photo, isNew, news }
     },
 
     async wait({ save, body, now }: Turn) {

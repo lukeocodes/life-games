@@ -1,5 +1,6 @@
 import { connectToLife, isFramed } from '@life-games/life/frame'
 import type { Drawings } from '../art/beasts.ts'
+import { BUILD } from '../build.ts'
 import { type GameData, type Guide, guideTo } from '../play/data.ts'
 import type { News } from '../play/save.ts'
 import type { PlaceFile, WorldFile } from '../seeds/types.ts'
@@ -105,7 +106,7 @@ async function run() {
     const tell = (text: string, kind = '') => {
       const line = el('p', { textContent: text, className: kind })
       messages.append(line)
-      while (messages.children.length > 4) messages.firstElementChild?.remove()
+      for (const old of [...messages.querySelectorAll(':scope > p')].slice(0, -4)) old.remove()
       setTimeout(() => line.remove(), kind ? 7500 : 4600)
       say(text)
     }
@@ -122,6 +123,23 @@ async function run() {
       tell(words, 'good')
       log.add(words, 'good')
       if (kind !== 'step') sound('good')
+    }
+
+    /** This page is older than the server, so say so until they load it again. */
+    let offered = false
+    const offerNew = () => {
+      if (offered) return
+      offered = true
+      const words = 'There’s a new version of the game.'
+      messages.prepend(
+        el(
+          'div',
+          { className: 'newer' },
+          el('p', { textContent: words }),
+          button('Reload', () => location.reload(), 'main'),
+        ),
+      )
+      say(words)
     }
 
     let game: Game | undefined
@@ -141,6 +159,7 @@ async function run() {
         const answer = await api.call<Acted>(name, body)
         context.me = answer.me
         ahead = answer.now - Date.now()
+        if (answer.build !== BUILD) offerNew()
         for (const each of answer.news ?? []) announce(each)
         game?.refresh()
         return answer as never

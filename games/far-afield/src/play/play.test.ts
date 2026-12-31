@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { gameData, readSeeds } from '../seeds/read'
-import { ACROSS, TILE } from '../world/land'
-import { hides } from './cover'
+import { ACROSS, blocked, TILE } from '../world/land'
+import { frameFor } from './camera'
+import { judgeCatch, middleOf, poseOf } from './catch'
 import { guideTo, landAt, whereIs } from './data'
 import { timesFor, wantsAt } from './desk'
 import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } from './meet'
 import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
-import { bonusOf, fullShare, judge } from './score'
-import { type SpotKind, STANDS, spotsOn, walkable } from './spots'
+import { bonusOf, fullShare, judge, shownOf } from './score'
+import { type SpotKind, spotsOn, walkable } from './spots'
 
 const guide = guideTo(gameData(readSeeds()))
 const everywhere = [...guide.maps.keys(), ...guide.towns.keys()].flatMap((id) => {
@@ -104,7 +105,7 @@ it('never leaves a kind of spot with nothing to live there, but for flowers in w
   expect(empty).toEqual([])
 })
 
-it('never hides an animal behind a tree, so a good photo of it is always possible', () => {
+it('can always be photographed well by someone who gets close, whatever it’s under or behind', () => {
   const hidden: string[] = []
   for (const where of everywhere) {
     const land = lands.get(where.id) as ReturnType<typeof landAt>
@@ -115,8 +116,17 @@ it('never hides an animal behind a tree, so a good photo of it is always possibl
         const members = membersOf(animal, spot, 7, land)
         const [left, top, right, bottom] = boxAt(members[0] as Member, animal.colours)
         const w = Math.max(20, (right - left) / fullShare(animal.cm))
-        const frame = { x: (left + right) / 2, y: (top + bottom) / 2, w }
-        if (!judge(frame, [{ animal, members }], land, where.grows).length)
+        const frame = { x: (left + right) / 2, y: (top + bottom) / 2, w, h: w }
+        const standing = [0, 30, -30, 60, -60, 90, -90].flatMap((dx) =>
+          [0, -30, 30, -60, 60, 90].map((dy) => ({ x: spot.x + dx, y: spot.y + dy })),
+        )
+        if (
+          !standing.some(
+            (from) =>
+              !blocked(land, from.x, from.y) &&
+              judge(frame, [{ animal, members }], land, where.grows, from)[0]?.stars === 3,
+          )
+        )
           hidden.push(`${where.id} ${spot.kind} ${animal.id}`)
       }
     }
@@ -170,7 +180,12 @@ describe('judging a photo', () => {
   const flat = { size: ACROSS.small, solid: new Uint8Array(64 * 64), things: [] as never[] }
   const members = membersOf(lion, { kind: 'open', x: 1000, y: 1000 }, 5, flat).slice(0, 1)
   const shot = (w: number, dx = 0) =>
-    judge({ x: 1000 + dx, y: 975, w }, [{ animal: lion, members }], flat as never, 'savanna')
+    judge(
+      { x: 1000 + dx, y: 975, w, h: w * 0.75 },
+      [{ animal: lion, members }],
+      flat as never,
+      'savanna',
+    )
 
   it('gives more the closer it is', () => {
     const [close, far] = [shot(130)[0], shot(700)[0]]
@@ -183,9 +198,41 @@ describe('judging a photo', () => {
     expect(shot(200, 400)).toEqual([])
     const tree = { kind: 'tree', look: 0, x: 1000, y: 1090, scale: 100 }
     const hidden = { ...flat, things: [tree] }
-    expect(
-      judge({ x: 1000, y: 975, w: 130 }, [{ animal: lion, members }], hidden as never, 'broadleaf'),
-    ).toEqual([])
+    const from = (me?: { x: number; y: number }) =>
+      judge(
+        { x: 1000, y: 975, w: 130, h: 100 },
+        [{ animal: lion, members }],
+        hidden as never,
+        'broadleaf',
+        me,
+      )
+    expect(from()).toEqual([])
+    expect(from({ x: 700, y: 1000 })).toEqual([])
+    // Unless they're under it too
+    expect(from({ x: 1050, y: 1040 })[0]?.stars).toBe(3)
+  })
+
+  it('doesn’t count one that’s mostly hidden, or mark one down for a few leaves', () => {
+    const buffalo = guide.animals.get('african-buffalo')
+    if (!buffalo) throw new Error('No buffalo')
+    const [first] = membersOf(buffalo, { kind: 'open', x: 1000, y: 1000 }, 5, flat)
+    if (!first) throw new Error('None')
+    // The leaves of a fig tree in front, over the back of one and nearly all of the other
+    const [one, other] = [first, { ...first, x: 1150, y: 940 }]
+    const [left, top, right, bottom] = boxAt(one, buffalo.colours)
+    const tree = { kind: 'tree', look: 0, x: other.x, y: 1034, scale: 100 }
+    const near = { ...tree, x: left - 30, y: top + 118 }
+    const land = { ...flat, things: [tree, near] } as never
+    const [x, y, w] = [(left + right) / 2, (top + bottom) / 2, 250]
+    const photo = { x: x + 30, y, w, h: w * 0.75 }
+    const subject = [{ animal: buffalo, members: [one, other] }]
+    const shown = shownOf(photo, [left, top, right, bottom], one.y, land, 'rainforest')
+    expect(shown).toBeGreaterThan(0.6)
+    expect(shown).toBeLessThan(0.9)
+    expect(judge(photo, subject, land, 'rainforest')[0]).toMatchObject({ many: 1, stars: 3 })
+    // From under both trees, both are in it
+    const under = { x: 1080, y: 960 }
+    expect(judge(photo, subject, land, 'rainforest', under)[0]?.many).toBe(2)
   })
 
   it('pays extra for more species together', () => {
@@ -266,24 +313,44 @@ describe('spots', () => {
       ).toBe(true)
     }
   })
+})
 
-  it('never puts animals in a town behind a building', () => {
-    for (const id of guide.towns.keys()) {
-      const where = whereIs(guide, id)
-      if (!where) throw new Error(id)
-      const land = landAt(guide, where)
-      for (const { x, y, kind } of spotsOn(where, land)) {
-        // Singing birds sit up in their tree
-        if (kind === 'song') continue
-        const foot = y + (STANDS[kind] ?? 18) - 18
-        const beside = x + (kind === 'tree' ? 34 : 0)
-        for (const up of [4, 30])
-          expect(
-            land.things.some((each) => hides(each, where.grows, beside, foot - up, foot)),
-            id,
-          ).toBe(false)
-      }
+describe('photos of a catch', () => {
+  const fish = [...guide.animals.values()].find(({ home }) => /river/.test(String(home)))
+  if (!fish) throw new Error('No fish')
+  /** The best stars at each width, with a photo aimed at the middle of them both */
+  const starsAt = (cm: number, w: number, portrait = false) => {
+    const pose = poseOf(fish, cm, 1000, 1000)
+    const frame = { ...middleOf(pose.all), ...frameFor(w, portrait) }
+    return judgeCatch(frame, pose, fish, cm)[0]?.stars ?? 0
+  }
+
+  it('can earn three stars with all of them in it, whatever the fish’s size', () => {
+    for (const cm of [4, 20, 60, 140, 160, 300, 600]) {
+      const { all } = poseOf(fish, cm, 1000, 1000)
+      const [wide, tall] = [all[2] - all[0], all[3] - all[1]]
+      const upright = Math.max(tall, wide / 0.75) * 1.1
+      expect(starsAt(cm, upright, true), `${cm} portrait`).toBe(3)
+      const across = Math.max(wide, tall / 0.75) * 1.1
+      expect(starsAt(cm, across), `${cm} landscape`).toBe(3)
+      // Not by just pressing the button from far off
+      expect(starsAt(cm, across * 3), `${cm} far off`).toBeLessThan(3)
     }
+  })
+
+  it('pays more for a bigger fish, in the same sort of photo', () => {
+    const worth = [20, 100, 320].map((cm) => {
+      const pose = poseOf(fish, cm, 0, 0)
+      const w = (pose.all[3] - pose.all[1]) * 1.5
+      return judgeCatch({ ...middleOf(pose.all), w, h: w }, pose, fish, cm)[0]?.points ?? 0
+    })
+    expect(worth[1]).toBeGreaterThan(worth[0] as number)
+    expect(worth[2]).toBeGreaterThan(worth[1] as number)
+  })
+
+  it('needs the fish in it', () => {
+    const pose = poseOf(fish, 60, 0, 0)
+    expect(judgeCatch({ x: 300, y: 0, w: 100, h: 75 }, pose, fish, 60)).toEqual([])
   })
 })
 

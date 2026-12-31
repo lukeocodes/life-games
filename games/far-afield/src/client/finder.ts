@@ -1,15 +1,16 @@
-import { isCloseUp, PHOTO_SHAPE, widthAt, zoomOf } from '../play/camera.ts'
+import { frameFor, isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
+import { awayFrom, middleOf, type Pose } from '../play/catch.ts'
 import { boxAt } from '../play/meet.ts'
-import { sizeIn } from '../play/score.ts'
+import { CLEAR, shownOf, sizeIn } from '../play/score.ts'
 import { isSong } from '../play/spots.ts'
 import type { Moment } from '../world/clock.ts'
 import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
-import { button, el } from './dom.ts'
+import { button, el, tile } from './dom.ts'
 import type { Field, Group } from './field.ts'
-import { thingIcon } from './icons.ts'
-import { warm } from './photo.ts'
+import { type IconName, icon, thingIcon } from './icons.ts'
+import { FAINT, warm } from './photo.ts'
 import type { Item, Scene } from './scene.ts'
 import { actionFor, keyFor } from './settings.ts'
 import { play } from './sound.ts'
@@ -24,6 +25,10 @@ const AIMS: Record<string, [number, number]> = {
 const BINOCULARS = 300
 
 export type Tool = 'camera' | 'binoculars'
+/** A fish they're holding up, which is all the camera's for until it's put away */
+export type Held = { note: string; pose: Pose; items: Item[]; at: { x: number; y: number } }
+/** Which way up they had the camera last */
+let portrait = false
 type Setting = {
   context: Context
   surface: Surface
@@ -33,6 +38,7 @@ type Setting = {
   me: { x: number; y: number }
   /** The animals to point at first, if someone chose */
   toward: Group | undefined
+  held: Held | undefined
   /** Everyone and everything standing up, apart from the player */
   items: (now: number) => Item[]
   moment: () => Moment
@@ -77,13 +83,12 @@ export class Finder {
     const song = field.nearest(me, isSong, true)
     if (tool === 'camera') {
       const [first] = subject?.members ?? []
+      const { held } = to
       const box = first && subject ? boxAt(first, subject.animal.colours) : undefined
-      this.aim = box
-        ? { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
-        : { x: me.x, y: me.y - 60 }
-      this.away = subject ? Math.min(700, subject.away) : 160
-      // The first camera hardly zooms, so it starts at its longest. Lenses have room either way
-      this.zoomer.value = lens ? '40' : '100'
+      this.aim = held ? middleOf(held.pose.all) : box ? middleOf(box) : { x: me.x, y: me.y - 60 }
+      this.away = held ? awayFrom(held.pose) : subject ? Math.min(700, subject.away) : 160
+      // Halfway, because finding the right zoom is up to them
+      this.zoomer.value = '50'
     } else {
       // Towards the song, but not right at it: finding the bird is the game
       this.aim =
@@ -93,21 +98,11 @@ export class Finder {
       this.away = 0
     }
 
-    const hint = (action: string) => {
-      const key = action === 'menu' ? 'Esc' : keyFor(action)
-      return el('kbd', { textContent: key, ariaHidden: 'true' })
-    }
-    const keyed = (to: HTMLElement, action: string) => {
-      to.append(' ', hint(action))
-      return to
-    }
-    const step = (name: string, action: string, by: number) => {
-      const press = button('', () => this.zoomBy(by))
-      press.append(hint(action))
-      press.setAttribute('aria-label', name)
-      return press
-    }
+    const keyed = (name: string, action: string, picture: Node, act: () => void) =>
+      tile(name, action === 'menu' ? 'Esc' : keyFor(action), picture, act)
+    const drawn = (name: IconName) => icon(name)
     const other: Tool = tool === 'camera' ? 'binoculars' : 'camera'
+    const canSwap = !to.held && (other === 'camera' || context.me.kit.includes('binoculars'))
     this.zoomer.setAttribute('aria-label', 'Zoom')
     const canZoom = tool === 'camera' && this.range[1] > this.range[0]
     const lenses = context.guide.world.kit.filter(
@@ -122,53 +117,42 @@ export class Finder {
         { className: 'finder-bar' },
         el(
           'div',
-          { className: 'finder-side' },
-          keyed(
-            button('Put away', () => this.stop(), 'down'),
-            'menu',
-          ),
-          (other === 'camera' || context.me.kit.includes('binoculars')) &&
-            keyed(
-              button(other === 'camera' ? 'Camera' : 'Binoculars', () => this.stop(other), 'swap'),
-              other,
+          { className: 'tiles' },
+          keyed('Put away', 'menu', drawn('close'), () => this.stop()),
+          canSwap &&
+            keyed(other === 'camera' ? 'Camera' : 'Binoculars', other, drawn(other), () =>
+              this.stop(other),
             ),
+          tool === 'camera' && keyed('Turn', 'turn', drawn('turn'), () => this.turn()),
         ),
         tool === 'camera' &&
-          el(
-            'button',
-            {
-              type: 'button',
-              className: 'shutter',
-              onclick: () => void this.shoot(),
-            },
-            el('span', { className: 'shutter-dot' }),
-            keyed(el('span', { textContent: 'Take the photo' }), 'shutter'),
+          keyed(
+            'Take photo',
+            'shutter',
+            el('span', { className: 'shutter' }),
+            () => void this.shoot(),
           ),
-        tool === 'camera' &&
+        canZoom &&
           el(
             'div',
-            { className: 'finder-side' },
-            canZoom &&
-              el(
-                'div',
-                { className: 'zoomer' },
-                step('Zoom out', 'wider', -8),
-                this.zoomer,
-                step('Zoom in', 'closer', 8),
-              ),
-            lenses.length > 0 &&
-              el(
-                'div',
-                { className: 'lenses', role: 'group', ariaLabel: 'Lenses' },
-                ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
-                  const choose = button('', () => void context.act('use', { lens: id }))
-                  choose.title = name
-                  choose.setAttribute('aria-label', name)
-                  choose.append(id ? thingIcon(id) : 'None')
-                  choose.setAttribute('aria-pressed', String(id === lens))
-                  return choose
-                }),
-              ),
+            { className: 'tiles zoomer' },
+            keyed('Zoom out', 'wider', drawn('minus'), () => this.zoomBy(-8)),
+            this.zoomer,
+            keyed('Zoom in', 'closer', drawn('plus'), () => this.zoomBy(8)),
+          ),
+        tool === 'camera' &&
+          lenses.length > 0 &&
+          el(
+            'div',
+            { className: 'tiles lenses', role: 'group', ariaLabel: 'Lenses' },
+            ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
+              const choose = button('', () => void context.act('use', { lens: id }), 'hud-tile')
+              choose.title = name
+              choose.setAttribute('aria-label', name)
+              choose.append(id ? thingIcon(id) : 'No lens')
+              choose.setAttribute('aria-pressed', String(id === lens))
+              return choose
+            }),
           ),
       ),
     )
@@ -189,6 +173,11 @@ export class Finder {
     return field.groups
       .filter(({ fled, away }) => !fled && away < 760)
       .sort((a, b) => a.away - b.away)[0]
+  }
+
+  private turn() {
+    portrait = !portrait
+    this.to.context.say(portrait ? 'Portrait' : 'Landscape')
   }
 
   stop(next?: Tool) {
@@ -216,6 +205,7 @@ export class Finder {
         else if (action === 'shutter') void this.shoot()
         else if (action === 'closer') this.zoomBy(8)
         else if (action === 'wider') this.zoomBy(-8)
+        else if (action === 'turn') this.turn()
         else if (AIMS[action]) this.held.set(code, action)
         else if (!event.repeat && !this.to.act(action)) return
         event.preventDefault()
@@ -288,11 +278,15 @@ export class Finder {
     return short * (long / short) ** (Number(this.zoomer.value) / 100)
   }
 
-  /** How wide the photo would be */
+  /** How much the longer side of the photo would show */
   private get wide() {
     return this.tool === 'binoculars'
       ? BINOCULARS
       : widthAt(this.away, this.mm, isCloseUp(this.to.context.me.lens))
+  }
+
+  private get frame() {
+    return { ...this.aim, ...frameFor(this.wide, portrait) }
   }
 
   private radius() {
@@ -310,7 +304,7 @@ export class Finder {
 
   private async shoot() {
     if (this.tool !== 'camera' || this.busy) return
-    const { context, me, field, taken } = this.to
+    const { context, me, field, taken, held } = this.to
     this.busy = true
     this.flash = performance.now()
     play('shutter')
@@ -329,6 +323,8 @@ export class Finder {
       mm: this.mm,
       cx: this.aim.x,
       cy: this.aim.y,
+      portrait,
+      ...(held ? { catch: held.note } : {}),
     })
     if (answer) taken(answer)
     // The server won't take two in a second
@@ -340,7 +336,7 @@ export class Finder {
   private last = performance.now()
 
   draw() {
-    const { surface, scene, field, items, moment, context, covered } = this.to
+    const { surface, scene, field, items, moment, context, covered, held, me } = this.to
     const { camera, lens } = context.me
     // With another camera or lens it all looks different, so raise it again
     if (this.tool === 'camera' && this.fitted !== `${camera} ${lens}` && !covered())
@@ -387,7 +383,9 @@ export class Finder {
       (cx - wide) * sharp - view.x * dots,
       (cy - r) * sharp - view.y * dots,
     )
-    scene.draw(brush, view, dots, moment(), items(now), {
+    scene.draw(brush, view, dots, moment(), [...items(now), ...(held?.items ?? [])], {
+      ...(held ? { clear: held.at } : { me }),
+      faint: FAINT,
       under: () => field.drawFlat(brush, scene, now),
     })
     if (this.tool === 'binoculars') field.drawOver(brush, view, now)
@@ -402,8 +400,7 @@ export class Finder {
   /** What each camera shows on top of the view */
   private drawFrame(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, now: number) {
     const { camera } = this.to.context.me
-    const w = r * 0.735
-    const h = w * PHOTO_SHAPE
+    const { w, h } = frameFor(r * 0.735, portrait)
     const [l, t, right, b] = [cx - w, cy - h, cx + w, cy + h]
     if (camera === 'film-camera') warm(c, c.canvas.width, c.canvas.height)
     // Outside the photo is a little darker
@@ -529,15 +526,26 @@ export class Finder {
       const left = context.me.film.left || (context.me.film.rolls ? 24 : 0)
       const group = this.nearest()
       const box = group?.members[0] && boxAt(group.members[0], group.animal.colours)
-      const size = box && group ? sizeIn(box, this.wide, group.animal.cm) : 'big'
+      const { held, scene, me: from } = this.to
+      const frame = this.frame
+      const near = box && !held && Math.abs(this.aim.x - (box[0] + box[2]) / 2) < frame.w / 2
+      const size = near && group ? sizeIn(box, frame, group.animal.cm) : 'big'
+      const foot = group?.members[0]?.y ?? 0
+      // All of it's in the photo, but something's in front
+      const { land, where } = scene
+      const whole = { ...(box ? middleOf(box) : this.aim), w: 4000, h: 4000 }
+      const blocked = near && shownOf(whole, box, foot, land, where.grows, from) <= CLEAR
       words = [
         `${Math.round(this.mm)} mm`,
         film && `${left} left on the roll`,
-        size === 'tiny' &&
+        blocked && 'Something’s in the way. Get under it or behind it too, and you’ll see past',
+        held && 'Fit yourself and the fish in, as big as you can',
+        !blocked &&
+          size === 'tiny' &&
           (group && group.animal.cm < 12
             ? 'Too small to make out. Creep closer, or use a close-up lens'
             : 'Too small to make out. Zoom in, or get closer'),
-        size === 'small' && 'Small in the photo. Get closer, or use a longer lens',
+        !blocked && size === 'small' && 'Small in the photo. Get closer, or use a longer lens',
       ]
         .filter(Boolean)
         .join(' · ')

@@ -42,7 +42,7 @@ export class CountryView {
     const bounds = shortWay(rings, boundsOf(rings))
     this.flat = flatten(bounds, { width, height, edge: Math.min(width, height) * 0.09 })
     context.fillStyle = colours.sea
-    context.fillRect(0, 0, width, height)
+    context.fillRect(0, 0, surface.canvas.width, surface.canvas.height)
 
     // The neighbours, so nobody thinks Northern Ireland is an island
     if (bounds[3] - bounds[1] < 60)

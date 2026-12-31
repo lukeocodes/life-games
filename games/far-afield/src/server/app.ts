@@ -1,5 +1,6 @@
 import { createSealer } from '@life-games/life/seal'
 import { createLife, LifeError, type Player } from '@life-games/life/server'
+import { BUILD } from '../build.ts'
 import type { GameData } from '../play/data.ts'
 import type { News, Photo } from '../play/save.ts'
 import { createPlay, type Me, type Turn } from './play.ts'
@@ -30,7 +31,7 @@ export type SignedIn = { session: string; player: Player; me: Me | null; now: nu
 /** For playing without Life. The key is all that brings them back to their save. */
 export type Guest = SignedIn & { key: string }
 /** What every action answers with, besides its own news */
-export type Acted = { me: Me; now: number; news?: News[] }
+export type Acted = { me: Me; now: number; build: string; news?: News[] }
 
 const LONGEST_BODY = 8_000
 const PAGE = 24
@@ -88,7 +89,7 @@ export function createApp(settings: Settings, options: Options) {
       const answer = await run(turn)
       if (!(await store.keep(player, turn.save, kept.version))) continue
       if (turn.photos.length) await store.addPhotos(player, turn.photos)
-      return { ...answer, me: play.view(turn.save), now: turn.now }
+      return { ...answer, me: play.view(turn.save), now: turn.now, build: BUILD }
     }
     throw new Refusal(409, 'busy')
   }
@@ -141,7 +142,7 @@ export function createApp(settings: Settings, options: Options) {
       const now = clock()
       const save = play.begin(await bodyOf(request), player.id, now)
       if (!(await store.keep(player.id, save))) throw new Refusal(409, 'have_save')
-      return { me: play.view(save), now }
+      return { me: play.view(save), now, build: BUILD }
     },
 
     'POST /api/delete': async (request) => {

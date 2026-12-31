@@ -23,15 +23,19 @@ export type Photo = {
   hour: number
   x: number
   y: number
+  /** How wide it is. It's a quarter less high, or a third more if it's portrait */
   w: number
+  portrait?: true
+  /** Where they stood, because whatever they were under or behind is drawn faintly */
+  from?: [x: number, y: number]
   camera: string
   film: boolean
   seen: Snapped[]
   points: number
   /** Exactly which animals are in it. The same ones again don't count again. */
   who?: string
-  /** For a catch: how long it was, and who's holding it */
-  fish?: { cm: number; looks: Looks }
+  /** For a catch: how long it was, who's holding it, and where they stood */
+  fish?: { cm: number; looks: Looks; at?: [x: number, y: number] }
 }
 
 /**
@@ -67,6 +71,8 @@ export type Save = {
   /** Photos left on the roll in the film camera, and rolls not used yet */
   film: { left: number; rolls: number; shots: Photo[] }
   best: Record<string, Best>
+  /** Species they've seen but not photographed yet */
+  met: string[]
   maps: string[]
   towns: string[]
   stamps: string[]
@@ -138,6 +144,7 @@ export function newSave(looks: Looks, town: string, now: number): Save {
     lens: '',
     film: { left: 0, rolls: 0, shots: [] },
     best: {},
+    met: [],
     maps: [],
     towns: [town],
     stamps: [town.slice(0, 2)],
@@ -167,6 +174,7 @@ export function migrate(save: Save): Save {
   }
   save.off ??= []
   save.taken ??= []
+  save.met ??= []
   save.quest ??= { done: 0, tries: 0, offers: [], log: [], tickets: [] }
   delete old.steps
   return save
@@ -344,6 +352,7 @@ export function record(save: Save, photo: Photo, facts: Omit<Facts, 'film'>, rul
   for (const each of photo.seen) {
     const { id } = each
     const before = save.best[id]
+    save.met = save.met.filter((each) => each !== id)
     keepBest(save, photo, each, 1)
     if (before || Object.keys(save.best).length % 10) continue
     pay(save, TENTH_PAY)

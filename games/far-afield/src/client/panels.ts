@@ -1,5 +1,6 @@
 import type { Leaderboard } from '@life-games/life/server'
 import { type Palette, paint } from '../art/pen.ts'
+import { BUILD } from '../build.ts'
 import { whereIs } from '../play/data.ts'
 import { GROUP_TIMES, SPECIES_TIMES, timesFor, wantsAt } from '../play/desk.ts'
 import { jobsOn, type Photo, progressOf, ruleFrom, worthOf } from '../play/save.ts'
@@ -77,7 +78,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       const all: Palette = { bark: '#6d4a34', leaf: '#6f9148', ...palette }
       paint(brush, marks, all)
       if (known) return
-      // Only its outline, until they've photographed one
+      // Only its outline, until they've seen one
       brush.setTransform(1, 0, 0, 1, 0, 0)
       brush.globalCompositeOperation = 'source-in'
       brush.fillStyle = getComputedStyle(canvas).color
@@ -87,7 +88,12 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   }
 
   function print(photo: Photo, width: number): HTMLCanvasElement {
-    const canvas = el('canvas', { width, height: width * 0.75, className: 'print' })
+    const { portrait } = photo
+    const canvas = el('canvas', {
+      width: portrait ? width * 0.75 : width,
+      height: portrait ? width : width * 0.75,
+      className: `print${portrait ? ' upright' : ''}`,
+    })
     canvas.setAttribute('role', 'img')
     canvas.setAttribute('aria-label', captionOf(photo))
     whenSeen(canvas, () => drawPhoto(canvas, photo, guide, context.drawings, width))
@@ -504,6 +510,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
             return row(choose)
           }),
         ),
+        el('p', { className: 'soft', textContent: `Version ${BUILD}` }),
       ],
       { icon: 'cog' },
     )

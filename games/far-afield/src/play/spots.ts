@@ -144,7 +144,10 @@ export function spotsOn(
       case 'tree':
       case 'song':
         return (
-          things.get(tile)?.kind === 'tree' && beside(x, y, (a, b) => reached[b * size + a] === 1)
+          // Not right at the top, where nobody could get behind what's in front of it
+          y > 3 &&
+          things.get(tile)?.kind === 'tree' &&
+          beside(x, y, (a, b) => reached[b * size + a] === 1)
         )
     }
   }
@@ -176,8 +179,10 @@ export function spotsOn(
         y = Math.floor(land.start.y / TILE) - 9 + (y % 19)
       }
       if (!suits(kind, x, y)) continue
+      // Most can be under a tree or behind a building, because someone there too can see them. Birds
+      // sing where they can be seen, and so does whatever's first
       if (
-        !isWater(kind) &&
+        (isSong(kind) || (kind === first && !own.length)) &&
         hidden(x, y, kind === 'tree' ? 50 : 16, STANDS[kind] ?? 18, kind === 'song' ? 90 : 0)
       )
         continue

@@ -3,8 +3,9 @@ import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../see
 import type { Surface } from './canvas.ts'
 import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
-import { button, count, el } from './dom.ts'
+import { button, count, el, tile } from './dom.ts'
 import { type Found, GlobeView } from './globe.ts'
+import { icon } from './icons.ts'
 import type { Point } from './projection.ts'
 import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
@@ -39,6 +40,13 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
   const view = find('#view')
   const panel = find('#panel')
   const zoom = find('.zoom')
+  // Everything but what the panel covers, which is the side, or on a phone the bottom
+  const covered = (): [number, number] => {
+    const [whole, over] = [view.getBoundingClientRect(), panel.getBoundingClientRect()]
+    return over.width > whole.width * 0.6
+      ? [0, whole.bottom - over.top]
+      : [whole.right - over.left, 0]
+  }
   const shapes = shapesOf(world.outline)
   const globe = new GlobeView(surface, world, shapes)
   const biomes = new Map(world.biomes.map((biome) => [biome.id, biome]))
@@ -47,7 +55,10 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
 
   const back = () => {
     open = false
+    zoom.hidden = true
+    surface.covered = () => [0, 0]
     close()
+    surface.fit()
   }
 
   // The globe
@@ -74,7 +85,12 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     if (place) say(`${place.name}. ${place.open ? 'Open' : 'Not open yet'}`)
   }
 
-  const backToGame = () => (been() ? [button('Back to the game', back, 'main')] : [])
+  const heading = (name: string, ...way: Parameters<typeof tile>) =>
+    el('header', {}, tile(...way), el('h2', { textContent: name }))
+  const backToGame = () =>
+    been()
+      ? [heading('World map', 'Back', 'Esc', icon('close'), back)]
+      : [el('h2', { textContent: 'World map' })]
 
   const placeCard = (place: PlaceSeed) =>
     el(
@@ -128,7 +144,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     }
     search.addEventListener('input', fill)
     fill()
-    return [el('h2', { textContent: 'Places' }), search, list]
+    return [search, list]
   }
 
   const about = () =>
@@ -171,7 +187,6 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     else
       panel.replaceChildren(
         backToGlobe(place),
-        el('h2', { textContent: place.name }),
         el('p', {
           textContent: `${place.name} isn't open yet. This is how we'll split it into ${count(place.maps, 'map')}.`,
         }),
@@ -180,14 +195,14 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     panel.querySelector('button')?.focus()
   }
 
-  const backToGlobe = (place: PlaceSeed) => button('← Globe', () => showGlobe({ place }))
+  const backToGlobe = (place: PlaceSeed) =>
+    heading(place.name, 'Globe', 'Esc', icon('back'), () => showGlobe({ place }))
 
   function showMaps(place: PlaceSeed, file: OpenPlace, view: CountryView) {
     const parts = file.nations.length ? file.nations : [{ id: '', name: 'Maps' }]
     const used = [...new Set(file.maps.map((map) => map.biome))]
     panel.replaceChildren(
       backToGlobe(place),
-      el('h2', { textContent: place.name }),
       el('div', { id: 'chosen' }, el('p', { textContent: 'Pick a map to see what it’s like.' })),
       el(
         'ul',
@@ -314,18 +329,25 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     panel.querySelector<HTMLElement>(`[data-map="${id}"]`)?.click()
   }
 
-  view.addEventListener('keydown', (event) => {
-    if (!open) return
+  window.addEventListener('keydown', (event) => {
+    if (!open || event.defaultPrevented) return
+    const typing = event.target instanceof HTMLInputElement
+    const leaving = event.key === 'Escape'
     if (country) {
-      if (event.key === 'Escape') panel.querySelector('button')?.click()
+      if (leaving) panel.querySelector('button')?.click()
       return
     }
-    // The keys that open it and the menu also close it
-    const action = actionFor(event)
-    if (been() && !event.repeat && (action === 'map' || action === 'menu')) {
-      event.stopPropagation()
+    // The keys that open the menu and the map also close this
+    const action = typing ? '' : actionFor(event)
+    if (been() && !event.repeat && (leaving || action === 'map' || action === 'menu')) {
+      event.stopImmediatePropagation()
       return back()
     }
+    if (typing) return
+    if (event.target instanceof HTMLElement && event.key === 'Enter' && event.target !== view)
+      return
+    // The list scrolls with the arrows
+    if (event.key.startsWith('Arrow') && panel.contains(document.activeElement)) return
     const step = 40
     const keys: Record<string, () => void> = {
       ArrowLeft: () => globe.turn(step, 0),
@@ -342,12 +364,16 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     event.preventDefault()
     act()
   })
-  find('#in').onclick = () => globe.zoomBy(1.4)
-  find('#out').onclick = () => globe.zoomBy(1 / 1.4)
+  zoom.replaceChildren(
+    tile('Zoom in', '+', icon('plus'), () => globe.zoomBy(1.4)),
+    tile('Zoom out', '−', icon('minus'), () => globe.zoomBy(1 / 1.4)),
+  )
 
   return () => {
     open = true
     document.querySelector('#game')?.classList.remove('walking')
+    surface.covered = covered
+    surface.fit()
     const id = been()?.place.slice(0, 2)
     const place = world.places.find((each) => each.id === id)
     if (place) globe.face(place)

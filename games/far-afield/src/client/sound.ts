@@ -131,7 +131,7 @@ export function play(name: keyof typeof EFFECTS) {
 
 let next = 0
 /** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
-type Singer = { i: number; near: number; side: number }
+type Singer = { i: number; near: number; side: number; loud: number }
 type Air = { sea: boolean; night: boolean; song: Singer | undefined }
 /** The air around them: wind or waves, crickets by night, and the nearest bird that's singing. */
 export function around({ sea, night, song }: Air) {
@@ -155,7 +155,7 @@ export function around({ sea, night, song }: Air) {
         from,
         n * (0.1 + own(9) * 0.09),
         0.1,
-        0.012 + 0.07 * song.near ** 2,
+        (0.012 + 0.07 * song.near ** 2) * song.loud,
         'sine',
         to,
         song.side,

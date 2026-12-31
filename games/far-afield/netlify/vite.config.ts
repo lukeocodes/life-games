@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { buildName } from '../src/seeds/build.ts'
 import { seedData } from '../src/seeds/plugin.ts'
 
 /**
@@ -8,6 +9,7 @@ import { seedData } from '../src/seeds/plugin.ts'
 export default defineConfig({
   root: `${import.meta.dirname}/..`,
   publicDir: false,
+  define: { __BUILD__: JSON.stringify(buildName()) },
   plugins: [seedData()],
   ssr: { noExternal: true },
   build: {

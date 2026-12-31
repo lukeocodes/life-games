@@ -11,6 +11,8 @@ export class Surface {
   height = 1
   colours = {} as Colours
   draw: () => void = () => {}
+  /** How much of its right and bottom edges something else covers, so the middle's still the middle */
+  covered: () => [right: number, bottom: number] = () => [0, 0]
   private waiting = false
 
   constructor(canvas: HTMLCanvasElement) {
@@ -21,11 +23,12 @@ export class Surface {
     this.fit()
   }
 
-  private fit() {
+  fit() {
     const { width, height } = (this.canvas.parentElement as HTMLElement).getBoundingClientRect()
     const dots = devicePixelRatio || 1
-    this.width = width
-    this.height = height
+    const [right, bottom] = this.covered()
+    this.width = width - right
+    this.height = height - bottom
     this.canvas.width = Math.round(width * dots)
     this.canvas.height = Math.round(height * dots)
     this.context.setTransform(dots, 0, 0, dots, 0, 0)
@@ -42,7 +45,7 @@ export class Surface {
     this.waiting = true
     requestAnimationFrame(() => {
       this.waiting = false
-      this.context.clearRect(0, 0, this.width, this.height)
+      this.context.clearRect(0, 0, this.canvas.width, this.canvas.height)
       this.draw()
     })
   }

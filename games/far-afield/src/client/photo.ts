@@ -1,11 +1,15 @@
 import { type Drawings, scaleOf } from '../art/beasts.ts'
-import { PHOTO_SHAPE } from '../play/camera.ts'
+import { frameFor, PHOTO_SHAPE } from '../play/camera.ts'
+import { middleOf, poseOf } from '../play/catch.ts'
 import { type Guide, landAt, type Where, whereIs } from '../play/data.ts'
 import { membersOf } from '../play/meet.ts'
 import type { Photo } from '../play/save.ts'
 import type { SpotKind } from '../play/spots.ts'
 import type { Land } from '../world/land.ts'
 import { animalItem, catchItems, clumpItem, type Item, personItem, Scene } from './scene.ts'
+
+/** How faintly a photo shows whatever the person taking it was under or behind */
+export const FAINT = 0.16
 
 const scenes = new Map<string, Scene>()
 
@@ -37,28 +41,30 @@ export function drawPhoto(
   const animals = new Map(
     guide.animalsIn(guide.placeOf(photo.map)).map((animal) => [animal.id, animal]),
   )
+  const portrait = Boolean(photo.portrait)
   const w = photo.w
-  const tall = w * PHOTO_SHAPE
-  canvas.width = width
-  canvas.height = Math.round(width * PHOTO_SHAPE)
+  const tall = portrait ? w / PHOTO_SHAPE : w * PHOTO_SHAPE
+  const size = frameFor(width, portrait)
+  canvas.width = Math.round(size.w)
+  canvas.height = Math.round(size.h)
   const context = canvas.getContext('2d') as CanvasRenderingContext2D
-  const dots = width / w
+  const dots = canvas.width / w
   const items: Item[] = []
   let [x, y] = [photo.x, photo.y]
+  const from = photo.from && { x: photo.from[0], y: photo.from[1] }
+  let clear: { x: number; y: number } | undefined
   if (photo.fish) {
     const fish = animals.get(photo.seen[0]?.id ?? '')
-    if (fish)
+    const { cm, looks, at } = photo.fish
+    clear = at ? { x: at[0], y: at[1] } : { x, y }
+    if (fish) {
+      const size = guide.seas.get(photo.map)?.boat
       items.push(
-        ...catchItems(
-          photo.fish.looks,
-          { look: fish.look, colours: fish.colours, cm: photo.fish.cm },
-          x,
-          y,
-          isCold(scene, photo.day),
-          drawings,
-        ),
+        ...catchItems(looks, { ...fish, cm }, clear, isCold(scene, photo.day), drawings, size),
       )
-    y -= 34
+      // Before people took these photos themselves, they were always of everything
+      if (!at) ({ x, y } = middleOf(poseOf(fish, cm, x, y).all))
+    }
   } else
     for (const { id, seed, spot } of photo.seen) {
       const animal = animals.get(id)
@@ -75,14 +81,10 @@ export function drawPhoto(
     }
   const view = { x: x - w / 2, y: y - tall / 2, wide: w, tall }
   context.setTransform(dots, 0, 0, dots, -view.x * dots, -view.y * dots)
-  scene.draw(
-    context,
-    view,
-    dots,
-    photo,
-    items,
-    photo.fish ? { clear: { x: photo.x, y: photo.y } } : {},
-  )
+  scene.draw(context, view, dots, photo, items, {
+    ...(clear ? { clear } : from ? { me: from } : {}),
+    faint: FAINT,
+  })
   context.setTransform(1, 0, 0, 1, 0, 0)
   if (photo.film) warm(context, canvas.width, canvas.height)
 }

@@ -16,3 +16,14 @@ export const button = (text: string, onclick: () => void, className = '') =>
 
 export const count = (n: number, one: string) =>
   `${n.toLocaleString('en-GB')} ${n === 1 ? one : `${one}s`}`
+
+/** A square button like the ones over the map: a picture, what it does, and its key in the corner. */
+export function tile(name: string, key: string, picture: Node, act: () => void) {
+  const press = button('', act, 'hud-tile')
+  press.append(
+    picture,
+    el('span', { textContent: name }),
+    el('kbd', { textContent: key, ariaHidden: 'true' }),
+  )
+  return press
+}

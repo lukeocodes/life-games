@@ -14,6 +14,6 @@ rare,Photograph something rare,photo rarity=Rare times=1,250
 town,Photograph an animal in a town,photo home=town times=2,30
 water,Photograph an animal at the water's edge,photo home=water times=3,70
 fish,Catch three fish,photo group=Fish times=3,70
-big-fish,Catch a large or giant fish,photo group=Fish stars=2 times=1,120
+big-fish,Catch a fish at least 50 cm long,photo group=Fish cm=50 times=1,120
 film,Take five photos of animals on film,photo film=1 times=5,120
 new-species,Photograph a species you've never photographed,photo new=1 times=3,90

@@ -27,7 +27,7 @@ big-five,The five,"Photograph an elephant, a lion, a leopard, a buffalo and a bl
 symbols,Four nations,"Photograph a robin, a red deer, a red kite and a red squirrel",each european-robin red-deer red-kite red-squirrel
 first-fish,First catch,Catch a fish,species group=Fish times=1
 fish-20,Angler,Catch 20 kinds of fish,species group=Fish times=20
-giant,The one that didn't get away,Catch a giant,photo group=Fish stars=3 times=1
+giant,The one that didn't get away,Catch a fish at least 150 cm long,photo group=Fish cm=150 times=1
 big-catch,Bigger than you,Catch a fish over two metres long,photo cm=200 times=1
 sea,All at sea,Photograph an animal from a boat,photo home=sea times=1
 whales,There she blows,Photograph four kinds of whale or dolphin,species word=whale|dolphin|orca|porpoise times=4
