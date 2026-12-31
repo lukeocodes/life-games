@@ -322,12 +322,12 @@ describe('fishing', () => {
     expect((await post('cast', at)).error).toBe('needs_rod')
     await cheat((save) => save.kit.push('first-rod'))
     const cast = await post('cast', at)
-    expect(cast.fight).toBeGreaterThan(0)
+    expect(cast.bite).toBeGreaterThan(0)
     expect(JSON.stringify({ ...cast, me: null })).not.toMatch(/"animal"|"cm"/)
     expect((await post('land', { note: cast.note })).error).toBe('too_soon')
     now += 5000
+    // Whatever bites is something the rod can land
     const landed = await post('land', { note: cast.note })
-    if (cast.fight > 6) return expect(landed.error).toBe('got_away')
     expect(landed.photo.fish.cm).toBeGreaterThan(2)
     expect(landed.me.counts.photos).toBe(1)
     // Each cast lands one fish

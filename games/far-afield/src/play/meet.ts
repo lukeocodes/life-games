@@ -4,12 +4,13 @@ import { lightAt, type Moment } from '../world/clock.ts'
 import { type Land, TILE } from '../world/land.ts'
 import { roll } from '../world/random.ts'
 import { hides } from './cover.ts'
-import { type SpotKind, STANDS } from './spots.ts'
+import { isSong, type SpotKind, STANDS } from './spots.ts'
 
 /** What's on a map stays for this many hours of the game's day. */
 export const STAY = 6
-/** Out of 100, how many spots have something in them */
+/** Out of 100, how many spots have something in them. Birds sing more often than not */
 const BUSY = 64
+const SINGING = 85
 
 export type When = 'day' | 'night' | 'dusk'
 /** Dusk is dawn as well: whenever the sun's near the horizon. */
@@ -52,7 +53,10 @@ export function livesAt(
   return livesOn(animals, map, [kind]).filter(
     ({ season, active }) =>
       (!season.length || season.includes(summer ? 'summer' : 'winter')) &&
-      (!active.length || active.some((each) => each === 'any' || each === when)),
+      (!active.length ||
+        active.some((each) => each === 'any' || each === when) ||
+        // Birds that are up all day sing at dawn and dusk too
+        (when === 'dusk' && isSong(kind) && active.includes('day'))),
   )
 }
 
@@ -99,7 +103,7 @@ export function pickOne(animals: AnimalSeed[], tier: Rarity, n: number): AnimalS
   return
 }
 
-export const isBusy = (n: number) => n % 100 < BUSY
+export const isBusy = (n: number, kind: SpotKind) => n % 100 < (isSong(kind) ? SINGING : BUSY)
 
 /** One animal of a group: where its feet are, and how it stands */
 export type Member = {

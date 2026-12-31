@@ -22,7 +22,7 @@ const heading = (words: string) => el('h3', { textContent: words })
 
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
-  type Switch = 'effects' | 'ambience' | 'run' | 'arrow' | 'easyFishing'
+  type Switch = 'effects' | 'ambience' | 'run' | 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -97,7 +97,6 @@ export function createOptions(context: Context, sheet: Sheet) {
         heading('Playing'),
         toggle('run', `Always run, and hold ${keyFor('run')} to walk`),
         toggle('arrow', 'Point an arrow at the nearest thing to find'),
-        toggle('easyFishing', 'Fish with one button'),
         heading('Screen'),
         choice('text', 'Text size', [
           ['normal', 'Normal'],
@@ -236,8 +235,8 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Birds and fish',
-          'With binoculars you’ll notice birdsong. Raise them, follow the notes and hold the bird in the ring. Then switch to your camera without moving.',
-          'With a rod, you can fish wherever there are rings on the water. Hold to reel, and let go when the line gets tight.',
+          'Bigger birds are easy to see on the ground. Small ones sing from the treetops and the water’s edge, where you’ll see a note over them. Go nearer, raise your binoculars and hold the bird in the ring. Then switch to your camera without moving.',
+          'With a rod, you can fish wherever there are rings on the water. Cast, wait for the float to dip, then reel it in. A stronger rod finds bigger fish.',
         ),
         ...part(
           'Towns',
@@ -250,7 +249,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Keys',
-          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or the arrow keys walk, and ${keyFor('run')} runs. 1 to 8 use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} the world map and Escape the menu. You can change them in the settings.`,
+          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or the arrow keys walk, and ${keyFor('run')} runs. 1 to 8 use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} a bigger map of where you are and Escape the menu, which has the world map. You can change them in the settings.`,
         ),
       ],
       { back, icon: 'help' },

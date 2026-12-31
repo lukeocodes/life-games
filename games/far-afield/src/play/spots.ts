@@ -58,8 +58,8 @@ const PLENTY: [SpotKind, number, number][] = [
   ['water', 5, 9],
   ['tree', 4, 10],
   ['flowers', 4, 9],
-  ['song', 7, 9],
-  ['shore', 4, 9],
+  ['song', 12, 8],
+  ['shore', 6, 8],
   ['river', 4, 9],
   ['surf', 4, 9],
 ]
@@ -70,7 +70,7 @@ const AT_SEA: [SpotKind, number, number][] = [
 ]
 const IN_TOWN: [SpotKind, number, number][] = [
   ['town', 4, 4],
-  ['song', 3, 5],
+  ['song', 5, 5],
   ['tree', 2, 5],
   ['flowers', 2, 5],
 ]
@@ -169,6 +169,11 @@ export function spotsOn(
         // The bus stop beside the start would be in the way
         const [right, down] = [x * TILE - land.start.x, y * TILE - land.start.y]
         if (!town && right > -10 && right < 150 && down > -150 && down < 10) continue
+      }
+      // And a bird sings within earshot of there, if there's a tree for it
+      if (kind === 'song' && !own.length && n < 400) {
+        x = Math.floor(land.start.x / TILE) - 11 + (x % 23)
+        y = Math.floor(land.start.y / TILE) - 9 + (y % 19)
       }
       if (!suits(kind, x, y)) continue
       if (

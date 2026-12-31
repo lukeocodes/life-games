@@ -19,6 +19,26 @@ const spots = new Map(
   everywhere.map((where) => [where.id, spotsOn(where, lands.get(where.id) as never)]),
 )
 
+describe('birds', () => {
+  const wild = everywhere.filter(({ kind }) => kind === 'map')
+  it('sing near where people arrive, on most maps', () => {
+    const near = wild.filter(({ id }) => {
+      const start = lands.get(id)?.start ?? { x: 0, y: 0 }
+      return spots
+        .get(id)
+        ?.some(({ kind, x, y }) => kind === 'song' && Math.hypot(x - start.x, y - start.y) < 640)
+    })
+    expect(near.length / wild.length).toBeGreaterThan(0.85)
+  })
+  it('can be found on the ground without binoculars, everywhere', () => {
+    for (const where of wild)
+      for (const day of [20, 200]) {
+        const all = livesAt(guide.animalsIn(guide.placeOf(where.id)), where, 'open', 'day', day)
+        expect(all.filter(({ group }) => group === 'Bird').length, where.id).toBeGreaterThan(2)
+      }
+  })
+})
+
 describe('spots', () => {
   it('has plenty on every map, in every town and at sea', () => {
     for (const where of everywhere) {

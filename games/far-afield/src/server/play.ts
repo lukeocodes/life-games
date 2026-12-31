@@ -144,7 +144,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         return { spot, animal: id, seed: (luck[3] ?? 0) >>> 1 }
     }
     // Something is always near where people arrive
-    if (spot.i > 0 && !isBusy(luck[0] ?? 0)) return
+    if (spot.i > 0 && !isBusy(luck[0] ?? 0, spot.kind)) return
     const animals = livesAt(
       guide.animalsIn(guide.placeOf(where.id)),
       where,
@@ -327,7 +327,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       return { photo, isNew, again, film, left: 0, news }
     },
 
-    /** Put a line in the water. What's going to bite is settled now, and kept secret. */
+    /** Put a line in the water. What's going to bite is settled now, and kept secret. It's always one their rod can land. */
     async cast(turn: Turn) {
       const { save, player, now } = turn
       if (now - save.last < 900) throw new Refusal(429, 'too_soon')
@@ -346,13 +346,13 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
           spot.kind,
           whenAt(moment, where.at),
           moment.day,
-        ),
+        ).filter(({ fight }) => fight <= rod),
         tierOf((luck[1] ?? 0) % 10_000),
         luck[2] ?? 0,
       )
       // The one they're after takes the bait about half the time, wherever it lives on the map
       const wanted = lureOf(guide, save, [spot])?.animal
-      const fish = wanted && (luck[7] ?? 0) % 100 < 45 ? wanted : any
+      const fish = wanted && wanted.fight <= rod && (luck[7] ?? 0) % 100 < 45 ? wanted : any
       if (!fish) throw new Refusal(404, 'nothing_there')
       // Most are ordinary, and a few are huge
       const size = 55 + ((luck[3] ?? 0) % 46) + ((luck[4] ?? 0) % 7 ? 0 : (luck[5] ?? 0) % 35)
@@ -365,12 +365,10 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         cast: save.counts.casts,
         at: now,
       }
-      const wait = 2000 + ((luck[6] ?? 0) % 6000)
+      const wait = 1600 + ((luck[6] ?? 0) % 2800)
       return {
         note: await sealer.seal('fish', note, now + NOTE_LASTS),
         bite: save.kit.includes('lures') ? wait / 2 : wait,
-        fight: fish.fight,
-        rod,
       }
     },
 
@@ -381,7 +379,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         throw new Refusal(400, 'bad_request')
       // Each cast lands one fish at most, and not before it could have been reeled in
       if (note.cast !== save.counts.casts) throw new Refusal(400, 'got_away')
-      if (now - note.at < 2500) throw new Refusal(429, 'too_soon')
+      if (now - note.at < 700) throw new Refusal(429, 'too_soon')
       const fish = animalOf(note.animal)
       if (fish.fight > Math.max(0, ...save.kit.map((id) => rodOf(id))))
         throw new Refusal(400, 'got_away')

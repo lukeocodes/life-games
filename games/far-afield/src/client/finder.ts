@@ -124,7 +124,7 @@ export class Finder {
           'div',
           { className: 'finder-side' },
           keyed(
-            button('Lower', () => this.stop(), 'down'),
+            button('Put away', () => this.stop(), 'down'),
             'menu',
           ),
           (other === 'camera' || context.me.kit.includes('binoculars')) &&
@@ -139,11 +139,10 @@ export class Finder {
             {
               type: 'button',
               className: 'shutter',
-              ariaLabel: 'Take the photo',
-              title: `Take the photo (${keyFor('shutter')})`,
               onclick: () => void this.shoot(),
             },
-            hint('shutter'),
+            el('span', { className: 'shutter-dot' }),
+            keyed(el('span', { textContent: 'Take the photo' }), 'shutter'),
           ),
         tool === 'camera' &&
           el(

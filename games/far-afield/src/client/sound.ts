@@ -54,6 +54,7 @@ function note(
   loud = 0.2,
   type: OscillatorType = 'sine',
   to = hz,
+  side = 0,
 ) {
   if (!audio) return
   const at = audio.currentTime + after
@@ -65,7 +66,11 @@ function note(
   gain.gain.setValueAtTime(0, at)
   gain.gain.linearRampToValueAtTime(loud, at + 0.012)
   gain.gain.exponentialRampToValueAtTime(0.0008, at + long)
-  voice.connect(gain).connect(out)
+  if (side) {
+    const pan = audio.createStereoPanner()
+    pan.pan.value = side
+    voice.connect(gain).connect(pan).connect(out)
+  } else voice.connect(gain).connect(out)
   voice.start(at)
   voice.stop(at + long + 0.02)
 }
@@ -112,6 +117,11 @@ const EFFECTS = {
     puff(900, 0, 0.35, 0.8)
     puff(1700, 0.06, 0.3, 0.4)
   },
+  bite() {
+    puff(1200, 0, 0.2, 0.7)
+    note(740, 0.03, 0.14, 0.14, 'triangle')
+    note(988, 0.16, 0.25, 0.14, 'triangle')
+  },
   put: () => note(330, 0, 0.09, 0.12, 'triangle', 420),
 } satisfies Record<string, () => void>
 
@@ -120,25 +130,40 @@ export function play(name: keyof typeof EFFECTS) {
 }
 
 let next = 0
-/** The air around them: wind or waves, birds by day and crickets by night. Call it now and then. */
-export function around({ sea, night, town }: { sea: boolean; night: boolean; town: boolean }) {
+/** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
+type Singer = { i: number; near: number; side: number }
+type Air = { sea: boolean; night: boolean; song: Singer | undefined }
+/** The air around them: wind or waves, crickets by night, and the nearest bird that's singing. */
+export function around({ sea, night, song }: Air) {
   if (!audio || !air) return
   const { currentTime: now } = audio
   const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
-  const loud = settings.ambience ? (sea ? 0.5 : town ? 0.16 : 0.22) * gust : 0
+  const loud = settings.ambience ? (sea ? 0.5 : 0.2) * gust : 0
   air.wind.gain.setTargetAtTime(loud, now, 0.6)
   air.tone.frequency.setTargetAtTime((sea ? 700 : 380) * (0.7 + 0.5 * gust), now, 0.6)
   if (!settings.ambience || sea || now < next) return
-  if (night) {
+  if (song) {
+    // Each has its own tune, so that following one doesn't lead to another
+    next = now + 1.6 + Math.random() * 2
+    const own = (n: number) => ((song.i * 7919 + n * 104_729) % 997) / 997
+    const hz = 1900 + own(1) * 1900
+    const many = 3 + Math.floor(own(2) * 4)
+    for (let n = 0; n < many; n++) {
+      const from = hz * (0.8 + own(3 + n) * 0.5)
+      const to = from * (own(20 + n) < 0.5 ? 1.3 : 0.75)
+      note(
+        from,
+        n * (0.1 + own(9) * 0.09),
+        0.1,
+        0.012 + 0.07 * song.near ** 2,
+        'sine',
+        to,
+        song.side,
+      )
+    }
+  } else if (night) {
     next = now + 0.9 + Math.random() * 2.5
     const hz = 3900 + Math.random() * 500
     for (let i = 0; i < 4; i++) note(hz, i * 0.055, 0.04, 0.012)
-  } else {
-    next = now + 2.5 + Math.random() * (town ? 9 : 5)
-    const hz = 2300 + Math.random() * 1600
-    const loudness = 0.012 + Math.random() * 0.02
-    const many = 2 + Math.floor(Math.random() * 5)
-    for (let i = 0; i < many; i++)
-      note(hz, i * 0.13, 0.09, loudness, 'sine', hz * (Math.random() < 0.5 ? 1.25 : 0.8))
   }
 }

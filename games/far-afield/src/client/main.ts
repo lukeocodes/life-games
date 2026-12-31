@@ -29,6 +29,8 @@ function dress() {
 }
 dress()
 onSettings(dress)
+// Anyone with a keyboard sees which keys do what
+window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()
 
 function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {

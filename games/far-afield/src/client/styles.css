@@ -476,7 +476,6 @@ aside > button {
 .note,
 .shown,
 .finder,
-.fishing,
 #messages p {
   border: 1px solid var(--canvas-low);
   border-radius: 0.7rem;
@@ -732,17 +731,19 @@ aside > button {
   color: #1d1206;
 }
 
-.prompt kbd {
+.prompt kbd,
+.finder kbd {
   padding: 0 0.4rem;
   border: 1px solid #a97519;
   border-radius: 0.3rem;
   background: #ffdf9d;
 }
 
+/* Some computers with a touchscreen say they can't hover, so one press of a key brings these back */
 @media (hover: none) {
-  .prompt kbd,
-  .finder button:not(.zoomer button) kbd,
-  .slot-button kbd {
+  body:not(.typed) .prompt kbd,
+  body:not(.typed) .finder button:not(.zoomer button) kbd,
+  body:not(.typed) .slot-button kbd {
     display: none;
   }
 }
@@ -826,8 +827,7 @@ canvas.thing {
   height: 100%;
 }
 
-.hud.looking > :not(.shown, .dock, .log),
-.map:has(.fishing) .dock {
+.hud.looking > :not(.shown, .dock, .log) {
   display: none;
 }
 
@@ -954,9 +954,8 @@ canvas.print {
   font-weight: 600;
 }
 
-/* Looking through a camera or binoculars, and fishing */
-.finder,
-.fishing {
+/* Looking through a camera or binoculars */
+.finder {
   position: absolute;
   right: 0.75rem;
   bottom: 0.75rem;
@@ -1018,8 +1017,7 @@ canvas.print {
   gap: 0.4rem;
 }
 
-.finder button,
-.fishing button:not(.main) {
+.finder button {
   border-color: var(--canvas-low);
   background: var(--canvas-high);
   color: var(--thread);
@@ -1035,24 +1033,25 @@ canvas.print {
 }
 
 .finder kbd {
-  color: var(--brass);
+  color: #1d1206;
 }
 
 .finder .shutter {
-  display: grid;
-  place-items: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  padding: 0;
-  border: 4px solid var(--brass);
-  border-radius: 50%;
-  background: #d5402b;
-  box-shadow: inset 0 0 0 2px var(--canvas-low);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.4rem;
+  padding: 0.3rem 0.9rem 0.3rem 0.4rem;
+  border-color: var(--brass);
+  font-weight: 700;
 }
 
-.finder .shutter kbd {
-  color: #fff;
-  font-size: 0.72rem;
+.shutter-dot {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 3px solid var(--brass);
+  border-radius: 50%;
+  background: #d5402b;
 }
 
 .zoomer input {
@@ -1086,34 +1085,6 @@ canvas.print {
 .finder .lenses [aria-pressed="true"] {
   border-color: var(--brass);
   box-shadow: 0 0 0 1px var(--brass);
-}
-
-.fishing {
-  max-width: 32rem;
-  padding: 0.8rem;
-}
-
-.meter {
-  display: grid;
-  grid-template-columns: 5rem 1fr;
-  align-items: center;
-}
-
-meter,
-progress {
-  width: 100%;
-  height: 1.2rem;
-}
-
-.reel {
-  min-width: 7rem;
-  min-height: 3.4rem;
-  touch-action: none;
-  user-select: none;
-}
-
-.easy {
-  font-size: 0.92rem;
 }
 
 /* Panels */
@@ -1835,8 +1806,14 @@ legend {
     justify-content: space-between;
   }
 
-  .hud .middle {
+  .hud .middle,
+  .hud .log,
+  .finder {
     bottom: 9.2rem;
+  }
+
+  .hud.looking .log {
+    bottom: 16.6rem;
   }
 }
 
@@ -1946,6 +1923,28 @@ legend {
 
   .hud.looking .log {
     display: none;
+  }
+
+  .finder .finder-bar {
+    gap: 0.4rem;
+  }
+
+  .zoomer {
+    gap: 0.2rem;
+  }
+
+  .zoomer input {
+    width: 2.6rem;
+    min-width: 0;
+  }
+
+  .zoomer button {
+    min-width: 2.2rem;
+  }
+
+  /* Just the red button, with its key if they've got keys */
+  .finder .shutter > :last-child {
+    font-size: 0;
   }
 
   #messages {

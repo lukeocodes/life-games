@@ -53,6 +53,8 @@ export type Group = {
 
 type Sign = { spot: Spot; asked?: boolean; tried?: number; noticed?: boolean }
 
+type Point = [number, number]
+
 /** The animals on a map: what gives them away, what they do when they're found, and when they run. */
 export class Field {
   /** Busy spots where nothing has been found yet */
@@ -383,6 +385,72 @@ export class Field {
     context.globalAlpha = 1
   }
 
+  /** Where the note over a singing bird goes, so that it can be drawn and pressed */
+  noteAt({ kind, x, y }: Spot, now: number): Point {
+    const bob = this.calm ? 0 : Math.sin(now / 420 + x) * 4
+    return [x, y - (kind === 'song' ? 150 : 58) + bob]
+  }
+
+  /** A small bird, too far off to name, and a note over it that's hard to miss */
+  private drawSinger(context: CanvasRenderingContext2D, spot: Spot, now: number) {
+    const wanted = spot.i === this.lead
+    const [x, y] = this.noteAt(spot, now)
+    const beat = this.calm ? 0.4 : ((now + spot.i * 370) % 1500) / 1500
+    // It hops, and looks the other way now and then
+    const turn = Math.floor(now / 2300 + spot.i) % 3 ? 1 : -1
+    const hop = this.calm
+      ? 0
+      : Math.max(0, Math.sin(now / 160 + spot.i)) * (now % 2300 < 500 ? 5 : 0)
+    context.save()
+    context.translate(spot.x, spot.y - (spot.kind === 'song' ? 88 : 4) - hop)
+    context.scale(turn, 1)
+    context.fillStyle = '#23302b'
+    context.strokeStyle = '#fffdf7'
+    context.lineWidth = 3
+    context.lineJoin = 'round'
+    context.beginPath()
+    context.moveTo(17, -15)
+    context.lineTo(11, -19)
+    context.quadraticCurveTo(4, -23, 0, -14)
+    context.lineTo(-17, -3)
+    context.lineTo(-8, -3)
+    context.quadraticCurveTo(6, 3, 11, -12)
+    context.closePath()
+    context.stroke()
+    context.fill()
+    context.restore()
+
+    context.globalAlpha = (1 - beat) * 0.8
+    context.strokeStyle = wanted ? '#ff8a4c' : '#ffd45e'
+    context.lineWidth = 3
+    context.beginPath()
+    context.arc(x, y, 18 + beat * 20, 0, 7)
+    context.stroke()
+    context.globalAlpha = 1
+    context.fillStyle = wanted ? '#ff8a4c' : '#ffd45e'
+    context.strokeStyle = '#23302b'
+    context.beginPath()
+    context.arc(x, y, 18, 0, 7)
+    context.moveTo(x - 6, y + 16)
+    context.lineTo(x, y + 27)
+    context.lineTo(x + 6, y + 16)
+    context.stroke()
+    context.fill()
+    // Two notes joined by a bar, drawn because not every computer's font has them
+    context.fillStyle = '#23302b'
+    context.beginPath()
+    context.ellipse(x - 6, y + 7, 4, 3, -0.4, 0, 7)
+    context.ellipse(x + 5, y + 5, 4, 3, -0.4, 0, 7)
+    context.fill()
+    context.lineWidth = 2.4
+    context.beginPath()
+    context.moveTo(x - 2.6, y + 6)
+    context.lineTo(x - 2.6, y - 8)
+    context.lineTo(x + 8.4, y - 10)
+    context.lineTo(x + 8.4, y + 4)
+    context.stroke()
+  }
+
   /** Signs in the air: rustling, birdsong, and how frightened each animal is */
   drawOver(context: CanvasRenderingContext2D, view: View, now: number) {
     const beat = this.calm ? 0.6 : (now % 1200) / 1200
@@ -391,24 +459,9 @@ export class Field {
       const { kind, x, y } = spot
       if (x < view.x - 80 || x > view.x + view.wide + 80) continue
       if (isWater(kind)) continue
-      // Only someone with binoculars can do anything about a song
-      if (isSong(kind) && !this.context.me.kit.includes('binoculars')) continue
       const wanted = spot.i === this.lead
-      if (isSong(kind)) {
-        const high = kind === 'song' ? 110 : 26
-        context.font = '700 24px system-ui, sans-serif'
-        context.textAlign = 'center'
-        context.lineWidth = 4
-        for (const [i, note] of ['♪', '♫'].entries()) {
-          const t = (beat + i * 0.5) % 1
-          context.globalAlpha = Math.sin(t * Math.PI)
-          const [px, py] = [x + 14 - i * 30 + Math.sin(t * 6) * 5, y - high - t * 34]
-          context.strokeStyle = '#fffdf7'
-          context.strokeText(note, px, py)
-          context.fillStyle = wanted ? '#c8431f' : '#7a2f2a'
-          context.fillText(note, px, py)
-        }
-      } else {
+      if (isSong(kind)) this.drawSinger(context, spot, now)
+      else {
         const high = kind === 'tree' ? 46 : kind === 'grass' ? 58 : 34
         context.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(beat * Math.PI))
         for (const [colour, width] of [

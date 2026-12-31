@@ -23,7 +23,7 @@ export const ACTIONS: Action[] = [
   ),
   ...actions(
     'Screens',
-    'kit|Kit|KeyI, quests|Quests|KeyQ, guide|Guidebook|KeyG, album|Album|KeyP, awards|Achievements|KeyT, map|World map|KeyM, wait|Wait|KeyZ',
+    'kit|Kit|KeyI, quests|Quests|KeyQ, guide|Guidebook|KeyG, album|Album|KeyP, awards|Achievements|KeyT, map|Map of where you are|KeyM, wait|Wait|KeyZ',
   ),
 ]
 
@@ -36,7 +36,6 @@ export type Settings = {
   /** Running without holding a key */
   run: boolean
   arrow: boolean
-  easyFishing: boolean
   motion: 'system' | 'less' | 'full'
   text: 'normal' | 'large' | 'largest'
 }
@@ -49,7 +48,6 @@ const starting = (): Settings => ({
   ambience: true,
   run: false,
   arrow: true,
-  easyFishing: false,
   motion: 'system',
   text: 'normal',
 })

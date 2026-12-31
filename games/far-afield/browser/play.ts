@@ -430,19 +430,22 @@ try {
       if (quiet) break
     }
     assert(quiet, 'Nowhere quiet to fish')
-    let caught = false
-    for (let tries = 0; tries < 6 && !caught; tries++) {
-      await press('Fish here')
-      await game.locator('.easy input').check()
-      if (!tries) {
-        await page.waitForTimeout(300)
-        await picture('16-fishing')
-      }
-      await game.locator('.fishing').waitFor({ state: 'detached', timeout: 40_000 })
-      caught = await game.locator('.shown strong').isVisible()
-      await page.waitForTimeout(2600)
-    }
-    assert(caught, 'Nothing was caught')
+    await press('Fish here')
+    await game.getByText('Wait for a bite').waitFor()
+    await picture('16-fishing')
+    // Missing a bite loses nothing
+    await game.locator('.prompt', { hasText: 'Reel it in' }).waitFor()
+    await game.getByText('Wait for a bite').waitFor()
+    await game.locator('.prompt', { hasText: 'Reel it in' }).waitFor()
+    await picture('16-fishing-bite')
+    await tap('e')
+    await game.locator('.log', { hasText: 'Caught: ' }).waitFor()
+    // Walking off puts the rod away
+    await page.waitForTimeout(900)
+    await press('Fish here')
+    await game.getByText('Wait for a bite').waitFor()
+    await tap('d')
+    await game.getByText('Wait for a bite').waitFor({ state: 'hidden' })
     await picture('17-catch')
   })
 
@@ -511,6 +514,21 @@ try {
     await tap('j')
     await sheet.locator('.doll').waitFor()
     await tap('Escape')
+    // M makes the little map bigger, and Escape puts it back
+    await tap('m')
+    await game.locator('.small.big').waitFor()
+    await picture('21-map')
+    await tap('m')
+    await game.locator('.small:not(.big)').waitFor()
+    await tap('m')
+    await tap('Escape')
+    await game.locator('.small:not(.big)').waitFor()
+    await page.setViewportSize({ width: 900, height: 700 })
+    await tap('c')
+    await page.waitForTimeout(300)
+    await picture('21-narrow-camera')
+    await tap('Escape')
+    await page.setViewportSize({ width: 1200, height: 860 })
   })
 
   await step('follows a quest to the end, and is offered more', async () => {
@@ -567,7 +585,7 @@ try {
     await tap('c')
     await page.waitForTimeout(400)
     await picture('25-phone-camera')
-    await press('Lower')
+    await press('Put away')
     await press('Menu')
     await picture('26-phone-menu')
     const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)

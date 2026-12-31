@@ -166,8 +166,7 @@ export class Game {
     this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
     this.small.onclick = () => {
-      const big = this.small.classList.toggle('big')
-      this.small.setAttribute('aria-expanded', String(big))
+      this.spread()
     }
     this.tracker.onclick = () => this.panels.openQuests()
     this.wind.append(vane())
@@ -401,7 +400,8 @@ export class Game {
         [],
         () => {
           sheet.close()
-          this.atlas()
+          this.finder?.stop()
+          this.spread()
         },
       ],
     }
@@ -411,6 +411,12 @@ export class Game {
     if (screen[0].includes(sheet.title ?? '')) sheet.close()
     else screen[1]()
     return true
+  }
+
+  /** Make the little map bigger, or small again. They can walk about with it open. */
+  private spread(big = !this.small.classList.contains('big')) {
+    this.small.classList.toggle('big', big)
+    this.small.setAttribute('aria-expanded', String(big))
   }
 
   /** Use whatever's in a slot. */
@@ -458,7 +464,8 @@ export class Game {
 
   /** Raise a camera or binoculars, swap one for the other, or put away what's already up. */
   private raise(tool: Tool) {
-    if (this.fishing || this.sheet.isOpen) return
+    if (this.sheet.isOpen) return
+    this.fishing?.stop()
     if (tool === 'binoculars' && !this.context.me.kit.includes('binoculars')) {
       this.context.tell('You need binoculars. The outdoor shop sells them')
       return
@@ -499,7 +506,8 @@ export class Game {
   }
 
   private fish() {
-    if (this.fishing || this.sheet.isOpen) return
+    if (this.fishing) return void this.fishing.pull()
+    if (this.sheet.isOpen) return
     if (!this.hasRod()) {
       this.context.tell('You need a rod. The outdoor shop sells them')
       return
@@ -515,11 +523,8 @@ export class Game {
     this.held.clear()
     this.route = []
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
-    this.hud.classList.add('looking')
-    this.fishing = new Fishing(this.context, this.me, near.spot, this.view, (caught) => {
+    this.fishing = new Fishing(this.context, this.me, near.spot, (caught) => {
       this.fishing = undefined
-      this.hud.classList.remove('looking')
-      this.resumeWalking()
       if (caught) this.showPhoto(caught)
     })
   }
@@ -655,16 +660,19 @@ export class Game {
       })
     }
     const song = field.nearest(me, isSong, true)
-    if (song && context.me.kit.includes('binoculars'))
+    if (song && context.me.kit.includes('binoculars')) {
+      const [nx, ny] = field.noteAt(song.spot, performance.now())
       list.push({
         away: song.away,
-        // It doesn't glow, because finding the bird is the game
-        box: [NaN, NaN, NaN, NaN],
-        reach: 330,
+        // Its note can be pressed too
+        box: [nx - 22, ny - 22, nx + 22, ny + 30],
+        reach: 430,
         rank: 3,
         words: 'Look for the bird',
+        tap: true,
         act: () => this.raise('binoculars'),
       })
+    }
     if (this.hasRod())
       for (const spot of field.spots) {
         const { x, y, kind } = spot
@@ -695,6 +703,19 @@ export class Game {
 
   /** Work out what a key press would use: what they're pointing at if it's in reach, or the nearest. */
   private look() {
+    const { fishing } = this
+    if (fishing) {
+      this.over = undefined
+      this.target = {
+        away: 0,
+        reach: 1,
+        rank: 0,
+        box: [NaN, NaN, NaN, NaN],
+        ...(fishing.biting ? { words: 'Reel it in' } : { note: fishing.words }),
+        act: () => void fishing.pull(),
+      }
+      return
+    }
     const targets = this.targets()
     this.over = this.under(this.mouse, targets)
     const reached = targets.filter(({ away, reach }) => away < reach)
@@ -715,7 +736,7 @@ export class Game {
     if (way && this.locked(way.to)) return this.locked(way.to)
     const song = field.nearest(me, isSong, true)
     // Not a word about it until they've found their feet
-    if (song && song.away < 330 && context.me.quest.done)
+    if (song && song.away < 430 && context.me.quest.done)
       return 'A small bird is singing. Binoculars would help you find it'
     const water = field.nearest(me, isWater, false)
     return water && water.away < 170 && !this.hasRod()
@@ -754,7 +775,7 @@ export class Game {
   private listen() {
     const { canvas } = this.surface
     const signal = this.hands.signal
-    const busy = () => this.paused || this.finder || this.fishing
+    const busy = () => this.paused || this.finder
     window.addEventListener(
       'keydown',
       (event) => {
@@ -766,6 +787,8 @@ export class Game {
         const action = event.key === 'Enter' ? 'use' : actionFor(event)
         if (action === 'run' || MOVES[action]) {
           if (event.repeat) return event.preventDefault()
+          // Walking off, or Escape, puts the rod away
+          if (MOVES[action]) this.fishing?.stop()
           this.held.set(event.code, action)
           if (MOVES[action]) {
             this.route = []
@@ -773,7 +796,9 @@ export class Game {
           }
           if (action === 'up') this.pushIn()
         } else if (event.repeat) return
-        else if (action === 'use') this.use()
+        else if (action === 'menu' && this.fishing) this.fishing.stop()
+        else if (action === 'menu' && this.small.classList.contains('big')) this.spread(false)
+        else if (action === 'use' || (event.key === ' ' && this.fishing)) this.use()
         else if (!this.act(action)) return
         event.preventDefault()
       },
@@ -789,6 +814,8 @@ export class Game {
       'pointerdown',
       (event) => {
         if (!event.isPrimary || busy()) return
+        if (this.fishing?.biting) return void this.fishing.pull()
+        this.fishing?.stop()
         canvas.setPointerCapture(event.pointerId)
         this.finger = at(event)
         this.fingerSince = 0
@@ -1025,7 +1052,7 @@ export class Game {
     else this.speed = 0
     // Animals hold still while a panel's open, so nobody loses one to a menu
     if (!this.sheet.isOpen) this.field.step(seconds, this.me, this.speed)
-    this.fishing?.step(seconds, now)
+    if (!this.sheet.isOpen) this.fishing?.step(now)
     if (this.shownUntil && now > this.shownUntil) {
       this.shownUntil = 0
       this.shown.replaceChildren()
@@ -1166,7 +1193,19 @@ export class Game {
     this.marker.style.left = `${(me.x / TILE / land.size) * 100}%`
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
-    around({ sea: this.where.kind === 'sea', night, town: this.where.kind === 'town' })
+    const bird = this.field.nearest(me, isSong, true)
+    around({
+      sea: this.where.kind === 'sea',
+      night,
+      song:
+        bird && bird.away < 900
+          ? {
+              i: bird.spot.i,
+              near: 1 - bird.away / 900,
+              side: Math.max(-0.9, Math.min(0.9, (bird.spot.x - me.x) / 450)),
+            }
+          : undefined,
+    })
     this.showWind()
   }
 
