@@ -29,16 +29,7 @@ export default defineConfig(({ command, mode }) => {
       __BUILD__: JSON.stringify(buildName()),
     },
     // The page's security policy allows files, not data in the styles, so inline nothing.
-    build: {
-      outDir: 'dist/page',
-      assetsInlineLimit: 0,
-      rolldownOptions: {
-        input: {
-          index: `${import.meta.dirname}/index.html`,
-          make: `${import.meta.dirname}/make/index.html`,
-        },
-      },
-    },
+    build: { outDir: 'dist/page', assetsInlineLimit: 0 },
     server: { port: 5182, strictPort: true },
     plugins: [
       netlifyHeaders(lifeOrigin),
