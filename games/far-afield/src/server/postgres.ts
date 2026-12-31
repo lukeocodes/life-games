@@ -9,27 +9,60 @@ export type PostgresStore = Store & {
   bring(player: string, save: Save, photos: Photo[]): Promise<void>
 }
 
-/** Saves in Postgres, in the tables that schema.sql makes. */
+/** How many saves to remember */
+const REMEMBERED = 100
+/** Where a new save's versions start. The time, so a game that's begun again never repeats one */
+const FIRST = '(extract(epoch from clock_timestamp()) * 1000)::bigint'
+
+/**
+ * Saves in Postgres, in the tables that schema.sql makes. It remembers the saves it used last, and
+ * only asks for one again if it has changed since, because what a database sends out is limited.
+ */
 export function createPostgresStore(query: Query): PostgresStore {
+  const known = new Map<string, { version: string; save: string }>()
+  function remember(player: string, version: string, save: string) {
+    known.delete(player)
+    known.set(player, { version, save })
+    for (const old of known.keys()) {
+      if (known.size <= REMEMBERED) break
+      known.delete(old)
+    }
+  }
+
   return {
     async load(player) {
-      const [row] = await query('select save, version::text from saves where player = $1', [player])
-      return row && { save: row.save as Save, version: row.version as string }
+      const last = known.get(player)
+      const [row] = await query(
+        `select version::text, case when version = $2::bigint then null else save end as save
+         from saves where player = $1`,
+        [player, last?.version ?? null],
+      )
+      if (!row) {
+        known.delete(player)
+        return
+      }
+      const version = row.version as string
+      if (row.save) remember(player, version, JSON.stringify(row.save))
+      else if (last) remember(player, version, last.save)
+      return { save: JSON.parse(known.get(player)?.save ?? '') as Save, version }
     },
     async keep(player, save, version) {
-      const rows =
+      const text = JSON.stringify(save)
+      const [row] =
         version === undefined
           ? await query(
-              `insert into saves (player, save) values ($1, $2::json)
-               on conflict (player) do nothing returning player`,
-              [player, JSON.stringify(save)],
+              `insert into saves (player, save, version) values ($1, $2::json, ${FIRST})
+               on conflict (player) do nothing returning version::text`,
+              [player, text],
             )
           : await query(
               `update saves set save = $2::json, version = version + 1, changed_at = now()
-               where player = $1 and version = $3::bigint returning player`,
-              [player, JSON.stringify(save), version],
+               where player = $1 and version = $3::bigint returning version::text`,
+              [player, text, version],
             )
-      return rows.length > 0
+      if (!row) return
+      remember(player, row.version as string, text)
+      return row.version as string
     },
     async addPhotos(player, photos) {
       // Nothing is added if the save has just been deleted
@@ -53,7 +86,7 @@ export function createPostgresStore(query: Query): PostgresStore {
     async bring(player, save, photos) {
       await query(
         `with brought as (
-           insert into saves (player, save) values ($1, $2::json)
+           insert into saves (player, save, version) values ($1, $2::json, ${FIRST})
            on conflict (player) do nothing returning player
          )
          insert into photos (player, n, photo)
@@ -63,6 +96,7 @@ export function createPostgresStore(query: Query): PostgresStore {
       )
     },
     async remove(player) {
+      known.delete(player)
       await query('delete from saves where player = $1', [player])
     },
   }

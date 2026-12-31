@@ -20,8 +20,8 @@ export function createBlobStore(): Store {
     },
     async keep(player, save, version) {
       const only = version === undefined ? { onlyIfNew: true } : { onlyIfMatch: version }
-      const { modified } = await blobs().setJSON(saveOf(player), save, only)
-      return modified
+      const { modified, etag } = await blobs().setJSON(saveOf(player), save, only)
+      return modified ? etag : undefined
     },
     async addPhotos(player, photos) {
       await Promise.all(photos.map((photo) => blobs().setJSON(photoOf(player, photo.n), photo)))
