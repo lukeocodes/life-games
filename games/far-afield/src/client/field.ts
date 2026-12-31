@@ -5,6 +5,7 @@ import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Land } from '../world/land.ts'
+import type { Weather } from '../world/weather.ts'
 import type { Context } from './context.ts'
 import { animalItem, clumpItems, type Item, type Scene, type View } from './scene.ts'
 import { isCalm } from './settings.ts'
@@ -73,7 +74,11 @@ export class Field {
     return isCalm()
   }
 
-  constructor(context: Context, where: Where, land: Land) {
+  /** The weather now. It's the same for everyone here at this hour. */
+  private readonly weather: () => Weather
+
+  constructor(context: Context, where: Where, land: Land, weather: () => Weather) {
+    this.weather = weather
     this.context = context
     this.where = where
     this.land = land
@@ -202,12 +207,15 @@ export class Field {
     const { kit, looks, off } = this.context.me
     const has = (id: string) => kit.includes(id) && !off.includes(id)
     const { animal } = group
+    const { strong, rain, snow, fog } = this.weather()
     group.fear = fearAfter(group.fear, seconds, {
       shy: animal.shy,
       singing: isSong(group.spot.kind),
       away: group.away,
       speed,
       downwind: this.downwind(group.spot, me),
+      strong,
+      hidden: Math.max(rain, snow, fog),
       boots: looks.feet === 'quiet-boots',
       camouflage: looks.coat === 'camouflage-jacket',
       hide: has('hide'),
@@ -230,15 +238,9 @@ export class Field {
   downwind(spot: { x: number; y: number }, me: { x: number; y: number }): number {
     // Nothing under the sea can smell them
     if (this.where.kind === 'sea') return 0
-    const [wx, wy] = this.wind()
+    const [wx, wy] = this.weather().way
     const away = Math.hypot(spot.x - me.x, spot.y - me.y) || 1
     return ((spot.x - me.x) * wx + (spot.y - me.y) * wy) / away
-  }
-
-  /** Which way the wind blows. It turns slowly, and it's the same for everyone. */
-  wind(): [number, number] {
-    const turn = this.context.now() / 400_000 + this.where.at[0]
-    return [Math.cos(turn), Math.sin(turn)]
   }
 
   /** The animals near enough to be in a photo */
@@ -255,11 +257,8 @@ export class Field {
     for (const spot of this.spots) {
       if (spot.kind !== 'grass' && spot.kind !== 'flowers') continue
       const busy = this.signs.has(spot.i)
-      const rustle =
+      const sway =
         busy && !this.calm ? Math.sin(now / 90) * 0.13 * Math.max(0, Math.sin(now / 700)) : 0
-      // It leans the way the wind blows
-      const gust = this.calm ? 1 : 1 + 0.5 * Math.sin(now / 800 + spot.x / 90)
-      const sway = rustle + this.wind()[0] * 0.09 * gust
       if (spot.kind === 'grass') {
         list.push(
           ...clumpItems(scene, 'grass', spot, spot.i % 3, spot.x - 26, spot.y - 10, sway),
@@ -368,16 +367,19 @@ export class Field {
   /** Seeds and leaves on the wind, so that its way can be seen as well as read */
   drawWind(context: CanvasRenderingContext2D, view: View, now: number) {
     if (this.calm) return
-    const [wx, wy] = this.wind()
+    const { way, strong } = this.weather()
+    const [wx, wy] = way
     // A little at a time, because the wind turns and what's already blown past doesn't
     const [cx, cy, at] = this.carried
-    const seconds = Math.min(0.1, Math.max(0, now - at) / 1000)
+    const seconds = Math.min(0.1, Math.max(0, now - at) / 1000) * (0.35 + 2.4 * strong)
     this.carried = [cx + wx * seconds, cy + wy * seconds, now]
     context.strokeStyle = '#fffdf7'
     context.lineCap = 'round'
     context.lineWidth = 2
+    // Longer and faster the harder it blows
+    const long = 14 + 34 * strong
     const wrap = (n: number, long: number) => ((n % long) + long) % long
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 6 + 22 * strong; i++) {
       const fast = 70 + (i % 5) * 16
       const x = view.x + wrap(i * 379 + this.carried[0] * fast - view.x, view.wide)
       const bob = Math.sin(now / 420 + i * 2) * 9
@@ -386,8 +388,8 @@ export class Field {
       const edge = Math.min(x - view.x, view.x + view.wide - x, y - view.y, view.y + view.tall - y)
       context.globalAlpha = Math.max(0, Math.min(1, edge / 60)) * (0.25 + 0.3 * ((i % 3) / 2))
       context.beginPath()
-      context.moveTo(x - wx * 24, y - wy * 24)
-      context.quadraticCurveTo(x - wx * 12 - wy * 5, y - wy * 12 + wx * 5, x, y)
+      context.moveTo(x - wx * long, y - wy * long)
+      context.quadraticCurveTo(x - (wx * long) / 2 - wy * 5, y - (wy * long) / 2 + wx * 5, x, y)
       context.stroke()
     }
     context.globalAlpha = 1

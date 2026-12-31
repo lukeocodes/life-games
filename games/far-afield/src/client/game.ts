@@ -10,6 +10,7 @@ import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE } from '../world/land.ts'
 import { type Place, routeTo } from '../world/route.ts'
+import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
 import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
@@ -30,6 +31,14 @@ import { around, play } from './sound.ts'
 const WALK = 160
 const RUN = 300
 const CYCLE = 1.9
+const CHANGES: Record<string, string> = {
+  thunderstorm: 'A thunderstorm has started',
+  rain: 'It’s raining. Animals won’t hear you so easily',
+  snow: 'It’s snowing',
+  fog: 'Fog has come down. Animals won’t see you so easily',
+  cloudy: 'The sky has clouded over',
+  clear: 'The sky has cleared',
+}
 const SEASONS: Record<Season, string> = {
   dry: 'Dry season',
   rains: 'The rains',
@@ -37,7 +46,7 @@ const SEASONS: Record<Season, string> = {
   summer: 'Summer',
   autumn: 'Autumn',
   winter: 'Winter',
-  snow: 'Snowy winter',
+  snow: 'Winter',
 }
 const ARROWS: Record<Side, string> = { N: '↑', E: '→', S: '↓', W: '←' }
 const MOVES: Record<string, Point> = {
@@ -120,6 +129,9 @@ export class Game {
 
   private readonly name = el('h2')
   private readonly clock = el('p')
+  private readonly sky = el('p', { className: 'sky' })
+  /** The weather last written in the log, and since when it's been something else */
+  private told = { sky: '', wind: '', since: 0 }
   private readonly note = el('p', { className: 'note' })
   private readonly small = el('button', { type: 'button', className: 'small' })
   private readonly marker = el('span', { className: 'marker' })
@@ -178,7 +190,7 @@ export class Game {
     this.hud = el(
       'div',
       { className: 'hud' },
-      el('div', { className: 'where' }, this.name, this.clock, this.purse),
+      el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky),
       this.tracker,
       this.small,
       this.wind,
@@ -232,7 +244,7 @@ export class Game {
     this.where = where
     this.scene = sceneOf(context.guide, id)
     this.land = this.scene.land
-    this.field = new Field(context, where, this.land)
+    this.field = new Field(context, where, this.land, this.weather)
     const { land } = this
     const way = land.ways.find((each) => each.to === from)
     const door = land.doors?.find((each) => each.id === ARRIVALS[by ?? ''])
@@ -280,6 +292,8 @@ export class Game {
       this.context.guide.world.minutesPerGameDay,
       this.where.at,
     )
+
+  private weather = (): Weather => weatherAt(this.moment(), this.where)
 
   private hourNow(): string {
     const { hour } = this.moment()
@@ -1122,6 +1136,8 @@ export class Game {
       {
         me,
         torch: this.uses('red-torch'),
+        still: isCalm(),
+        live: true,
         under: () => {
           field.drawFlat(context, scene, now)
           if (!busy && target?.spot) lightWater(context, target.spot, 'bright')
@@ -1223,6 +1239,10 @@ export class Game {
       if (element.textContent !== text) element.textContent = text
     }
     set(this.clock, this.time())
+    const weather = this.weather()
+    const [wind, sky] = weatherWords(weather)
+    set(this.sky, `${wind}, ${sky}`)
+    this.tellWeather(wind, sky)
     const { me, land } = this
     const { target } = this
     set(this.note, target ? (target.note ?? '') : this.hint())
@@ -1236,6 +1256,9 @@ export class Game {
     around({
       sea: this.where.kind === 'sea',
       night,
+      wind: weather.strong,
+      rain: weather.rain,
+      flash: flashAt(weather),
       song:
         bird && bird.away < 900
           ? {
@@ -1250,10 +1273,29 @@ export class Game {
     this.showWind()
   }
 
+  /** Write a change in the weather in the log, once it's settled in */
+  private tellWeather(wind: string, sky: string) {
+    const { told } = this
+    const now = performance.now()
+    if (!told.sky) this.told = { sky, wind, since: 0 }
+    const gale = /ale$/.test(wind)
+    const kind = (words: string) => words.replace(/^(light|heavy) /, '')
+    const turned = kind(sky) !== kind(told.sky)
+    const blew = gale !== /ale$/.test(told.wind)
+    if (!turned && !blew) told.since = 0
+    else if (!told.since) told.since = now
+    else if (now - told.since > 4000) {
+      if (blew)
+        this.context.log.add(gale ? 'It’s blowing a gale' : 'The gale has died down', 'sense')
+      if (turned) this.context.log.add(CHANGES[kind(sky)] ?? '', 'sense')
+      this.told = { sky, wind, since: 0 }
+    }
+  }
+
   /** Which way the wind blows, coloured by what it means for the nearest animal */
   private showWind() {
     const { field, me, wind, where } = this
-    const [x, y] = field.wind()
+    const [x, y] = this.weather().way
     const arrow = wind.querySelector('.arrow') as SVGElement
     // A vane points into the wind, and winds are named for where they come from
     arrow.style.rotate = `${Math.atan2(-y, -x)}rad`

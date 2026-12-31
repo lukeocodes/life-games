@@ -62,3 +62,27 @@ export function plantReach(look: string, seed: number): [number, number, number,
   reaches.set(key, reach)
   return reach
 }
+
+/** How much each trunk gives in the wind */
+const GIVE: Record<string, number> = {
+  bottle: 0.35,
+  buttress: 0.45,
+  spreading: 0.5,
+  twisted: 0.5,
+  stilts: 0.6,
+  many: 0.8,
+  straight: 0.85,
+  forked: 0.85,
+  leaning: 1.2,
+}
+/** Leaves that catch it more or less than most */
+const CATCH: Record<string, number> = { arms: 0.3, fronds: 1.2, weeping: 1.3, airy: 1.2, cone: 0.8 }
+
+/** How far a plant bends in the wind: about 1 for a birch, half that for an oak and more for grass. */
+export function bendOf(look: string): number {
+  const { shape, kind } = readLook(look)
+  if (shape === 'grass') return 1.7
+  if (shape === 'flower') return 1.4
+  if (shape === 'bush') return 0.8
+  return (GIVE[kind('trunk')] ?? 0.85) * (CATCH[kind('leaves')] ?? 1)
+}

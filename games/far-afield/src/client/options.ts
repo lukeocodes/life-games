@@ -225,6 +225,10 @@ export function createOptions(context: Context, sheet: Sheet) {
           'The wind vane by the little map points to where the wind’s coming from, and your scent goes the other way. Keep an animal on the side it points to, and it notices you later.',
         ),
         ...part(
+          'The weather',
+          'It’s the same for everyone in a place, and it’s written under the time. A strong wind carries your scent further but hides your footsteps. Rain, snow and fog all make it easier to get close.',
+        ),
+        ...part(
           'Taking photos',
           'Raise your camera, put the animal in the middle and fill the frame. Bigger, clearer and rarer photos are all worth more, but you’ll only find out how much at a picture desk.',
           `Getting closer makes an animal bigger in your photo, and so does zooming in. ${keyFor('turn')} turns the camera on its side. If a tree or a building’s in the way, get under it or behind it too, and you’ll see past it.`,

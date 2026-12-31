@@ -11,13 +11,12 @@ it('blows seeds the way their lines point, however long someone plays', () => {
     quadraticCurveTo: (_a: number, _b: number, x: number, y: number) =>
       lines.push([from[0] ?? 0, from[1] ?? 0, x, y]),
   }
-  const start = 1_800_000_000_000
   let now = 0
   // Only what drawing the wind needs
   const field = Object.assign(Object.create(Field.prototype), {
     carried: [0, 0, 0],
-    context: { now: () => start + now },
     where: { at: [0, 51] },
+    weather: () => ({ way: [Math.cos(now / 400_000), Math.sin(now / 400_000)], strong: 0.4 }),
   })
   Object.defineProperty(field, 'calm', { value: false })
   const view = { x: 0, y: 0, wide: 4000, tall: 4000 }

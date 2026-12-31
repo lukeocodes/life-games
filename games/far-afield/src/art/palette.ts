@@ -1,4 +1,5 @@
 import type { Palette } from './pen.ts'
+import { mix } from './plants.ts'
 
 export type Season = 'dry' | 'rains' | 'spring' | 'summer' | 'autumn' | 'winter' | 'snow'
 
@@ -99,4 +100,16 @@ export function seasonOf(day: number, latitude: number): Season {
   const turned = (day + (latitude < 0 ? 182 : 0)) % 365
   if (turned >= 335 || turned < 60) return Math.abs(latitude) > 56.5 ? 'snow' : 'winter'
   return turned < 152 ? 'spring' : turned < 244 ? 'summer' : 'autumn'
+}
+
+/** The ground with some snow on it, from 0 to 1. Water doesn't freeze. */
+export function snowyFor(biome: string, palette: Palette, deep: number): Palette {
+  const white = LAND[biome]?.snow ?? {}
+  const snowy: Palette = { ...palette }
+  for (const [name, colour] of Object.entries(palette)) {
+    if (name.startsWith('water') || name === 'deep') continue
+    const to = white[name] ?? (name.startsWith('pave') ? '#eef2f5' : undefined)
+    if (to) snowy[name] = mix(colour, to, deep)
+  }
+  return snowy
 }
