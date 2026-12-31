@@ -126,7 +126,7 @@ export function drawPoster(canvas: HTMLCanvasElement, guide: Guide, drawings: Dr
     ...put('african-elephant-savanna', 170, 20, true),
     ...put('plains-zebra', 10, 40, true),
     ...put('superb-starling', -90, 80, false),
-    personItem({}, x - 190, y + 70, false, { arms: 'camera' }),
+    personItem({}, x - 190, y + 70, 'E', { arms: 'camera' }),
   ]
   const context = canvas.getContext('2d') as CanvasRenderingContext2D
   const dots = canvas.width / wide

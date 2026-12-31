@@ -3,7 +3,7 @@ import type { Acted } from '../server/app.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
-import { portrait, wardrobe } from './panels.ts'
+import { dressing, portrait } from './portrait.ts'
 import type { Sheet } from './sheet.ts'
 
 /** A line about starting in each town */
@@ -28,7 +28,7 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
       if (!started) queueMicrotask(welcome)
     }
     const open = (title: string, children: Parameters<Sheet['open']>[1], back?: () => void) =>
-      sheet.open(title, children, back ? { back, closed } : { closed })
+      sheet.open(title, children, { back, closed, wide: true })
 
     function welcome() {
       open('Welcome to Far Afield', [
@@ -45,26 +45,9 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
     }
 
     function character() {
-      let picture = portrait(looks)
       open(
         'Make your character',
-        [
-          el(
-            'div',
-            { className: 'mirror' },
-            picture,
-            button('Choose where to start', town, 'main'),
-          ),
-          el('p', {
-            className: 'soft',
-            textContent: 'You can change any of this at home, whenever you like.',
-          }),
-          wardrobe(looks, () => {
-            const next = portrait(looks)
-            picture.replaceWith(next)
-            picture = next
-          }),
-        ],
+        dressing(looks, [], [button('Choose where to start', town, 'main')], character),
         welcome,
       )
     }

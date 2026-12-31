@@ -7,13 +7,19 @@ import { boxAt, type Member } from './meet.ts'
 
 /** What a photo shows: its middle, and how wide it is */
 export type Frame = { x: number; y: number; w: number }
-export type Subject = { animal: AnimalSeed; members: Member[] }
+export type Subject = {
+  animal: AnimalSeed
+  members: Member[] /** Tells this group from every other */
+  tag?: string
+}
 export type Seen = {
   id: string
   /** Which of its group did best, and how many of them are in the photo */
   many: number
   points: number
   stars: 1 | 2 | 3
+  /** Which animals these are, so that the same ones only count once */
+  who?: string[]
 }
 
 /** More for each species in a photo together */
@@ -35,11 +41,11 @@ export function sizeIn(box: ReturnType<typeof boxAt>, w: number, cm: number) {
 /** Judge a photo: which animals are in it, and what each is worth. */
 export function judge(frame: Frame, subjects: Subject[], land: Land, grows: string): Seen[] {
   const seen = new Map<string, Seen>()
-  for (const { animal, members } of subjects) {
+  for (const { animal, members, tag = '' } of subjects) {
     const full = fullShare(animal.cm)
     let best: Seen | undefined
-    let many = 0
-    for (const member of members) {
+    const who: string[] = []
+    for (const [i, member] of members.entries()) {
       const box = boxAt(member, animal.colours)
       const shown = shownOf(frame, box, member.y, land, grows)
       const share = Math.max(
@@ -47,7 +53,7 @@ export function judge(frame: Frame, subjects: Subject[], land: Land, grows: stri
         (box[3] - box[1]) / (frame.w * PHOTO_SHAPE),
       )
       if (shown < 0.35 || share < full * LEAST) continue
-      many++
+      who.push(`${tag}.${i}`)
       const size = Math.min(1, Math.ceil(Math.min(1, share / full) * 4) / 4)
       const [dx, dy] = [(box[0] + box[2]) / 2 - frame.x, (box[1] + box[3]) / 2 - frame.y]
       const centred = Math.hypot(dx, dy / PHOTO_SHAPE) < frame.w * 0.24
@@ -58,8 +64,9 @@ export function judge(frame: Frame, subjects: Subject[], land: Land, grows: stri
     }
     if (!best) continue
     const before = seen.get(animal.id)
-    const all = many + (before?.many ?? 0)
-    seen.set(animal.id, { ...(before && before.points > best.points ? before : best), many: all })
+    who.push(...(before?.who ?? []))
+    const better = before && before.points > best.points ? before : best
+    seen.set(animal.id, { ...better, many: who.length, who })
   }
   return [...seen.values()]
 }

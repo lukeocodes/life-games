@@ -16,6 +16,6 @@ if (!players[name]) throw new Error(`Pick one of: ${Object.keys(players).join(',
 const file = `${here}/.saves/players.json`
 mkdirSync(`${here}/.saves`, { recursive: true })
 rmSync(file, { force: true })
-const save = newSave(looksFrom({}), 'GB-ENG-T1', Date.now())
+const save = newSave(looksFrom({}, []), 'GB-ENG-T1', Date.now())
 await createMemoryStore(file).keep(SAM, { ...save, ...players[name] })
 console.log(`Sam is now ${name}. Start the game with "pnpm --filter @life-games/far-afield dev"`)

@@ -4,6 +4,7 @@ export const headersFor = (lifeOrigin: string) => ({
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
+    "font-src 'self'",
     "img-src 'self'",
     "connect-src 'self'",
     "base-uri 'none'",

@@ -1,6 +1,7 @@
 import type { LifeFrame } from '@life-games/life/frame'
-import type { Acted, SignedIn } from '../server/app.ts'
+import type { Acted, Guest, SignedIn } from '../server/app.ts'
 import type { Playing } from '../server/play.ts'
+import { keep } from './settings.ts'
 
 const SCOPE = 'player:read scores:write'
 
@@ -19,8 +20,22 @@ export type Answer<Name extends Action> = Awaited<ReturnType<Actions[Name]>> & A
 
 export type Api = ReturnType<typeof createApi>
 
-/** Our own server, with a session that lives only as long as this page. */
-export function createApi(life: LifeFrame, send: typeof fetch = (...args) => fetch(...args)) {
+/** Where a guest's key is kept. It's the only way back to their game. */
+const KEY = 'far-afield-guest'
+export const guestKey = {
+  get: () => keep.get(KEY),
+  set: (key: string) => keep.set(KEY, key),
+  forget: () => keep.remove(KEY),
+}
+
+/**
+ * Our own server, with a session that lives only as long as this page. Without Life, people play
+ * as guests.
+ */
+export function createApi(
+  life: LifeFrame | undefined,
+  send: typeof fetch = (...args) => fetch(...args),
+) {
   let session = ''
 
   async function once<T>(name: string, body: unknown): Promise<T> {
@@ -40,6 +55,12 @@ export function createApi(life: LifeFrame, send: typeof fetch = (...args) => fet
   }
 
   async function signIn(): Promise<SignedIn> {
+    if (!life) {
+      const guest = await once<Guest>('guest', { key: guestKey.get() })
+      guestKey.set(guest.key)
+      session = guest.session
+      return guest
+    }
     const signedIn = await once<SignedIn>('session', await life.authorize(SCOPE))
     session = signedIn.session
     return signedIn
@@ -75,6 +96,7 @@ export const PROBLEMS: Record<string, string> = {
   have_it: 'You already have that.',
   nothing_there: 'Whatever it was has gone.',
   got_away: 'It got away.',
+  only_on_life: 'That’s only there when you play on Life.',
   too_soon: 'Give it a second.',
   life_unavailable: 'Life isn’t answering. Try again in a minute.',
   rate_limited: 'That was a lot at once. Try again in a minute.',

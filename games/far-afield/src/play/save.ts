@@ -1,13 +1,17 @@
 import type { AchievementSeed, AnimalSeed, JobSeed } from '../seeds/types.ts'
 import { at, hashOf } from '../world/random.ts'
 import type { When } from './meet.ts'
+import type { Quest } from './quests.ts'
 import type { Seen } from './score.ts'
 
-/** How someone looks. Each is a choice from `CHOICES` in `src/art/person.ts`. */
+/**
+ * How someone looks, and what they're wearing. Each is a choice from `CHOICES` in
+ * `src/art/person.ts`, or several with spaces between them.
+ */
 export type Looks = Record<string, string>
 
 /** An animal in a saved photo, with enough to draw it again */
-export type Snapped = Seen & { seed: number; spot: [string, number, number] }
+export type Snapped = Omit<Seen, 'who'> & { seed: number; spot: [string, number, number] }
 
 /** A photo in the album. It never changes, and it's drawn again each time someone looks at it. */
 export type Photo = {
@@ -24,12 +28,21 @@ export type Photo = {
   film: boolean
   seen: Snapped[]
   points: number
+  /** Exactly which animals are in it. The same ones again don't count again. */
+  who?: string
   /** For a catch: how long it was, and who's holding it */
   fish?: { cm: number; looks: Looks }
 }
 
-/** A photo at the picture desk: its points for each species, and what it earns on top */
-export type Unsold = { n: number; seen: [string, number][]; bonus: number }
+/**
+ * A photo at the picture desk: its points for each species, how much of the first-capture bonus
+ * each gets from 0 to 1, and what it earns on top
+ */
+export type Unsold = {
+  n: number
+  seen: [id: string, points: number, first?: number][]
+  bonus: number
+}
 
 export type Best = { points: number; stars: number; times: number; n: number; cm?: number }
 
@@ -66,15 +79,40 @@ export type Save = {
   counts: Record<'photos' | 'flights' | 'hours' | 'jobs' | 'rolls' | 'casts', number>
   /** Bought since they came into this shop, so it can all go back */
   receipt: string[]
-  steps: string[]
+  /** What each numbered slot holds, or nothing */
+  slots: string[]
+  /** Things they own but have put away, such as a torch that's off */
+  off: string[]
+  /** The photos taken lately: who was in each, its number, and its points */
+  taken: [who: string, n: number, points: number][]
+  quest: Quests
   /** When their last photo was taken */
   last: number
 }
 
+/** The lead they're following, or the ones they can choose from, and those they've finished */
+export type Quests = {
+  done: number
+  /** Changes each time they turn some leads down, so that the next ones are different */
+  tries: number
+  now?: Quest | undefined
+  offers: Quest[]
+  log: { title: string; theme: string; place: string; at: number }[]
+  /** Journeys already paid for: `from>to` */
+  tickets: string[]
+}
+
+export const SLOTS = 8
+/** Things that go on and off, and what can go in a slot */
+export const SWITCHED = ['red-torch', 'bicycle', 'hide']
+export const fitsSlot = ({ id, kind }: { id: string; kind: string }) =>
+  kind === 'camera' ||
+  kind === 'lens' ||
+  kind === 'rod' ||
+  id === 'binoculars' ||
+  SWITCHED.includes(id)
+
 export const START_COINS = 100
-/** The first things to do, and what they earn when they're all done */
-export const STEPS = ['out', 'find', 'photo', 'sell'] as const
-export const STEPS_PAY = 100
 /** For the first photo of each species */
 export const NEW_PAY = 10
 /** A bonus at every tenth species */
@@ -109,9 +147,29 @@ export function newSave(looks: Looks, town: string, now: number): Save {
     done: {},
     counts: { photos: 0, flights: 0, hours: 0, jobs: 0, rolls: 0, casts: 0 },
     receipt: [],
-    steps: [],
+    slots: ['first-camera', ...Array(SLOTS - 1).fill('')],
+    off: [],
+    taken: [],
+    quest: { done: 0, tries: 0, offers: [], log: [], tickets: [] },
     last: 0,
   }
+}
+
+/** Bring a save from an older version up to date. */
+export function migrate(save: Save): Save {
+  const old = save as Partial<Save> & { steps?: string[] }
+  if (!old.slots) {
+    const own = save.kit.filter((id) => SWITCHED.includes(id) || /camera|lens|rod|binoc/.test(id))
+    save.slots = Array.from({ length: SLOTS }, (_, i) => own[i] ?? '')
+    // They worked without being worn before, so put them on
+    if (save.kit.includes('quiet-boots')) save.looks.feet = 'quiet-boots'
+    if (save.kit.includes('camouflage')) save.looks.coat = 'camouflage-jacket'
+  }
+  save.off ??= []
+  save.taken ??= []
+  save.quest ??= { done: 0, tries: 0, offers: [], log: [], tickets: [] }
+  delete old.steps
+  return save
 }
 
 /** Three jobs for a real day, the same for everybody with the kit to do them. */
@@ -148,6 +206,8 @@ export type Facts = {
   home: string
   season: string
   film: boolean
+  /** The map, town or sea it was taken on */
+  place: string
 }
 
 const words = (text: string) => text.replaceAll('-', ' ')
@@ -155,14 +215,16 @@ const words = (text: string) => text.replaceAll('-', ' ')
 /** Whether one photo counts towards a rule. */
 export function counts({ what, needs }: Rule, facts: Facts): boolean {
   if (what !== 'photo') return false
-  const { many, when, home, season, film, ...own } = needs
+  const { many, when, home, season, film, at: place, ...own } = needs
   if (many && facts.seen.length < Number(many)) return false
   if (when && facts.when !== when) return false
   if (home && facts.home !== home) return false
   if (season && facts.season !== season) return false
   if (film && !facts.film) return false
+  if (place && facts.place !== place) return false
   return facts.seen.some(
     ({ animal, stars, isNew, cm }) =>
+      (!own.id || animal.id === own.id) &&
       (!own.group || animal.group === own.group) &&
       (!own.rarity || animal.rarity === words(own.rarity)) &&
       (!own.stars || stars >= Number(own.stars)) &&
@@ -204,7 +266,11 @@ export function progressOf(
 }
 
 /** Something to tell the player about */
-export type News = { kind: 'job' | 'achievement' | 'steps' | 'tenth'; id: string; pay: number }
+export type News = {
+  kind: 'job' | 'achievement' | 'quest' | 'step' | 'tenth'
+  id: string
+  pay: number
+}
 
 export type Rules = {
   jobs: JobSeed[]
@@ -217,10 +283,47 @@ export function pay(save: Save, coins: number) {
   save.earned += coins
 }
 
-/** Count a photo towards jobs and achievements, and keep it if it's the best of its species. */
+/** How a photo compares with those already taken of exactly the same animals. */
+export function againOf(
+  save: Save,
+  who: string | undefined,
+  points: number,
+): 'new' | 'better' | 'same' {
+  const before = who && save.taken.find(([each]) => each === who)
+  return !before ? 'new' : points > before[2] ? 'better' : 'same'
+}
+
+/** Remembers this many photos. Animals move on long before anyone takes that many. */
+const REMEMBERS = 160
+
+/**
+ * Count a photo towards jobs and achievements, and keep it if it's the best of its species. Each
+ * animal, and each group of them, counts once. A better photo of the same ones takes the place of
+ * the first, and earns nothing on top.
+ */
 export function record(save: Save, photo: Photo, facts: Omit<Facts, 'film'>, rules: Rules): News[] {
   const news: News[] = []
   const all: Facts = { ...facts, film: photo.film }
+  const again = againOf(save, photo.who, photo.points)
+  if (again !== 'new') {
+    const before = save.taken.find(([who]) => who === photo.who)
+    if (again === 'same' || !before) return news
+    const unsold = save.unsold.find(({ n }) => n === before[1])
+    if (unsold) {
+      const first = new Map(unsold.seen.map(([id, , share]) => [id, share]))
+      unsold.n = photo.n
+      unsold.seen = photo.seen.map(({ id, points }) => [id, points, first.get(id) ?? 0])
+      unsold.bonus = bonusIn(photo)
+    }
+    before[1] = photo.n
+    before[2] = photo.points
+    for (const each of photo.seen) keepBest(save, photo, each, 0)
+    return news
+  }
+  if (photo.who) {
+    save.taken.push([photo.who, photo.n, photo.points])
+    save.taken.splice(0, save.taken.length - REMEMBERS)
+  }
   for (const job of jobsOn(save.today.day, rules.jobs, save.kit)) {
     const rule = ruleFrom(job.rule)
     const before = save.today.jobs[job.id] ?? 0
@@ -234,35 +337,48 @@ export function record(save: Save, photo: Photo, facts: Omit<Facts, 'film'>, rul
   for (const { id, rule } of rules.achievements)
     if (!save.done[id] && counts(ruleFrom(rule), all)) save.tally[id] = (save.tally[id] ?? 0) + 1
 
-  for (const { id, points, stars } of photo.seen) {
+  // The bonus for a first capture is halved when others share the photo
+  const firsts = new Map(
+    photo.seen.map(({ id }) => [id, save.best[id] ? 0 : photo.seen.length > 1 ? 0.5 : 1]),
+  )
+  for (const each of photo.seen) {
+    const { id } = each
     const before = save.best[id]
-    const cm = photo.fish?.cm
-    save.score += Math.max(0, points - (before?.points ?? 0))
-    save.best[id] = {
-      points: Math.max(points, before?.points ?? 0),
-      stars: Math.max(stars, before?.stars ?? 0),
-      times: (before?.times ?? 0) + 1,
-      n: before && before.points >= points ? before.n : photo.n,
-      ...(cm ? { cm: Math.max(cm, before?.cm ?? 0) } : {}),
-    }
-    if (!before) pay(save, NEW_PAY)
+    keepBest(save, photo, each, 1)
+    if (!before) pay(save, NEW_PAY * (firsts.get(id) ?? 1))
     if (before || Object.keys(save.best).length % 10) continue
     pay(save, TENTH_PAY)
     news.push({ kind: 'tenth', id: String(Object.keys(save.best).length), pay: TENTH_PAY })
   }
   save.unsold.push({
     n: photo.n,
-    seen: photo.seen.map(({ id, points }) => [id, points]),
-    bonus:
-      photo.points /
-        Math.max(
-          1,
-          photo.seen.reduce((sum, each) => sum + each.points, 0),
-        ) -
-      1,
+    seen: photo.seen.map(({ id, points }) => [id, points, firsts.get(id) ?? 0]),
+    bonus: bonusIn(photo),
   })
   save.unsold.splice(0, save.unsold.length - MOST_UNSOLD)
   return news
+}
+
+/** What a photo earns on top, for company or for being on film */
+const bonusIn = (photo: Photo) =>
+  photo.points /
+    Math.max(
+      1,
+      photo.seen.reduce((sum, each) => sum + each.points, 0),
+    ) -
+  1
+
+function keepBest(save: Save, photo: Photo, { id, points, stars }: Snapped, more: number) {
+  const before = save.best[id]
+  const cm = photo.fish?.cm
+  save.score += Math.max(0, points - (before?.points ?? 0))
+  save.best[id] = {
+    points: Math.max(points, before?.points ?? 0),
+    stars: Math.max(stars, before?.stars ?? 0),
+    times: (before?.times ?? 0) + more,
+    n: before && before.points >= points ? before.n : photo.n,
+    ...(cm ? { cm: Math.max(cm, before?.cm ?? 0) } : {}),
+  }
 }
 
 /** Give any achievements that are now complete. Call it after anything changes. */
@@ -279,17 +395,10 @@ export function award(save: Save, rules: Rules, now: number): News[] {
   return news
 }
 
-/** Tick off one of the first steps. */
-export function step(save: Save, id: (typeof STEPS)[number]): News[] {
-  if (save.steps.includes(id)) return []
-  save.steps.push(id)
-  if (save.steps.length < STEPS.length) return []
-  pay(save, STEPS_PAY)
-  return [{ kind: 'steps', id: 'steps', pay: STEPS_PAY }]
-}
-
-/** The picture desk pays less for each photo of the same species in a day. */
-const AGAIN = [1, 0.5, 0.25]
+/** A species someone has already caught on camera earns this share of its points. */
+export const AFTER = 0.3
+/** After this many of a species in a day, the picture desk has seen enough of them. */
+const PLENTY = 5
 
 /** What every unsold photo earns now, in the order they were taken. */
 export function worthOf(save: Pick<Save, 'unsold' | 'today'>): {
@@ -299,8 +408,9 @@ export function worthOf(save: Pick<Save, 'unsold' | 'today'>): {
   const sold = { ...save.today.sold }
   const coins = save.unsold.map(({ seen, bonus }) => {
     let sum = 0
-    for (const [id, points] of seen) {
-      sum += points * (AGAIN[sold[id] ?? 0] ?? 0.1)
+    for (const [id, points, first = 1] of seen) {
+      const after = (sold[id] ?? 0) < PLENTY ? AFTER : AFTER / 3
+      sum += points * (after + (1 - after) * first)
       sold[id] = (sold[id] ?? 0) + 1
     }
     return Math.max(1, Math.round(sum * (1 + bonus)))

@@ -1,6 +1,7 @@
 import type { LifeFrame } from '@life-games/life/frame'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Surface } from './canvas.ts'
+import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
 import { button, count, el } from './dom.ts'
 import { type Found, GlobeView } from './globe.ts'
@@ -21,7 +22,7 @@ export async function get<T>(name: string): Promise<T> {
 }
 
 type Atlas = {
-  life: LifeFrame
+  life: LifeFrame | undefined
   world: WorldFile
   surface: Surface
   say: (text: string) => void
@@ -149,11 +150,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
         textContent:
           'Outlines come from Natural Earth. Landscapes come from Ecoregions2017 under CC BY 4.0, and we changed them to make our maps.',
       }),
-      el(
-        'p',
-        { className: 'links' },
-        ...SOURCES.map(([name, url]) => button(name, () => void life.open(url).catch(() => {}))),
-      ),
+      el('p', { className: 'links' }, ...SOURCES.map(([name, url]) => linkTo(life, name, url))),
     )
 
   // One place

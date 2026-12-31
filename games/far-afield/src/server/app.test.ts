@@ -159,8 +159,14 @@ describe('starting', () => {
   })
 
   it('only takes looks that exist', () => {
-    const looks = looksFrom({ hair: '<b>', skin: 'tone-5', extra: 'x' })
-    expect(looks).toMatchObject({ hair: 'short', skin: 'tone-5' })
+    const looks = looksFrom(
+      { hair: '<b>', skin: 'tone-5', extra: 'x', face: 'beard nose freckles' },
+      [],
+    )
+    expect(looks).toMatchObject({ hair: 'short', skin: 'tone-5', face: 'freckles beard' })
+    const coat = { coat: 'camouflage-jacket' }
+    expect(looksFrom(coat, []).coat).toBe('none')
+    expect(looksFrom(coat, ['camouflage'])).toMatchObject(coat)
     expect(looks).not.toHaveProperty('extra')
   })
 
@@ -195,15 +201,18 @@ describe('finding and photographing', () => {
     expect(photo.me.score).toBe(photo.photo.seen[0].points)
     expect(photo.news.map((each: { id: string }) => each.id)).toContain('first-photo')
     expect((await post('sell')).error).toBe('not_in_town')
-    await shoot(spot)
+    // Exactly the same animals again are worth nothing, but another time, others are
+    expect((await shoot(spot)).photo).toMatchObject({ photo: null, again: 'same' })
+    now += 6 * 60_000
+    const later = (await shoot(spot)).photo
+    expect(later.again).toBe('new')
     await post('go', { by: 'walk', to: 'GB-ENG-T1' })
     const before = (await post('use', { camera: 'first-camera' })).me
     const sold = await post('sell')
     expect(sold.photos).toBe(2)
     expect(sold.total).toBe(before.worth)
-    expect(sold.total).toBeLessThan(2 * photo.photo.points)
-    expect(sold.news).toContainEqual({ kind: 'steps', id: 'steps', pay: 100 })
-    expect(sold.me.coins).toBe(before.coins + sold.total + 100)
+    expect(sold.total).toBeLessThanOrEqual(photo.photo.points + later.photo.points)
+    expect(sold.me.coins).toBe(before.coins + sold.total)
     expect((await post('sell')).error).toBe('nothing_to_sell')
     expect((await post('photos')).photos).toHaveLength(2)
   })
@@ -410,4 +419,115 @@ it('says whether saves can be read', async () => {
   expect(await (await health()).json()).toEqual({ ok: true })
   store.load = () => Promise.reject(new Error('Down'))
   expect((await health()).status).toBeGreaterThanOrEqual(500)
+})
+
+describe('without Life', () => {
+  it('plays as a guest, whose key brings them back', async () => {
+    const guest = await post('guest', {}, '')
+    expect(guest.player.id).toMatch(/^guest-/)
+    expect(guest.me).toBeNull()
+    await post('start', { town: 'KE-T1' }, guest.session)
+    const back = await post('guest', { key: guest.key }, '')
+    expect(back.player.id).toBe(guest.player.id)
+    expect(back.me.place).toBe('KE-T1')
+    // A session isn't a key, a key isn't a session, and a made-up one starts afresh
+    expect((await post('guest', { key: guest.session }, '')).player.id).not.toBe(guest.player.id)
+    expect((await post('signs', {}, guest.key)).status).toBe(401)
+    expect((await post('guest', { key: `guest-${YOU}` }, '')).me).toBeNull()
+  })
+
+  it('never reaches Life', async () => {
+    const { session: mine } = await post('guest', {}, '')
+    await post('start', { town: 'KE-T1' }, mine)
+    expect(await post('board', {}, mine)).toMatchObject({ status: 403, error: 'only_on_life' })
+  })
+})
+
+describe('leads', () => {
+  it('begins with a first picture, then offers a choice', async () => {
+    const me = await begin()
+    expect(me.quest.now?.theme).toBe('opening')
+    expect((await post('lead')).status).toBe(400)
+    const spot = spotsAt('GB-ENG-T1').spots[0] as Spot
+    now += 60_000
+    const { photo, animal } = await shoot(spot)
+    expect(animal.seen).toBe('walk')
+    expect(photo.news.map((each: { kind: string }) => each.kind)).toContain('step')
+    await post('sell')
+    expect((await post('go', { by: 'walk', to: 'GB-ENG-07' })).me.quest.now?.step).toBe(3)
+    now += 60_000
+    const done = (await shoot(spotsAt('GB-ENG-07').spots[0] as Spot)).photo
+    expect(done.me.quest.done).toBe(1)
+    const { offers } = done.me.quest
+    expect(offers).toHaveLength(3)
+    expect((await post('lead', { follow: 'made-up' })).status).toBe(400)
+    const other = await post('lead')
+    expect(other.me.quest.offers).not.toEqual(offers)
+    const followed = await post('lead', { follow: other.me.quest.offers[0]?.id })
+    expect(followed.me.quest.now?.title).toBe(other.me.quest.offers[0]?.title)
+  })
+
+  it('pays the fare once, and puts the animal where it said', async () => {
+    await begin()
+    await cheat((save) => {
+      const target = 'plains-zebra'
+      save.coins = 0
+      save.quest.now = undefined
+      save.quest.offers = [
+        {
+          id: 'x',
+          theme: 'abroad',
+          title: 'x',
+          story: '',
+          step: 0,
+          pay: 200,
+          passport: true,
+          tickets: ['GB-ENG-T1>KE-T1'],
+          steps: [{ rule: `photo id=${target} at=KE-15`, words: '', place: 'KE-15', target }],
+        },
+      ]
+    })
+    await post('lead', { follow: 'x' })
+    expect((await post('go', { by: 'flight', to: 'KE-T1' })).me.quest.tickets).toEqual([])
+    expect((await post('go', { by: 'flight', to: 'GB-ENG-T1' })).error).toBe('not_enough')
+    await cheat((save) => {
+      save.place = 'KE-15'
+      save.spot = [0, 0, 0]
+    })
+    const { lead } = await post('signs')
+    const { photo, animal } = await shoot(
+      spotsAt('KE-15').spots.find(({ i }) => i === lead) as Spot,
+    )
+    expect(animal.id).toBe('plains-zebra')
+    expect(photo.me.quest).toMatchObject({ done: 1 })
+    expect(photo.me.quest.log[0]?.title).toBe('x')
+  })
+})
+
+it('brings an older save up to date', async () => {
+  await begin()
+  await cheat((save) => {
+    save.kit.push('binoculars', 'camouflage')
+    save.looks = { ...save.looks, face: 'beard' }
+    for (const each of ['slots', 'off', 'taken', 'quest'] as const)
+      delete (save as Partial<typeof save>)[each]
+    save.best = { 'red-fox': { points: 1, stars: 1, times: 1, n: 1 } }
+  })
+  const { me } = await post('signs')
+  expect(me.slots.slice(0, 3)).toEqual(['first-camera', 'binoculars', ''])
+  expect(me.looks).toMatchObject({ face: 'beard', coat: 'camouflage-jacket' })
+  expect(me.quest.offers.length).toBeGreaterThan(1)
+})
+
+it('only puts things they own in slots', async () => {
+  const me = await begin()
+  const swap = ['', 'first-camera', ...me.slots.slice(2)]
+  expect((await post('use', { slots: swap })).me.slots).toEqual(swap)
+  for (const slots of [
+    ['first-camera'],
+    ['binoculars', ...swap.slice(1)],
+    Array(8).fill('first-camera'),
+  ])
+    expect((await post('use', { slots })).status).toBe(400)
+  expect((await post('use', { off: ['red-torch', 'x'] })).me.off).toEqual(['red-torch'])
 })

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { gameData, readSeeds } from '../seeds/read'
 import { ACROSS, TILE } from '../world/land'
+import { hides } from './cover'
 import { guideTo, landAt, whereIs } from './data'
-import { boxAt, livesAt, type Member, membersOf, tierOf, type When } from './meet'
-import { counts, jobsOn, newSave, progressOf, ruleFrom } from './save'
+import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } from './meet'
+import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
 import { bonusOf, fullShare, judge } from './score'
-import { type SpotKind, spotsOn, walkable } from './spots'
+import { type SpotKind, STANDS, spotsOn, walkable } from './spots'
 
 const guide = guideTo(gameData(readSeeds()))
 const everywhere = [...guide.maps.keys(), ...guide.towns.keys()].flatMap((id) => {
@@ -120,6 +121,16 @@ describe('towns', () => {
   })
 })
 
+it('has nothing in a town that the island it’s on hasn’t got', () => {
+  const ids = (id: string) => {
+    const where = everywhere.find((each) => each.id === id)
+    return where && livesOn(guide.animalsIn('GB'), where, ['town', 'tree']).map((each) => each.id)
+  }
+  expect(ids('GB-ENG-T1')).toContain('red-fox')
+  expect(ids('GB-SCT-T2')).not.toContain('red-fox')
+  expect(ids('GB-SCT-T2')?.length).toBeGreaterThan(0)
+})
+
 it('makes most animals common, and a few very rare', () => {
   const many: Record<string, number> = {}
   for (let n = 0; n < 10_000; n++) many[tierOf(n)] = (many[tierOf(n)] ?? 0) + 1
@@ -205,10 +216,89 @@ describe('jobs and achievements', () => {
       home: 'tree',
       season: 'summer',
       film: false,
+      place: 'GB-ENG-07',
     }
+    expect(counts(ruleFrom('photo id=european-robin at=GB-ENG-07'), facts)).toBe(true)
+    expect(counts(ruleFrom('photo at=GB-ENG-06'), facts)).toBe(false)
     expect(counts(ruleFrom('photo group=Bird'), facts)).toBe(true)
     expect(counts(ruleFrom('photo group=Bird stars=3'), facts)).toBe(false)
     expect(counts(ruleFrom('photo new=1 when=day'), facts)).toBe(true)
     expect(counts(ruleFrom('photo film=1'), facts)).toBe(false)
+  })
+})
+
+describe('spots', () => {
+  it('puts the first one near the start of every place, with nothing in front of it', () => {
+    for (const id of [...guide.towns.keys(), ...guide.maps.keys()]) {
+      const where = whereIs(guide, id)
+      if (!where) throw new Error(id)
+      const land = landAt(guide, where)
+      const [first] = spotsOn(where, land)
+      if (!first) throw new Error(id)
+      expect(Math.hypot(first.x - land.start.x, first.y - land.start.y), id).toBeLessThan(420)
+      if (where.kind === 'sea') continue
+      // Someone with only a first camera can find something there in daylight
+      const animals = livesAt(guide.animalsIn(guide.placeOf(id)), where, first.kind, 'day', 180)
+      expect(
+        animals.some(({ seen, cm }) => seen === 'walk' && cm >= 28),
+        id,
+      ).toBe(true)
+    }
+  })
+
+  it('never puts animals in a town behind a building', () => {
+    for (const id of guide.towns.keys()) {
+      const where = whereIs(guide, id)
+      if (!where) throw new Error(id)
+      const land = landAt(guide, where)
+      for (const { x, y, kind } of spotsOn(where, land)) {
+        // Singing birds sit up in their tree
+        if (kind === 'song') continue
+        const foot = y + (STANDS[kind] ?? 18) - 18
+        const beside = x + (kind === 'tree' ? 34 : 0)
+        for (const up of [4, 30])
+          expect(
+            land.things.some((each) => hides(each, where.grows, beside, foot - up, foot)),
+            id,
+          ).toBe(false)
+      }
+    }
+  })
+})
+
+describe('taking the same animals again', () => {
+  const rules = { jobs: [], achievements: [], animals: guide.animals }
+  const facts = { seen: [], when: 'day' as const, home: '', season: '', place: '' }
+  /** Take some photos, each of some animals worth 100, and sell them all. */
+  function earn(...photos: string[]) {
+    const save = newSave({}, 'GB-ENG-T1', 0)
+    photos.forEach((who, i) => {
+      const seen = [...new Set(who.split('+').map((each) => each.replace(/\d/, '')))].map((id) => ({
+        id,
+        many: 1,
+        points: 100,
+        stars: 3 as const,
+        seed: 0,
+        spot: ['grass', 0, 0] as [string, number, number],
+      }))
+      const points = seen.length * 100 * (seen.length > 1 ? 1.25 : 1)
+      const at = { at: 0, map: '', day: 1, hour: 9, x: 0, y: 0, w: 1, camera: '', film: false }
+      record(save, { ...at, n: i + 1, who, seen, points }, facts, rules)
+    })
+    return save.earned + worthOf(save).coins.reduce((sum, each) => sum + each, 0)
+  }
+
+  it('pays a bonus for the first, less for others, and nothing for the very same', () => {
+    const fox = earn('fox1')
+    expect(earn('fox1', 'fox1')).toBe(fox)
+    expect(earn('fox1', 'fox2') - fox).toBe(30)
+    // A group counts as well as each animal in it, and the group again doesn't
+    expect(earn('fox1', 'fox2', 'fox1+fox2') - earn('fox1', 'fox2')).toBe(30)
+    expect(earn('fox1+owl1', 'fox1+owl1')).toBe(earn('fox1+owl1'))
+  })
+
+  it('pays more for the risk of taking each one alone first', () => {
+    expect(earn('fox1', 'owl1', 'fox1+owl1')).toBeGreaterThan(earn('fox1+owl1', 'fox1', 'owl1'))
+    expect(earn('fox1+owl1')).toBeGreaterThan(earn('fox1'))
   })
 })

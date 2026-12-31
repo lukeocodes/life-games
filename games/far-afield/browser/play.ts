@@ -1,7 +1,7 @@
 /**
  * Plays the game in a real browser, inside pretend Life: makes a character, finds an animal,
- * photographs and sells it, buys kit, spots a bird, catches a fish, flies to Kenya and goes to
- * sea. It runs the finished build, with saves kept in memory so that it can skip ahead.
+ * photographs and sells it, buys kit, spots a bird, catches a fish, flies to Kenya, goes to
+ * sea, follows a quest, and plays again without Life. It runs the finished build, with saves kept in memory so that it can skip ahead.
  */
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
@@ -67,6 +67,8 @@ const sheet = game.locator('.sheet')
 const place = game.locator('.where h2')
 const picture = (name: string) => page.screenshot({ path: `${pictures}/${name}.png` })
 const press = (name: string | RegExp) => game.getByRole('button', { name }).first().click()
+/** Press a key and let go, long enough for the game to see it */
+const tap = (key: string) => page.keyboard.press(key, { delay: 60 })
 const step = async (name: string, run: () => Promise<void>) => {
   await run()
   console.log(`✓ ${name}`)
@@ -133,6 +135,20 @@ async function skip(change: (save: Save) => void) {
 }
 const saved = async () => (await store.load(YOU))?.save as Save
 
+/** Stand at a shop's door, then push up into it. */
+async function goIn(town: string, id: string, change: (save: Save) => void = () => {}) {
+  const door = mapOf(town).land.doors?.find((each) => each.id === id)
+  assert(door)
+  await skip((save) => {
+    save.place = town
+    save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]
+    change(save)
+  })
+  await page.waitForTimeout(150)
+  await tap('w')
+  await sheet.locator('h2').waitFor()
+}
+
 /** Stand beside a kind of spot that has something in it. */
 async function standBy(id: string, kind: SpotKind, busy: number[] | undefined, away = 90) {
   const { land, spots } = mapOf(id)
@@ -169,6 +185,8 @@ try {
     await sheet.getByRole('radio', { name: 'Curly' }).check({ force: true })
     await sheet.getByRole('radio', { name: 'Purple' }).first().check({ force: true })
     await picture('2-character')
+    await sheet.getByRole('checkbox', { name: 'Beard', exact: true }).check({ force: true })
+    await sheet.getByRole('checkbox', { name: 'Freckles' }).check({ force: true })
     await press('Choose where to start')
     await picture('3-towns')
     await press('Start in London')
@@ -177,22 +195,32 @@ try {
     await page.waitForTimeout(400)
     await picture('4-town-phone')
     await page.setViewportSize({ width: 1200, height: 860 })
-    assert.equal((await saved()).looks.hair, 'curly')
+    const { looks } = await saved()
+    assert.equal(looks.hair, 'curly')
+    assert.equal(looks.face?.split(' ').length, 2, 'Freckles and a beard go together')
     await page.waitForTimeout(500)
     await picture('4-town')
   })
 
   await step('looks round the shops', async () => {
-    const { land } = mapOf('GB-ENG-T1')
     for (const id of ['camera', 'home', 'airport', 'station', 'harbour', 'passport']) {
-      const door = land.doors?.find((each) => each.id === id)
-      assert(door)
-      await skip((save) => (save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]))
-      await game.locator('.prompt').click()
-      await sheet.locator('h2').waitFor()
+      await goIn('GB-ENG-T1', id)
       await picture(`5-${id}`)
-      await sheet.getByRole('button', { name: 'Close' }).click()
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
     }
+    // Walking up to a door and stopping doesn't go in, and tapping the building does
+    const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'camera')
+    assert(door)
+    await skip((save) => (save.spot = [Math.round(door.x) + 60, Math.round(door.y + 60), 1]))
+    const box = await view.boundingBox()
+    assert(box)
+    await walkTo('GB-ENG-T1', { x: door.x, y: door.y + 40 }, 30)
+    assert(!(await sheet.isVisible()))
+    await page.keyboard.down('w')
+    await sheet.getByText('Camera shop').waitFor()
+    await page.keyboard.up('w')
+    await tap('Escape')
   })
 
   await step('walks out of town and into the country', async () => {
@@ -214,7 +242,7 @@ try {
     await game.getByRole('button', { name: 'Raise your camera' }).waitFor()
     await page.waitForTimeout(600)
     await picture('7-found')
-    await view.press('c')
+    await tap('1')
     await page.waitForTimeout(500)
     await picture('8-camera')
     await game.getByRole('button', { name: 'Take the photo' }).click()
@@ -222,7 +250,7 @@ try {
     await page.waitForTimeout(400)
     await picture('9-photo')
     assert.equal(Object.keys((await saved()).best).length, 1)
-    await view.press('Escape')
+    await tap('Escape')
   })
 
   await step('sells it at the picture desk', async () => {
@@ -230,28 +258,49 @@ try {
     await skip((save) => (save.spot = [land.start.x + 40, land.start.y + 10, 1]))
     await press('Go into London')
     await place.getByText('London').waitFor()
-    const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'picture')
-    assert(door)
-    await skip((save) => (save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]))
-    await press('Go into the picture desk')
+    await goIn('GB-ENG-T1', 'picture')
     await picture('10-desk')
     await sheet.getByRole('button', { name: /^Sell for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
-    assert((await saved()).coins >= 200, 'Finishing the first steps pays')
+    assert((await saved()).coins > 100, 'Selling pays')
   })
 
   await step('buys binoculars and a rod', async () => {
-    const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'outdoor')
-    assert(door)
-    await skip((save) => {
-      save.coins = 5000
-      save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]
-    })
-    await press('Go into the outdoor shop')
-    for (const name of ['Binoculars', 'First rod', 'Better lures'])
+    await goIn('GB-ENG-T1', 'outdoor', (save) => (save.coins = 5000))
+    for (const name of ['Binoculars', 'First rod', 'Better lures', 'Red torch', 'Quiet boots'])
       await sheet.locator('li', { hasText: name }).getByRole('button', { name: /^Buy/ }).click()
     await sheet.locator('li', { hasText: 'First rod' }).getByText('Yours').waitFor()
     await picture('11-shop')
+  })
+
+  await step('drags things between their kit, slots and body', async () => {
+    await tap('Escape')
+    await tap('i')
+    const drag = async (from: ReturnType<typeof sheet.locator>, to: typeof from) => {
+      const [a, b] = [await from.boundingBox(), await to.boundingBox()]
+      assert(a && b)
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 + 9, { steps: 3 })
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 })
+      await picture('11-dragging')
+      await page.mouse.up()
+      await page.waitForTimeout(300)
+    }
+    const bag = sheet.locator('.bag')
+    await drag(bag.getByRole('button', { name: 'Binoculars' }), sheet.locator('[data-slot="6"]'))
+    assert.equal((await saved()).slots[6], 'binoculars')
+    await drag(bag.getByRole('button', { name: 'Quiet boots' }), sheet.locator('[data-part=feet]'))
+    assert.equal((await saved()).looks.feet, 'quiet-boots')
+    // The same without dragging
+    await sheet.getByRole('button', { name: 'Clothes' }).click()
+    await bag.getByRole('button', { name: 'Waistcoat' }).click()
+    await sheet.getByRole('button', { name: 'Wear it' }).click()
+    await page.waitForTimeout(300)
+    assert.equal((await saved()).looks.coat, 'waistcoat')
+    await picture('11-kit')
+    await tap('i')
+    await sheet.waitFor({ state: 'hidden' })
   })
 
   await step('spots a bird through binoculars, then photographs it', async () => {
@@ -289,7 +338,7 @@ try {
     await picture('15-long-lens')
     await game.getByRole('button', { name: 'Take the photo' }).click()
     await game.locator('.shown strong').waitFor()
-    await view.press('Escape')
+    await tap('Escape')
   })
 
   await step('catches a fish', async () => {
@@ -313,34 +362,21 @@ try {
   })
 
   await step('flies to Kenya, after dark', async () => {
-    const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'airport')
-    assert(door)
-    await skip((save) => {
-      save.place = 'GB-ENG-T1'
-      save.kit.push('passport')
-      save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]
-    })
-    await press('Go into the airport')
+    await goIn('GB-ENG-T1', 'airport', (save) => save.kit.push('passport'))
     await sheet.locator('li', { hasText: 'Nairobi' }).getByRole('button').click()
     await place.getByText('Nairobi').waitFor()
-    await press('Wait')
+    await press('Menu')
+    await sheet.getByRole('button', { name: /^Wait/ }).click()
     await press('Until dusk')
     await page.waitForTimeout(300)
-    await press('Wait')
+    await tap('z')
     await press('3 hours')
     await page.waitForTimeout(500)
     await picture('18-nairobi-night')
   })
 
   await step('goes to sea', async () => {
-    const door = mapOf('KE-T2').land.doors?.find(({ id }) => id === 'harbour')
-    assert(door)
-    await skip((save) => {
-      save.place = 'KE-T2'
-      save.waited += 15
-      save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]
-    })
-    await press('Go to the harbour')
+    await goIn('KE-T2', 'harbour', (save) => (save.waited += 15))
     await picture('19-harbour')
     await sheet.locator('li', { hasText: 'Mombasa Reefs' }).getByRole('button').click()
     await place.getByText('Mombasa Reefs').waitFor()
@@ -350,24 +386,67 @@ try {
     await place.getByText('Mombasa', { exact: true }).waitFor()
   })
 
-  await step('opens everything in the menu', async () => {
-    for (const [name, wait] of [
-      ['Album', '.photo'],
-      ['Field guide', '.guide li'],
-      ['Bag', '.shop li'],
-      ['Jobs', '.jobs li'],
-      ['Achievements', '.tag'],
-      ['Leaderboard', '.board li'],
-      ['How to play', 'h3'],
-      ['Settings', 'h3'],
+  await step('opens every screen, by button and by key', async () => {
+    for (const [name, key, wait] of [
+      ['Quests', 'q', '.quest'],
+      ['Guidebook', 'g', '.area .guide li'],
+      ['Album', 'p', '.photo'],
+      ['Achievements', 't', '.tag'],
+      ['Menu', 'Escape', '.menu li'],
     ] as const) {
-      await game.locator('.hud').getByRole('button', { name: 'Menu' }).click()
-      await sheet.locator('.menu').getByRole('button', { name }).click()
+      await game.locator('.dock').getByRole('button', { name }).click()
       await sheet.locator(wait).first().waitFor()
       await page.waitForTimeout(500)
-      await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
-      await sheet.getByRole('button', { name: 'Close' }).click()
+      await picture(`21-${name.toLowerCase()}`)
+      await tap(key)
+      await sheet.waitFor({ state: 'hidden' })
+      await tap(key)
+      await sheet.waitFor()
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
     }
+    for (const [name, wait] of [
+      ['Jobs', '.jobs li'],
+      ['Leaderboard', '.board li'],
+      ['How to play', 'h3'],
+      ['Credits', '.links button'],
+      ['Settings', '.keys li'],
+    ] as const) {
+      await press('Menu')
+      await sheet.locator('.menu').getByRole('button', { name }).click()
+      await sheet.locator(wait).first().waitFor()
+      await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
+      if (name !== 'Settings') await sheet.getByRole('button', { name: 'Close' }).click()
+    }
+    // Give the kit another key, and use it
+    await sheet.getByRole('button', { name: /^Kit: I/ }).click()
+    await page.keyboard.press('j')
+    await sheet.getByRole('button', { name: /^Kit: J/ }).waitFor()
+    await tap('Escape')
+    await tap('j')
+    await sheet.locator('.doll').waitFor()
+    await tap('Escape')
+  })
+
+  await step('follows a quest to the end, and is offered more', async () => {
+    await skip((save) => {
+      const steps = [{ rule: 'sell', words: 'Sell a photo', place: 'KE-T2' }]
+      const quest = save.quest.now ?? save.quest.offers[0]
+      assert(quest)
+      save.quest.now = { ...quest, steps, step: 0 }
+      save.quest.offers = []
+    })
+    await goIn('KE-T2', 'picture')
+    await sheet.getByRole('button', { name: /^Sell for/ }).click()
+    await sheet.getByText('Nothing to sell yet').waitFor()
+    await tap('Escape')
+    await tap('q')
+    assert.equal(await sheet.getByRole('button', { name: 'Follow this one' }).count(), 3)
+    await picture('21-offers')
+    await sheet.getByRole('button', { name: 'Follow this one' }).first().click()
+    await sheet.locator('.quest-steps [aria-current]').waitFor()
+    await picture('21-following')
+    await tap('q')
   })
 
   await step('looks at the world, where only the UK and Kenya open', async () => {
@@ -400,7 +479,7 @@ try {
     await standBy('KE-15', 'open', undefined, 170)
     await page.waitForTimeout(700)
     await picture('24-phone')
-    await press('Camera')
+    await tap('c')
     await page.waitForTimeout(400)
     await picture('25-phone-camera')
     await press('Lower')
@@ -410,9 +489,24 @@ try {
     assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
-  await step('sends people to Life when it’s opened anywhere else', async () => {
+  await step('plays on its own away from Life, and comes back to the same game', async () => {
+    await page.setViewportSize({ width: 1200, height: 860 })
     await page.goto(GAME)
-    await page.getByRole('link', { name: 'Play on Life' }).waitFor()
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.getByRole('button', { name: 'Make your character' }).click()
+    await page.getByRole('button', { name: 'Birder' }).click()
+    await page.getByRole('button', { name: 'Choose where to start' }).click()
+    await page.getByRole('button', { name: 'Start in Edinburgh' }).click()
+    await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
+    await page.waitForTimeout(500)
+    await picture('27-alone')
+    await tap('Escape')
+    await page.locator('.menu').waitFor()
+    assert.equal(await page.getByText('Leaderboard').count(), 0)
+    assert.equal(await page.getByText(/on Life/).count(), 0)
+    await page.reload()
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
   })
 
   assert.deepEqual(problems, [])

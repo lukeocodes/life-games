@@ -1,16 +1,22 @@
 import type { Leaderboard } from '@life-games/life/server'
 import { type Palette, paint } from '../art/pen.ts'
-import { CHOICES, person } from '../art/person.ts'
 import { whereIs } from '../play/data.ts'
-import { jobsOn, type Looks, type Photo, progressOf, ruleFrom, type STEPS } from '../play/save.ts'
+import { jobsOn, type Photo, progressOf, ruleFrom } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
 import type { AnimalSeed, KitSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
+import { createGuidebook } from './guidebook.ts'
+import { type IconName, icon, thingIcon } from './icons.ts'
+import { createKit } from './kit.ts'
+import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
+import { dressing } from './portrait.ts'
+import { createQuests } from './quests.ts'
 import { pictureOf } from './scene.ts'
 import type { Sheet } from './sheet.ts'
+import { play } from './sound.ts'
 
 /** What a panel can ask the game to do */
 export type Doing = {
@@ -19,86 +25,11 @@ export type Doing = {
   atlas: () => void
 }
 
-export const STEP_WORDS: Record<(typeof STEPS)[number], string> = {
-  out: 'Walk west out of town, along the road',
-  find: 'Walk up to something rustling',
-  photo: 'Raise your camera and photograph it',
-  sell: 'Sell the photo at a picture desk',
-}
-const HOMES: Record<string, string> = {
-  grass: 'in long grass',
-  open: 'on open ground',
-  water: 'at the water’s edge',
-  tree: 'in trees',
-  flowers: 'among flowers',
-  song: 'in treetops, with binoculars',
-  shore: 'on the shore, with binoculars',
-  river: 'in rivers and lakes, with a rod',
-  surf: 'off the beach, with a rod',
-  inshore: 'at sea near port',
-  offshore: 'in the open sea',
-  town: 'in towns',
-}
-const TIMES: Record<string, string> = {
-  day: 'by day',
-  night: 'at night',
-  dusk: 'at dawn and dusk',
-}
-
 export const coins = (n: number) => count(n, 'coin')
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n)
 const row = (...children: (Node | string | false | undefined)[]) => el('li', {}, ...children)
 const list = (className: string, ...children: Node[]) => el('ul', { className }, ...children)
 const text = (words: string, className = '') => el('p', { textContent: words, className })
-
-/** Someone's portrait, for choosing how they look */
-export function portrait(looks: Looks, size = 200): HTMLCanvasElement {
-  const canvas = el('canvas', { width: size, height: size, className: 'portrait' })
-  const context = canvas.getContext('2d') as CanvasRenderingContext2D
-  const { marks, palette } = person(looks)
-  const k = size / 142
-  context.setTransform(k, 0, 0, k, size / 2 + 2, size * 0.94)
-  paint(context, marks, palette)
-  canvas.setAttribute('aria-hidden', 'true')
-  return canvas
-}
-
-/** Buttons for every choice about how someone looks. */
-export function wardrobe(looks: Looks, change: (looks: Looks) => void): HTMLElement {
-  const groups = [...new Set(Object.values(CHOICES).map(({ group }) => group))]
-  return el(
-    'div',
-    { className: 'wardrobe' },
-    ...groups.map((group) =>
-      el(
-        'section',
-        {},
-        el('h3', { textContent: group }),
-        ...Object.entries(CHOICES)
-          .filter(([, choice]) => choice.group === group)
-          .map(([part, { name, options }]) => {
-            const field = el('fieldset', {}, el('legend', { textContent: name }))
-            for (const { id, name: label, colour } of options) {
-              const input = el('input', { type: 'radio', name: part, value: id })
-              input.checked = (looks[part] ?? options[0]?.id) === id
-              input.onchange = () => {
-                looks[part] = id
-                change(looks)
-              }
-              const words = el('span', { textContent: colour ? '' : label })
-              if (colour) {
-                words.style.background = colour
-                words.title = label
-                input.setAttribute('aria-label', label)
-              }
-              field.append(el('label', { className: colour ? 'dye' : 'choice' }, input, words))
-            }
-            return field
-          }),
-      ),
-    ),
-  )
-}
 
 const watching = new WeakMap<Element, () => void>()
 let watcher: IntersectionObserver | undefined
@@ -195,7 +126,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     sheet.open(
       'Today’s jobs',
       [text('Three jobs each day, paid as soon as you finish them.', 'soft'), jobs()],
-      back ? { back } : {},
+      { back, icon: 'jobs' },
     )
 
   // Shops
@@ -217,12 +148,13 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       film ? `You have ${count(me.film.rolls, 'roll')}` : '',
     ].filter(Boolean)
     const act = async (name: 'buy' | 'refund') => {
-      await context.act(name, { id: item.id })
+      if (await context.act(name, { id: item.id })) play('coins')
       again()
     }
     const buy = button(`Buy for ${coins(item.price)}`, () => void act('buy'), 'main')
     buy.disabled = me.coins < item.price
     return row(
+      thingIcon(item.id),
       el(
         'div',
         {},
@@ -270,7 +202,8 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     return list(
       'routes',
       ...guide.seasFrom(context.me.place).map((sea) => {
-        const hire = own >= sea.boat ? 0 : (world.prices[`hire-${sea.boat}`] ?? 0)
+        const paid = context.me.quest.tickets.includes(`${context.me.place}>${sea.id}`)
+        const hire = own >= sea.boat || paid ? 0 : (world.prices[`hire-${sea.boat}`] ?? 0)
         const sail = button(
           hire
             ? `Hire ${/^[aeiou]/.test(sizes[sea.boat] ?? '') ? 'an' : 'a'} ${sizes[sea.boat]} for ${coins(hire)}`
@@ -308,7 +241,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
             : 'Nothing to sell yet',
         }),
         text(
-          'The closer and clearer an animal is, the more it’s worth. More of the same species in a day pays less. Everything stays in your album.',
+          'The first photo of a species pays a bonus. After that, each new animal and each new group pays a little, and the very same ones pay nothing twice. Everything stays in your album.',
         ),
         me.unsold.length > 0 &&
           button(
@@ -316,6 +249,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
             async () => {
               const sold = await context.act('sell')
               if (sold) context.tell(`Sold for ${coins(sold.total)}`)
+              if (sold) play('coins')
               openDesk()
             },
             'main',
@@ -361,10 +295,12 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       purse(),
       list(
         'routes',
-        ...routes.map(({ to, price }) => {
+        ...routes.map(({ to, price: full }) => {
+          const paid = context.me.quest.tickets.includes(`${context.me.place}>${to.id}`)
+          const price = paid ? 0 : full
           const passport = abroad(to.id) && !context.me.kit.includes('passport')
           const go = button(
-            `Go for ${coins(price)}`,
+            paid ? 'Use your ticket' : `Go for ${coins(price)}`,
             () => void doing.go(to.id, kind).then((went) => went && sheet.close()),
             'main',
           )
@@ -425,116 +361,90 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
 
   function openHome() {
     const looks = { ...context.me.looks }
-    let picture = portrait(looks)
     const save = button(
-      'Wear this',
+      'Done',
       async () => {
         await context.act('looks', { looks })
         sheet.close()
       },
       'main',
     )
-    sheet.open('Home', [
-      el('div', { className: 'mirror' }, picture, save),
-      wardrobe(looks, () => {
-        const next = portrait(looks)
-        picture.replaceWith(next)
-        picture = next
-      }),
-      el('h3', { textContent: 'Rest' }),
-      el(
-        'div',
-        { className: 'links' },
-        ...(['dawn', 'dusk'] as const).map((what) =>
-          button(`Until ${what}`, () => {
-            sheet.close()
-            doing.wait(what)
-          }),
-        ),
-      ),
-    ])
+    const show = () =>
+      sheet.open(
+        'Home',
+        [
+          ...dressing(looks, context.me.kit, [save], show),
+          el('h3', { textContent: 'Rest' }),
+          waits(['dawn', 'dusk']),
+        ],
+        { wide: true },
+      )
+    show()
   }
+
+  /** Buttons that move time on */
+  const waits = (options: (number | 'dawn' | 'dusk')[]) =>
+    el(
+      'div',
+      { className: 'links' },
+      ...options.map((what) =>
+        button(typeof what === 'number' ? count(what, 'hour') : `Until ${what}`, () => {
+          sheet.close()
+          doing.wait(what)
+        }),
+      ),
+    )
+
+  const openWait = (back?: () => void) =>
+    sheet.open(
+      'Wait',
+      [
+        text(
+          'Time passes while you sit still. Some animals only come out at night, or at dawn and dusk.',
+        ),
+        waits([1, 3, 6, 12]),
+        waits(['dawn', 'dusk']),
+      ],
+      { back, icon: 'wait' },
+    )
 
   // The menu
 
   function openMenu() {
-    const { me } = context
-    const done = Object.keys(me.done).length
-    const open: [string, string, () => void][] = [
-      ['Album', count(me.counts.photos - me.film.shots, 'photo'), () => void openAlbum()],
-      ['Field guide', `${Object.keys(me.best).length} species`, () => openGuide()],
-      ['Bag', count(me.kit.length, 'thing'), openBag],
-      ['Jobs', 'New each day', () => openJobs(openMenu)],
-      ['Achievements', `${done} of ${world.achievements.length}`, openAchievements],
-      ['Leaderboard', `Your score: ${me.score.toLocaleString('en-GB')}`, () => void openBoard()],
-      ['World map', 'Where you’ve been', doing.atlas],
-      ['How to play', 'Tips and keys', openHelp],
-      ['Settings and credits', 'Sources, and your data', openSettings],
+    const open: [string, string, IconName, () => void][] = [
+      ['Wait', 'For an hour, or until dark', 'wait', () => openWait(openMenu)],
+      ['World map', 'Where you’ve been', 'map', doing.atlas],
+      ['Jobs', 'Three new ones each day', 'jobs', () => openJobs(openMenu)],
+      ...(context.life
+        ? ([
+            [
+              'Leaderboard',
+              `Your score: ${context.me.score.toLocaleString('en-GB')}`,
+              'board',
+              () => void openBoard(),
+            ],
+          ] as [string, string, IconName, () => void][])
+        : []),
+      ['How to play', 'Tips and keys', 'help', () => options.openHelp(openMenu)],
+      ['Settings', 'Keys, sound and your save', 'cog', () => options.openSettings(openMenu)],
+      ['Credits', 'Who and what made this', 'credits', () => options.openCredits(openMenu)],
     ]
-    sheet.open('Menu', [
-      list(
-        'menu',
-        ...open.map(([name, about, act]) => {
-          const choose = button(name, act)
-          if (about) choose.append(el('span', { className: 'soft', textContent: about }))
-          return row(choose)
-        }),
-      ),
-    ])
-  }
-
-  function openBag() {
-    const { me } = context
-    const use = async (what: object) => {
-      await context.act('use', what)
-      openBag()
-    }
-    const own = me.kit.map(itemOf)
-    const pick = (item: KitSeed | undefined, name: string, chosen: boolean, what: object) =>
-      row(
-        el(
-          'div',
-          {},
-          el('strong', { textContent: name }),
-          item && text(`${item.about}. ${item.mm[0]}–${item.mm[1]} mm`, 'soft'),
-        ),
-        chosen
-          ? el('span', { className: 'tag', textContent: 'In use' })
-          : button('Use it', () => void use(what)),
-      )
-    const rest = own.filter(({ kind }) => kind !== 'camera' && kind !== 'lens')
     sheet.open(
-      'Bag',
+      'Menu',
       [
-        el('h3', { textContent: 'Cameras' }),
         list(
-          'shop',
-          ...own
-            .filter(({ kind }) => kind === 'camera')
-            .map((item) => pick(item, item.name, me.camera === item.id, { camera: item.id })),
+          'menu',
+          ...open.map(([name, about, picture, act]) => {
+            const choose = button('', act)
+            choose.append(
+              icon(picture),
+              el('span', {}, name, el('span', { className: 'soft', textContent: about })),
+            )
+            return row(choose)
+          }),
         ),
-        el('h3', { textContent: 'Lenses' }),
-        list(
-          'shop',
-          pick(undefined, 'No extra lens', me.lens === '', { lens: '' }),
-          ...own
-            .filter(({ kind }) => kind === 'lens')
-            .map((item) => pick(item, item.name, me.lens === item.id, { lens: item.id })),
-        ),
-        me.kit.includes('film-camera') &&
-          text(
-            `Film: ${me.film.left} left on this roll, and ${count(me.film.rolls, 'new roll')}. ${count(me.film.shots, 'photo')} to develop.`,
-          ),
-        rest.length > 0 && el('h3', { textContent: 'Everything else' }),
-        rest.length > 0 &&
-          list(
-            'shop',
-            ...rest.map(({ name, about }) =>
-              row(el('div', {}, el('strong', { textContent: name }), text(about, 'soft'))),
-            ),
-          ),
       ],
-      { back: openMenu },
+      { icon: 'cog' },
     )
   }
 
@@ -564,7 +474,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           ),
         ),
       ],
-      { back: openMenu },
+      { icon: 'awards' },
     )
   }
 
@@ -625,7 +535,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     const words = text('Opening your album…', 'soft')
     const more = button('Older photos', () => void load())
     more.hidden = true
-    sheet.open('Album', [words, page, more], { back: openMenu })
+    sheet.open('Album', [words, page, more], { icon: 'album', tabs: tabs('Album'), wide: true })
     let before: number | undefined
     const load = async () => {
       more.disabled = true
@@ -646,87 +556,26 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     await load()
   }
 
-  // The field guide
+  // The guidebook, and its three pages
 
-  function openGuide(place = guide.placeOf(context.me.place), group = '') {
-    const { best } = context.me
-    const animals = guide.animalsIn(place).filter(({ rarity, id }) => {
-      // A legend stays a secret until someone's found it
-      return rarity !== 'Once in a lifetime' || best[id]
-    })
-    const groups = [...new Set(animals.map((animal) => animal.group))].sort()
-    const shown = animals
-      .filter((animal) => !group || animal.group === group)
-      .sort((a, b) => Number(b.id in best) - Number(a.id in best) || a.name.localeCompare(b.name))
-    const found = shown.filter(({ id }) => best[id]).length
-    const choose = (
-      label: string,
-      options: [string, string][],
-      value: string,
-      pick: (id: string) => void,
-    ) => {
-      const select = el(
-        'select',
-        { onchange: () => pick(select.value) },
-        ...options.map(([id, name]) => el('option', { value: id, textContent: name })),
-      )
-      select.value = value
-      return el('label', {}, label, ' ', select)
-    }
-    const places = Object.values(world.places)
-      .filter(({ open }) => open)
-      .map(({ id, name }): [string, string] => [id, name])
-    sheet.open(
-      'Field guide',
+  const tabs = (chosen: string) =>
+    (
       [
-        el(
-          'div',
-          { className: 'links' },
-          choose('Place', places, place, (id) => openGuide(id)),
-          choose(
-            'Show',
-            [['', 'Everything'], ...groups.map((each): [string, string] => [each, each])],
-            group,
-            (id) => openGuide(place, id),
-          ),
-        ),
-        text(`${found} of ${shown.length} photographed`, 'purse'),
-        list('guide', ...shown.map((animal) => guideRow(animal))),
-      ],
-      { back: openMenu },
-    )
-  }
-
-  function guideRow(animal: AnimalSeed): HTMLElement {
-    const best = context.me.best[animal.id]
-    const times = animal.active.filter((each) => each !== 'any').map((each) => TIMES[each])
-    const where = `Look ${new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(animal.home.map((each) => HOMES[each] ?? each))}${times.length && !animal.active.includes('any') ? `, ${times.join(' or ')}` : ''}.`
-    return row(
-      animalPicture(animal, Boolean(best)),
-      el(
-        'div',
-        {},
-        el('strong', { textContent: animal.name }),
-        el('p', { className: 'soft' }, el('i', { textContent: animal.scientific })),
-        text(
-          best
-            ? `${stars(best.stars)} Best: ${count(best.points, 'point')}. ${best.cm ? `Longest: ${best.cm} cm. ` : ''}Photographed ${best.times === 1 ? 'once' : `${best.times} times`}.`
-            : where,
-          'soft',
-        ),
-        el('span', {
-          className: `rarity ${animal.rarity.toLowerCase().replaceAll(' ', '-')}`,
-          textContent: `${animal.rarity} · up to ${count(animal.points, 'point')}`,
-        }),
-      ),
-    )
-  }
+        ['Still to find', () => guidebook.openMissing()],
+        ['All species', () => guidebook.openSpecies()],
+        ['Album', () => void openAlbum()],
+      ] as const
+    ).map(([name, open]) => ({ name, open, chosen: name === chosen }))
+  const guidebook = createGuidebook(context, sheet, { picture: animalPicture, tabs })
+  const quests = createQuests(context, sheet)
+  const openKit = createKit(context, sheet)
+  const options = createOptions(context, sheet)
 
   // Everyone else
 
   async function openBoard() {
     const words = text('Asking Life for the scores…', 'soft')
-    sheet.open('Leaderboard', [words], { back: openMenu })
+    sheet.open('Leaderboard', [words], { back: openMenu, icon: 'cog' })
     try {
       const { board, scoreId } = await api.call<{ board: Leaderboard; scoreId?: string }>('board')
       const line = ({ rank, score, player }: Leaderboard['entries'][number]) => {
@@ -751,105 +600,23 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
               )
             : text('Nobody has a score yet.'),
           scoreId !== undefined &&
+            context.life &&
             button(
               'Share your score on Life',
-              () => void context.life.share(scoreId).catch(() => {}),
+              () => void context.life?.share(scoreId).catch(() => {}),
               'main',
             ),
         ],
-        { back: openMenu },
+        { back: openMenu, icon: 'cog' },
       )
     } catch (error) {
       words.textContent = problemOf(error)
     }
   }
 
-  // Help and settings
-
-  function openHelp() {
-    const part = (title: string, ...words: string[]) => [
-      el('h3', { textContent: title }),
-      ...words.map((each) => text(each)),
-    ]
-    sheet.open(
-      'How to play',
-      [
-        ...part(
-          'Finding animals',
-          'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. An arrow at the edge of the screen points to the nearest one.',
-          'Running scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it calms down. The wind carries your scent, so walk into it.',
-        ),
-        ...part(
-          'Taking photos',
-          'Raise your camera, put the animal in the middle and fill the frame. Bigger, clearer and rarer all score more, and so do two species in one photo.',
-        ),
-        ...part(
-          'Birds and fish',
-          'Small birds sing from the treetops. Raise your binoculars, follow the notes and hold the bird in the ring. Then switch to your camera without moving.',
-          'With a rod, you can fish wherever there are rings on the water. Hold to reel, and let go when the line gets tight.',
-        ),
-        ...part(
-          'Time',
-          'A day lasts 24 minutes. Animals move on every six hours of it, and some only come out at night. You can wait whenever you like.',
-        ),
-        ...part(
-          'Keys',
-          'Arrow keys or WASD walk, and Shift runs. C raises the camera, B the binoculars, F fishes, E goes in, M opens the menu, and Space takes the photo.',
-        ),
-      ],
-      { back: openMenu },
-    )
-  }
-
-  function openSettings() {
-    const link = (name: string, url: string) =>
-      button(name, () => void context.life.open(url).catch(() => {}))
-    const sure = button(
-      'Yes, delete my game',
-      async () => {
-        try {
-          await api.call('delete', { sure: true })
-          location.reload()
-        } catch (error) {
-          context.tell(problemOf(error))
-        }
-      },
-      'danger',
-    )
-    sure.hidden = true
-    const ask = button('Delete my game', () => {
-      sure.hidden = false
-      ask.hidden = true
-      sure.focus()
-    })
-    sheet.open(
-      'Settings and credits',
-      [
-        el('h3', { textContent: 'Credits' }),
-        text(
-          'Far Afield is free and open source. Outlines come from Natural Earth. Landscapes come from Ecoregions2017 under CC BY 4.0, and we changed them to make our maps. We checked every species against GBIF.',
-        ),
-        el(
-          'div',
-          { className: 'links' },
-          link('Source code', 'https://github.com/lukeocodes/life-games'),
-          link('Natural Earth', 'https://www.naturalearthdata.com'),
-          link('Ecoregions2017', 'https://ecoregions.appspot.com'),
-          link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'),
-          link('GBIF', 'https://www.gbif.org'),
-        ),
-        el('h3', { textContent: 'Your game' }),
-        text(
-          'We keep your game and its photos so that you can carry on from any device. Deleting takes everything, and it can’t be undone. Scores you’ve sent stay on Life.',
-        ),
-        el('div', { className: 'links' }, ask, sure),
-      ],
-      { back: openMenu },
-    )
-  }
-
   /** Go in at a door. */
   function enter(id: string) {
+    play('door')
     if (id === 'picture') openDesk()
     else if (id === 'home') openHome()
     else if (id === 'airport') openTravel('flight')
@@ -857,7 +624,20 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     else openShop(id)
   }
 
-  return { enter, openMenu, openJobs, openBus, openHelp, openGuide, openAlbum, print, captionOf }
+  return {
+    enter,
+    openMenu,
+    openJobs,
+    openBus,
+    openWait,
+    openKit,
+    openQuests: quests,
+    openGuide: () => guidebook.openMissing(),
+    openAlbum: () => void openAlbum(),
+    openAchievements,
+    print,
+    captionOf,
+  }
 }
 
 export type Panels = ReturnType<typeof createPanels>

@@ -4,7 +4,7 @@ import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import { drawGround, overhead, PIECE } from '../art/ground.ts'
 import { paletteFor, type Season, seasonOf } from '../art/palette.ts'
 import { type Mark, type Palette, paint } from '../art/pen.ts'
-import { boat, PERSON_REACH, type Pose, person } from '../art/person.ts'
+import { boat, type Facing, PERSON_REACH, type Pose, person } from '../art/person.ts'
 import { REACH, thing } from '../art/scenery.ts'
 import type { Where } from '../play/data.ts'
 import type { Member } from '../play/meet.ts'
@@ -420,7 +420,14 @@ export function animalItem(member: Member, colours: string[], drawings: Drawings
   }
 }
 
-export function personItem(looks: Looks, x: number, y: number, flip: boolean, pose: Pose): Item {
+export function personItem(
+  looks: Looks,
+  x: number,
+  y: number,
+  facing: Facing,
+  rest: Omit<Pose, 'facing'> = {},
+): Item {
+  const pose = { ...rest, facing }
   return {
     key: `person${JSON.stringify([looks, pose])}`,
     drawing: () => person(looks, pose),
@@ -428,22 +435,22 @@ export function personItem(looks: Looks, x: number, y: number, flip: boolean, po
     x,
     y,
     scale: PERSON,
-    flip,
   }
 }
 
-export function sailorItem(looks: Looks, x: number, y: number, flip: boolean, size: number): Item {
+/** Boats are only drawn from the side, so whoever's aboard sits side on too. */
+export function sailorItem(looks: Looks, x: number, y: number, facing: Facing, size: number): Item {
   return {
     key: `sailor${size}${JSON.stringify(looks)}`,
     drawing: () => {
-      const { marks, palette } = person(looks)
+      const { marks, palette } = person(looks, { facing: 'E' })
       return { marks: [{ move: [1, 0, 0, 1, 0, -6], marks }, ...boat(size)], palette }
     },
     reach: [160, 136, 176, 14],
     x,
     y: y + 6,
     scale: PERSON,
-    flip,
+    flip: facing.includes('W'),
   }
 }
 
@@ -456,7 +463,7 @@ export function catchItems(
   cold: boolean,
   drawings: Drawings,
 ): Item[] {
-  const holder = personItem(looks, x - 8, y, false, { arms: 'hold', cold })
+  const holder = personItem(looks, x - 8, y, 'SE', { arms: 'hold', cold })
   const picture = pictureOf(fish.look, fish.colours, drawings)
   const [left, top, right, bottom] = picture.box as Box
   // Someone 170 cm tall is about 72 units

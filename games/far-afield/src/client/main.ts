@@ -12,22 +12,23 @@ import { button, el } from './dom.ts'
 import { Game } from './game.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
+import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
+import { play as sound, wake } from './sound.ts'
 import { begin } from './start.ts'
+import '@fontsource-variable/national-park'
 import './styles.css'
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
 
-if (isFramed()) void run()
-else
-  document.body.replaceChildren(
-    el(
-      'main',
-      { className: 'elsewhere' },
-      el('h1', { textContent: 'Far Afield is played on Life' }),
-      el('a', { href: `${__LIFE_ORIGIN__}/games/far-afield`, textContent: 'Play on Life' }),
-    ),
-  )
+/** Text size and movement, for the styles to follow */
+function dress() {
+  document.documentElement.dataset.text = settings.text
+  document.documentElement.classList.toggle('calm', isCalm())
+}
+dress()
+onSettings(dress)
+void run()
 
 function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {
   const places: GameData['places'] = {}
@@ -38,7 +39,8 @@ function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {
 }
 
 async function run() {
-  const life = connectToLife(__LIFE_ORIGIN__)
+  // In Life's frame, people play as themselves. Anywhere else it's a game of its own
+  const life = isFramed() ? connectToLife(__LIFE_ORIGIN__) : undefined
   const api = createApi(life)
   const view = find('#view')
   view.tabIndex = 0
@@ -48,7 +50,6 @@ async function run() {
   const say = (text: string) => {
     status.textContent = text
   }
-  const player = find('#player')
 
   // Everything loads while they read the title
   const loading = Promise.all([
@@ -70,10 +71,10 @@ async function run() {
   async function start() {
     play.disabled = true
     problem.textContent = ''
-    play.textContent = 'Signing in with Life…'
+    wake()
+    play.textContent = life ? 'Signing in with Life…' : 'Loading…'
     try {
       const [[world, drawings, ...places], signedIn] = await Promise.all([loading, api.signIn()])
-      player.textContent = signedIn.player.displayName
       title.hidden = true
       open(world, drawings, places, signedIn)
     } catch (error) {
@@ -101,7 +102,7 @@ async function run() {
       const line = el('p', { textContent: text, className: kind })
       messages.append(line)
       while (messages.children.length > 4) messages.firstElementChild?.remove()
-      setTimeout(() => line.remove(), kind ? 6500 : 4200)
+      setTimeout(() => line.remove(), kind ? 7500 : 4600)
       say(text)
     }
     const announce = ({ kind, id, pay }: News) => {
@@ -111,11 +112,13 @@ async function run() {
         {
           job: `Job done: ${job?.text}. ${coins(pay)}`,
           achievement: `Achievement: ${achievement?.name}`,
-          steps: `First steps done. ${coins(pay)} to spend`,
+          quest: `Quest finished: ${id}. ${coins(pay)}`,
+          step: `Next: ${id}`,
           tenth: `${id} species photographed. ${coins(pay)}`,
         }[kind],
         'good',
       )
+      if (kind !== 'step') sound('good')
     }
 
     let game: Game | undefined
@@ -159,7 +162,6 @@ async function run() {
       context.me = begun.me
       ahead = begun.now - Date.now()
     }
-    find('#purse').hidden = false
     game = new Game(context, surface, view, sheet, () => {
       game?.pause()
       showAtlas()

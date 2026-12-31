@@ -19,6 +19,15 @@
     "maps": ["GB-ENG-07", "KE-11", "KE-15"],
     "towns": ["GB-ENG-T1", "GB-SCT-T1", "KE-T1"],
     "stamps": ["GB", "KE"],
-    "steps": ["out", "find", "photo", "sell"]
+    "slots": [
+      "everyday-camera",
+      "film-camera",
+      "long-lens",
+      "close-lens",
+      "binoculars",
+      "first-rod",
+      "red-torch",
+      ""
+    ]
   }
 }

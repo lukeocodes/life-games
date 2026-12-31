@@ -10,16 +10,14 @@ import { button, el } from './dom.ts'
 import type { Field, Group } from './field.ts'
 import { warm } from './photo.ts'
 import type { Item, Scene } from './scene.ts'
+import { actionFor } from './settings.ts'
+import { play } from './sound.ts'
 
 const AIMS: Record<string, [number, number]> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-  KeyA: [-1, 0],
-  KeyD: [1, 0],
-  KeyW: [0, -1],
-  KeyS: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+  up: [0, -1],
+  down: [0, 1],
 }
 /** Binoculars show this much, however far away it is */
 const BINOCULARS = 300
@@ -45,7 +43,8 @@ export class Finder {
   private readonly to: Setting
   private readonly tool: Tool
   private readonly hands = new AbortController()
-  private readonly held = new Set<string>()
+  /** Which way each key that's down aims */
+  private readonly held = new Map<string, string>()
   private readonly bar: HTMLElement
   private readonly words = el('p', { className: 'found' })
   private readonly zoomer = el('input', { type: 'range', min: '0', max: '100', value: '0' })
@@ -129,7 +128,7 @@ export class Finder {
     to.view.setAttribute(
       'aria-label',
       tool === 'camera'
-        ? 'Looking through your camera. Arrow keys aim, plus and minus zoom, Space takes the photo and Escape puts it down'
+        ? 'Looking through your camera. Arrow keys aim, and Escape puts it down'
         : 'Looking through your binoculars. Arrow keys aim, and Escape puts them down',
     )
     this.listen()
@@ -156,27 +155,30 @@ export class Finder {
   // Hands
 
   private listen() {
-    const { view, surface } = this.to
-    const { canvas } = surface
+    const { canvas } = this.to.surface
     const signal = this.hands.signal
-    view.addEventListener(
+    window.addEventListener(
       'keydown',
       (event) => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return
-        const { key, code } = event
-        if (key === 'Escape' || key === 'c' || key === 'b') {
-          event.stopImmediatePropagation()
-          const next = key === 'c' ? 'camera' : key === 'b' ? 'binoculars' : undefined
-          const has = next !== 'binoculars' || this.to.context.me.kit.includes('binoculars')
-          this.stop(next && next !== this.tool && has ? next : undefined)
-        } else if (key === ' ' || key === 'Enter') void this.shoot()
-        else if (key === '+' || key === '=') this.zoomBy(8)
-        else if (key === '-') this.zoomBy(-8)
-        else if (AIMS[code]) this.held.add(code)
+        const { key, code, target } = event
+        // A button with the focus takes Space and Enter for itself
+        const press = key === ' ' || key === 'Enter'
+        if (press && (target as HTMLElement).closest?.('button')) return
+        if ((target as HTMLElement).closest?.('input') && code.startsWith('Arrow')) return
+        const action = key === 'Enter' ? 'shutter' : actionFor(event)
+        if (action === 'menu') this.stop()
+        else if (action === 'camera' || action === 'binoculars') {
+          const has = action === 'camera' || this.to.context.me.kit.includes('binoculars')
+          this.stop(action !== this.tool && has ? action : undefined)
+        } else if (action === 'shutter') void this.shoot()
+        else if (action === 'closer') this.zoomBy(8)
+        else if (action === 'wider') this.zoomBy(-8)
+        else if (AIMS[action]) this.held.set(code, action)
         else return
         event.preventDefault()
+        event.stopImmediatePropagation()
       },
-      { signal },
+      { signal, capture: true },
     )
     window.addEventListener('keyup', ({ code }) => this.held.delete(code), { signal })
     window.addEventListener('blur', () => this.held.clear(), { signal })
@@ -260,6 +262,7 @@ export class Finder {
     const { context, me, field, taken } = this.to
     this.busy = true
     this.flash = performance.now()
+    play('shutter')
     const near = field
       .subjects()
       .filter(({ members }) =>
@@ -291,8 +294,8 @@ export class Finder {
     const now = performance.now()
     const seconds = Math.min(0.05, (now - this.last) / 1000)
     this.last = now
-    for (const code of this.held) {
-      const [dx, dy] = AIMS[code] ?? [0, 0]
+    for (const action of this.held.values()) {
+      const [dx, dy] = AIMS[action] ?? [0, 0]
       const step = this.wide * 0.7 * seconds
       this.point(dx * step, dy * step)
     }

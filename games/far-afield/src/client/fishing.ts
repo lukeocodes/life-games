@@ -2,6 +2,8 @@ import type { Spot } from '../play/spots.ts'
 import type { Answer } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
+import { change, settings } from './settings.ts'
+import { play } from './sound.ts'
 
 /** Someone at the water's edge with a line out: wait for a bite, then reel it in. */
 export class Fishing {
@@ -23,7 +25,7 @@ export class Fishing {
   private reeled = 0
   private seed = Math.random() * 10
   /** Reels by itself once it's hooked, for anyone who'd rather not hold a button */
-  private easy = localStorage.getItem('easy-fishing') === 'yes'
+  private easy = settings.easyFishing
 
   constructor(
     context: Context,
@@ -40,7 +42,7 @@ export class Fishing {
     const easy = el('input', { type: 'checkbox', checked: this.easy })
     easy.onchange = () => {
       this.easy = easy.checked
-      localStorage.setItem('easy-fishing', easy.checked ? 'yes' : 'no')
+      change({ easyFishing: easy.checked })
     }
     this.tension.setAttribute('aria-label', 'How tight the line is')
     this.line.setAttribute('aria-label', 'How far you’ve reeled it in')
@@ -89,6 +91,7 @@ export class Fishing {
     if (this.state === 'over') return
     if (!cast) return this.stop()
     this.cast = cast
+    play('splash')
     this.state = 'waiting'
     this.until = performance.now() + cast.bite
     this.tell('Wait for a bite')

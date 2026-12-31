@@ -31,6 +31,13 @@ export type Spot = { i: number; kind: SpotKind; x: number; y: number }
 export const isSong = (kind: SpotKind) => kind === 'song' || kind === 'shore'
 export const isWater = (kind: SpotKind) => kind === 'river' || kind === 'surf' || kind === 'shoal'
 
+/** In a street there's furniture on every side, so leave room for a whole fox */
+const ABOUT = [
+  [-58, 6],
+  [58, 6],
+  [-40, 24],
+  [40, 24],
+] as const
 /** Points on an animal, to check that it can be seen */
 const AROUND = [
   [0, 2],
@@ -96,14 +103,14 @@ export function spotsOn(
   const things = new Map<number, Thing>()
   for (const thing of land.things)
     things.set(Math.floor(thing.y / TILE) * size + Math.floor(thing.x / TILE), thing)
-  /** Whether trees in front would hide whatever was there */
+  /** Whether anything in front would hide whatever was there */
   const hidden = (x: number, y: number, right: number, down: number, up = 0) => {
     const [px, foot] = [x * TILE + right, y * TILE + down]
-    for (let j = 0; j < 9; j++)
-      for (let i = -5; i <= 5; i++) {
+    for (let j = 0; j < 11; j++)
+      for (let i = -6; i <= 6; i++) {
         const thing = things.get((y + j) * size + x + i)
         if (thing)
-          for (const [dx, high] of AROUND)
+          for (const [dx, high] of map.biome === 'town' ? [...AROUND, ...ABOUT] : AROUND)
             if (hides(thing, map.grows ?? map.biome, px + dx, foot - up - high, foot)) return true
       }
     return false
@@ -159,6 +166,9 @@ export function spotsOn(
         y = Math.floor(land.start.y / TILE) - 7 + (y % 15)
         const away = Math.hypot(x - land.start.x / TILE, y - land.start.y / TILE)
         if (away < 5) continue
+        // The bus stop beside the start would be in the way
+        const [right, down] = [x * TILE - land.start.x, y * TILE - land.start.y]
+        if (!town && right > -10 && right < 150 && down > -150 && down < 10) continue
       }
       if (!suits(kind, x, y)) continue
       if (

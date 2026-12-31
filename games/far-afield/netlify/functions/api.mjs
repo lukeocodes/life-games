@@ -1,15 +1,11 @@
-// The build makes this file. See netlify/vite.config.ts.
-import { createNetlifyApp } from '../../dist/server/app.js'
+import handler from '../handler.mjs'
 
-const { LIFE_API, LIFE_CLIENT_ID, LIFE_CLIENT_SECRET, LIFE_TOKEN_URL, SESSION_SECRET } = process.env
+/** Everything but starting a game, which has its own, stricter limit. Netlify calls it. */
+export default handler
 
-/** The whole server. Netlify calls it with a web Request, which is all it needs. */
-export default createNetlifyApp({
-  LIFE_API,
-  LIFE_CLIENT_ID,
-  LIFE_CLIENT_SECRET,
-  LIFE_TOKEN_URL,
-  SESSION_SECRET,
-})
-
-export const config = { path: '/api/*' }
+export const config = {
+  path: '/api/*',
+  excludedPath: ['/api/guest', '/api/start'],
+  // Far more than anyone needs to play, and far less than it takes to do harm
+  rateLimit: { windowLimit: 300, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+}

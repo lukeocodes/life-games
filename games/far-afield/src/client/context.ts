@@ -3,10 +3,12 @@ import type { Drawings } from '../art/beasts.ts'
 import type { Guide } from '../play/data.ts'
 import type { Me } from '../server/play.ts'
 import type { Action, Answer, Api } from './api.ts'
+import { button, el } from './dom.ts'
 
 /** What every part of the page shares */
 export type Context = {
-  life: LifeFrame
+  /** Life, unless the game's being played on its own */
+  life?: LifeFrame | undefined
   api: Api
   guide: Guide
   drawings: Drawings
@@ -23,4 +25,11 @@ export type Context = {
   say: (text: string) => void
   /** Show a line of words for a few seconds */
   tell: (text: string) => void
+}
+
+/** A link to somewhere else. In a frame, only Life can open one. */
+export function linkTo(life: LifeFrame | undefined, name: string, url: string): HTMLElement {
+  return life
+    ? button(name, () => void life.open(url).catch(() => {}))
+    : el('a', { textContent: name, href: url, target: '_blank', rel: 'noopener noreferrer' })
 }

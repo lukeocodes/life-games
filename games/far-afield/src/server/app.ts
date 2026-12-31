@@ -22,15 +22,21 @@ export type Settings = {
   LIFE_TOKEN_URL?: string | undefined
 }
 
-type Session = { accessToken: string; player: Player }
+/** A guest has no `accessToken`, so nothing they do can reach Life. */
+type Session = { accessToken?: string; player: Player }
 
 /** `me` is null until they've made a character. */
 export type SignedIn = { session: string; player: Player; me: Me | null; now: number }
+/** For playing without Life. The key is all that brings them back to their save. */
+export type Guest = SignedIn & { key: string }
 /** What every action answers with, besides its own news */
 export type Acted = { me: Me; now: number; news?: News[] }
 
 const LONGEST_BODY = 8_000
 const PAGE = 24
+const HOUR = 3_600_000
+/** How long a guest's key is good for after they last played */
+const KEY_LASTS = 2 * 365 * 24 * HOUR
 
 export type Options = {
   data: GameData
@@ -78,13 +84,21 @@ export function createApp(settings: Settings, options: Options) {
       const kept = await store.load(player)
       if (!kept) throw new Refusal(409, 'no_save')
       const turn: Turn = { player, save: kept.save, body, now: clock(), photos: [] }
-      play.ready(turn.save, turn.now, action)
+      play.ready(turn.save, player, turn.now, action)
       const answer = await run(turn)
       if (!(await store.keep(player, turn.save, kept.version))) continue
       if (turn.photos.length) await store.addPhotos(player, turn.photos)
       return { ...answer, me: play.view(turn.save), now: turn.now }
     }
     throw new Refusal(409, 'busy')
+  }
+
+  /** Their game as the page sees it, or null before they've made a character */
+  async function gameOf(player: string): Promise<Me | null> {
+    const kept = await store.load(player)
+    if (!kept) return null
+    play.ready(kept.save, player, clock())
+    return play.view(kept.save)
   }
 
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
@@ -96,19 +110,36 @@ export function createApp(settings: Settings, options: Options) {
       const player = await life.player(token.accessToken)
       const session: Session = { accessToken: token.accessToken, player }
       const expiresAt = clock() + token.expiresInSeconds * 1000
-      const kept = await store.load(player.id)
       return {
         session: await sealer.seal('session', session, expiresAt),
         player,
-        me: kept ? play.view(kept.save) : null,
+        me: await gameOf(player.id),
         now: clock(),
+      }
+    },
+
+    /** Play without Life: carry on with a key from last time, or start afresh with a new one. */
+    'POST /api/guest': async (request): Promise<Guest> => {
+      const { key } = await bodyOf(request)
+      const now = clock()
+      const known = typeof key === 'string' ? await sealer.open<string>('guest', key, now) : ''
+      // Never the shape of an id from Life, so one can't be mistaken for the other
+      const id = known || `guest-${crypto.randomUUID()}`
+      const player: Player = { id, displayName: 'Guest' } as Player
+      const session: Session = { player }
+      return {
+        session: await sealer.seal('session', session, now + 12 * HOUR),
+        key: await sealer.seal('guest', id, now + KEY_LASTS),
+        player,
+        me: await gameOf(id),
+        now,
       }
     },
 
     'POST /api/start': async (request): Promise<Acted> => {
       const { player } = await sessionOf(request)
       const now = clock()
-      const save = play.begin(await bodyOf(request), now)
+      const save = play.begin(await bodyOf(request), player.id, now)
       if (!(await store.keep(player.id, save))) throw new Refusal(409, 'have_save')
       return { me: play.view(save), now }
     },
@@ -146,6 +177,7 @@ export function createApp(settings: Settings, options: Options) {
     /** Everyone's scores. It sends ours first, so that the board is never behind. */
     'POST /api/board': async (request) => {
       const { player, accessToken } = await sessionOf(request)
+      if (!accessToken) throw new Refusal(403, 'only_on_life')
       const kept = await store.load(player.id)
       const score = kept?.save.score ?? 0
       const saved = score

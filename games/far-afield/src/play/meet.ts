@@ -3,6 +3,7 @@ import type { AnimalSeed, MapSeed, Rarity } from '../seeds/types.ts'
 import { lightAt, type Moment } from '../world/clock.ts'
 import { type Land, TILE } from '../world/land.ts'
 import { roll } from '../world/random.ts'
+import { hides } from './cover.ts'
 import { type SpotKind, STANDS } from './spots.ts'
 
 /** What's on a map stays for this many hours of the game's day. */
@@ -36,7 +37,7 @@ export function tierOf(n: number): Rarity {
   return 'Common'
 }
 
-type Where = Pick<MapSeed, 'id' | 'biome' | 'sea' | 'at'>
+type Where = Pick<MapSeed, 'id' | 'biome' | 'sea' | 'at' | 'nextTo'>
 
 /** Every animal that could be at a kind of spot, on this map, at this time of day and year. */
 export function livesAt(
@@ -48,33 +49,43 @@ export function livesAt(
 ): AnimalSeed[] {
   // The dry season in Kenya runs through its winter, which is when visitors come from the north
   const summer = day > 90 && day < 274
-  const town = map.biome === 'town'
-  const atSea = map.biome === 'inshore' || map.biome === 'offshore'
-  return animals.filter((animal) => {
-    const home = kind === 'shoal' ? map.biome : kind
-    const fits =
-      animal.home.includes(home) ||
-      (kind === 'town' && ['grass', 'open'].some((each) => animal.home.includes(each)))
-    if (!fits) return false
-    const rod = kind === 'shoal' || kind === 'river' || kind === 'surf'
-    if (rod !== (animal.seen === 'rod')) return false
-    if (!atSea && !rod) {
-      const { land } = animal
-      const here = land.includes(map.biome) || (map.sea !== '' && !town && land.includes('coast'))
-      if (land.length && !here) return false
-      if (!land.length && town) return false
-    }
-    if (animal.season.length && !animal.season.includes(summer ? 'summer' : 'winter')) return false
-    if (animal.active.length && !animal.active.some((each) => each === 'any' || each === when))
-      return false
-    return onMap(animal.maps, map.id)
-  })
+  return livesOn(animals, map, [kind]).filter(
+    ({ season, active }) =>
+      (!season.length || season.includes(summer ? 'summer' : 'winter')) &&
+      (!active.length || active.some((each) => each === 'any' || each === when)),
+  )
 }
 
-function onMap(maps: string[], id: string): boolean {
+/** Every animal that's ever at some kinds of spot on this map, at any time. */
+export function livesOn(animals: AnimalSeed[], map: Where, kinds: SpotKind[]): AnimalSeed[] {
+  return animals.filter((animal) => kinds.some((kind) => fits(animal, map, kind)))
+}
+
+function fits(animal: AnimalSeed, map: Where, kind: SpotKind): boolean {
+  const town = map.biome === 'town'
+  const atSea = map.biome === 'inshore' || map.biome === 'offshore'
+  const home = kind === 'shoal' ? map.biome : kind
+  const suits =
+    animal.home.includes(home) ||
+    (kind === 'town' && ['grass', 'open'].some((each) => animal.home.includes(each)))
+  if (!suits) return false
+  const rod = kind === 'shoal' || kind === 'river' || kind === 'surf'
+  if (rod !== (animal.seen === 'rod')) return false
+  if (!atSea && !rod) {
+    const { land } = animal
+    const here = land.includes(map.biome) || (map.sea !== '' && !town && land.includes('coast'))
+    if (land.length && !here) return false
+    if (!land.length && town) return false
+  }
+  // A town has whatever lives round about it, so none of what the island it's on hasn't
+  const wild = town ? map.nextTo[0]?.to : undefined
+  return onMap(animal.maps, map.id) && !(wild && !onMap(animal.maps, wild, true))
+}
+
+function onMap(maps: string[], id: string, any = false): boolean {
   const only = maps.filter((each) => !each.startsWith('-'))
   if (maps.some((each) => each.startsWith('-') && id.startsWith(each.slice(1)))) return false
-  return !only.length || only.some((each) => id.startsWith(each))
+  return any || !only.length || only.some((each) => id.startsWith(each))
 }
 
 /** Pick one that's as rare as asked, or else the nearest to it that lives here. */
@@ -106,7 +117,7 @@ export function membersOf(
   animal: AnimalSeed,
   spot: { kind: SpotKind; x: number; y: number },
   seed: number,
-  land: Pick<Land, 'size' | 'solid'>,
+  land: Pick<Land, 'size' | 'solid' | 'things'>,
 ): Member[] {
   const many = animal.herd > 1 ? 1 + roll(seed, 1, 0, animal.herd) : 1
   const scale = scaleOf(animal.look, animal.colours, animal.cm)
@@ -128,6 +139,9 @@ export function membersOf(
       spot.kind !== 'flowers' &&
       land.solid[tile]
     )
+      continue
+    // In a town, none of a group stands behind a building
+    if (i > 0 && spot.kind === 'town' && land.things.some((each) => hides(each, '', x, y - 12, y)))
       continue
     members.push({
       look: members.length ? partnerOf(animal.look) : animal.look,

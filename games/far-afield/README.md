@@ -15,6 +15,8 @@ pnpm --filter @life-games/far-afield dev
 
 Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in `.saves`, so delete that folder to start again.
 
+To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in, nothing links to Life, and there's no leaderboard. The browser keeps a sealed key to the save, and the settings can copy it to another browser.
+
 To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces your saved game with one from [`seeds/test`](seeds/test) that has coins, kit and a passport.
 
 ## How it's made
@@ -28,7 +30,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/art`           | Every drawing, and the colours for each season                         |
 | `src/play`          | The rules, which the page and the server share                         |
 | `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, saves, and the last word on every rule                     |
+| `src/server`        | Signing in, guests, saves, and the last word on every rule             |
 | `netlify`, `*.toml` | What Netlify needs                                                     |
 | `browser`           | Plays the whole game in a real browser                                 |
 
@@ -37,6 +39,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 **Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
 
 **The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
+
+**Quests are made for each player.** `src/play/quests.ts` writes them from where someone is, what they've photographed and what they own, so no two people follow the same line. Any fare is paid for, and the animal they're looking for will be there.
 
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look.
 

@@ -6,6 +6,8 @@ import type { AnimalSeed } from '../seeds/types.ts'
 import type { Land } from '../world/land.ts'
 import type { Context } from './context.ts'
 import { animalItem, clumpItem, type Item, type Scene, type View } from './scene.ts'
+import { isCalm } from './settings.ts'
+import { play } from './sound.ts'
 
 /** What gives each kind of spot away, for the arrow at the edge of the screen */
 const HINTS: Record<SpotKind, string> = {
@@ -53,19 +55,22 @@ export class Field {
   /** Busy spots where nothing has been found yet */
   signs = new Map<number, Sign>()
   groups: Group[] = []
+  /** The spot where a quest's animal is */
+  lead: number | undefined
   readonly spots: Spot[]
   private until = 0
   private loading = false
   private readonly context: Context
   private readonly where: Where
   private readonly land: Land
-  private readonly calm: boolean
+  private get calm() {
+    return isCalm()
+  }
 
-  constructor(context: Context, where: Where, land: Land, calm: boolean) {
+  constructor(context: Context, where: Where, land: Land) {
     this.context = context
     this.where = where
     this.land = land
-    this.calm = calm
     this.spots = spotsOn(where, land)
     void this.load()
   }
@@ -79,6 +84,7 @@ export class Field {
     // Try again in a while if it didn't work
     this.until = answer?.until ?? this.context.now() + 15_000
     if (!answer || answer.place !== this.where.id) return
+    this.lead = answer.lead
     this.signs = new Map(
       this.spots.filter(({ i }) => answer.spots.includes(i)).map((spot) => [spot.i, { spot }]),
     )
@@ -135,6 +141,7 @@ export class Field {
       away: 0,
     }
     this.groups.push(group)
+    play('found')
     const known = this.context.me.best[animal.id]
     this.context.tell(`${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`)
     return group
@@ -149,18 +156,16 @@ export class Field {
   ) {
     if (group.fled) return
     group.away = Math.min(...group.members.map((each) => Math.hypot(each.x - me.x, each.y - me.y)))
-    const { kit } = this.context.me
-    const has = (id: string) => kit.includes(id)
+    const { kit, looks, off } = this.context.me
+    const has = (id: string) => kit.includes(id) && !off.includes(id)
     const { animal } = group
     const still = speed < 5
     let near = NERVE * Math.max(0.25, animal.shy) * (isSong(group.spot.kind) ? 1.5 : 1)
-    if (has('quiet-boots')) near *= 0.72
-    if (has('camouflage')) near *= 0.78
+    if (looks.feet === 'quiet-boots') near *= 0.72
+    if (looks.coat === 'camouflage-jacket') near *= 0.78
     if (speed > 200) near *= 1.8
     // The wind carries their scent
-    const [wx] = this.wind()
-    const downwind = ((group.spot.x - me.x) * wx) / (group.away || 1)
-    near *= 1 + 0.3 * downwind
+    near *= 1 + 0.35 * this.downwind(group.spot, me)
     const close = Math.max(0, Math.min(1, (near * 2 - group.away) / near))
     const hidden = still && has('hide')
     group.fear += (close && !hidden ? close * (still ? 0.12 : 0.75) : -0.25) * seconds
@@ -170,7 +175,22 @@ export class Field {
     if (group.fear < 1) return
     group.fled = now
     const many = group.members.length
-    this.context.tell(`Scared off: ${nameOf(animal, many)}`)
+    play('gone')
+    const scent = this.downwind(group.spot, me) > 0.5 && speed < 200
+    this.context.tell(
+      `Scared off: ${nameOf(animal, many)}${scent ? '. The wind took your scent to it' : ''}`,
+    )
+    // The one a quest is about comes back before long
+    if (group.spot.i === this.lead) setTimeout(() => void this.load(), 20_000)
+  }
+
+  /** From −1, when their scent blows safely away from it, to 1, when the wind takes their scent to it */
+  downwind(spot: { x: number; y: number }, me: { x: number; y: number }): number {
+    // Nothing under the sea can smell them
+    if (this.where.kind === 'sea') return 0
+    const [wx, wy] = this.wind()
+    const away = Math.hypot(spot.x - me.x, spot.y - me.y) || 1
+    return ((spot.x - me.x) * wx + (spot.y - me.y) * wy) / away
   }
 
   /** Which way the wind blows. It turns slowly, and it's the same for everyone. */
@@ -193,8 +213,11 @@ export class Field {
     for (const spot of this.spots) {
       if (spot.kind !== 'grass' && spot.kind !== 'flowers') continue
       const busy = this.signs.has(spot.i)
-      const sway =
+      const rustle =
         busy && !this.calm ? Math.sin(now / 90) * 0.13 * Math.max(0, Math.sin(now / 700)) : 0
+      // It leans the way the wind blows
+      const gust = this.calm ? 1 : 1 + 0.5 * Math.sin(now / 800 + spot.x / 90)
+      const sway = rustle + this.wind()[0] * 0.09 * gust
       if (spot.kind === 'grass') {
         list.push(
           clumpItem(scene, 'grass', spot.i % 3, spot.x - 26, spot.y - 10, sway),
@@ -289,6 +312,31 @@ export class Field {
     context.restore()
   }
 
+  /** Seeds and leaves on the wind, so that its way can be seen as well as read */
+  drawWind(context: CanvasRenderingContext2D, view: View, now: number) {
+    if (this.calm) return
+    const [wx, wy] = this.wind()
+    context.strokeStyle = '#fffdf7'
+    context.lineCap = 'round'
+    context.lineWidth = 2
+    const wrap = (n: number, long: number) => ((n % long) + long) % long
+    for (let i = 0; i < 16; i++) {
+      const fast = 70 + (i % 5) * 16
+      const far = (now / 1000) * fast
+      const x = view.x + wrap(i * 379 + wx * far - view.x, view.wide)
+      const bob = Math.sin(now / 420 + i * 2) * 9
+      const y = view.y + wrap(i * 523 + wy * far - view.y, view.tall) + bob
+      // Each fades in and out, so none pops at the edge
+      const edge = Math.min(x - view.x, view.x + view.wide - x, y - view.y, view.y + view.tall - y)
+      context.globalAlpha = Math.max(0, Math.min(1, edge / 60)) * (0.25 + 0.3 * ((i % 3) / 2))
+      context.beginPath()
+      context.moveTo(x - wx * 24, y - wy * 24)
+      context.quadraticCurveTo(x - wx * 12 - wy * 5, y - wy * 12 + wx * 5, x, y)
+      context.stroke()
+    }
+    context.globalAlpha = 1
+  }
+
   /** Signs in the air: rustling, birdsong, and how frightened each animal is */
   drawOver(context: CanvasRenderingContext2D, view: View, now: number) {
     const beat = this.calm ? 0.6 : (now % 1200) / 1200
@@ -297,6 +345,9 @@ export class Field {
       const { kind, x, y } = spot
       if (x < view.x - 80 || x > view.x + view.wide + 80) continue
       if (isWater(kind)) continue
+      // Only someone with binoculars can do anything about a song
+      if (isSong(kind) && !this.context.me.kit.includes('binoculars')) continue
+      const wanted = spot.i === this.lead
       if (isSong(kind)) {
         const high = kind === 'song' ? 110 : 26
         context.font = '700 24px system-ui, sans-serif'
@@ -308,7 +359,7 @@ export class Field {
           const [px, py] = [x + 14 - i * 30 + Math.sin(t * 6) * 5, y - high - t * 34]
           context.strokeStyle = '#fffdf7'
           context.strokeText(note, px, py)
-          context.fillStyle = '#7a2f2a'
+          context.fillStyle = wanted ? '#c8431f' : '#7a2f2a'
           context.fillText(note, px, py)
         }
       } else {
@@ -316,7 +367,7 @@ export class Field {
         context.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(beat * Math.PI))
         for (const [colour, width] of [
           ['#23302b', 6],
-          ['#ffd45e', 3.4],
+          [wanted ? '#ff8a4c' : '#ffd45e', 3.4],
         ] as const) {
           context.strokeStyle = colour
           context.lineWidth = width
@@ -369,9 +420,18 @@ export class Field {
       .filter(
         ({ kind }) => (!isSong(kind) || kit.includes('binoculars')) && (!isWater(kind) || rod),
       )
-      .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]
+      .sort(
+        (a, b) =>
+          Number(b.i === this.lead) - Number(a.i === this.lead) ||
+          Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y),
+      )[0]
     if (!near || inside(near)) return
-    return { text: HINTS[near.kind], x: near.x, y: near.y }
+    return {
+      text:
+        near.i === this.lead ? `Your quest: ${HINTS[near.kind].toLowerCase()}` : HINTS[near.kind],
+      x: near.x,
+      y: near.y,
+    }
   }
 
   /** The nearest spot of some kinds, and how far it is */

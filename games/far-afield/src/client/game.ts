@@ -1,7 +1,8 @@
 import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import type { Season } from '../art/palette.ts'
+import { type Facing, facingOf } from '../art/person.ts'
 import { type Where, whereIs } from '../play/data.ts'
-import { NEW_PAY, STEPS } from '../play/save.ts'
+import { NEW_PAY, SWITCHED } from '../play/save.ts'
 import { isSong, isWater } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
@@ -14,11 +15,15 @@ import { button, count, el } from './dom.ts'
 import { Field } from './field.ts'
 import { Finder, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
-import { coins, createPanels, type Panels, STEP_WORDS } from './panels.ts'
+import { dial, type IconName, icon, thingIcon } from './icons.ts'
+import { coins, createPanels, type Panels } from './panels.ts'
 import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
+import { wayTo } from './quests.ts'
 import { type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
+import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
+import { around, play } from './sound.ts'
 
 const WALK = 160
 const RUN = 300
@@ -34,25 +39,30 @@ const SEASONS: Record<Season, string> = {
 }
 const ARROWS: Record<Side, string> = { N: '↑', E: '→', S: '↓', W: '←' }
 const MOVES: Record<string, Point> = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1],
-  KeyA: [-1, 0],
-  KeyD: [1, 0],
-  KeyW: [0, -1],
-  KeyS: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+  up: [0, -1],
+  down: [0, 1],
 }
-const DOORS: Record<string, string> = {
-  picture: 'Go into the picture desk',
-  camera: 'Go into the camera shop',
-  outdoor: 'Go into the outdoor shop',
-  passport: 'Go into the passport office',
-  home: 'Go home',
-  airport: 'Go into the airport',
-  station: 'Go into the station',
-  harbour: 'Go to the harbour',
-}
+/** The screens with a button on the bar, and what each is called */
+const SCREENS: [action: string, picture: IconName, name: string][] = [
+  ['kit', 'kit', 'Kit'],
+  ['quests', 'quests', 'Quests'],
+  ['guide', 'guide', 'Guidebook'],
+  ['album', 'album', 'Album'],
+  ['awards', 'awards', 'Achievements'],
+  ['menu', 'cog', 'Menu'],
+]
+const POINTS = [
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+  'north',
+  'north-east',
+]
 /** Which door they come out of after each kind of journey */
 const ARRIVALS: Record<string, string> = { flight: 'airport', train: 'station', port: 'harbour' }
 
@@ -66,15 +76,19 @@ export class Game {
   private readonly panels: Panels
   private readonly sheet: Sheet
   private readonly hands = new AbortController()
-  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   private where!: Where
   private land!: Land
   private scene!: Scene
   private field!: Field
-  private me = { x: 0, y: 0, flip: false, stride: 0 }
+  private me = { x: 0, y: 0, facing: 'S' as Facing, stride: 0 }
   private speed = 0
-  private readonly held = new Set<string>()
+  /** What each key that's down does */
+  private readonly held = new Map<string, string>()
+  /** How long they've leaned on a door */
+  private pushed = 0
+  /** The door they tapped, to go in once they're there */
+  private bound: string | undefined
   private route: Place[] = []
   private finger: Point | undefined
   private fingerSince = 0
@@ -92,16 +106,20 @@ export class Game {
   private readonly note = el('p', { className: 'note' })
   private readonly small = el('button', { type: 'button', className: 'small' })
   private readonly marker = el('span', { className: 'marker' })
-  private readonly waits: HTMLElement
-  private readonly steps = el('div', { className: 'steps' })
+  private readonly purse = el('p', { className: 'coins' })
+  private readonly tracker = el('button', { type: 'button', className: 'tracker' })
+  private readonly wind = el('p', { className: 'wind' })
+  private readonly slots = el('div', { className: 'slot-bar' })
+  private readonly screens = el('div', { className: 'screens' })
   private readonly prompt = button('', () => this.offer?.act(), 'main prompt')
+  private readonly offered = el('span')
+  private readonly key = el('kbd')
+  private readonly port = button('Back to port', () => void this.goToPort(), 'port')
   private readonly hud: HTMLElement
-  private readonly bar: Record<
-    'camera' | 'binoculars' | 'fish' | 'wait' | 'port',
-    HTMLButtonElement
-  >
+  private quest = ''
   private readonly shown = el('div', { className: 'shown' })
   private shownUntil = 0
+  private strode = 0
   private readonly atlas: () => void
 
   constructor(
@@ -125,47 +143,38 @@ export class Game {
         this.atlas()
       },
     })
-    this.waits = el(
-      'div',
-      { className: 'waits', hidden: true },
-      ...[1, 3, 6, 12].map((hours) => button(count(hours, 'hour'), () => void this.wait(hours))),
-      button('Until dawn', () => void this.waitUntil('dawn')),
-      button('Until dusk', () => void this.waitUntil('dusk')),
-    )
-    this.bar = {
-      camera: button('Camera', () => this.raise('camera'), 'main camera'),
-      binoculars: button('Binoculars', () => this.raise('binoculars')),
-      fish: button('Fish', () => this.fish()),
-      wait: button('Wait', () => this.openWaits(this.waits.hidden === true)),
-      port: button('Back to port', () => void this.port()),
-    }
-    this.bar.wait.setAttribute('aria-expanded', 'false')
     this.prompt.hidden = true
+    this.prompt.append(this.offered, this.key)
+    this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
     this.small.onclick = () => {
       const big = this.small.classList.toggle('big')
       this.small.setAttribute('aria-expanded', String(big))
     }
+    this.tracker.onclick = () => this.panels.openQuests()
+    this.wind.append(
+      el('span', { className: 'dial' }, dial()),
+      el('span', { className: 'wind-words' }),
+    )
+    this.slots.setAttribute('role', 'group')
+    this.slots.setAttribute('aria-label', 'Slots')
     this.hud = el(
       'div',
       { className: 'hud' },
-      el('div', { className: 'where' }, this.name, this.clock),
-      this.steps,
+      el('div', { className: 'where' }, this.name, this.clock, this.purse),
+      this.tracker,
       this.small,
+      this.wind,
       this.shown,
-      el('div', { className: 'middle' }, this.note, this.prompt),
-      el(
-        'div',
-        { className: 'bar' },
-        button('Menu', () => this.panels.openMenu()),
-        this.bar.port,
-        this.bar.camera,
-        this.bar.binoculars,
-        this.bar.fish,
-        this.bar.wait,
-        this.waits,
-      ),
+      el('div', { className: 'middle' }, this.note, this.prompt, this.port),
+      el('div', { className: 'dock' }, this.slots, this.screens),
     )
+    // After a click, keys go back to the game rather than to the button
+    this.hud.addEventListener('click', (event) => {
+      if (event.detail && !sheet.isOpen) view.focus()
+    })
+    onSettings(() => this.drawBar())
+    sheet.onAction = (action) => this.openScreen(action)
     view.after(this.hud)
     this.listen()
     this.enter(context.me.place)
@@ -187,7 +196,7 @@ export class Game {
     document.querySelector('#game')?.classList.add('walking')
     this.view.setAttribute(
       'aria-label',
-      'You, walking. Use the arrow keys, and Shift to run. E goes in, C raises your camera and M opens the menu',
+      `You, walking. Use the arrow keys, and hold ${keyFor('run')} to run. ${keyFor('camera')} raises your camera and Escape opens the menu`,
     )
     this.surface.draw = this.draw
     this.surface.redraw()
@@ -205,7 +214,7 @@ export class Game {
     this.where = where
     this.scene = sceneOf(context.guide, id)
     this.land = this.scene.land
-    this.field = new Field(context, where, this.land, this.calm)
+    this.field = new Field(context, where, this.land)
     const { land } = this
     const way = land.ways.find((each) => each.to === from)
     const door = land.doors?.find((each) => each.id === ARRIVALS[by ?? ''])
@@ -214,10 +223,12 @@ export class Game {
       const inward = { N: [0, 1], S: [0, -1], W: [1, 0], E: [-1, 0] }[way.side] as Point
       this.me.x = (way.x + 0.5 + inward[0]) * TILE
       this.me.y = (way.y + 0.5 + inward[1]) * TILE
-    } else if (door) Object.assign(this.me, { x: door.x, y: door.y + 10 })
+      this.me.facing = facingOf(...inward)
+    } else if (door) Object.assign(this.me, { x: door.x, y: door.y + 10, facing: 'S' })
     else if (!from && at && !blocked(land, x, y)) Object.assign(this.me, { x, y })
     else Object.assign(this.me, land.start)
     this.route = []
+    this.bound = undefined
     this.finger = undefined
     this.name.textContent = where.name
     this.scene.dress(this.moment().day)
@@ -238,7 +249,7 @@ export class Game {
     return true
   }
 
-  private async port() {
+  private async goToPort() {
     const sea = this.context.guide.seas.get(this.where.id)
     if (sea) await this.go(sea.town, 'port')
   }
@@ -289,38 +300,134 @@ export class Game {
 
   /** Bring everything on screen in line with the save. */
   refresh() {
-    const { me, guide } = this.context
+    const { me } = this.context
     if (!this.waiting) this.waited = me.waited
-    const purse = document.querySelector('#purse')
-    if (purse) purse.textContent = coins(me.coins)
-    const has = (id: string) => me.kit.includes(id)
-    this.bar.binoculars.hidden = !has('binoculars')
-    this.bar.fish.hidden = !me.kit.some((id) => guide.kit.get(id)?.kind === 'rod')
-    this.bar.port.hidden = this.where.kind !== 'sea'
-    const next = STEPS.find((id) => !me.steps.includes(id))
-    this.steps.hidden = !next
-    if (next)
-      this.steps.replaceChildren(
-        el('p', { textContent: 'First steps' }),
-        el(
-          'ol',
-          {},
-          ...STEPS.map((id) => {
-            const item = el('li', { textContent: STEP_WORDS[id] })
-            if (me.steps.includes(id)) item.className = 'done'
-            else if (id === next) item.setAttribute('aria-current', 'step')
-            return item
-          }),
-        ),
+    const { now, offers } = me.quest
+    this.purse.replaceChildren(icon('coin'), me.coins.toLocaleString('en-GB'))
+    this.purse.setAttribute('aria-label', coins(me.coins))
+    this.port.hidden = this.where.kind !== 'sea'
+    const step = now?.steps[now.step]
+    this.tracker.replaceChildren(
+      icon('quests'),
+      el(
+        'span',
+        {},
+        el('strong', { textContent: now?.title ?? 'Choose your next quest' }),
+        el('span', {
+          textContent:
+            step?.words ??
+            `${count(offers.length, 'person').replace(/persons$/, 'people')} could use a photographer`,
+        }),
+        step && el('span', { className: 'way', textContent: wayTo(this.context, step.place) }),
+      ),
+    )
+    // The animal for a new step may be on this very map
+    const quest = `${now?.id} ${now?.step}`
+    if (this.quest && this.quest !== quest) void this.field.load()
+    this.quest = quest
+    this.drawBar()
+  }
+
+  /** The slots and the buttons beside them, with the key for each */
+  private drawBar() {
+    const { me, guide } = this.context
+    const active = this.hud.contains(document.activeElement)
+      ? document.activeElement?.getAttribute('aria-label')
+      : ''
+    this.slots.replaceChildren(
+      ...me.slots.map((id, i) => {
+        const name = guide.kit.get(id)?.name
+        const key = keyFor(`slot${i + 1}`)
+        const slot = button('', () => this.useSlot(i), 'slot-button')
+        if (id) slot.append(thingIcon(id))
+        slot.append(el('kbd', { textContent: key }))
+        slot.title = name ? `${name} (${key})` : 'Empty. Put something here from your kit'
+        slot.setAttribute('aria-label', name ? `Slot ${i + 1}: ${name}` : `Slot ${i + 1}, empty`)
+        const on = SWITCHED.includes(id) ? !me.off.includes(id) : id && id === me.lens
+        if (on !== '' && (SWITCHED.includes(id) || guide.kit.get(id)?.kind === 'lens'))
+          slot.setAttribute('aria-pressed', String(Boolean(on)))
+        return slot
+      }),
+    )
+    this.screens.replaceChildren(
+      ...SCREENS.map(([action, picture, name]) => {
+        const key = action === 'menu' ? 'Esc' : keyFor(action)
+        const open = button('', () => this.openScreen(action), 'screen')
+        open.append(icon(picture))
+        open.title = `${name} (${key})`
+        open.setAttribute('aria-label', name)
+        return open
+      }),
+    )
+    if (active)
+      for (const each of this.hud.querySelectorAll<HTMLElement>('.dock button'))
+        if (each.getAttribute('aria-label') === active) each.focus()
+  }
+
+  /** Open a screen, or close it if it's the one that's open. Says whether there's such a screen. */
+  private openScreen(action: string): boolean {
+    const { panels, sheet } = this
+    const screens: Record<string, [titles: string[], open: () => void]> = {
+      kit: [['Kit'], panels.openKit],
+      quests: [['Quests'], panels.openQuests],
+      guide: [['Guidebook'], panels.openGuide],
+      album: [['Album'], panels.openAlbum],
+      awards: [['Achievements'], panels.openAchievements],
+      wait: [['Wait'], () => panels.openWait()],
+      menu: [['Menu'], panels.openMenu],
+      map: [
+        [],
+        () => {
+          sheet.close()
+          this.atlas()
+        },
+      ],
+    }
+    const screen = screens[action]
+    if (!screen) return false
+    this.held.clear()
+    if (screen[0].includes(sheet.title ?? '')) sheet.close()
+    else screen[1]()
+    return true
+  }
+
+  /** Use whatever's in a slot. */
+  private useSlot(i: number) {
+    const { context } = this
+    const { me, guide } = context
+    const id = me.slots[i] ?? ''
+    const item = guide.kit.get(id)
+    if (!item) return void this.openScreen('kit')
+    const use = async (what: object, words: string) => {
+      play('put')
+      if (await context.act('use', what)) context.tell(words)
+    }
+    if (item.kind === 'camera') {
+      if (me.camera === id) this.raise('camera')
+      else void context.act('use', { camera: id }).then((done) => done && this.raise('camera'))
+    } else if (item.kind === 'lens')
+      void (me.lens === id
+        ? use({ lens: '' }, `${item.name} off`)
+        : use({ lens: id }, `${item.name} on`))
+    else if (item.kind === 'rod') this.fish()
+    else if (id === 'binoculars') this.raise('binoculars')
+    else if (SWITCHED.includes(id)) {
+      const off = me.off.includes(id)
+      void use(
+        { off: off ? me.off.filter((each) => each !== id) : [...me.off, id] },
+        `${item.name} ${off ? 'out' : 'away'}`,
       )
+    }
   }
 
   private raise(tool: Tool) {
     if (this.finder || this.fishing || this.sheet.isOpen) return
-    if (tool === 'binoculars' && !this.context.me.kit.includes('binoculars')) return
+    if (tool === 'binoculars' && !this.context.me.kit.includes('binoculars')) {
+      this.context.tell('You need binoculars. The outdoor shop sells them')
+      return
+    }
     this.held.clear()
     this.route = []
-    this.openWaits(false)
     this.hud.classList.add('looking')
     this.finder = new Finder(tool, {
       context: this.context,
@@ -348,7 +455,11 @@ export class Game {
   }
 
   private fish() {
-    if (this.finder || this.fishing) return
+    if (this.finder || this.fishing || this.sheet.isOpen) return
+    if (!this.hasRod()) {
+      this.context.tell('You need a rod. The outdoor shop sells them')
+      return
+    }
     const near = this.field.nearest(this.me, isWater, false)
     if (!near || near.away > 200) {
       this.context.tell('Stand by the water where rings show, then fish')
@@ -356,7 +467,7 @@ export class Game {
     }
     this.held.clear()
     this.route = []
-    this.me.flip = near.spot.x < this.me.x
+    this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
     this.hud.classList.add('looking')
     this.fishing = new Fishing(this.context, this.me, near.spot, this.view, (caught) => {
       this.fishing = undefined
@@ -365,6 +476,9 @@ export class Game {
       if (caught) this.showPhoto(caught)
     })
   }
+
+  private hasRod = () =>
+    this.context.me.kit.some((id) => this.context.guide.kit.get(id)?.kind === 'rod')
 
   /** A print of the photo just taken, for a few seconds. */
   private showPhoto(answer: Answer<'photo'> | Answer<'land'>) {
@@ -379,10 +493,16 @@ export class Game {
       )
     } else if (!answer.photo) {
       this.shown.replaceChildren(
-        el('p', { textContent: 'No animals in that one. Get closer, or zoom in.' }),
+        el('p', {
+          textContent:
+            'again' in answer && answer.again === 'same'
+              ? 'You have this one already, and at least as good. Find another, or a different group.'
+              : 'No animals in that one. Get closer, or zoom in.',
+        }),
       )
     } else {
       const { photo, isNew } = answer
+      const better = 'again' in answer && answer.again === 'better'
       const { guide } = this.context
       this.shown.replaceChildren(
         this.panels.print(photo, 560),
@@ -397,6 +517,9 @@ export class Game {
               el('span', { className: 'tag', textContent: `New! ${NEW_PAY} coins` }),
           ),
         ),
+        ...(better
+          ? [el('p', { textContent: 'Better than before, so it takes that one’s place.' })]
+          : []),
       )
       this.context.say(this.shown.textContent ?? '')
     }
@@ -408,11 +531,7 @@ export class Game {
     const away = (x: number, y: number) => Math.hypot(x - me.x, y - me.y)
     const { guide } = context
     const door = land.doors?.find(({ x, y }) => away(x, y) < 46)
-    if (door)
-      return {
-        offer: { words: DOORS[door.id] ?? 'Go in', act: () => this.panels.enter(door.id) },
-        note: '',
-      }
+    if (door) return { note: 'Push up into the door to go in' }
     if (where.kind === 'town') {
       const near = (kind: string, far: number) =>
         land.things.some((each) => each.kind === kind && away(each.x, each.y) < far)
@@ -447,11 +566,13 @@ export class Game {
           offer: { words: 'Look for the bird', act: () => this.raise('binoculars') },
           note: '',
         }
-      return { note: 'A small bird is singing. You’d need binoculars to find it' }
+      // Not a word about it until they've found their feet
+      if (context.me.quest.done)
+        return { note: 'A small bird is singing. Binoculars would help you find it' }
     }
     const water = field.nearest(me, isWater, false)
     if (water && water.away < 170)
-      return this.bar.fish.hidden
+      return !this.hasRod()
         ? { note: 'Fish are rising here. You’d need a rod' }
         : { offer: { words: 'Fish here', act: () => this.fish() }, note: '' }
     return { note: '' }
@@ -459,17 +580,10 @@ export class Game {
 
   // Waiting
 
-  private openWaits(open: boolean) {
-    this.waits.hidden = !open
-    this.bar.wait.setAttribute('aria-expanded', String(open))
-    if (open) this.waits.querySelector('button')?.focus()
-  }
-
   private waitUntil = (what: 'dawn' | 'dusk') =>
     this.wait(hoursUntil(what, this.moment(), this.where.at[1]))
 
   private async wait(hours: number) {
-    this.openWaits(false)
     this.view.focus()
     if (this.waiting) return
     const from = this.waited
@@ -477,7 +591,7 @@ export class Game {
     this.waiting = { from, to: from, began: performance.now() }
     const answer = await this.context.act('wait', { hours })
     this.waiting =
-      answer && !this.calm ? { from, to: answer.me.waited, began: performance.now() } : undefined
+      answer && !isCalm() ? { from, to: answer.me.waited, began: performance.now() } : undefined
     this.waited = this.waiting ? from : this.context.me.waited
     if (!answer) return
     const now = momentAt(
@@ -493,44 +607,39 @@ export class Game {
   // Hands
 
   private listen() {
-    const { view, surface } = this
-    const { canvas } = surface
+    const { canvas } = this.surface
     const signal = this.hands.signal
     const busy = () => this.paused || this.finder || this.fishing
-    view.addEventListener(
+    window.addEventListener(
       'keydown',
       (event) => {
-        if (busy() || event.ctrlKey || event.metaKey || event.altKey) return
-        const keys: Record<string, () => void> = {
-          e: () => this.offer?.act(),
-          Enter: () => this.offer?.act(),
-          c: () => this.raise('camera'),
-          b: () => this.raise('binoculars'),
-          f: () => this.fish(),
-          m: () => this.panels.openMenu(),
-          Escape: () => (this.waits.hidden ? this.panels.openMenu() : this.openWaits(false)),
-        }
-        const act = keys[event.key]
-        if (act) {
-          event.preventDefault()
-          act()
-          return
-        }
-        if (event.key === 'Shift') this.held.add('Shift')
-        if (!MOVES[event.code]) return
+        if (busy() || this.sheet.isOpen) return
+        const on = event.target as HTMLElement
+        if (on.closest?.('input, select')) return
+        const press = event.key === 'Enter' || event.key === ' '
+        if (press && on.closest?.('button')) return
+        const action = event.key === 'Enter' ? 'use' : actionFor(event)
+        const slot = /^slot(\d)$/.exec(action)?.[1]
+        if (action === 'run' || MOVES[action]) {
+          if (event.repeat) return event.preventDefault()
+          this.held.set(event.code, action)
+          if (MOVES[action]) {
+            this.route = []
+            this.bound = undefined
+          }
+          if (action === 'up') this.pushIn()
+        } else if (event.repeat) return
+        else if (slot) this.useSlot(Number(slot) - 1)
+        else if (action === 'use') this.use()
+        else if (action === 'camera' || action === 'binoculars') this.raise(action)
+        else if (action === 'fish') this.fish()
+        else if (!this.openScreen(action)) return
         event.preventDefault()
-        this.held.add(event.code)
-        this.route = []
       },
       { signal },
     )
-    window.addEventListener(
-      'keyup',
-      (event) => this.held.delete(event.key === 'Shift' ? 'Shift' : event.code),
-      { signal },
-    )
+    window.addEventListener('keyup', ({ code }) => this.held.delete(code), { signal })
     window.addEventListener('blur', () => this.held.clear(), { signal })
-    view.addEventListener('blur', () => this.held.clear(), { signal })
     const at = (event: PointerEvent): Point => {
       const box = canvas.getBoundingClientRect()
       return [event.clientX - box.left, event.clientY - box.top]
@@ -542,7 +651,6 @@ export class Game {
         canvas.setPointerCapture(event.pointerId)
         this.finger = at(event)
         this.fingerSince = 0
-        this.openWaits(false)
       },
       { signal },
     )
@@ -554,15 +662,16 @@ export class Game {
       { signal },
     )
     const lift = () => {
-      this.aim()
+      if (!this.finger) return
+      this.aim(true)
       this.finger = undefined
     }
     canvas.addEventListener('pointerup', lift, { signal })
     canvas.addEventListener('pointercancel', () => (this.finger = undefined), { signal })
   }
 
-  /** Walk to wherever the finger is. */
-  private aim() {
+  /** Walk to wherever the finger is, and go in if they let go over a building. */
+  private aim(lifted = false) {
     if (!this.finger) return
     const { x, y, zoom } = this.frame()
     const to = { x: x + this.finger[0] / zoom, y: y + this.finger[1] / zoom }
@@ -571,7 +680,44 @@ export class Game {
       (each) => Math.abs(each.x - to.x) < 120 && to.y < each.y && to.y > each.y - 200,
     )
     this.route = routeTo(this.land, this.me, door ?? to)
+    this.bound = lifted ? door?.id : undefined
+    if (this.bound && this.atDoor()?.id === this.bound) this.goIn(this.bound)
   }
+
+  // Doors
+
+  private atDoor = () =>
+    this.land.doors?.find(({ x, y }) => {
+      const dy = this.me.y - y
+      return Math.abs(this.me.x - x) < 26 && dy > -18 && dy < 24
+    })
+
+  /** Pressing up again at a door goes through it. */
+  private pushIn() {
+    const door = this.atDoor()
+    if (door) this.goIn(door.id)
+  }
+
+  /** Whatever's in reach, by key. That includes a door, for anyone who tries it. */
+  private use() {
+    const door = this.atDoor()
+    if (door) this.goIn(door.id)
+    else this.offer?.act()
+  }
+
+  private goIn(id: string) {
+    this.held.clear()
+    this.route = []
+    this.bound = undefined
+    this.pushed = 0
+    // They'll be facing the street when they come out
+    this.me.facing = 'S'
+    this.me.stride = 0
+    this.panels.enter(id)
+  }
+
+  private uses = (id: string) =>
+    this.context.me.kit.includes(id) && !this.context.me.off.includes(id)
 
   private move(seconds: number) {
     if (this.finger) {
@@ -583,17 +729,19 @@ export class Game {
       this.fingerSince -= seconds
     }
     const { me, land } = this
-    const cycling = this.where.kind === 'map' && this.context.me.kit.includes('bicycle')
+    const cycling = this.where.kind === 'map' && this.uses('bicycle')
     const far = this.route.length
       ? Math.hypot((this.route.at(-1)?.x ?? me.x) - me.x, (this.route.at(-1)?.y ?? me.y) - me.y)
       : 0
     // A long way off, they jog there
-    const running = this.held.has('Shift') || (far > 420 && !this.field.groups.length)
+    const actions = [...this.held.values()]
+    const running =
+      actions.includes('run') !== settings.run || (far > 420 && !this.field.groups.length)
     let left = (running ? RUN * (cycling ? CYCLE : 1) : WALK) * seconds
     if (this.where.kind === 'sea') left *= 1.35
     let [dx, dy] = [0, 0]
-    for (const key of this.held) {
-      const move = MOVES[key]
+    for (const action of new Set(actions)) {
+      const move = MOVES[action]
       if (move) [dx, dy] = [dx + move[0], dy + move[1]]
     }
     const before = { x: me.x, y: me.y }
@@ -604,6 +752,11 @@ export class Game {
       // Slide along anything in the way
       if (!blocked(land, me.x + sx, me.y)) me.x += sx
       if (!blocked(land, me.x, me.y + sy)) me.y += sy
+      // Leaning on a door opens it too
+      const door = dy < 0 && me.y === before.y && this.atDoor()
+      this.pushed = door ? this.pushed + seconds : 0
+      if (door && this.pushed > 0.45) return this.goIn(door.id)
+      me.facing = facingOf(dx, dy)
     }
     while (left > 0 && this.route[0]) {
       const [next] = this.route
@@ -614,13 +767,22 @@ export class Game {
       left -= far
       if (share === 1) this.route.shift()
       // Tapping a way out goes through it
-      if (!this.route.length && !this.finger && this.atWayOut()) return
+      if (!this.route.length && !this.finger) {
+        if (this.bound) return this.goIn(this.bound)
+        if (this.atWayOut()) return
+      }
     }
     const gone = Math.hypot(me.x - before.x, me.y - before.y)
     this.speed = gone / Math.max(0.001, seconds)
     if (gone > 0.05) me.stride += gone
     else me.stride = 0
-    if (Math.abs(me.x - before.x) > 0.3) me.flip = me.x < before.x
+    if (gone > 0.3 && !dx && !dy) me.facing = facingOf(me.x - before.x, me.y - before.y)
+    if (this.where.kind === 'sea') return
+    this.strode += gone
+    if (this.strode > (cycling ? 150 : 54)) {
+      this.strode = 0
+      play('step')
+    }
   }
 
   private atWayOut(): boolean {
@@ -689,12 +851,12 @@ export class Game {
           return item?.kind === 'boat' ? item.strength : 0
         }),
       )
-      return sailorItem(looks, me.x, me.y, me.flip, size)
+      return sailorItem(looks, me.x, me.y, me.facing, size)
     }
     const step = me.stride ? 1 + (Math.floor(me.stride / 26) % 4) : 0
-    const hop = me.stride && !this.calm ? Math.abs(Math.sin((me.stride / 52) * Math.PI)) * 3 : 0
+    const hop = me.stride && !isCalm() ? Math.abs(Math.sin((me.stride / 52) * Math.PI)) * 3 : 0
     const pose = { step, cold: isCold(this.scene, moment.day) }
-    const item = personItem(looks, me.x, me.y, me.flip, pose)
+    const item = personItem(looks, me.x, me.y, me.facing, pose)
     return { ...item, up: hop }
   }
 
@@ -741,12 +903,13 @@ export class Game {
       [...field.items(scene, now), ...this.stops(), this.player(moment)],
       {
         me,
-        torch: this.context.me.kit.includes('red-torch'),
+        torch: this.uses('red-torch'),
         under: () => field.drawFlat(context, scene, now),
       },
     )
     field.drawOver(context, frame, now)
-    this.fishing?.draw(context, now, me.flip)
+    field.drawWind(context, frame, now)
+    this.fishing?.draw(context, now, me.facing.includes('W'))
     context.restore()
     this.drawNames(frame)
     this.drawHint(frame)
@@ -758,7 +921,7 @@ export class Game {
     const { surface, land, where, context } = this
     const label = (words: string, px: number, py: number) => {
       if (px < x || px > x + wide || py < y || py > y + tall) return
-      surface.context.font = '600 15px system-ui, sans-serif'
+      surface.context.font = '600 15px "National Park Variable", system-ui, sans-serif'
       const half = surface.context.measureText(words).width / 2 + 8
       const middle = Math.max(half, Math.min(surface.width - half, (px - x) * zoom))
       surface.label(words, middle, Math.max(20, (py - y) * zoom), 15)
@@ -777,12 +940,16 @@ export class Game {
     }
     const [town] = where.kind === 'map' ? context.guide.townsOn(where.id) : []
     if (town) label(town.name, land.start.x + 76, land.start.y - 128)
+    // Shops have signs, and a home looks like any other house
+    const home = land.doors?.find(({ id }) => id === 'home')
+    if (home) label('Your home', home.x, home.y - 150)
   }
 
   /** An arrow at the edge of the screen, towards the nearest thing to find */
   private drawHint(frame: ReturnType<Game['frame']>) {
+    if (this.fishing || !settings.arrow) return
     const hint = this.field.hint(this.me, frame)
-    if (!hint || this.fishing) return
+    if (!hint) return
     const { surface, me } = this
     const c = surface.context
     const [mx, my] = [(me.x - frame.x) * frame.zoom, (me.y - frame.y) * frame.zoom]
@@ -810,7 +977,7 @@ export class Game {
     c.stroke()
     c.fill()
     c.restore()
-    c.font = '600 14px system-ui, sans-serif'
+    c.font = '600 14px "National Park Variable", system-ui, sans-serif'
     const half = c.measureText(hint.text).width / 2 + 8
     surface.label(
       hint.text,
@@ -830,11 +997,41 @@ export class Game {
     const { offer, note } = this.offers()
     this.offer = offer
     set(this.note, note)
-    set(this.prompt, offer?.words ?? '')
+    set(this.offered, offer?.words ?? '')
+    set(this.key, keyFor('use'))
     if (this.prompt.hidden !== !offer) this.prompt.hidden = !offer
     this.marker.style.left = `${(me.x / TILE / land.size) * 100}%`
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
-    this.hud.classList.toggle('night', night)
+    around({ sea: this.where.kind === 'sea', night, town: this.where.kind === 'town' })
+    this.showWind(set)
+  }
+
+  /** Which way the wind blows, and what it means for the nearest animal */
+  private showWind(set: (element: HTMLElement, text: string) => void) {
+    const { field, me, wind } = this
+    const [x, y] = field.wind()
+    const angle = Math.atan2(y, x)
+    const words = wind.lastElementChild as HTMLElement
+    const needle = wind.querySelector('.needle') as SVGElement
+    needle.style.rotate = `${angle}rad`
+    // Winds are named for where they come from
+    const from = POINTS[(Math.round((angle + Math.PI) / (Math.PI / 4)) + 8) % 8]
+    const near = field.groups
+      .filter(({ fled, away }) => !fled && away < 600)
+      .sort((a, b) => a.away - b.away)[0]
+    const down = near && field.downwind(near.spot, me)
+    const good = down !== undefined && down < -0.3
+    const bad = down !== undefined && down > 0.3
+    wind.classList.toggle('good', good)
+    wind.classList.toggle('bad', bad)
+    set(
+      words,
+      bad
+        ? 'Your scent’s blowing to it'
+        : good
+          ? 'The wind’s hiding your scent'
+          : `Wind from the ${from}`,
+    )
   }
 }

@@ -1,13 +1,18 @@
 import type { Sealer } from '@life-games/life/seal'
 import { seasonOf } from '../art/palette.ts'
-import { CHOICES } from '../art/person.ts'
+import { CHOICES, isMany } from '../art/person.ts'
 import { isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
 import { type GameData, guideTo, landAt, type Where, whereIs } from '../play/data.ts'
 import { isBusy, livesAt, membersOf, pickOne, STAY, tierOf, whenAt } from '../play/meet.ts'
+import { advance, follow, type Happened, leadsFor, lureOf, opening } from '../play/quests.ts'
 import {
+  againOf,
   award,
   dayOf,
+  type Facts,
+  fitsSlot,
   type Looks,
+  migrate,
   type News,
   newSave,
   type Photo,
@@ -15,11 +20,12 @@ import {
   type Rules,
   record,
   type Save,
-  step,
+  SLOTS,
+  SWITCHED,
   worthOf,
 } from '../play/save.ts'
 import { bonusOf, fishPoints, fishStars, judge } from '../play/score.ts'
-import { type Spot, spotsOn } from '../play/spots.ts'
+import { type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { momentAt } from '../world/clock.ts'
 import type { Land } from '../world/land.ts'
@@ -36,7 +42,7 @@ export type Turn = {
 }
 
 /** What the page is told about a save. The points of photos on film stay secret. */
-export type Me = Omit<Save, 'film'> & {
+export type Me = Omit<Save, 'film' | 'taken'> & {
   film: { left: number; rolls: number; shots: number }
   /** What the picture desk would pay for everything they haven't sold */
   worth: number
@@ -50,7 +56,7 @@ type Found = { spot: Pick<Spot, 'kind' | 'x' | 'y' | 'i'>; animal: string; seed:
 /** The hour a new player's first day begins */
 const MORNING = 9
 /** How long the animals nearest the start are, at least, in centimetres */
-const FIRST_FIND = 35
+const FIRST_FIND = 28
 
 type FoundNote = Found & { player: string; place: string }
 type FishNote = {
@@ -92,6 +98,20 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     return { where, ...kept }
   }
 
+  // Which kinds of spot each map has. It's little enough to keep them all
+  const kinds = new Map<string, Set<SpotKind>>()
+  function kindsOn(id: string): Set<SpotKind> {
+    let kept = kinds.get(id)
+    if (!kept) {
+      kept = new Set(placeOf(id).spots.map(({ kind }) => kind))
+      kinds.set(id, kept)
+    }
+    return kept
+  }
+  const asking = (save: Save, player: string) => ({ guide, save, player, kindsOn })
+  const happened = ({ save, player, now }: Turn, what: Happened = {}) =>
+    advance(asking(save, player), what, now)
+
   /** Chance that nobody outside the server can work out */
   const key = crypto.subtle.importKey(
     'raw',
@@ -115,9 +135,17 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
   async function whatsAt(turn: Turn, where: Where, spot: Spot): Promise<Found | undefined> {
     const { save, now } = turn
     const luck = await chance('spot', where.id, Math.floor(now / stay), spot.i)
+    const moment = momentOf(now, save, where)
+    const lure = lureOf(guide, save, placeOf(where.id).spots)
+    if (lure?.spot === spot.i) {
+      // What they've been told about is there for them, whenever it's awake
+      const { active, id } = lure.animal
+      const when = whenAt(moment, where.at)
+      if (!active.length || active.some((each) => each === 'any' || each === when))
+        return { spot, animal: id, seed: (luck[3] ?? 0) >>> 1 }
+    }
     // Something is always near where people arrive
     if (spot.i > 0 && !isBusy(luck[0] ?? 0)) return
-    const moment = momentOf(now, save, where)
     const animals = livesAt(
       guide.animalsIn(guide.placeOf(where.id)),
       where,
@@ -125,8 +153,9 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       whenAt(moment, where.at),
       moment.day,
     )
-    // And it's big enough for a first camera, so nobody's first find is a snail
-    const big = spot.i === 0 ? animals.filter(({ cm }) => cm >= FIRST_FIND) : []
+    // And it needs nothing but a first camera, so nobody's first find is a snail or a warbler
+    const easy = spot.i === 0 ? animals.filter(({ seen }) => seen === 'walk') : []
+    const big = easy.filter(({ cm }) => cm >= FIRST_FIND)
     const pick = big.length ? big : animals
     const animal = pickOne(pick, tierOf((luck[1] ?? 0) % 10_000), luck[2] ?? 0)
     return animal && { spot, animal: animal.id, seed: (luck[3] ?? 0) >>> 1 }
@@ -161,15 +190,12 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     if (!guide.towns.has(save.place)) throw new Refusal(400, 'not_in_town')
   }
 
-  function arrive(save: Save, to: string, news: News[]) {
+  function arrive(save: Save, to: string) {
     save.place = to
     save.spot = [0, 0, 0]
     if (guide.towns.has(to)) {
       if (!save.towns.includes(to)) save.towns.push(to)
-    } else {
-      if (!guide.seas.has(to) && !save.maps.includes(to)) save.maps.push(to)
-      news.push(...step(save, 'out'))
-    }
+    } else if (!guide.seas.has(to) && !save.maps.includes(to)) save.maps.push(to)
     const country = guide.placeOf(to)
     if (!save.stamps.includes(country)) save.stamps.push(country)
   }
@@ -184,6 +210,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         spots: found.flatMap((each) => (each ? [each.spot.i] : [])),
         // Water always might have fish in it
         until: (Math.floor(turn.now / stay) + 1) * stay,
+        // Where the animal their lead is about should be
+        lead: lureOf(guide, turn.save, spots)?.spot,
       }
     },
 
@@ -202,7 +230,6 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         spot: spot.i,
         animal: found.animal,
         seed: found.seed,
-        news: step(save, 'find'),
       }
     },
 
@@ -230,6 +257,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       const subjects = [...found.values()].map(({ animal, spot, seed }) => ({
         spot,
         seed,
+        tag: `${spot.i}.${seed}`,
         animal: animalOf(animal),
         members: membersOf(animalOf(animal), spot, seed, land),
       }))
@@ -255,6 +283,14 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
 
       const moment = momentOf(now, save, where)
       const sum = seen.reduce((total, each) => total + each.points, 0)
+      const points = Math.round(sum * (1 + bonusOf(seen.length, film)))
+      // The same animals again count once, at their best
+      const who = `${where.id}:${seen
+        .flatMap((each) => each.who ?? [])
+        .sort()
+        .join()}`
+      const again = againOf(save, who, points)
+      if (again === 'same' && !film) return { photo: null, again, film, left: 0, news: [] }
       const photo: Photo = {
         n: ++save.counts.photos,
         at: now,
@@ -266,7 +302,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         w: Math.round(w * 10) / 10,
         camera: save.camera,
         film,
-        seen: seen.map((each) => {
+        who,
+        seen: seen.map(({ who: _, ...each }) => {
           const from = subjects.find(({ animal }) => animal.id === each.id)
           return {
             ...each,
@@ -274,17 +311,21 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
             spot: [from?.spot.kind ?? '', from?.spot.x ?? 0, from?.spot.y ?? 0],
           }
         }),
-        points: Math.round(sum * (1 + bonusOf(seen.length, film))),
+        points,
       }
-      const news = step(save, 'photo')
       if (film) {
         save.film.shots.push(photo)
-        return { photo: null, caught: seen.length, film, left: save.film.left, news }
+        return { photo: null, caught: seen.length, film, left: save.film.left, news: [] }
       }
       turn.photos.push(photo)
       const isNew = seen.filter(({ id }) => !save.best[id]).map(({ id }) => id)
-      news.push(...record(save, photo, factsOf(photo, save), rules))
-      return { photo, isNew, film, left: 0, news: [...news, ...award(save, rules, now)] }
+      const facts = factsOf(photo, save)
+      const news = [
+        ...record(save, photo, facts, rules),
+        ...happened(turn, { photo: facts }),
+        ...award(save, rules, now),
+      ]
+      return { photo, isNew, again, film, left: 0, news }
     },
 
     /** Put a line in the water. What's going to bite is settled now, and kept secret. */
@@ -299,7 +340,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       save.counts.casts++
       const luck = await chance('cast', player, save.counts.casts, Math.floor(now / 1000))
       const moment = momentOf(now, save, where)
-      const fish = pickOne(
+      const any = pickOne(
         livesAt(
           guide.animalsIn(guide.placeOf(where.id)),
           where,
@@ -310,6 +351,9 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         tierOf((luck[1] ?? 0) % 10_000),
         luck[2] ?? 0,
       )
+      // The one they're after takes the bait about half the time, wherever it lives on the map
+      const wanted = lureOf(guide, save, [spot])?.animal
+      const fish = wanted && (luck[7] ?? 0) % 100 < 45 ? wanted : any
       if (!fish) throw new Refusal(404, 'nothing_there')
       // Most are ordinary, and a few are huge
       const size = 55 + ((luck[3] ?? 0) % 46) + ((luck[4] ?? 0) % 7 ? 0 : (luck[5] ?? 0) % 35)
@@ -374,8 +418,13 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       }
       turn.photos.push(photo)
       const isNew = save.best[fish.id] ? [] : [fish.id]
-      const news = [...step(save, 'photo'), ...record(save, photo, factsOf(photo, save), rules)]
-      return { photo, isNew, news: [...news, ...award(save, rules, now)] }
+      const facts = factsOf(photo, save)
+      const news = [
+        ...record(save, photo, facts, rules),
+        ...happened(turn, { photo: facts }),
+        ...award(save, rules, now),
+      ]
+      return { photo, isNew, news }
     },
 
     async wait({ save, body, now }: Turn) {
@@ -399,6 +448,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       save.receipt.push(item.id)
       if (item.kind === 'film') save.film.rolls++
       else save.kit.push(item.id)
+      const free = save.slots.indexOf('')
+      if (fitsSlot(item) && free >= 0 && !save.slots.includes(item.id)) save.slots[free] = item.id
       if (item.kind === 'camera') save.camera = item.id
       if (item.id === 'film-camera') save.film.rolls++
       if (item.kind === 'lens') save.lens = item.id
@@ -416,14 +467,18 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       save.film.rolls -= rolls
       save.receipt.splice(at, 1)
       save.coins += item.price
-      if (item.kind !== 'film') save.kit = save.kit.filter((id) => id !== item.id)
+      if (item.kind !== 'film') {
+        save.kit = save.kit.filter((id) => id !== item.id)
+        save.slots = save.slots.map((id) => (id === item.id ? '' : id))
+        save.looks = looksFrom(save.looks, save.kit)
+      }
       if (save.camera === item.id) save.camera = 'first-camera'
       if (save.lens === item.id) save.lens = ''
       return {}
     },
 
     async use({ save, body }: Turn) {
-      const { camera, lens } = body
+      const { camera, lens, slots, off } = body
       const has = (id: unknown, kind: string): id is string =>
         typeof id === 'string' && save.kit.includes(id) && guide.kit.get(id)?.kind === kind
       if (camera !== undefined) {
@@ -434,6 +489,19 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         if (lens !== '' && !has(lens, 'lens')) throw new Refusal(400, 'bad_request')
         save.lens = lens
       }
+      if (slots !== undefined) {
+        const list = Array.isArray(slots) ? slots : []
+        const fits = (id: unknown) => {
+          const item = guide.kit.get(String(id))
+          return id === '' || (item && fitsSlot(item) && save.kit.includes(item.id))
+        }
+        const own = list.filter(Boolean)
+        if (list.length !== SLOTS || !list.every(fits) || new Set(own).size !== own.length)
+          throw new Refusal(400, 'bad_request')
+        save.slots = list
+      }
+      if (off !== undefined)
+        save.off = SWITCHED.filter((id) => Array.isArray(off) && off.includes(id))
       return {}
     },
 
@@ -448,7 +516,11 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       pay(save, total)
       save.today.sold = sold
       save.unsold = []
-      return { total, photos, news: [...step(save, 'sell'), ...award(save, rules, now)] }
+      return {
+        total,
+        photos,
+        news: [...happened(turn, { sold: true }), ...award(save, rules, now)],
+      }
     },
 
     async develop(turn: Turn) {
@@ -460,7 +532,10 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       save.film.left = 0
       save.counts.rolls++
       const news: News[] = []
-      for (const photo of shots) news.push(...record(save, photo, factsOf(photo, save), rules))
+      for (const photo of shots) {
+        const facts = factsOf(photo, save)
+        news.push(...record(save, photo, facts, rules), ...happened(turn, { photo: facts }))
+      }
       turn.photos.push(...shots)
       return { developed: shots, news: [...news, ...award(save, rules, now)] }
     },
@@ -475,7 +550,6 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       const here = guide.towns.get(place)
       const town = guide.towns.get(to)
       const sea = guide.seas.get(to)
-      const news: News[] = []
       let price = 0
       switch (body.by) {
         case 'walk': {
@@ -517,14 +591,39 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         default:
           throw new Refusal(400, 'bad_request')
       }
+      const ticket = `${place}>${to}`
+      if (price && save.quest.tickets.includes(ticket)) {
+        price = 0
+        save.quest.tickets = save.quest.tickets.filter((each) => each !== ticket)
+      }
       if (save.coins < price) throw new Refusal(400, 'not_enough')
       save.coins -= price
-      arrive(save, to, news)
-      return { paid: price, news: [...news, ...award(save, rules, now)] }
+      arrive(save, to)
+      // In another country there are other people to ask, with ways there that they can afford
+      const { quest } = save
+      if (!quest.now && quest.offers.length && guide.placeOf(to) !== guide.placeOf(place))
+        quest.offers = leadsFor(asking(save, turn.player))
+      return { paid: price, news: [...happened(turn), ...award(save, rules, now)] }
     },
 
     async looks({ save, body }: Turn) {
-      save.looks = looksFrom(body.looks)
+      save.looks = looksFrom(body.looks, save.kit)
+      return {}
+    },
+
+    /** Follow one of the leads on offer, or turn them down for others. */
+    async lead(turn: Turn) {
+      const { save, player, body } = turn
+      const { quest } = save
+      if (typeof body.follow === 'string') {
+        if (!follow(save, body.follow)) throw new Refusal(400, 'bad_request')
+        return { news: happened(turn) }
+      }
+      // The first one is how everybody learns to play
+      if (quest.now?.theme === 'opening') throw new Refusal(400, 'bad_request')
+      quest.now = undefined
+      quest.tries++
+      quest.offers = leadsFor(asking(save, player))
       return {}
     },
   } satisfies Record<string, (turn: Turn) => Promise<object>>
@@ -536,7 +635,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
   const rodOf = (id: string) => strengthOf(id, 'rod')
   const boatOf = (id: string) => strengthOf(id, 'boat')
 
-  function factsOf(photo: Photo, save: Save) {
+  function factsOf(photo: Photo, save: Save): Facts {
     const where = whereIs(guide, photo.map) as Where
     const first = photo.seen[0]?.spot
     return {
@@ -547,6 +646,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       when: whenAt(photo, where.at),
       home: where.kind === 'map' ? (first?.[0] ?? '') : where.kind,
       season: seasonOf(photo.day, where.at[1]),
+      film: photo.film,
+      place: photo.map,
     }
   }
 
@@ -554,24 +655,33 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     actions,
     rules,
 
-    begin(body: Record<string, unknown>, now: number): Save {
+    begin(body: Record<string, unknown>, player: string, now: number): Save {
       const town = String(body.town)
       if (!guide.towns.has(town)) throw new Refusal(400, 'bad_request')
-      const save = newSave(looksFrom(body.looks), town, now)
+      const save = newSave(looksFrom(body.looks, []), town, now)
       // Everyone begins on a bright morning
       const { hour } = momentOf(now, save, placeOf(town).where)
       save.waited = Math.round(((MORNING - hour + 24) % 24) * 100) / 100
+      save.quest.now = opening(asking(save, player))
       return save
     },
 
     /** Get a save ready for a request: a new day has new jobs. */
-    ready(save: Save, now: number, action: string) {
+    ready(save: Save, player: string, now: number, action = '') {
+      migrate(save)
+      save.looks = looksFrom(save.looks, save.kit)
+      const { quest } = save
+      if (!quest.now && !quest.offers.length) {
+        // Someone from before there were quests, who may know their way about already
+        if (Object.keys(save.best).length) quest.offers = leadsFor(asking(save, player))
+        else quest.now = opening(asking(save, player))
+      }
       if (save.today.day !== dayOf(now)) save.today = { day: dayOf(now), sold: {}, jobs: {} }
       if (!['buy', 'refund', 'use'].includes(action)) save.receipt = []
     },
 
     view(save: Save): Me {
-      const { film, ...rest } = save
+      const { film, taken: _, ...rest } = save
       const worth = worthOf(save).coins.reduce((sum, each) => sum + each, 0)
       return { ...rest, film: { ...film, shots: film.shots.length }, worth }
     },
@@ -583,13 +693,15 @@ function numberIn(value: unknown, least: number, most: number): number {
   return Math.max(least, Math.min(most, value))
 }
 
-/** Only choices that exist, with the first of each for anything missing. */
-export function looksFrom(value: unknown): Looks {
+/** Only choices that exist and that they have, with the first of each for anything missing. */
+export function looksFrom(value: unknown, kit: string[]): Looks {
   const asked = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
   return Object.fromEntries(
-    Object.entries(CHOICES).map(([part, { options }]) => [
-      part,
-      options.find(({ id }) => id === asked[part])?.id ?? options[0]?.id ?? '',
-    ]),
+    Object.entries(CHOICES).map(([part, { options }]) => {
+      const can = options.filter(({ needs }) => !needs || kit.includes(needs))
+      const chosen = String(asked[part] ?? '').split(' ')
+      const some = can.filter(({ id }) => chosen.includes(id)).map(({ id }) => id)
+      return [part, isMany(part) ? some.join(' ') : (some[0] ?? can[0]?.id ?? '')]
+    }),
   )
 }
