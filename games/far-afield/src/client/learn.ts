@@ -1,31 +1,56 @@
 import type { Article } from '../seeds/types.ts'
-import { problemOf } from './api.ts'
+import { ApiError, problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
+import { browserKeep } from './keep.ts'
 import { createLibrary, type Facts } from './library.ts'
+import { whenSeen } from './when-seen.ts'
+
+type Life = Pick<Context, 'life'>
+type Kind = 'animal' | 'habitat'
 
 let articles: Promise<Record<string, Article>> | undefined
 /** What to look things up as. It's only fetched once someone wants to read something. */
-const about = createLibrary(() => {
-  articles ??= fetch('/seeds/articles.json').then((answer) => {
-    if (!answer.ok) throw new Error('No articles')
-    return answer.json()
-  })
-  articles.catch(() => {
-    articles = undefined
-  })
-  return articles
-})
+const about = createLibrary(
+  () => {
+    articles ??= fetch('/seeds/articles.json').then((answer) => {
+      if (!answer.ok) throw new Error('No articles')
+      return answer.json()
+    })
+    articles.catch(() => {
+      articles = undefined
+    })
+    return articles
+  },
+  undefined,
+  browserKeep(),
+)
 
 const paragraphs = (words: string[]) => words.map((each) => el('p', { textContent: each }))
+const statusLine = (status: string) =>
+  el(
+    'p',
+    {},
+    'Conservation status: ',
+    el('strong', { textContent: status }),
+    el('span', { className: 'soft', textContent: ' (IUCN Red List, from GBIF)' }),
+  )
+/** The licence asks for this much. It's the only link, and the words themselves have none */
+const credit = (life: Life['life'], source: string) =>
+  el(
+    'p',
+    { className: 'soft credit' },
+    'Shortened from ',
+    linkTo(life, 'Wikipedia', source),
+    ', CC BY-SA 4.0',
+  )
+const lines = (many: number) => [
+  el('p', { className: 'unseen', role: 'status', textContent: 'Looking it up…' }),
+  ...Array.from({ length: many }, () => el('span', { className: 'waiting' })),
+]
 
 /** Something to open and read more about, which asks for the words the first time it's opened. */
-export function learnMore(
-  { life }: Pick<Context, 'life'>,
-  kind: 'animal' | 'habitat',
-  id: string,
-  name: string,
-): HTMLElement {
+export function learnMore({ life }: Life, kind: Kind, id: string, name: string): HTMLElement {
   const body = el('div', { className: 'facts' })
   const summary = el('summary', { textContent: 'Learn more' })
   summary.append(el('span', { className: 'unseen', textContent: ` about ${name}` }))
@@ -34,38 +59,18 @@ export function learnMore(
 
   const show = ({ intro, parts, status, source }: Facts) =>
     body.replaceChildren(
-      ...(status
-        ? [
-            el(
-              'p',
-              {},
-              'Conservation status: ',
-              el('strong', { textContent: status }),
-              el('span', { className: 'soft', textContent: ' (IUCN Red List, from GBIF)' }),
-            ),
-          ]
-        : []),
+      ...(status ? [statusLine(status)] : []),
       ...paragraphs(intro),
       ...parts.map(({ name: part, words }) =>
         el('details', {}, el('summary', { textContent: part }), ...paragraphs(words)),
       ),
-      // The licence asks for this much. It's the only link, and the words themselves have none
-      el(
-        'p',
-        { className: 'soft credit' },
-        'Shortened from ',
-        linkTo(life, 'Wikipedia', source),
-        ', CC BY-SA 4.0',
-      ),
+      credit(life, source),
     )
 
   async function load() {
     asked = true
     body.setAttribute('aria-busy', 'true')
-    body.replaceChildren(
-      el('p', { className: 'unseen', role: 'status', textContent: 'Looking it up…' }),
-      ...[1, 2, 3].map(() => el('span', { className: 'waiting' })),
-    )
+    body.replaceChildren(...lines(3))
     try {
       show(await about(`${kind}/${id}`))
     } catch (error) {
@@ -81,4 +86,95 @@ export function learnMore(
     if (more.open && !asked) void load()
   })
   return more
+}
+
+/** How long to leave Wikipedia alone after it's had enough, and how long a page is looked at first */
+const REST = 60_000
+const GLANCE = 350
+let tiredAt = 0
+
+/**
+ * A page of a book to read, which looks itself up once someone's stopped at it. Flicking past
+ * asks for nothing.
+ */
+export function readingPage(
+  { life }: Life,
+  kind: Kind,
+  id: string,
+  still: () => Promise<void>,
+): HTMLElement {
+  const page = el('section', { className: 'page reading' })
+
+  function show({ intro, parts, status, source }: Facts) {
+    const all = [...(intro.length ? [{ name: 'About', words: intro }] : []), ...parts]
+    const words = el('div', { className: 'words', tabIndex: 0, role: 'region' })
+    const choices = all.map((part) =>
+      button(part.name, () => {
+        read(part)
+        words.scrollTop = 0
+      }),
+    )
+    const read = (part: (typeof all)[number]) => {
+      words.ariaLabel = part.name
+      words.replaceChildren(
+        el('h3', { textContent: part.name }),
+        ...(status && part === all[0] ? [statusLine(status)] : []),
+        ...paragraphs(part.words),
+      )
+      for (const [i, choice] of choices.entries())
+        choice.setAttribute('aria-pressed', `${all[i] === part}`)
+    }
+    if (all[0]) read(all[0])
+    page.replaceChildren(
+      words,
+      ...(choices.length > 1 ? [el('div', { className: 'parts' }, ...choices)] : []),
+      credit(life, source),
+    )
+  }
+
+  function rest() {
+    const blur = el('div', { className: 'blur', ariaHidden: 'true' })
+    blur.append(...Array.from({ length: 9 }, () => el('span', { className: 'waiting' })))
+    page.replaceChildren(
+      blur,
+      el(
+        'div',
+        { className: 'tired', role: 'status' },
+        el('h3', { textContent: 'Our eyes have gone blurry' }),
+        el('p', {
+          textContent:
+            'That’s a lot of reading. Rest them for a minute and the words will come back.',
+        }),
+        button('Look again', () => void load(true), 'main'),
+      ),
+    )
+  }
+
+  async function load(insist = false) {
+    page.setAttribute('aria-busy', 'true')
+    page.replaceChildren(...lines(8))
+    try {
+      show(await about(`${kind}/${id}`, insist || Date.now() - tiredAt > REST))
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'nothing_known')
+        page.replaceChildren(el('p', { textContent: problemOf(error) }))
+      else {
+        if (insist || Date.now() - tiredAt > REST) tiredAt = Date.now()
+        rest()
+      }
+    }
+    page.removeAttribute('aria-busy')
+  }
+
+  page.append(...lines(8))
+  const look = () =>
+    whenSeen(page, async () => {
+      await still()
+      await new Promise((resolve) => setTimeout(resolve, GLANCE))
+      // They've turned over already, so wait until they come back
+      if (page.isConnected) void load()
+      else look()
+    })
+  look()
+  return page
 }

@@ -1,9 +1,11 @@
 import type { Article } from '../seeds/types.ts'
 import { ApiError } from './api.ts'
+import type { Keep } from './keep.ts'
 
 /**
  * Facts about animals and habitats, asked for when someone wants to read them and never kept in
- * a save or a seed. The player's own browser asks, so each player has their own allowance. The words are Wikipedia's and the conservation status is the IUCN's, by way
+ * a save or a seed. The player's own browser asks, so each player has their own allowance, and
+ * it keeps the answers so that it seldom has to. The words are Wikipedia's and the conservation status is the IUCN's, by way
  * of GBIF. Both come from their APIs as plain text and data, so there's no page to pick apart
  * and nothing that could be a link or a tag.
  */
@@ -23,6 +25,8 @@ const WIKIPEDIA = 'https://en.wikipedia.org'
 const GBIF = 'https://api.gbif.org/v1/species'
 const PATIENCE = 6000
 const PARAGRAPHS = 3
+/** Articles change, so ask again once an answer's this old */
+const FRESH = 30 * 24 * 60 * 60_000
 
 /** The parts of an article worth reading in a game. The rest is lists, history and names. */
 const WORTH_READING =
@@ -75,6 +79,8 @@ export function createLibrary(
   /** What to look each thing up as, by `animal/red-fox` or `habitat/savanna` */
   articles: () => Promise<Record<string, Article>>,
   get: typeof fetch = (...args) => fetch(...args),
+  keep?: Keep,
+  now = Date.now,
 ) {
   const kept = new Map<string, Promise<Facts>>()
 
@@ -133,15 +139,30 @@ export function createLibrary(
     return { ...words, ...(status ? { status } : {}) }
   }
 
-  /** What's known about one thing in the game */
-  return async function about(id: string): Promise<Facts> {
-    const before = kept.get(id)
-    if (before) return before
-    const facts = articles().then((all) => {
-      const article = Object.hasOwn(all, id) ? all[id] : undefined
-      if (!article) throw new ApiError('nothing_known')
-      return lookUp(article)
-    })
+  async function find(id: string, ask: boolean): Promise<Facts> {
+    const before = await keep?.get(id)
+    if (before && now() - before.at < FRESH) return before.facts
+    if (!ask) {
+      if (before) return before.facts
+      throw new ApiError('no_answer')
+    }
+    const all = await articles()
+    const article = Object.hasOwn(all, id) ? all[id] : undefined
+    if (!article) throw new ApiError('nothing_known')
+    try {
+      const facts = await lookUp(article)
+      void keep?.set(id, { at: now(), facts })
+      return facts
+    } catch (error) {
+      // Old words are better than none
+      if (before) return before.facts
+      throw error
+    }
+  }
+
+  /** What's known about one thing in the game. Without `ask`, only if it's been read before */
+  return async function about(id: string, ask = true): Promise<Facts> {
+    const facts = kept.get(id) ?? find(id, ask)
     kept.set(id, facts)
     try {
       return await facts

@@ -12,12 +12,19 @@ type Options = {
   tabs?: Tab[]
   /** Room for two columns */
   wide?: boolean
+  /** Room for a book lying open, which has its own pages and never scrolls */
+  book?: boolean
+  /** Something to go beside the tabs */
+  tool?: HTMLElement
+  /** What a key does before anything else looks at it. Says whether it did anything */
+  onKey?: (event: KeyboardEvent) => boolean
 }
 
 /** One panel at a time, over whatever's behind it. Escape closes it, and focus stays inside. */
 export class Sheet {
   private readonly dialog = el('dialog', { className: 'sheet' })
   private closed: (() => void) | undefined
+  private onKey: Options['onKey']
   /** What a key does while a panel's open. Says whether it did anything */
   onAction: (action: string) => boolean = () => false
 
@@ -33,6 +40,7 @@ export class Sheet {
       // Walking keys mean nothing while a panel's open, but the keys for other panels do
       event.stopPropagation()
       const typing = (event.target as HTMLElement).closest('input:not([type=radio]), select')
+      if (!typing && this.onKey?.(event)) return event.preventDefault()
       const action = actionFor(event)
       if (!typing && action && action !== 'menu' && this.onAction(action)) event.preventDefault()
     })
@@ -54,6 +62,7 @@ export class Sheet {
     const same = this.title === title
     const top = this.dialog.querySelector('.inside')?.scrollTop ?? 0
     if (options.closed) this.closed = options.closed
+    this.onKey = options.onKey
     if (!this.isOpen) play('open')
     const heading = el('h2', { textContent: title, tabIndex: -1 })
     const close = el('button', { type: 'button', className: 'close', onclick: () => this.close() })
@@ -69,6 +78,7 @@ export class Sheet {
     )
     this.dialog.setAttribute('aria-label', title)
     this.dialog.classList.toggle('wide', options.wide === true)
+    this.dialog.classList.toggle('open-book', options.book === true)
     this.dialog.replaceChildren(
       el('header', {}, back, options.icon && !back && icon(options.icon), heading, close),
       ...(options.tabs
@@ -81,6 +91,7 @@ export class Sheet {
                 if (chosen) tab.setAttribute('aria-current', 'page')
                 return tab
               }),
+              options.tool,
             ),
           ]
         : []),

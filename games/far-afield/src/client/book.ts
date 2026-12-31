@@ -1,0 +1,172 @@
+import { button, el } from './dom.ts'
+
+/** Two facing pages. A phone shows them one after the other */
+export type Spread = {
+  /** `animal/red-fox`, or whatever else tells it from every other */
+  id: string
+  title: string
+  pages: () => [left: HTMLElement, right: HTMLElement | undefined]
+}
+
+const TURN = 520
+
+/** A book lying open. Its pages turn at the corners, with the arrow keys, or with a swipe. */
+export class Book {
+  readonly view = el('div', { className: 'book', tabIndex: -1 })
+  private spreads: Spread[] = []
+  private at = 0
+  private side = 0
+  private pages: [HTMLElement, HTMLElement | undefined] = [el('div'), undefined]
+  private readonly left = el('div', { className: 'leaf left' })
+  private readonly right = el('div', { className: 'leaf right' })
+  private readonly before = button('', () => this.turn(-1), 'corner before')
+  private readonly after = button('', () => this.turn(1), 'corner after')
+  private readonly narrow = matchMedia('(max-width: 44rem)')
+  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)')
+  private turning: Animation | undefined
+  private finish: (() => void) | undefined
+  private readonly turned: (spread: Spread) => void
+
+  constructor(turned: (spread: Spread) => void) {
+    this.turned = turned
+    this.before.ariaLabel = 'Previous page'
+    this.after.ariaLabel = 'Next page'
+    this.view.append(this.left, this.right, this.before, this.after)
+    this.narrow.addEventListener('change', () => {
+      this.finish?.()
+      this.side = 0
+      this.lay()
+    })
+    let from: { x: number; y: number } | undefined
+    this.view.addEventListener('pointerdown', ({ pointerType, clientX: x, clientY: y }) => {
+      from = pointerType === 'mouse' ? undefined : { x, y }
+    })
+    this.view.addEventListener('pointercancel', () => {
+      from = undefined
+    })
+    this.view.addEventListener('pointerup', ({ clientX, clientY }) => {
+      if (!from) return
+      const [dx, dy] = [clientX - from.x, clientY - from.y]
+      from = undefined
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) this.turn(dx < 0 ? 1 : -1)
+    })
+  }
+
+  /** The spread it's open at */
+  get open(): Spread | undefined {
+    return this.spreads[this.at]
+  }
+
+  /** Once the page has stopped moving, so that slow work doesn't make it stick */
+  async still() {
+    await this.turning?.finished.catch(() => {})
+  }
+
+  onKey = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean => {
+    const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[key]
+    if (!by || ctrlKey || metaKey || altKey) return false
+    this.turn(by)
+    return true
+  }
+
+  /** Bind it with these pages, and open it at one of them without turning anything. */
+  bind(spreads: Spread[], id: string) {
+    this.finish?.()
+    this.spreads = spreads
+    this.at = Math.max(
+      0,
+      spreads.findIndex((each) => each.id === id),
+    )
+    this.side = 0
+    this.load()
+    this.lay()
+  }
+
+  goTo(id: string) {
+    const to = this.spreads.findIndex((each) => each.id === id)
+    if (to >= 0 && (to !== this.at || this.side)) this.flip(to, 0, to >= this.at)
+  }
+
+  private turn(by: number) {
+    // Finish the last page first, so that quick flicks all count
+    this.finish?.()
+    const side = this.side + by
+    if (this.narrow.matches && (side === 0 || (side === 1 && this.pages[1])))
+      return this.flip(this.at, side, by > 0)
+    const to = this.at + by
+    if (to >= 0 && to < this.spreads.length) this.flip(to, by < 0 ? 1 : 0, by > 0)
+  }
+
+  private load() {
+    const spread = this.open
+    if (!spread) return
+    this.pages = spread.pages()
+    this.turned(spread)
+  }
+
+  /** What's face up on each side. With one page showing, it's on the right of the fold */
+  private get facing(): [HTMLElement | undefined, HTMLElement | undefined] {
+    return this.narrow.matches ? [undefined, this.pages[this.side] ?? this.pages[0]] : this.pages
+  }
+
+  private lay() {
+    const [left, right] = this.facing
+    const held = this.view.contains(document.activeElement)
+    this.left.replaceChildren(...(left ? [left] : []))
+    this.right.replaceChildren(...(right ? [right] : []))
+    this.before.hidden = this.at === 0 && !(this.narrow.matches && this.side)
+    this.after.hidden =
+      this.at === this.spreads.length - 1 &&
+      !(this.narrow.matches && !this.side && Boolean(this.pages[1]))
+    // Whatever had the keys may have gone with the page it was on
+    if (held && !this.view.contains(document.activeElement)) this.view.focus()
+  }
+
+  private flip(to: number, side: number, forward: boolean) {
+    this.finish?.()
+    const [wasLeft, wasRight] = this.facing
+    const held = this.view.contains(document.activeElement)
+    if (to !== this.at) {
+      this.at = to
+      this.load()
+    }
+    this.side = this.narrow.matches && this.pages[side] ? side : 0
+    const [left, right] = this.facing
+    if (this.calm.matches || !this.view.isConnected) return this.lay()
+    // The page in the air has the old one on its near side and the new one on its back, or the
+    // other way round when going back
+    const front = el('div', { className: 'leaf front' })
+    const back = el('div', { className: 'leaf back' })
+    const air = el('div', { className: 'air' }, front, back)
+    air.inert = true
+    const put = (slot: HTMLElement, page: HTMLElement | undefined) =>
+      slot.replaceChildren(...(page ? [page] : []))
+    if (forward) {
+      put(front, wasRight)
+      put(back, left)
+      put(this.right, right)
+    } else {
+      put(front, right)
+      put(back, wasLeft)
+      put(this.left, left)
+    }
+    this.view.append(air)
+    if (held && (air.contains(document.activeElement) || document.activeElement === document.body))
+      this.view.focus()
+    const flat = 'rotateY(0deg)'
+    const over = 'rotateY(-180deg)'
+    this.turning = air.animate(
+      { transform: forward ? [flat, over] : [over, flat] },
+      { duration: TURN, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' },
+    )
+    const finish = () => {
+      if (this.finish !== finish) return
+      this.finish = undefined
+      this.turning?.finish()
+      this.lay()
+      air.remove()
+    }
+    this.finish = finish
+    void this.turning.finished.then(finish, () => {})
+  }
+}
