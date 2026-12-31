@@ -1,5 +1,4 @@
 import type { Leaderboard } from '@life-games/life/server'
-import { type Palette, paint } from '../art/pen.ts'
 import { BUILD } from '../build.ts'
 import { habitatOf, whereIs } from '../play/data.ts'
 import { GROUP_TIMES, SPECIES_TIMES, timesFor, wantsAt } from '../play/desk.ts'
@@ -8,6 +7,7 @@ import { TOGETHER } from '../play/score.ts'
 import type { AnimalSeed, KitSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
+import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
 import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
@@ -17,9 +17,9 @@ import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
 import { dressing } from './portrait.ts'
 import { createQuests } from './quests.ts'
-import { pictureOf } from './scene.ts'
 import type { Sheet } from './sheet.ts'
 import { play } from './sound.ts'
+import { whenSeen } from './when-seen.ts'
 
 /** What a panel can ask the game to do */
 export type Doing = {
@@ -34,24 +34,6 @@ const row = (...children: (Node | string | false | undefined)[]) => el('li', {},
 const list = (className: string, ...children: Node[]) => el('ul', { className }, ...children)
 const text = (words: string, className = '') => el('p', { textContent: words, className })
 
-const watching = new WeakMap<Element, () => void>()
-let watcher: IntersectionObserver | undefined
-/** Draw something only once it scrolls into view, since there can be hundreds. */
-function whenSeen(element: Element, draw: () => void) {
-  watcher ??= new IntersectionObserver(
-    (entries) => {
-      for (const { isIntersecting, target } of entries) {
-        if (!isIntersecting) continue
-        watcher?.unobserve(target)
-        watching.get(target)?.()
-      }
-    },
-    { rootMargin: '200px' },
-  )
-  watching.set(element, draw)
-  watcher.observe(element)
-}
-
 export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   const { guide, api } = context
   const { world } = guide
@@ -63,28 +45,10 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   function animalPicture(animal: AnimalSeed, known: boolean, size = 88): HTMLCanvasElement {
     const canvas = el('canvas', { width: size * 2, height: size * 2, className: 'animal' })
     canvas.setAttribute('aria-hidden', 'true')
-    whenSeen(canvas, () => {
-      const brush = canvas.getContext('2d') as CanvasRenderingContext2D
-      const { marks, box, palette } = pictureOf(animal.look, animal.colours, context.drawings)
-      const [left, top, right, bottom] = box
-      const k = (size * 2 * 0.88) / Math.max(right - left, bottom - top)
-      brush.setTransform(
-        k,
-        0,
-        0,
-        k,
-        size - ((left + right) / 2) * k,
-        size - ((top + bottom) / 2) * k,
-      )
-      const all: Palette = { bark: '#6d4a34', leaf: '#6f9148', ...palette }
-      paint(brush, marks, all)
-      if (known) return
-      // Only its outline, until they've seen one
-      brush.setTransform(1, 0, 0, 1, 0, 0)
-      brush.globalCompositeOperation = 'source-in'
-      brush.fillStyle = getComputedStyle(canvas).color
-      brush.fillRect(0, 0, canvas.width, canvas.height)
-    })
+    // Only its outline, until they've seen one
+    whenSeen(canvas, () =>
+      cutOut(canvas, animal, context.drawings, known ? undefined : getComputedStyle(canvas).color),
+    )
     return canvas
   }
 
@@ -608,7 +572,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     const words = text('Opening your album…', 'soft')
     const more = button('Older photos', () => void load())
     more.hidden = true
-    sheet.open('Album', [words, page, more], { icon: 'album', tabs: tabs('Album'), wide: true })
+    sheet.open('Album', [words, page, more], { icon: 'album', wide: true })
     let before: number | undefined
     const load = async () => {
       more.disabled = true
@@ -629,17 +593,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     await load()
   }
 
-  // The guidebook, and its three pages
-
-  const tabs = (chosen: string) =>
-    (
-      [
-        ['Still to find', () => guidebook.openMissing()],
-        ['All species', () => guidebook.openSpecies()],
-        ['Album', () => void openAlbum()],
-      ] as const
-    ).map(([name, open]) => ({ name, open, chosen: name === chosen }))
-  const guidebook = createGuidebook(context, sheet, { picture: animalPicture, tabs })
+  const openGuide = createGuidebook(context, sheet, { picture: animalPicture, openPhoto })
   const quests = createQuests(context, sheet)
   const openKit = createKit(context, sheet)
   const options = createOptions(context, sheet)
@@ -705,7 +659,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     openWait,
     openKit,
     openQuests: quests,
-    openGuide: () => guidebook.openMissing(),
+    openGuide,
     openAlbum: () => void openAlbum(),
     openAchievements,
     print,
