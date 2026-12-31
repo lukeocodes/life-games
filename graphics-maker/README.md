@@ -112,7 +112,7 @@ There are two ways, and they draw the same things. Everything alive in the game 
 
 ### On the page
 
-Open <https://life-graphics-maker.netlify.app>. Start from anything in the game or a blank shape, change it, and save it. The page's address is a link to your drawing.
+Open <https://life-graphics-maker.netlify.app>. Pick a base, such as a horse, a big cat or a shark. Then build it up: a coat pattern, its colours, its size, and horns or other extras. A zebra is a horse with stripes, and a tiger is a big cat with them. You can also start from anything in the game. The page's address is a link to your drawing.
 
 To run it on your machine, use this at the top of the repository, then open <http://localhost:5183>:
 
@@ -129,18 +129,20 @@ You need Node 22.18 or later and [pnpm](https://pnpm.io). Run these at the top o
 pnpm install
 pnpm draw red-fox                       # Something from the game
 pnpm draw red-fox lion --png --size 512 # Two of them, as PNGs
-pnpm draw "quad cat stripes #d9824a"    # Something new: a shape, some words, then colours in order
+pnpm draw "pony pattern=stripes"        # Something new: a base, some words, then colours in order
+pnpm draw "lioness pattern=stripes pattern-size=1.2 #e8842a"
 pnpm draw "english-oak season=autumn"   # A plant in one season. It shows them all otherwise
 pnpm draw "english-oak variety=3"       # Another tree of the same kind
 pnpm draw "red-fox #dd6a2a=#4a90d9"     # One colour swapped for another
 pnpm draw --list owl                    # Search everything in the game
-pnpm draw --shapes quad                 # What a shape can have
+pnpm draw --shapes                      # Every base
+pnpm draw --shapes pony                 # What a base can have
 pnpm draw --all --out everything        # All of it
 ```
 
 ## Change the maker
 
-The art is the game's, in [`games/far-afield/src/art`](../games/far-afield/src/art). To add a shape, or a new word for one, draw it there and list it in `shapes.ts`. The page and the command line both read that list.
+The art is the game's, in [`games/far-afield/src/art`](../games/far-afield/src/art). Coat patterns are in `patterns.ts`, and go on any animal. To add a base, or a new word for one, draw it there and list it in `shapes.ts`. The page and the command line both read that list.
 
 `src/kept.ts` lists the pictures above. After changing it, or a drawing, run `pnpm draw --kept` to draw them and this page's tables again. A test fails if you forget.
 

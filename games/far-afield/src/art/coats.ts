@@ -22,6 +22,7 @@ export const COATS: Palette = {
   hrs: '#c08a5c',
   hrsS: '#8f603f',
   hrsL: '#ead2b4',
+  nose: '#ead2b4',
   zebL: '#ffffff',
   zeb: '#f4eee2',
   zebS: '#c9bdb4',

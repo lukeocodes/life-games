@@ -48,26 +48,31 @@
   cursor: pointer;
 }
 
-.parts {
+.every {
   display: grid;
+  gap: 0.6rem;
+}
+
+.parts,
+.coat {
+  display: grid;
+  align-items: end;
   grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
   gap: 0.6rem 1rem;
 }
 
-.parts .slide,
-.parts .pick {
+.slide,
+.pick {
   display: grid;
   gap: 0.2rem;
 }
 
-.parts fieldset,
-.parts .ticks,
-.parts > p {
+.parts fieldset {
   grid-column: 1 / -1;
 }
 
 .parts fieldset,
-.parts .ticks {
+.ticks {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
@@ -102,7 +107,8 @@
   gap: 0.5rem 1rem;
 }
 
-.colours label {
+.colours label,
+.coat label:has([type="color"]) {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -136,6 +142,19 @@
   padding: 0.6rem 0.4rem 0.4rem;
   font-size: 0.88rem;
   line-height: 1.2;
+}
+
+.bases {
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+}
+
+.bases button {
+  grid-template-rows: 3.6rem auto;
+}
+
+#maker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .found canvas {

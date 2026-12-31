@@ -2,9 +2,10 @@ import '@fontsource-variable/national-park/index.css'
 import '../../games/far-afield/src/client/styles.css'
 import './maker.css'
 import type { Drawings } from '../../games/far-afield/src/art/beasts.ts'
-import { type Part, SHAPES } from '../../games/far-afield/src/art/shapes.ts'
+import type { Part } from '../../games/far-afield/src/art/shapes.ts'
 import { button, el } from '../../games/far-afield/src/client/dom.ts'
 import type { Alive } from './alive.ts'
+import { BASES, type Base, baseName } from './bases.ts'
 import { aboutOf } from './files.ts'
 import { toCanvas } from './picture.ts'
 import { coloursIn, draw, type Recipe, readRecipe, shapeOf, writeRecipe } from './recipe.ts'
@@ -12,6 +13,7 @@ import { surprise } from './surprise.ts'
 import { toSvg } from './svg.ts'
 
 const PAGE = 36
+const OLD = ['stripes', 'few-stripes', 'bands', 'spots', 'patches', 'scales']
 
 async function start() {
   const get = async <T>(name: string): Promise<T> => {
@@ -24,7 +26,7 @@ async function start() {
   /** What someone started from, so they can go back to it */
   let first = ''
   let name = ''
-  let recipe: Recipe
+  let recipe: Recipe = readRecipe('pony').recipe
   let background = ''
 
   // What it looks like now, and saving it
@@ -91,7 +93,9 @@ async function start() {
   }
 
   // Everything that can be changed
-  const parts = el('div', { className: 'parts' })
+  const parts = el('div', { className: 'every' })
+  const base = el('strong')
+  const bases = el('div', { className: 'found bases' })
   const colours = el('div', { className: 'colours' })
   const every = el('div', { className: 'colours' })
 
@@ -138,12 +142,16 @@ async function start() {
     )
   }
 
-  function control({ word, name, range, choices, many }: Part): HTMLElement {
+  function control({ word, name, range, choices, many, colour }: Part): HTMLElement {
     const set = (value: string | undefined) => {
       if (value === undefined) delete recipe.parts[word]
       else recipe.parts[word] = value
       show()
     }
+    if (colour)
+      return swatch(name, recipe.parts[word] ?? colour, (now) => {
+        recipe.parts[word] = now
+      })
     if (range) {
       const [least, most, usual] = range
       const input = el('input', {
@@ -190,18 +198,32 @@ async function start() {
   function change(next: Recipe) {
     recipe = next
     const shape = shapeOf(recipe.shape)
-    const ticks = shape?.parts.filter(({ range, choices }) => !range && !choices) ?? []
+    // The coat goes first. Four-legged animals have older words for some patterns, so leave those
+    // out unless this one has them already
+    const coat = shape?.parts.filter(({ word }) => word.startsWith('pattern')) ?? []
+    const rest =
+      shape?.parts.filter(
+        (part) =>
+          !coat.includes(part) &&
+          (recipe.shape !== 'quad' || !OLD.includes(part.word) || part.word in recipe.parts),
+      ) ?? []
+    const ticks = rest.filter(({ range, choices, colour }) => !range && !choices && !colour)
+    base.textContent = baseName(recipe.shape)
+    const set = (title: string, list: Part[], className = '') =>
+      list.length
+        ? [el('h3', { textContent: title }), el('div', { className }, ...list.map(control))]
+        : []
     parts.replaceChildren(
-      ...(shape?.parts.filter((part) => !ticks.includes(part)).map(control) ?? []),
-      ...(ticks.length ? [el('div', { className: 'ticks' }, ...ticks.map(control))] : []),
+      ...set('Coat', coat, 'coat'),
+      ...set(
+        coat.length ? 'Body' : 'Shape',
+        rest.filter((part) => !ticks.includes(part)),
+        'parts',
+      ),
+      ...set('Extras', ticks, 'ticks'),
     )
-    if (!shape?.parts.length)
-      parts.append(
-        el('p', {
-          className: 'soft',
-          textContent: 'This one’s drawn by hand, so you can only change its colours.',
-        }),
-      )
+    for (const each of bases.querySelectorAll('button'))
+      each.setAttribute('aria-pressed', String(each.dataset.shape === recipe.shape))
     colours.replaceChildren(
       ...(shape?.colours.map(([label, usual], i) =>
         swatch(label, recipe.colours[i] ?? usual, (now) => {
@@ -220,7 +242,8 @@ async function start() {
     // A tree has few choices, so the first try can be just what's there already
     const now = writeRecipe(recipe)
     let next = recipe
-    for (let i = 0; i < 20 && writeRecipe(next) === now; i++)
+    const same = () => writeRecipe(next) === now || !draw(next, drawings).marks.length
+    for (let i = 0; i < 20 && same(); i++)
       next = surprise(recipe.shape, Math.random, plainColours())
     change(next)
   }
@@ -228,7 +251,7 @@ async function start() {
   function open(text: string, called?: string) {
     const { recipe: next } = readRecipe(text)
     first = text
-    name = called ?? shapeOf(next.shape)?.name ?? ''
+    name = called ?? baseName(next.shape)
     heading.textContent = name
     say('')
     change(next)
@@ -237,22 +260,45 @@ async function start() {
   // Choosing where to start
   const search = el('input', { type: 'search', id: 'search', placeholder: 'Fox, heron, beetle…' })
   const group = el('select', { id: 'group' })
-  const blank = Object.entries(SHAPES).map(([id, shape]) => ({
-    name: shape.name,
-    scientific: '',
-    group: 'Blank shapes',
-    recipe: id,
-  }))
-  const everything = [...alive, ...blank]
   group.append(el('option', { value: '', textContent: 'Everything' }))
-  for (const each of new Set(everything.map((one) => one.group)))
+  for (const each of new Set(alive.map((one) => one.group)))
     group.append(el('option', { value: each, textContent: each }))
+  /** A picture to press, to start from it */
+  const tile = (one: Base) => {
+    const choose = button('', () => {
+      open(one.recipe, one.name)
+      heading.focus({ preventScroll: true })
+      heading.scrollIntoView({ block: 'start' })
+    })
+    const thumb = toCanvas(draw(readRecipe(one.recipe).recipe, drawings), 128)
+    thumb.setAttribute('aria-hidden', 'true')
+    choose.append(thumb, el('span', { textContent: one.name }))
+    return choose
+  }
+
+  // The bases, one kind at a time
+  const kinds = el('div', { className: 'links kinds' })
+  function showBases(kind: string) {
+    for (const each of kinds.querySelectorAll('button'))
+      each.setAttribute('aria-pressed', String(each.textContent === kind))
+    bases.replaceChildren(
+      ...BASES.filter((one) => one.group === kind).map((one) => {
+        const made = tile(one)
+        made.dataset.shape = one.recipe.split(' ')[0]
+        made.setAttribute('aria-pressed', String(made.dataset.shape === recipe.shape))
+        return made
+      }),
+    )
+  }
+  for (const kind of new Set(BASES.map((one) => one.group)))
+    kinds.append(button(kind, () => showBases(kind)))
+
   const found = el('div', { className: 'found' })
   const more = button('Show more', () => list(true))
   let shown = 0
   function list(add = false) {
     const words = search.value.trim().toLowerCase()
-    const matches = everything.filter(
+    const matches = alive.filter(
       (one) =>
         (!group.value || one.group === group.value) &&
         `${one.name} ${one.scientific}`.toLowerCase().includes(words),
@@ -262,15 +308,7 @@ async function start() {
       shown = 0
     }
     for (const one of matches.slice(shown, shown + PAGE)) {
-      const choose = button('', () => {
-        open(one.recipe, one.name)
-        heading.focus({ preventScroll: true })
-        heading.scrollIntoView({ block: 'start' })
-      })
-      const thumb = toCanvas(draw(readRecipe(one.recipe).recipe, drawings), 128)
-      thumb.setAttribute('aria-hidden', 'true')
-      choose.append(thumb, el('span', { textContent: one.name }))
-      found.append(choose)
+      found.append(tile(one))
     }
     shown = Math.min(matches.length, shown + PAGE)
     more.hidden = shown >= matches.length
@@ -285,6 +323,7 @@ async function start() {
   const heading = el('h2', { tabIndex: -1 })
   document.querySelector('#loading')?.remove()
   document.querySelector('#maker')?.append(
+    el('section', { className: 'begin' }, el('h2', { textContent: 'Pick a base' }), kinds, bases),
     el(
       'div',
       { className: 'work' },
@@ -319,7 +358,8 @@ async function start() {
       el(
         'section',
         { className: 'change' },
-        el('h2', { textContent: 'Change it' }),
+        el('h2', { textContent: 'Build it up' }),
+        el('p', { className: 'soft' }, 'Base: ', base),
         parts,
         el('h3', { textContent: 'Colours' }),
         colours,
@@ -339,7 +379,7 @@ async function start() {
     el(
       'section',
       { className: 'begin' },
-      el('h2', { textContent: 'Start from something else' }),
+      el('h2', { textContent: 'Or start from one in the game' }),
       el(
         'div',
         { className: 'links' },
@@ -361,14 +401,14 @@ async function start() {
       // Someone's cut the link short, so start as if there wasn't one
     }
     const known =
-      alive.find((one) => one.recipe === text) ??
-      alive.find((one) => one.id === 'common-kingfisher')
+      alive.find((one) => one.recipe === text) ?? BASES.find((one) => one.recipe === 'pony')
     if (text && shapeOf(text.split(' ')[0] ?? ''))
       open(text, known?.recipe === text ? known.name : undefined)
     else if (known) open(known.recipe, known.name)
   }
   addEventListener('hashchange', fromAddress)
   fromAddress()
+  showBases(shapeOf(recipe.shape)?.group ?? 'Mammals')
   list()
 }
 
