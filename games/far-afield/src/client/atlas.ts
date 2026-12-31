@@ -1,11 +1,13 @@
 import type { LifeFrame } from '@life-games/life/frame'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
+import type { Api } from './api.ts'
 import type { Surface } from './canvas.ts'
 import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
 import { button, count, el, tile } from './dom.ts'
 import { type Found, GlobeView } from './globe.ts'
 import { icon } from './icons.ts'
+import { learnMore } from './learn.ts'
 import type { Point } from './projection.ts'
 import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
@@ -24,6 +26,7 @@ export async function get<T>(name: string): Promise<T> {
 }
 
 type Atlas = {
+  api: Api
   life: LifeFrame | undefined
   world: WorldFile
   surface: Surface
@@ -34,7 +37,7 @@ type Atlas = {
 }
 
 /** The globe, and the page beside it. Call what it gives back to show it. */
-export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
+export function createAtlas({ api, life, world, surface, say, been, close }: Atlas) {
   const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
   const { canvas } = surface
   const view = find('#view')
@@ -266,6 +269,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
             { className: 'links' },
             ...next.map((other) => button(other.name, () => chooseMap(file, view, other))),
           ),
+          learnMore({ api, life }, 'habitat', map.biome, biomes.get(map.biome)?.name ?? ''),
         ),
       )
     panel.scrollTo({ top: 0 })

@@ -171,6 +171,7 @@ async function run() {
     }
 
     const showAtlas = createAtlas({
+      api,
       life,
       world,
       surface,

@@ -1,7 +1,7 @@
 import type { Leaderboard } from '@life-games/life/server'
 import { type Palette, paint } from '../art/pen.ts'
 import { BUILD } from '../build.ts'
-import { whereIs } from '../play/data.ts'
+import { habitatOf, whereIs } from '../play/data.ts'
 import { GROUP_TIMES, SPECIES_TIMES, timesFor, wantsAt } from '../play/desk.ts'
 import { jobsOn, type Photo, progressOf, ruleFrom, worthOf } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
@@ -12,6 +12,7 @@ import { button, count, el } from './dom.ts'
 import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
 import { createKit } from './kit.ts'
+import { learnMore } from './learn.ts'
 import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
 import { dressing } from './portrait.ts'
@@ -574,8 +575,10 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           el('p', { className: 'soft' }, el('i', { textContent: animal?.scientific ?? '' })),
         ),
         el('span', { textContent: stars(n) }),
+        learnMore(context, 'animal', id, animal?.name ?? id),
       )
     })
+    const habitat = habitatOf(guide, photo.map)
     const extra = [
       photo.seen.length > 1 &&
         `${Math.round((TOGETHER[Math.min(4, photo.seen.length)] ?? 0) * 100)}% more for ${photo.seen.length} species together`,
@@ -593,6 +596,8 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           `${photo.fish ? 'Caught' : 'Taken'} on ${new Date(photo.at).toLocaleDateString('en-GB', { dateStyle: 'long' })}, at ${hour}:${minute} in the game${photo.fish ? '' : `, with the ${camera.toLowerCase()}`}.`,
           'soft',
         ),
+        habitat && el('h3', { textContent: `Habitat: ${habitat.name}` }),
+        habitat && learnMore(context, 'habitat', habitat.id, habitat.name),
       ],
       { back },
     )

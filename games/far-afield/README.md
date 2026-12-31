@@ -46,6 +46,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
 
+**Facts are looked up, not stored.** When someone presses “Learn more”, `src/server/library.ts` asks Wikipedia about the animal's scientific name or the habitat's article, and GBIF for its conservation status. It keeps the plain text of the parts worth reading and drops the rest, links included. Netlify holds each answer for two weeks.
+
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
 ## Put it on Netlify
@@ -56,6 +58,8 @@ Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netl
 
 1. Make a database, and run [`schema.sql`](schema.sql) on it.
 2. Add its connection string to the Netlify project as a secret called `DATABASE_URL`, and deploy again.
+
+Set `WIKI_CONTACT` to a web or email address that reaches you. It goes to Wikipedia with each lookup, and they allow 200 a minute with one but only 10 without.
 
 **Previews** use the same Netlify project with their own values, so they never touch real games. Make a `staging` branch of the database, then give `DATABASE_URL`, `SESSION_SECRET` and `LIFE_CLIENT_SECRET` a separate value for Deploy Previews. If your project isn't linked to a repository, upload a zip to Netlify's [build API](https://open-api.netlify.com/#tag/build/operation/createSiteBuild) with `draft=true` to get a preview instead of a live deploy.
 

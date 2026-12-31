@@ -21,6 +21,8 @@ export type PlaceSeed = { id: string; name: string; at: LonLat; maps: number; op
 export type TownSeed = { id: string; map: string; name: string; at: LonLat }
 export type RouteSeed = { from: string; to: string; kind: 'flight' | 'train' }
 export type BiomeSeed = { id: string; name: string; colour: string }
+/** Where to read about something: a Wikipedia title, and for a wild animal its scientific name */
+export type Article = { title: string; wild?: string }
 export type Side = 'N' | 'E' | 'S' | 'W'
 export type MapSeed = {
   id: string

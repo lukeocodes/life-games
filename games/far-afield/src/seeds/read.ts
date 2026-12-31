@@ -50,6 +50,7 @@ export function readSeeds(folder = BASE) {
     jobs: csv('jobs'),
     achievements: csv('achievements'),
     sea: csv('sea'),
+    articles: csv('articles'),
     settings: json('settings') as { minutesPerGameDay: number },
     world: json('world') as Topology,
     outlines: Object.fromEntries(
@@ -154,7 +155,23 @@ export function gameData(seeds: Seeds): GameData {
     const file = placeFile(seeds, id ?? '')
     if (file.open) places[id ?? ''] = { maps: file.maps, animals: file.animals }
   }
-  return { world, places }
+  return { world, places, articles: articlesOf(seeds, places) }
+}
+
+/** Animals are looked up by scientific name, unless `articles.csv` knows a better title. */
+function articlesOf(seeds: Seeds, places: GameData['places']): GameData['articles'] {
+  const chosen = new Map(seeds.articles.map((row) => [`${row.kind}/${row.id}`, row.title ?? '']))
+  const wild = new Set(seeds.animals.filter(({ kind }) => kind === 'Wild').map(({ id }) => id))
+  const articles: GameData['articles'] = {}
+  for (const [key, title] of chosen) if (key.startsWith('habitat/')) articles[key] = { title }
+  for (const { id, scientific } of Object.values(places).flatMap(({ animals }) => animals)) {
+    const key = `animal/${id}`
+    articles[key] = {
+      title: chosen.get(key) || scientific,
+      ...(wild.has(id) ? { wild: scientific } : {}),
+    }
+  }
+  return articles
 }
 
 /** The wild animals of one place, with what the big list says about each. */

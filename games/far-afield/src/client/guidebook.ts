@@ -1,4 +1,4 @@
-import { type Where, whereIs } from '../play/data.ts'
+import { habitatOf, type Where, whereIs } from '../play/data.ts'
 import { livesOn } from '../play/meet.ts'
 import type { SpotKind } from '../play/spots.ts'
 import { type Way, waysFrom, wayWords } from '../play/ways.ts'
@@ -6,6 +6,7 @@ import { whereWords } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Context } from './context.ts'
 import { count, el } from './dom.ts'
+import { learnMore } from './learn.ts'
 import type { Sheet, Tab } from './sheet.ts'
 
 type With = {
@@ -131,6 +132,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
         ),
         ...areas.map(({ id, here, way }) => {
           const where = whereIs(guide, id) as Where
+          const habitat = habitatOf(guide, id)
           const list = el('ul', { className: 'guide' })
           const area = el(
             'details',
@@ -151,6 +153,13 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
               ),
               el('span', { className: 'tag', textContent: `${here.length} to find` }),
             ),
+            habitat &&
+              el(
+                'div',
+                { className: 'habitat' },
+                el('strong', { textContent: `Habitat: ${habitat.name}` }),
+                learnMore(context, 'habitat', habitat.id, habitat.name),
+              ),
             list,
           )
           const fill = () => {
@@ -199,6 +208,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
           className: `rarity ${animal.rarity.toLowerCase().replaceAll(' ', '-')}`,
           textContent: `${animal.rarity}`,
         }),
+        learnMore(context, 'animal', animal.id, animal.name),
       ),
     )
   }
