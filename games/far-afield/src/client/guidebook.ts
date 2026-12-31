@@ -189,14 +189,14 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, tabs 
         el('p', { className: 'soft' }, el('i', { textContent: animal.scientific })),
         text(
           best
-            ? `${stars(best.stars)} Best: ${count(best.points, 'point')}. ${best.cm ? `Longest: ${best.cm} cm. ` : ''}Photographed ${best.times === 1 ? 'once' : `${best.times} times`}.`
+            ? `${stars(best.stars)} ${best.cm ? `Longest: ${best.cm} cm. ` : ''}Photographed ${best.times === 1 ? 'once' : `${best.times} times`}.`
             : `Look ${whereWords(animal)}.${need ? ` ${need}.` : ''}${onlyHere ? ' Only found here.' : ''}`,
           'soft',
         ),
         places && text(places, 'soft'),
         el('span', {
           className: `rarity ${animal.rarity.toLowerCase().replaceAll(' ', '-')}`,
-          textContent: `${animal.rarity} · up to ${count(animal.points, 'point')}`,
+          textContent: `${animal.rarity}`,
         }),
       ),
     )

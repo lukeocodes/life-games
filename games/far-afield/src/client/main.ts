@@ -10,6 +10,7 @@ import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import { Game } from './game.ts'
+import { Log } from './log.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
@@ -98,6 +99,7 @@ async function run() {
     let ahead = first.now - Date.now()
 
     const messages = find('#messages')
+    const log = new Log()
     const tell = (text: string, kind = '') => {
       const line = el('p', { textContent: text, className: kind })
       messages.append(line)
@@ -108,16 +110,15 @@ async function run() {
     const announce = ({ kind, id, pay }: News) => {
       const job = world.jobs.find((each) => each.id === id)
       const achievement = world.achievements.find((each) => each.id === id)
-      tell(
-        {
-          job: `Job done: ${job?.text}. ${coins(pay)}`,
-          achievement: `Achievement: ${achievement?.name}`,
-          quest: `Quest finished: ${id}. ${coins(pay)}`,
-          step: `Next: ${id}`,
-          tenth: `${id} species photographed. ${coins(pay)}`,
-        }[kind],
-        'good',
-      )
+      const words = {
+        job: `Job done: ${job?.text}. ${coins(pay)}`,
+        achievement: `Achievement: ${achievement?.name}`,
+        quest: `Quest finished: ${id}. ${coins(pay)}`,
+        step: `Next: ${id}`,
+        tenth: `${id} species photographed. ${coins(pay)}`,
+      }[kind]
+      tell(words, 'good')
+      log.add(words, 'good')
       if (kind !== 'step') sound('good')
     }
 
@@ -130,6 +131,7 @@ async function run() {
       now: () => Date.now() + ahead,
       say,
       tell,
+      log,
     }
     const context = shared as unknown as Context
     context.act = async (name, body, quiet = []) => {

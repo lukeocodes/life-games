@@ -1,3 +1,4 @@
+import { SPECIES_TIMES } from '../play/desk.ts'
 import type { Guest } from '../server/app.ts'
 import { ApiError, guestKey, problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
@@ -226,8 +227,12 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Taking photos',
-          'Raise your camera, put the animal in the middle and fill the frame. Bigger, clearer and rarer all score more.',
+          'Raise your camera, put the animal in the middle and fill the frame. Bigger, clearer and rarer photos are all worth more, but you’ll only find out how much at a picture desk.',
           'Your first photo of a species pays a bonus. Later ones pay less, but every new animal counts, and so does every new group in one photo. The very same animals again don’t. Taking each one alone and then together pays the most, if they’ll stay for it.',
+        ),
+        ...part(
+          'Selling photos',
+          `Every picture desk has a list of what it wants, which pays up to ${SPECIES_TIMES} times as much. There’s a new one every game day, and each country has its own, so it can pay to wait or to travel.`,
         ),
         ...part(
           'Birds and fish',

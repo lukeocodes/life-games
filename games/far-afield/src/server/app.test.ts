@@ -2,7 +2,9 @@ import { pretendLife } from '@life-games/dev/pretend-life'
 import { challengeFor } from '@life-games/life/frame'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { guideTo, landAt, whereIs } from '../play/data'
+import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
+import { worthOf } from '../play/save'
 import { type Spot, spotsOn } from '../play/spots'
 import { gameData, readSeeds } from '../seeds/read'
 import { createApp } from './app'
@@ -208,11 +210,17 @@ describe('finding and photographing', () => {
     expect(later.again).toBe('new')
     await post('go', { by: 'walk', to: 'GB-ENG-T1' })
     const before = (await post('use', { camera: 'first-camera' })).me
+    const wants = wantsAt(now, 24, 'GB', guide.animalsIn('GB'))
+    const { total } = worthOf(before, (id) => timesFor(wants, guide.animals.get(id)))
+    // Prices they saw on an old list aren't good any more
+    expect((await post('sell', { list: wants.list - 1 })).error).toBe('new_list')
+    const one = await post('sell', { n: photo.photo.n, list: wants.list })
+    expect(one.photos).toBe(1)
+    expect(one.me.unsold).toHaveLength(1)
     const sold = await post('sell')
-    expect(sold.photos).toBe(2)
-    expect(sold.total).toBe(before.worth)
-    expect(sold.total).toBeLessThanOrEqual(photo.photo.points + later.photo.points)
-    expect(sold.me.coins).toBe(before.coins + sold.total)
+    expect(sold.photos).toBe(1)
+    expect(one.total + sold.total).toBe(total)
+    expect(sold.me.coins).toBe(before.coins + total)
     expect((await post('sell')).error).toBe('nothing_to_sell')
     expect((await post('photos')).photos).toHaveLength(2)
   })
@@ -299,7 +307,7 @@ describe('film', () => {
     await post('go', { by: 'walk', to: 'GB-ENG-T1' })
     const done = await post('develop')
     expect(done.developed[0].film).toBe(true)
-    expect(done.me.worth).toBe(done.developed[0].points)
+    expect(worthOf(done.me).total).toBe(done.developed[0].points + 10)
     expect((await post('photos')).photos).toHaveLength(1)
   })
 })

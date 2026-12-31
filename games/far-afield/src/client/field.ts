@@ -46,9 +46,12 @@ export type Group = {
   fear: number
   fled?: number
   away: number
+  /** Whether the wind's giving them away to it, or hiding them */
+  scent?: 'blown' | 'hidden'
+  scentAt?: number
 }
 
-type Sign = { spot: Spot; asked?: boolean; tried?: number }
+type Sign = { spot: Spot; asked?: boolean; tried?: number; noticed?: boolean }
 
 /** The animals on a map: what gives them away, what they do when they're found, and when they run. */
 export class Field {
@@ -106,8 +109,42 @@ export class Field {
       void this.find(sign, me)
     }
     const now = performance.now()
-    for (const group of this.groups) this.frighten(group, seconds, me, speed, now)
+    for (const group of this.groups) {
+      this.frighten(group, seconds, me, speed, now)
+      this.smell(group, me, now)
+    }
+    this.notice(me, now)
     this.groups = this.groups.filter(({ fled }) => !fled || now - fled < 1600)
+  }
+
+  /** Say so when an animal begins to smell them, or when the wind starts to hide them. */
+  private smell(group: Group, me: { x: number; y: number }, now: number) {
+    if (group.fled || group.away > 420 || this.where.kind === 'sea') return
+    const down = this.downwind(group.spot, me)
+    const scent = down > 0.3 ? 'blown' : down < -0.3 ? 'hidden' : undefined
+    if (!scent || scent === group.scent || now - (group.scentAt ?? 0) < 8000) return
+    group.scent = scent
+    group.scentAt = now
+    const { name } = group.animal
+    if (scent === 'blown') this.context.log.add(`${name} can smell you`, 'risk')
+    else this.context.log.add(`${name} can’t smell you. The wind’s hiding your scent`, 'sense')
+  }
+
+  private noticedAt = 0
+  /** Say what they can hear or see signs of, and which way it is. One at a time, nearest first. */
+  private notice(me: { x: number; y: number }, now: number) {
+    if (now - this.noticedAt < 3500) return
+    const away = ({ x, y }: Spot) => Math.hypot(x - me.x, y - me.y)
+    const [sign] = [...this.signs.values()]
+      .filter(({ spot, asked, noticed }) => !asked && !noticed && away(spot) < 640)
+      .sort((a, b) => away(a.spot) - away(b.spot))
+    if (!sign) return
+    sign.noticed = true
+    this.noticedAt = now
+    const { spot } = sign
+    const quest = spot.i === this.lead ? '. It may be the one for your quest' : ''
+    const way = wayOf(spot.x - me.x, spot.y - me.y)
+    this.context.log.add(`${HINTS[spot.kind]} to the ${way}${quest}`, 'sense')
   }
 
   /** See what's at a spot. */
@@ -145,7 +182,10 @@ export class Field {
     this.groups.push(group)
     play('found')
     const known = this.context.me.best[animal.id]
-    this.context.tell(`${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`)
+    this.context.log.add(
+      `Found: ${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`,
+      'found',
+    )
     return group
   }
 
@@ -176,11 +216,11 @@ export class Field {
     if (now - group.since > 120_000 && group.away > 260) group.fear = 1
     if (group.fear < 1) return
     group.fled = now
-    const many = group.members.length
     play('gone')
     const scent = this.downwind(group.spot, me) > 0.5 && speed < 200
-    this.context.tell(
-      `Scared off: ${nameOf(animal, many)}${scent ? '. The wind took your scent to it' : ''}`,
+    this.context.log.add(
+      `${animal.name} scared off${scent ? '. The wind carried your scent' : ''}`,
+      'risk',
     )
     // The one a quest is about comes back before long
     if (group.spot.i === this.lead) setTimeout(() => void this.load(), 20_000)
@@ -453,7 +493,21 @@ export class Field {
   }
 }
 
-/** `Three red deer` or `A robin` */
+const WAYS = [
+  'east',
+  'south-east',
+  'south',
+  'south-west',
+  'west',
+  'north-west',
+  'north',
+  'north-east',
+]
+/** The nearest compass point to a direction */
+export const wayOf = (x: number, y: number) =>
+  WAYS[(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] as string
+
+/** `Red deer, three together` or `Robin` */
 export function nameOf(animal: AnimalSeed, many: number): string {
   const name = animal.name
   if (many < 2) return name

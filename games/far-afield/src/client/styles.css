@@ -471,7 +471,7 @@ aside > button {
 
 .where,
 .tracker,
-.wind-words,
+.log,
 .dock,
 .note,
 .shown,
@@ -646,7 +646,7 @@ aside > button {
   pointer-events: none;
 }
 
-.vane {
+.wind svg {
   position: absolute;
   top: 0;
   right: 0;
@@ -656,41 +656,37 @@ aside > button {
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
 }
 
-.vane svg {
-  display: block;
-}
-
-.vane path {
+.wind path {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.vane .plate {
+.wind .plate {
   fill: var(--canvas);
   stroke: var(--brass);
   stroke-width: 2;
 }
 
-.vane .arms,
-.vane .points {
+.wind .arms,
+.wind .points {
   fill: none;
   stroke: var(--brass);
   stroke-width: 2;
 }
 
-.vane .points {
+.wind .points {
   stroke: var(--thread);
   stroke-width: 1.7;
 }
 
-.vane .arrow {
+.wind .arrow {
   fill: var(--thread);
   stroke: var(--canvas-low);
   stroke-width: 1.5;
   paint-order: stroke;
 }
 
-.vane .cap {
+.wind .cap {
   fill: var(--brass);
   stroke: var(--canvas-low);
 }
@@ -701,18 +697,6 @@ aside > button {
 
 .bad .arrow {
   fill: #ff7a5c;
-}
-
-/* The words come out from under the map */
-.wind-words {
-  position: absolute;
-  top: 2.6rem;
-  left: 0.45rem;
-  width: 5.4rem;
-  padding: 0.3rem 0.4rem;
-  font-size: 0.84rem;
-  line-height: 1.2;
-  text-align: center;
 }
 
 .hud .middle {
@@ -842,9 +826,69 @@ canvas.thing {
   height: 100%;
 }
 
-.hud.looking > :not(.shown, .dock),
+.hud.looking > :not(.shown, .dock, .log),
 .map:has(.fishing) .dock {
   display: none;
+}
+
+/* What's happened lately, like a chat */
+.hud .log {
+  right: 0.75rem;
+  bottom: 5.6rem;
+  width: 17.5rem;
+  max-height: min(13rem, 30vh);
+  padding: 0.5rem 0.7rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: auto;
+  background: rgb(34 53 44 / 0.88);
+  font-size: 0.86rem;
+  line-height: 1.35;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tile) transparent;
+}
+
+.log:empty {
+  display: none;
+}
+
+.log p + p {
+  margin-top: 0.2rem;
+}
+
+.log .when {
+  color: var(--thread-soft);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.log-sense {
+  color: #c9d8c8;
+}
+
+.log-found {
+  color: #9be29f;
+}
+
+.log-risk {
+  color: #ffb199;
+}
+
+.log-good {
+  color: var(--brass);
+}
+
+/* Clear of the camera's controls */
+.hud.looking .log {
+  bottom: 13rem;
+}
+
+/* With room beside the slots, it can go right in the corner */
+@media (min-width: 92rem) {
+  .hud .log,
+  .hud.looking .log {
+    bottom: 0.75rem;
+  }
 }
 
 .shown {
@@ -862,6 +906,13 @@ canvas.thing {
 
 .shown:empty {
   display: none;
+}
+
+.times {
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 800;
 }
 
 .shown .tag {
@@ -1841,16 +1892,9 @@ legend {
     right: 3.9rem;
   }
 
-  .vane {
+  .wind svg {
     width: 3.4rem;
     height: 3.4rem;
-  }
-
-  .wind-words {
-    top: 3.7rem;
-    left: -3.05rem;
-    width: 6.2rem;
-    font-size: 0.8rem;
   }
 
   .shown {
@@ -1888,6 +1932,20 @@ legend {
 
   .hud .middle {
     bottom: 7.6rem;
+  }
+
+  /* The last few lines, above the slots and any button */
+  .hud .log {
+    right: 0.5rem;
+    bottom: 11rem;
+    width: min(15rem, 62vw);
+    max-height: 5.4rem;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.8rem;
+  }
+
+  .hud.looking .log {
+    display: none;
   }
 
   #messages {
@@ -1959,4 +2017,11 @@ legend {
 /* Whatever's scrolled to stays clear of the mirror */
 .inside:has(.mirror) {
   scroll-padding: 14rem 0 1rem;
+}
+
+.card .wanted {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.5rem;
 }

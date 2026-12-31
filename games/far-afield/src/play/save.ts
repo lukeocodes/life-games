@@ -113,7 +113,7 @@ export const fitsSlot = ({ id, kind }: { id: string; kind: string }) =>
   SWITCHED.includes(id)
 
 export const START_COINS = 100
-/** For the first photo of each species */
+/** Paid at the picture desk for the first photo of each species */
 export const NEW_PAY = 10
 /** A bonus at every tenth species */
 export const TENTH_PAY = 100
@@ -345,7 +345,6 @@ export function record(save: Save, photo: Photo, facts: Omit<Facts, 'film'>, rul
     const { id } = each
     const before = save.best[id]
     keepBest(save, photo, each, 1)
-    if (!before) pay(save, NEW_PAY * (firsts.get(id) ?? 1))
     if (before || Object.keys(save.best).length % 10) continue
     pay(save, TENTH_PAY)
     news.push({ kind: 'tenth', id: String(Object.keys(save.best).length), pay: TENTH_PAY })
@@ -400,20 +399,35 @@ export const AFTER = 0.3
 /** After this many of a species in a day, the picture desk has seen enough of them. */
 const PLENTY = 5
 
-/** What every unsold photo earns now, in the order they were taken. */
-export function worthOf(save: Pick<Save, 'unsold' | 'today'>): {
-  coins: number[]
-  sold: Record<string, number>
-} {
-  const sold = { ...save.today.sold }
-  const coins = save.unsold.map(({ seen, bonus }) => {
-    let sum = 0
-    for (const [id, points, first = 1] of seen) {
+export type Price = {
+  coins: number
+  /** What it would earn if nothing in it was on the desk's list, and wasn't new either */
+  base: number
+  /** Coins on top for first photos */
+  first: number
+}
+
+/**
+ * What some photos earn now, in the order they were taken. `times` says how much more than its
+ * ordinary value the picture desk is paying for a species.
+ */
+export function worthOf(
+  { unsold, today }: Pick<Save, 'unsold' | 'today'>,
+  times: (id: string) => number = () => 1,
+): { prices: Price[]; total: number; sold: Record<string, number> } {
+  const sold = { ...today.sold }
+  const prices = unsold.map(({ seen, bonus }) => {
+    let [sum, base, first] = [0, 0, 0]
+    for (const [id, points, share = 1] of seen) {
       const after = (sold[id] ?? 0) < PLENTY ? AFTER : AFTER / 3
-      sum += points * (after + (1 - after) * first)
+      const value = points * (after + (1 - after) * share)
+      base += value
+      sum += value * times(id)
+      first += NEW_PAY * share
       sold[id] = (sold[id] ?? 0) + 1
     }
-    return Math.max(1, Math.round(sum * (1 + bonus)))
+    const whole = (n: number) => Math.max(1, Math.round(n * (1 + bonus)))
+    return { coins: whole(sum) + first, base: whole(base), first }
   })
-  return { coins, sold }
+  return { prices, total: prices.reduce((all, { coins }) => all + coins, 0), sold }
 }

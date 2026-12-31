@@ -97,6 +97,7 @@ export const PROBLEMS: Record<string, string> = {
   nothing_there: 'Whatever it was has gone.',
   got_away: 'It got away.',
   only_on_life: 'That’s only there when you play on Life.',
+  new_list: 'The picture desk has just put up a new list, so the prices have changed.',
   too_soon: 'Give it a second.',
   life_unavailable: 'Life isn’t answering. Try again in a minute.',
   rate_limited: 'That was a lot at once. Try again in a minute.',

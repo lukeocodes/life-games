@@ -1,7 +1,8 @@
 import type { Leaderboard } from '@life-games/life/server'
 import { type Palette, paint } from '../art/pen.ts'
 import { whereIs } from '../play/data.ts'
-import { jobsOn, type Photo, progressOf, ruleFrom } from '../play/save.ts'
+import { GROUP_TIMES, SPECIES_TIMES, timesFor, wantsAt } from '../play/desk.ts'
+import { jobsOn, type Photo, progressOf, ruleFrom, worthOf } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
 import type { AnimalSeed, KitSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
@@ -230,30 +231,90 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   function openDesk() {
     const { me } = context
     const { shots } = me.film
+    const { minutesPerGameDay } = guide.world
+    const place = guide.placeOf(me.place)
+    const wants = wantsAt(context.now(), minutesPerGameDay, place, guide.animalsIn(place))
+    const times = (id: string) => timesFor(wants, guide.animals.get(id))
+    const sell = async (n?: number) => {
+      const sold = await context.act('sell', { n, list: wants.list })
+      if (sold) {
+        const words = `Sold ${count(sold.photos, 'photo')} for ${coins(sold.total)}`
+        context.tell(words)
+        context.log.add(words, 'good')
+        play('coins')
+      }
+      openDesk()
+    }
+    const left = Math.max(1, Math.ceil((wants.until - context.now()) / 60_000))
+    const wanted = (name: string, n: number) =>
+      row(
+        el('strong', { textContent: name }),
+        el('span', { className: 'times', textContent: `×${n}` }),
+      )
+    // Each is priced as if it's the only one they sell
+    const photos = me.unsold
+      .map((photo) => ({
+        photo,
+        price: worthOf({ unsold: [photo], today: me.today }, times).prices[0],
+      }))
+      .sort((a, b) => (b.price?.coins ?? 0) - (a.price?.coins ?? 0))
+    const SHOWN = 24
     sheet.open('Picture desk', [
       purse(),
       el(
         'section',
         { className: 'card' },
+        el('h3', { textContent: 'Wanted today' }),
+        text(
+          `These pay extra. There’s a new list in ${count(left, 'minute')}, so you can sell now or hold on to a photo until it’s wanted.`,
+        ),
+        list(
+          'shop wanted',
+          ...wants.species.map((id) => wanted(guide.animals.get(id)?.name ?? '', SPECIES_TIMES)),
+          wanted(`Any ${wants.group.toLowerCase()}`, GROUP_TIMES),
+        ),
+      ),
+      el(
+        'section',
+        { className: 'card' },
         el('h3', {
-          textContent: me.unsold.length
-            ? `${count(me.unsold.length, 'photo')} to sell`
+          textContent: photos.length
+            ? `${count(photos.length, 'photo')} to sell`
             : 'Nothing to sell yet',
         }),
         text(
           'The first photo of a species pays a bonus. After that, each new animal and each new group pays a little, and the very same ones pay nothing twice. Everything stays in your album.',
+          'soft',
         ),
-        me.unsold.length > 0 &&
+        photos.length > 0 &&
           button(
-            `Sell for ${coins(me.worth)}`,
-            async () => {
-              const sold = await context.act('sell')
-              if (sold) context.tell(`Sold for ${coins(sold.total)}`)
-              if (sold) play('coins')
-              openDesk()
-            },
+            `Sell ${photos.length > 1 ? 'them all' : 'it'} for ${coins(worthOf(me, times).total)}`,
+            () => void sell(),
             'main',
           ),
+        photos.length > 1 &&
+          list(
+            'shop',
+            ...photos.slice(0, SHOWN).map(({ photo, price }) => {
+              const names = photo.seen.map(([id]) => {
+                const n = times(id)
+                return `${guide.animals.get(id)?.name}${n > 1 ? ` ×${n}` : ''}`
+              })
+              return row(
+                el(
+                  'div',
+                  {},
+                  el('strong', { textContent: names.join(', ') }),
+                  text(
+                    `Usually ${coins(price?.base ?? 0)}${price?.first ? `, and ${price.first} more for a first photo` : ''}`,
+                    'soft',
+                  ),
+                ),
+                button(`Sell for ${coins(price?.coins ?? 0)}`, () => void sell(photo.n)),
+              )
+            }),
+          ),
+        photos.length > SHOWN && text(`And ${count(photos.length - SHOWN, 'more photo')}.`, 'soft'),
       ),
       shots > 0 &&
         el(
@@ -488,7 +549,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       el('span', { textContent: captionOf(photo) }),
       el('span', {
         className: 'soft',
-        textContent: `${stars(Math.max(...photo.seen.map((each) => each.stars)))} ${count(photo.points, 'point')}`,
+        textContent: stars(Math.max(...photo.seen.map((each) => each.stars))),
       }),
     )
     return open
@@ -496,7 +557,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
 
   function openPhoto(photo: Photo, back: () => void) {
     const camera = guide.kit.get(photo.camera)?.name ?? ''
-    const facts = photo.seen.map(({ id, many, points, stars: n }) => {
+    const facts = photo.seen.map(({ id, many, stars: n }) => {
       const animal = guide.animals.get(id)
       return row(
         el(
@@ -505,7 +566,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           el('strong', { textContent: `${animal?.name}${many > 1 ? `, ${many} of them` : ''}` }),
           el('p', { className: 'soft' }, el('i', { textContent: animal?.scientific ?? '' })),
         ),
-        el('span', { textContent: `${stars(n)} ${count(points, 'point')}` }),
+        el('span', { textContent: stars(n) }),
       )
     })
     const extra = [
@@ -520,7 +581,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       [
         print(photo, 1080),
         list('shop', ...facts),
-        extra.length > 0 && text(`${extra.join('. ')}. ${count(photo.points, 'point')} in all.`),
+        extra.length > 0 && text(`${extra.join('. ')}.`),
         text(
           `${photo.fish ? 'Caught' : 'Taken'} on ${new Date(photo.at).toLocaleDateString('en-GB', { dateStyle: 'long' })}, at ${hour}:${minute} in the game${photo.fish ? '' : `, with the ${camera.toLowerCase()}`}.`,
           'soft',

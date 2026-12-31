@@ -4,6 +4,7 @@ import type { Guide } from '../play/data.ts'
 import type { Me } from '../server/play.ts'
 import type { Action, Answer, Api } from './api.ts'
 import { button, el } from './dom.ts'
+import type { Log } from './log.ts'
 
 /** What every part of the page shares */
 export type Context = {
@@ -25,6 +26,8 @@ export type Context = {
   say: (text: string) => void
   /** Show a line of words for a few seconds */
   tell: (text: string) => void
+  /** What's happened lately, which stays on the screen */
+  log: Log
 }
 
 /** A link to somewhere else. In a frame, only Life can open one. */

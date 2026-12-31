@@ -3,7 +3,7 @@ import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
 import { type Where, whereIs } from '../play/data.ts'
 import { boxAt } from '../play/meet.ts'
-import { NEW_PAY, SWITCHED } from '../play/save.ts'
+import { SWITCHED } from '../play/save.ts'
 import { isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
@@ -13,7 +13,7 @@ import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { Field, type Group } from './field.ts'
+import { Field, type Group, nameOf, wayOf } from './field.ts'
 import { Finder, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
@@ -53,16 +53,6 @@ const SCREENS: [action: string, picture: IconName, name: string][] = [
   ['album', 'album', 'Album'],
   ['awards', 'awards', 'Achievements'],
   ['menu', 'cog', 'Menu'],
-]
-const POINTS = [
-  'east',
-  'south-east',
-  'south',
-  'south-west',
-  'west',
-  'north-west',
-  'north',
-  'north-east',
 ]
 /** Which door they come out of after each kind of journey */
 const ARRIVALS: Record<string, string> = { flight: 'airport', train: 'station', port: 'harbour' }
@@ -135,6 +125,8 @@ export class Game {
   private readonly purse = el('p', { className: 'coins' })
   private readonly tracker = el('button', { type: 'button', className: 'tracker' })
   private readonly wind = el('p', { className: 'wind' })
+  /** Where the wind was last said to be from */
+  private windFrom = ''
   private readonly slots = el('div', { className: 'slot-bar' })
   private readonly screens = el('div', { className: 'screens' })
   private readonly prompt = button('', () => this.target?.act(), 'main prompt')
@@ -178,10 +170,9 @@ export class Game {
       this.small.setAttribute('aria-expanded', String(big))
     }
     this.tracker.onclick = () => this.panels.openQuests()
-    this.wind.append(
-      el('span', { className: 'vane' }, vane()),
-      el('span', { className: 'wind-words' }),
-    )
+    this.wind.append(vane())
+    this.wind.setAttribute('role', 'img')
+    context.log.clock = () => this.hourNow()
     this.slots.setAttribute('role', 'group')
     this.slots.setAttribute('aria-label', 'Slots')
     this.hud = el(
@@ -192,6 +183,7 @@ export class Game {
       this.small,
       this.wind,
       this.shown,
+      context.log.view,
       el('div', { className: 'middle' }, this.note, this.prompt, this.port),
       el('div', { className: 'dock' }, this.slots, this.screens),
     )
@@ -260,7 +252,8 @@ export class Game {
     this.scene.dress(this.moment().day)
     this.drawSmall()
     this.refresh()
-    context.say(`${where.name}. ${this.time()}`)
+    context.log.add(`${where.name}, in ${SEASONS[this.scene.season].toLowerCase()}`)
+    this.windFrom = ''
   }
 
   /** Ask to go somewhere, and go there if it's allowed. */
@@ -288,12 +281,13 @@ export class Game {
       this.where.at,
     )
 
-  private time(): string {
+  private hourNow(): string {
     const { hour } = this.moment()
     const minutes = Math.floor((hour % 1) * 6) * 10
-    const clock = `${Math.floor(hour)}`.padStart(2, '0')
-    return `${clock}:${`${minutes}`.padStart(2, '0')}, ${SEASONS[this.scene.season]}`
+    return `${`${Math.floor(hour)}`.padStart(2, '0')}:${`${minutes}`.padStart(2, '0')}`
   }
+
+  private time = () => `${this.hourNow()}, ${SEASONS[this.scene.season]}`
 
   private drawSmall() {
     const signs = this.land.ways.map((way) => {
@@ -536,45 +530,55 @@ export class Game {
   /** A print of the photo just taken, for a few seconds. */
   private showPhoto(answer: Answer<'photo'> | Answer<'land'>) {
     this.shownUntil = performance.now() + 5200
+    const { log, guide } = this.context
     const film = 'film' in answer && answer.film
+    const lines = (...words: string[]) =>
+      this.shown.replaceChildren(...words.map((textContent) => el('p', { textContent })))
     if (film) {
       const caught = 'caught' in answer ? (answer.caught ?? 0) : 0
-      this.shown.replaceChildren(
-        el('p', {
-          textContent: `${caught ? 'Click. You’ll see it once the roll’s developed.' : 'Click. Nothing in that one, you suspect.'} ${answer.left} left.`,
-        }),
-      )
+      const words = caught
+        ? 'You’ll see it once the roll’s developed.'
+        : 'Nothing in that one, you suspect.'
+      lines(`Click. ${words} ${answer.left} left.`)
+      log.add(`Photo taken on film. ${answer.left} left`, 'photo')
     } else if (!answer.photo) {
-      this.shown.replaceChildren(
-        el('p', {
-          textContent:
-            'again' in answer && answer.again === 'same'
-              ? 'You have this one already, and at least as good. Find another, or a different group.'
-              : 'No animals in that one. Get closer, or zoom in.',
-        }),
+      const same = 'again' in answer && answer.again === 'same'
+      lines(
+        same
+          ? 'You have this one already, and at least as good. Find another, or a different group.'
+          : 'No animals in that one. Get closer, or zoom in.',
+      )
+      log.add(
+        same ? 'Photo taken, but you have a better one' : 'Photo taken, with no animals in it',
+        'photo',
       )
     } else {
       const { photo, isNew } = answer
       const better = 'again' in answer && answer.again === 'better'
-      const { guide } = this.context
+      const nameAt = (id: string) => guide.animals.get(id)?.name ?? ''
+      const starred = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`
       this.shown.replaceChildren(
         this.panels.print(photo, 560),
-        ...photo.seen.map(({ id, stars, points }) =>
+        ...photo.seen.map(({ id, stars }) =>
           el(
             'p',
             {},
-            el('strong', { textContent: guide.animals.get(id)?.name ?? '' }),
+            el('strong', { textContent: nameAt(id) }),
             photo.fish ? ` ${photo.fish.cm.toLocaleString('en-GB')} cm ` : ' ',
-            `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)} ${count(points, 'point')} `,
-            isNew?.includes(id) &&
-              el('span', { className: 'tag', textContent: `New! ${NEW_PAY} coins` }),
+            `${starred(stars)} `,
+            isNew?.includes(id) && el('span', { className: 'tag', textContent: 'New!' }),
           ),
         ),
         ...(better
           ? [el('p', { textContent: 'Better than before, so it takes that one’s place.' })]
           : []),
       )
-      this.context.say(this.shown.textContent ?? '')
+      const inIt = photo.seen.map(({ id, many, stars }) => {
+        const animal = guide.animals.get(id)
+        const name = animal ? nameOf(animal, photo.fish ? 1 : many) : ''
+        return `${name}${photo.fish ? `, ${photo.fish.cm.toLocaleString('en-GB')} cm` : ''} ${starred(stars)}${isNew?.includes(id) ? ' New!' : ''}`
+      })
+      log.add(`${photo.fish ? 'Caught' : 'Photo taken'}: ${inIt.join('. ')}`, 'photo')
     }
   }
 
@@ -741,7 +745,7 @@ export class Game {
       this.context.guide.world.minutesPerGameDay,
       this.where.at,
     )
-    this.context.say(`You waited. It's about ${Math.round(now.hour) % 24} o'clock`)
+    this.context.log.add(`You waited. It’s about ${Math.round(now.hour) % 24} o’clock`)
     void this.field.load()
   }
 
@@ -1163,35 +1167,33 @@ export class Game {
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
     around({ sea: this.where.kind === 'sea', night, town: this.where.kind === 'town' })
-    this.showWind(set)
+    this.showWind()
   }
 
-  /** Which way the wind blows, and what it means for the nearest animal */
-  private showWind(set: (element: HTMLElement, text: string) => void) {
-    const { field, me, wind } = this
+  /** Which way the wind blows, coloured by what it means for the nearest animal */
+  private showWind() {
+    const { field, me, wind, where } = this
     const [x, y] = field.wind()
-    const angle = Math.atan2(y, x)
-    const words = wind.lastElementChild as HTMLElement
     const arrow = wind.querySelector('.arrow') as SVGElement
     // A vane points into the wind, and winds are named for where they come from
-    arrow.style.rotate = `${angle + Math.PI}rad`
-    const from = POINTS[(Math.round((angle + Math.PI) / (Math.PI / 4)) + 8) % 8]
+    arrow.style.rotate = `${Math.atan2(-y, -x)}rad`
+    const from = wayOf(-x, -y)
+    if (from !== this.windFrom) {
+      wind.setAttribute('aria-label', `Wind from the ${from}`)
+      // Out at sea nothing can smell them
+      if (where.kind !== 'sea')
+        this.context.log.add(
+          this.windFrom ? `The wind has turned. It’s from the ${from}` : `Wind from the ${from}`,
+          'sense',
+        )
+      this.windFrom = from
+    }
     const near = field.groups
       .filter(({ fled, away }) => !fled && away < 600)
       .sort((a, b) => a.away - b.away)[0]
     const down = near && field.downwind(near.spot, me)
-    const good = down !== undefined && down < -0.3
-    const bad = down !== undefined && down > 0.3
-    wind.classList.toggle('good', good)
-    wind.classList.toggle('bad', bad)
-    set(
-      words,
-      bad
-        ? 'Your scent’s blowing to it'
-        : good
-          ? 'The wind’s hiding your scent'
-          : `Wind from the ${from}`,
-    )
+    wind.classList.toggle('good', down !== undefined && down < -0.3)
+    wind.classList.toggle('bad', down !== undefined && down > 0.3)
   }
 }
 

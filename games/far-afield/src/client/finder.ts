@@ -538,7 +538,7 @@ export class Finder {
           (group && group.animal.cm < 12
             ? 'Too small to make out. Creep closer, or use a close-up lens'
             : 'Too small to make out. Zoom in, or get closer'),
-        size === 'small' && 'Small, so it earns less. Get closer, or use a longer lens',
+        size === 'small' && 'Small in the photo. Get closer, or use a longer lens',
       ]
         .filter(Boolean)
         .join(' · ')

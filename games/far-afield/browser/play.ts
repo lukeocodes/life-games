@@ -250,6 +250,11 @@ try {
     await page.waitForTimeout(400)
     await picture('9-photo')
     assert.equal(Object.keys((await saved()).best).length, 1)
+    // The log says what was found and what's in the photo, and nothing says what it's worth yet
+    const log = game.locator('.log')
+    for (const words of ['Found: ', 'Photo taken: ', 'Wind from the'])
+      await log.getByText(words).first().waitFor()
+    assert.doesNotMatch(await game.locator('.shown').innerText(), /point|coin/)
   })
 
   await step('uses every key with the camera up', async () => {
@@ -297,21 +302,26 @@ try {
       stop.x + ((spot.x - stop.x) / far) * 80,
       stop.y + ((spot.y - stop.y) / far) * 80,
     ]
-    await skip((save) => (save.spot = [Math.round(x), Math.round(y), 1]))
     const prompt = game.locator('.prompt')
-    await game.locator('#messages', { hasText: /\w/ }).waitFor()
-    await prompt.getByText('Go into London').waitFor()
-    await picture('9-glow-near')
     const box = await view.boundingBox()
     assert(box)
     let found = false
-    search: for (let py = 0.3; py < 0.75; py += 0.04)
-      for (let px = 0.25; px < 0.8; px += 0.03) {
-        await page.mouse.move(box.x + box.width * px, box.y + box.height * py)
-        await page.waitForTimeout(25)
-        found = (await prompt.textContent())?.includes('Raise your camera') ?? false
-        if (found) break search
+    // On some winds the animal smells them and runs before it's pointed at, so try again
+    search: for (let tries = 0; tries < 4; tries++) {
+      await skip((save) => (save.spot = [Math.round(x), Math.round(y), 1]))
+      await game.locator('.log', { hasText: 'Found: ' }).waitFor()
+      await prompt.getByText('Go into London').waitFor()
+      if (!tries) await picture('9-glow-near')
+      for (let py = 0.3; py < 0.75; py += 0.04) {
+        for (let px = 0.25; px < 0.8; px += 0.03) {
+          await page.mouse.move(box.x + box.width * px, box.y + box.height * py)
+          await page.waitForTimeout(25)
+          found = (await prompt.textContent())?.includes('Raise your camera') ?? false
+          if (found) break search
+        }
+        if (await game.locator('.log', { hasText: 'scared off' }).isVisible()) break
       }
+    }
     assert(found, 'Pointing at the animal chooses it')
     await picture('9-glow-pointed')
     await page.mouse.move(box.x + 5, box.y + box.height - 5)
@@ -325,7 +335,7 @@ try {
     await place.getByText('London').waitFor()
     await goIn('GB-ENG-T1', 'picture')
     await picture('10-desk')
-    await sheet.getByRole('button', { name: /^Sell for/ }).click()
+    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
     assert((await saved()).coins > 100, 'Selling pays')
   })
@@ -407,9 +417,16 @@ try {
   })
 
   await step('catches a fish', async () => {
-    await standBy('GB-ENG-07', 'river', undefined, 110)
-    // Nobody can cast in the same second as taking a photo
-    await page.waitForTimeout(900)
+    // An animal in reach comes before the water, so fish where there isn't one
+    let quiet = false
+    for (const each of mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')) {
+      await standBy('GB-ENG-07', 'river', [each.i], 110)
+      // Nobody can cast in the same second as taking a photo
+      await page.waitForTimeout(900)
+      quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
+      if (quiet) break
+    }
+    assert(quiet, 'Nowhere quiet to fish')
     let caught = false
     for (let tries = 0; tries < 6 && !caught; tries++) {
       await press('Fish here')
@@ -502,7 +519,7 @@ try {
       save.quest.offers = []
     })
     await goIn('KE-T2', 'picture')
-    await sheet.getByRole('button', { name: /^Sell for/ }).click()
+    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
     await tap('Escape')
     await tap('q')

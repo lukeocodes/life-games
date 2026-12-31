@@ -3,6 +3,7 @@ import { seasonOf } from '../art/palette.ts'
 import { CHOICES, isMany } from '../art/person.ts'
 import { isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
 import { type GameData, guideTo, landAt, type Where, whereIs } from '../play/data.ts'
+import { timesFor, wantsAt } from '../play/desk.ts'
 import { isBusy, livesAt, membersOf, pickOne, STAY, tierOf, whenAt } from '../play/meet.ts'
 import { advance, follow, type Happened, leadsFor, lureOf, opening } from '../play/quests.ts'
 import {
@@ -44,8 +45,6 @@ export type Turn = {
 /** What the page is told about a save. The points of photos on film stay secret. */
 export type Me = Omit<Save, 'film' | 'taken'> & {
   film: { left: number; rolls: number; shots: number }
-  /** What the picture desk would pay for everything they haven't sold */
-  worth: number
 }
 
 /** The faster of running and cycling, in units a second, with some to spare */
@@ -505,17 +504,23 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       return {}
     },
 
-    /** Sell every photo that hasn't been sold. They all stay in the album. */
+    /** Sell one photo, or every one that hasn't been sold. They all stay in the album. */
     async sell(turn: Turn) {
-      const { save, now } = turn
+      const { save, now, body } = turn
       inTown(turn)
-      if (!save.unsold.length) throw new Refusal(400, 'nothing_to_sell')
-      const { coins, sold } = worthOf(save)
-      const total = coins.reduce((sum, each) => sum + each, 0)
-      const photos = save.unsold.length
+      const place = guide.placeOf(save.place)
+      const wants = wantsAt(now, guide.world.minutesPerGameDay, place, guide.animalsIn(place))
+      const unsold = save.unsold.filter(({ n }) => body.n === undefined || n === body.n)
+      if (!unsold.length) throw new Refusal(400, 'nothing_to_sell')
+      // The list may have changed while they were looking at the prices
+      if (body.list !== undefined && body.list !== wants.list) throw new Refusal(409, 'new_list')
+      const { total, sold } = worthOf({ unsold, today: save.today }, (id) =>
+        timesFor(wants, guide.animals.get(id)),
+      )
+      const photos = unsold.length
       pay(save, total)
       save.today.sold = sold
-      save.unsold = []
+      save.unsold = save.unsold.filter((each) => !unsold.includes(each))
       return {
         total,
         photos,
@@ -682,8 +687,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
 
     view(save: Save): Me {
       const { film, taken: _, ...rest } = save
-      const worth = worthOf(save).coins.reduce((sum, each) => sum + each, 0)
-      return { ...rest, film: { ...film, shots: film.shots.length }, worth }
+      return { ...rest, film: { ...film, shots: film.shots.length } }
     },
   }
 }

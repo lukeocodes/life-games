@@ -3,6 +3,7 @@ import { gameData, readSeeds } from '../seeds/read'
 import { ACROSS, TILE } from '../world/land'
 import { hides } from './cover'
 import { guideTo, landAt, whereIs } from './data'
+import { timesFor, wantsAt } from './desk'
 import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } from './meet'
 import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
 import { bonusOf, fullShare, judge } from './score'
@@ -285,7 +286,7 @@ describe('taking the same animals again', () => {
       const at = { at: 0, map: '', day: 1, hour: 9, x: 0, y: 0, w: 1, camera: '', film: false }
       record(save, { ...at, n: i + 1, who, seen, points }, facts, rules)
     })
-    return save.earned + worthOf(save).coins.reduce((sum, each) => sum + each, 0)
+    return save.earned + worthOf(save).total
   }
 
   it('pays a bonus for the first, less for others, and nothing for the very same', () => {
@@ -297,8 +298,59 @@ describe('taking the same animals again', () => {
     expect(earn('fox1+owl1', 'fox1+owl1')).toBe(earn('fox1+owl1'))
   })
 
+  it('pays more for what the picture desk wants, on top of the same ordinary value', () => {
+    const save = newSave({}, 'GB-ENG-T1', 0)
+    save.unsold = [
+      { n: 1, seen: [['fox', 100, 1]], bonus: 0 },
+      { n: 2, seen: [['owl', 100, 0]], bonus: 0 },
+    ]
+    const wanted = worthOf(save, (id) => (id === 'fox' ? 3 : 1))
+    expect(wanted.prices).toEqual([
+      { coins: 310, base: 100, first: 10 },
+      { coins: 30, base: 30, first: 0 },
+    ])
+    expect(wanted.total).toBe(340)
+  })
+
   it('pays more for the risk of taking each one alone first', () => {
     expect(earn('fox1', 'owl1', 'fox1+owl1')).toBeGreaterThan(earn('fox1+owl1', 'fox1', 'owl1'))
     expect(earn('fox1+owl1')).toBeGreaterThan(earn('fox1'))
+  })
+})
+
+describe('what the picture desk wants', () => {
+  const day = 24 * 60_000
+  const british = guide.animalsIn('GB')
+  const on = (list: number, place = 'GB') =>
+    wantsAt(list * day + 5, 24, place, guide.animalsIn(place))
+
+  it('keeps to one list all day, then has another', () => {
+    expect(wantsAt(100 * day, 24, 'GB', british)).toEqual(wantsAt(101 * day - 1, 24, 'GB', british))
+    expect(on(100).until).toBe(101 * day)
+    expect(on(101).species).not.toEqual(on(100).species)
+    expect(on(100, 'KE').species).not.toEqual(on(100).species)
+  })
+
+  it('always wants something anyone could find, and gets round to every group', () => {
+    const groups = new Set<string>()
+    for (let list = 0; list < 200; list++)
+      for (const place of ['GB', 'KE']) {
+        const { species, group } = on(list, place)
+        expect(new Set(species).size).toBe(3)
+        const easy = guide.animals.get(species[0] ?? '')
+        expect(easy?.seen).toBe('walk')
+        expect(['Common', 'Uncommon']).toContain(easy?.rarity)
+        groups.add(group)
+      }
+    expect(groups).toContain('Bird')
+    expect(groups).toContain('Mammal')
+    expect(groups.size).toBeGreaterThan(3)
+  })
+
+  it('pays most for a species on the list, then its group, then everything else', () => {
+    const wants = { list: 0, until: 0, species: ['red-fox'], group: 'Bird' }
+    expect(timesFor(wants, { id: 'red-fox', group: 'Mammal' })).toBe(3)
+    expect(timesFor(wants, { id: 'robin', group: 'Bird' })).toBe(1.5)
+    expect(timesFor(wants, { id: 'badger', group: 'Mammal' })).toBe(1)
   })
 })
