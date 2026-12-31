@@ -236,6 +236,7 @@ export class Field {
       const item = animalItem(member, animal.colours, this.context.drawings)
       const out = Math.min(1, (now - since) / 500)
       item.alpha = out
+      item.group = group
       if (fled) {
         const t = (now - fled) / 1600
         const way = member.flip ? -1 : 1

@@ -6,6 +6,7 @@ import { CountryView } from './country.ts'
 import { button, count, el } from './dom.ts'
 import { type Found, GlobeView } from './globe.ts'
 import type { Point } from './projection.ts'
+import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
 
 const SIDES: Record<string, string> = { N: 'north', E: 'east', S: 'south', W: 'west' }
@@ -44,6 +45,11 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
   let country: CountryView | undefined
   let open = false
 
+  const back = () => {
+    open = false
+    close()
+  }
+
   // The globe
 
   function showGlobe(chosen?: Found) {
@@ -68,19 +74,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     if (place) say(`${place.name}. ${place.open ? 'Open' : 'Not open yet'}`)
   }
 
-  const backToGame = () =>
-    been()
-      ? [
-          button(
-            'Back to the game',
-            () => {
-              open = false
-              close()
-            },
-            'main',
-          ),
-        ]
-      : []
+  const backToGame = () => (been() ? [button('Back to the game', back, 'main')] : [])
 
   const placeCard = (place: PlaceSeed) =>
     el(
@@ -325,6 +319,12 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
     if (country) {
       if (event.key === 'Escape') panel.querySelector('button')?.click()
       return
+    }
+    // The keys that open it and the menu also close it
+    const action = actionFor(event)
+    if (been() && !event.repeat && (action === 'map' || action === 'menu')) {
+      event.stopPropagation()
+      return back()
     }
     const step = 40
     const keys: Record<string, () => void> = {

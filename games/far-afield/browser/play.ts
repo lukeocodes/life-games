@@ -250,7 +250,72 @@ try {
     await page.waitForTimeout(400)
     await picture('9-photo')
     assert.equal(Object.keys((await saved()).best).length, 1)
+  })
+
+  await step('uses every key with the camera up', async () => {
+    const finder = game.locator('.finder')
+    const zoom = finder.getByRole('slider', { name: 'Zoom' })
+    for (const [key, title] of [
+      ['i', 'Kit'],
+      ['q', 'Quests'],
+      ['g', 'Guidebook'],
+      ['p', 'Album'],
+      ['t', 'Achievements'],
+      ['z', 'Wait'],
+    ] as const) {
+      await tap(key)
+      await game.getByRole('dialog', { name: title }).waitFor()
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
+      assert(await finder.isVisible(), `The camera's still up after ${title}`)
+    }
+    // Using the mouse doesn't take the keys away
+    await zoom.click({ position: { x: 20, y: 8 } })
+    const before = await zoom.inputValue()
+    await tap('ArrowRight')
+    assert.equal(await zoom.inputValue(), before, 'Arrows aim rather than zoom')
+    await tap('=')
+    assert(Number(await zoom.inputValue()) > Number(before), 'Keys zoom')
+    await picture('9-keys')
+    await tap('c')
+    await finder.waitFor({ state: 'hidden' })
+    await tap('1')
+    await finder.waitFor()
+    await tap('m')
+    await finder.waitFor({ state: 'hidden' })
     await tap('Escape')
+    await game.locator('.hud').waitFor()
+  })
+
+  await step('uses whatever they point at, when two things are in reach', async () => {
+    const { land, spots } = mapOf('GB-ENG-07')
+    const [spot] = spots
+    assert(spot)
+    const stop = { x: land.start.x + 76, y: land.start.y - 10 }
+    const far = Math.hypot(spot.x - stop.x, spot.y - stop.y)
+    const [x, y] = [
+      stop.x + ((spot.x - stop.x) / far) * 80,
+      stop.y + ((spot.y - stop.y) / far) * 80,
+    ]
+    await skip((save) => (save.spot = [Math.round(x), Math.round(y), 1]))
+    const prompt = game.locator('.prompt')
+    await game.locator('#messages', { hasText: /\w/ }).waitFor()
+    await prompt.getByText('Go into London').waitFor()
+    await picture('9-glow-near')
+    const box = await view.boundingBox()
+    assert(box)
+    let found = false
+    search: for (let py = 0.3; py < 0.75; py += 0.04)
+      for (let px = 0.25; px < 0.8; px += 0.03) {
+        await page.mouse.move(box.x + box.width * px, box.y + box.height * py)
+        await page.waitForTimeout(25)
+        found = (await prompt.textContent())?.includes('Raise your camera') ?? false
+        if (found) break search
+      }
+    assert(found, 'Pointing at the animal chooses it')
+    await picture('9-glow-pointed')
+    await page.mouse.move(box.x + 5, box.y + box.height - 5)
+    await prompt.getByText('Go into London').waitFor()
   })
 
   await step('sells it at the picture desk', async () => {

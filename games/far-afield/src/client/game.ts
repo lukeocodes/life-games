@@ -2,8 +2,9 @@ import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
 import { type Where, whereIs } from '../play/data.ts'
+import { boxAt } from '../play/meet.ts'
 import { NEW_PAY, SWITCHED } from '../play/save.ts'
-import { isSong, isWater } from '../play/spots.ts'
+import { isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE } from '../world/land.ts'
@@ -12,7 +13,7 @@ import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { Field } from './field.ts'
+import { Field, type Group } from './field.ts'
 import { Finder, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
 import { dial, type IconName, icon, thingIcon } from './icons.ts'
@@ -66,7 +67,29 @@ const POINTS = [
 /** Which door they come out of after each kind of journey */
 const ARRIVALS: Record<string, string> = { flight: 'airport', train: 'station', port: 'harbour' }
 
-type Offer = { words: string; act: () => void }
+type Box = [left: number, top: number, right: number, bottom: number]
+type Use = {
+  /** How close they have to be */
+  reach: number
+  /** Lower ones are used first when several are in reach */
+  rank: number
+  /** For the button, or a note where there's another way to do it */
+  words?: string
+  note?: string
+  away?: number
+  /** Whether pressing it does it, when it's in reach. Pressing an animal walks towards it instead */
+  tap?: boolean
+  act: () => void
+}
+/** Something on the map that can be used */
+type Target = Use & {
+  away: number
+  box: Box
+  /** Whether something drawn is a part of it */
+  lit?: (item: Item) => boolean
+  group?: Group
+  spot?: Spot
+}
 
 /** The game itself: someone walking about, and everything they can do. */
 export class Game {
@@ -98,7 +121,10 @@ export class Game {
   private going = false
   private finder: Finder | undefined
   private fishing: Fishing | undefined
-  private offer: Offer | undefined
+  /** What's in reach to use, and what the mouse is over */
+  private target: Target | undefined
+  private over: Target | undefined
+  private mouse: Point | undefined
   private paused = false
 
   private readonly name = el('h2')
@@ -111,7 +137,7 @@ export class Game {
   private readonly wind = el('p', { className: 'wind' })
   private readonly slots = el('div', { className: 'slot-bar' })
   private readonly screens = el('div', { className: 'screens' })
-  private readonly prompt = button('', () => this.offer?.act(), 'main prompt')
+  private readonly prompt = button('', () => this.target?.act(), 'main prompt')
   private readonly offered = el('span')
   private readonly key = el('kbd')
   private readonly port = button('Back to port', () => void this.goToPort(), 'port')
@@ -344,7 +370,9 @@ export class Game {
         slot.title = name ? `${name} (${key})` : 'Empty. Put something here from your kit'
         slot.setAttribute('aria-label', name ? `Slot ${i + 1}: ${name}` : `Slot ${i + 1}, empty`)
         const on = SWITCHED.includes(id) ? !me.off.includes(id) : id && id === me.lens
-        if (on !== '' && (SWITCHED.includes(id) || guide.kit.get(id)?.kind === 'lens'))
+        const up = this.finder?.tool === 'camera' ? me.camera : this.finder?.tool
+        if (id && id === up) slot.setAttribute('aria-pressed', 'true')
+        else if (on !== '' && (SWITCHED.includes(id) || guide.kit.get(id)?.kind === 'lens'))
           slot.setAttribute('aria-pressed', String(Boolean(on)))
         return slot
       }),
@@ -404,7 +432,11 @@ export class Game {
     }
     if (item.kind === 'camera') {
       if (me.camera === id) this.raise('camera')
-      else void context.act('use', { camera: id }).then((done) => done && this.raise('camera'))
+      else
+        void context.act('use', { camera: id }).then((done) => {
+          // One that's already up changes by itself
+          if (done && this.finder?.tool !== 'camera') this.raise('camera')
+        })
     } else if (item.kind === 'lens')
       void (me.lens === id
         ? use({ lens: '' }, `${item.name} off`)
@@ -420,12 +452,24 @@ export class Game {
     }
   }
 
+  /** Do what a key asks for, whether or not a camera's up. Says whether it did anything. */
+  private act(action: string): boolean {
+    const slot = /^slot(\d)$/.exec(action)?.[1]
+    if (slot) this.useSlot(Number(slot) - 1)
+    else if (action === 'camera' || action === 'binoculars') this.raise(action)
+    else if (action === 'fish') this.fish()
+    else return this.openScreen(action)
+    return true
+  }
+
+  /** Raise a camera or binoculars, swap one for the other, or put away what's already up. */
   private raise(tool: Tool) {
-    if (this.finder || this.fishing || this.sheet.isOpen) return
+    if (this.fishing || this.sheet.isOpen) return
     if (tool === 'binoculars' && !this.context.me.kit.includes('binoculars')) {
       this.context.tell('You need binoculars. The outdoor shop sells them')
       return
     }
+    if (this.finder) return this.finder.stop(this.finder.tool === tool ? undefined : tool)
     this.held.clear()
     this.route = []
     this.hud.classList.add('looking')
@@ -436,16 +480,22 @@ export class Game {
       field: this.field,
       scene: this.scene,
       me: this.me,
+      toward: tool === 'camera' ? this.target?.group : undefined,
       items: (now) => [...this.field.items(this.scene, now), ...this.stops()],
       moment: this.moment,
       taken: (answer) => this.showPhoto(answer),
+      covered: () => this.sheet.isOpen,
+      act: (action) => this.act(action),
       done: (next) => {
         this.finder = undefined
         this.hud.classList.remove('looking')
+        this.drawBar()
         this.resumeWalking()
         if (next) this.raise(next)
       },
     })
+    this.drawBar()
+    this.view.style.cursor = ''
   }
 
   private resumeWalking() {
@@ -455,16 +505,19 @@ export class Game {
   }
 
   private fish() {
-    if (this.finder || this.fishing || this.sheet.isOpen) return
+    if (this.fishing || this.sheet.isOpen) return
     if (!this.hasRod()) {
       this.context.tell('You need a rod. The outdoor shop sells them')
       return
     }
-    const near = this.field.nearest(this.me, isWater, false)
+    const near = this.target?.spot
+      ? { spot: this.target.spot, away: this.target.away }
+      : this.field.nearest(this.me, isWater, false)
     if (!near || near.away > 200) {
       this.context.tell('Stand by the water where rings show, then fish')
       return
     }
+    this.finder?.stop()
     this.held.clear()
     this.route = []
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
@@ -525,57 +578,144 @@ export class Game {
     }
   }
 
-  /** What's in reach right now, nearest first. */
-  private offers(): { offer?: Offer; note: string } {
+  /** Everything here that someone can use, whether or not it's in reach. */
+  private targets(): Target[] {
     const { me, land, where, field, context } = this
     const away = (x: number, y: number) => Math.hypot(x - me.x, y - me.y)
-    const { guide } = context
-    const door = land.doors?.find(({ x, y }) => away(x, y) < 46)
-    if (door) return { note: 'Push up into the door to go in' }
-    if (where.kind === 'town') {
-      const near = (kind: string, far: number) =>
-        land.things.some((each) => each.kind === kind && away(each.x, each.y) < far)
-      if (near('board', 80))
-        return {
-          offer: { words: 'Look at today’s jobs', act: () => this.panels.openJobs() },
-          note: '',
-        }
-      if (near('busstop', 90))
-        return { offer: { words: 'Take the bus', act: () => this.panels.openBus() }, note: '' }
+    const list: Target[] = []
+    const add = (thing: { x: number; y: number }, name: string, size: number, rest: Use) => {
+      const [left, up, right] = TOWN_REACH[name] ?? [90, 162, 90, 4]
+      const { x, y } = thing
+      const box: Box = [x - left * size, y - up * size, x + right * size, y]
+      const lit = (item: Item) => item.x === x && item.y === y && item.key.startsWith(name)
+      list.push({ away: away(x, y), box, lit, ...rest })
     }
+    if (where.kind === 'town')
+      for (const thing of land.things) {
+        const size = thing.scale / 100
+        const door = land.doors?.find(
+          ({ id, x }) => id === thing.kind && Math.abs(x - thing.x) < 200,
+        )
+        if (door)
+          add(thing, thing.kind, size, {
+            away: away(door.x, door.y),
+            reach: 46,
+            rank: 0,
+            note: 'Push up into the door to go in',
+            act: () => this.goIn(door.id),
+          })
+        else if (thing.kind === 'board')
+          add(thing, 'board', size, {
+            reach: 80,
+            rank: 1,
+            words: 'Look at today’s jobs',
+            tap: true,
+            act: () => this.panels.openJobs(),
+          })
+        else if (thing.kind === 'busstop')
+          add(thing, 'busstop', size, {
+            reach: 90,
+            rank: 1,
+            words: 'Take the bus',
+            tap: true,
+            act: () => this.panels.openBus(),
+          })
+      }
+    const [stop] = this.stops()
+    if (stop) {
+      const [town] = context.guide.townsOn(where.id)
+      add(stop, 'busstop', stop.scale, {
+        away: away(stop.x, stop.y + 8),
+        reach: 95,
+        rank: 1,
+        words: town ? `Go into ${town.name}` : 'Take the bus',
+        tap: true,
+        act: () => (town ? void this.go(town.id, 'walk') : this.panels.openBus()),
+      })
+    }
+    for (const group of field.groups) {
+      if (group.fled) continue
+      const boxes = group.members.map((each) => boxAt(each, group.animal.colours))
+      const edge = (i: number, pick: (...all: number[]) => number) =>
+        pick(...boxes.map((box) => box[i] ?? 0))
+      list.push({
+        away: group.away,
+        box: [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)],
+        reach: 420,
+        rank: 2,
+        words: 'Raise your camera',
+        lit: (item) => item.group === group,
+        group,
+        act: () => this.raise('camera'),
+      })
+    }
+    const song = field.nearest(me, isSong, true)
+    if (song && context.me.kit.includes('binoculars'))
+      list.push({
+        away: song.away,
+        // It doesn't glow, because finding the bird is the game
+        box: [NaN, NaN, NaN, NaN],
+        reach: 330,
+        rank: 3,
+        words: 'Look for the bird',
+        act: () => this.raise('binoculars'),
+      })
+    if (this.hasRod())
+      for (const spot of field.spots) {
+        const { x, y, kind } = spot
+        if (!isWater(kind)) continue
+        list.push({
+          away: away(x, y),
+          box: [x - 34, y - 20, x + 34, y + 20],
+          reach: 170,
+          rank: 4,
+          words: 'Fish here',
+          spot,
+          act: () => this.fish(),
+        })
+      }
+    return list
+  }
+
+  /** Whatever's under a point on the screen. Small things win over what's behind them. */
+  private under(point: Point | undefined, targets: Target[]): Target | undefined {
+    if (!point) return
+    const { x, y, zoom } = this.frame()
+    const [px, py] = [x + point[0] / zoom, y + point[1] / zoom]
+    const size = ({ box }: Target) => (box[2] - box[0]) * (box[3] - box[1])
+    return targets
+      .filter(({ box }) => px > box[0] - 6 && px < box[2] + 6 && py > box[1] - 6 && py < box[3] + 6)
+      .sort((a, b) => size(a) - size(b))[0]
+  }
+
+  /** Work out what a key press would use: what they're pointing at if it's in reach, or the nearest. */
+  private look() {
+    const targets = this.targets()
+    this.over = this.under(this.mouse, targets)
+    const reached = targets.filter(({ away, reach }) => away < reach)
+    this.target =
+      this.over && reached.includes(this.over)
+        ? this.over
+        : reached.sort((a, b) => a.rank - b.rank || a.away - b.away)[0]
+    const cursor = this.over ? 'pointer' : ''
+    if (this.view.style.cursor !== cursor) this.view.style.cursor = cursor
+  }
+
+  /** What to say when there's nothing in reach to use */
+  private hint(): string {
+    const { me, land, field, context } = this
     const way = land.ways.find(
       (each) => Math.hypot(each.x + 0.5 - me.x / TILE, each.y + 0.5 - me.y / TILE) < 2.5,
     )
-    if (way && this.locked(way.to)) return { note: this.locked(way.to) }
-    if (where.kind === 'map') {
-      const [town] = guide.townsOn(where.id)
-      if (away(land.start.x + 76, land.start.y - 10) < 95)
-        return town
-          ? {
-              offer: { words: `Go into ${town.name}`, act: () => void this.go(town.id, 'walk') },
-              note: '',
-            }
-          : { offer: { words: 'Take the bus', act: () => this.panels.openBus() }, note: '' }
-    }
-    if (field.groups.some(({ fled, away: far }) => !fled && far < 420))
-      return { offer: { words: 'Raise your camera', act: () => this.raise('camera') }, note: '' }
+    if (way && this.locked(way.to)) return this.locked(way.to)
     const song = field.nearest(me, isSong, true)
-    if (song && song.away < 330) {
-      if (context.me.kit.includes('binoculars'))
-        return {
-          offer: { words: 'Look for the bird', act: () => this.raise('binoculars') },
-          note: '',
-        }
-      // Not a word about it until they've found their feet
-      if (context.me.quest.done)
-        return { note: 'A small bird is singing. Binoculars would help you find it' }
-    }
+    // Not a word about it until they've found their feet
+    if (song && song.away < 330 && context.me.quest.done)
+      return 'A small bird is singing. Binoculars would help you find it'
     const water = field.nearest(me, isWater, false)
-    if (water && water.away < 170)
-      return !this.hasRod()
-        ? { note: 'Fish are rising here. You’d need a rod' }
-        : { offer: { words: 'Fish here', act: () => this.fish() }, note: '' }
-    return { note: '' }
+    return water && water.away < 170 && !this.hasRod()
+      ? 'Fish are rising here. You’d need a rod'
+      : ''
   }
 
   // Waiting
@@ -619,7 +759,6 @@ export class Game {
         const press = event.key === 'Enter' || event.key === ' '
         if (press && on.closest?.('button')) return
         const action = event.key === 'Enter' ? 'use' : actionFor(event)
-        const slot = /^slot(\d)$/.exec(action)?.[1]
         if (action === 'run' || MOVES[action]) {
           if (event.repeat) return event.preventDefault()
           this.held.set(event.code, action)
@@ -629,11 +768,8 @@ export class Game {
           }
           if (action === 'up') this.pushIn()
         } else if (event.repeat) return
-        else if (slot) this.useSlot(Number(slot) - 1)
         else if (action === 'use') this.use()
-        else if (action === 'camera' || action === 'binoculars') this.raise(action)
-        else if (action === 'fish') this.fish()
-        else if (!this.openScreen(action)) return
+        else if (!this.act(action)) return
         event.preventDefault()
       },
       { signal },
@@ -658,11 +794,19 @@ export class Game {
       'pointermove',
       (event) => {
         if (this.finger && event.isPrimary) this.finger = at(event)
+        if (event.pointerType === 'mouse') this.mouse = at(event)
       },
       { signal },
     )
+    canvas.addEventListener('pointerleave', () => (this.mouse = undefined), { signal })
     const lift = () => {
       if (!this.finger) return
+      const pressed = this.under(this.finger, this.targets())
+      if (pressed?.tap && pressed.away < pressed.reach) {
+        this.finger = undefined
+        this.route = []
+        return pressed.act()
+      }
       this.aim(true)
       this.finger = undefined
     }
@@ -702,7 +846,7 @@ export class Game {
   private use() {
     const door = this.atDoor()
     if (door) this.goIn(door.id)
-    else this.offer?.act()
+    else this.target?.act()
   }
 
   private goIn(id: string) {
@@ -891,6 +1035,9 @@ export class Game {
     if (this.scene.dress(moment.day)) this.drawSmall()
     const { surface, scene, field, me } = this
     const { context, canvas } = surface
+    this.look()
+    const { target, over } = this
+    const busy = this.fishing || this.sheet.isOpen
     const frame = this.frame()
     const dots = (canvas.width / surface.width) * frame.zoom
     context.save()
@@ -904,7 +1051,19 @@ export class Game {
       {
         me,
         torch: this.uses('red-torch'),
-        under: () => field.drawFlat(context, scene, now),
+        under: () => {
+          field.drawFlat(context, scene, now)
+          if (!busy && target?.spot) lightWater(context, target.spot, 'bright')
+          if (!busy && over?.spot && over !== target) lightWater(context, over.spot, 'faint')
+        },
+        glow: (item) =>
+          busy
+            ? undefined
+            : target?.lit?.(item)
+              ? 'bright'
+              : over?.lit?.(item)
+                ? 'faint'
+                : undefined,
       },
     )
     field.drawOver(context, frame, now)
@@ -994,12 +1153,11 @@ export class Game {
     }
     set(this.clock, this.time())
     const { me, land } = this
-    const { offer, note } = this.offers()
-    this.offer = offer
-    set(this.note, note)
-    set(this.offered, offer?.words ?? '')
+    const { target } = this
+    set(this.note, target ? (target.note ?? '') : this.hint())
+    set(this.offered, target?.words ?? '')
     set(this.key, keyFor('use'))
-    if (this.prompt.hidden !== !offer) this.prompt.hidden = !offer
+    if (this.prompt.hidden !== !target?.words) this.prompt.hidden = !target?.words
     this.marker.style.left = `${(me.x / TILE / land.size) * 100}%`
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
@@ -1034,4 +1192,18 @@ export class Game {
           : `Wind from the ${from}`,
     )
   }
+}
+
+/** The same glow as `Scene` puts round things, for somewhere to fish */
+function lightWater(context: CanvasRenderingContext2D, { x, y }: Spot, glow: 'faint' | 'bright') {
+  context.save()
+  context.globalAlpha = glow === 'bright' ? 1 : 0.6
+  context.strokeStyle = '#ffe9a3'
+  context.shadowColor = '#ffe9a3'
+  context.shadowBlur = 14
+  context.lineWidth = glow === 'bright' ? 4 : 2.5
+  context.beginPath()
+  context.ellipse(x, y, 36, 18, 0, 0, 7)
+  context.stroke()
+  context.restore()
 }

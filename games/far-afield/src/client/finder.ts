@@ -8,9 +8,10 @@ import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import type { Field, Group } from './field.ts'
+import { thingIcon } from './icons.ts'
 import { warm } from './photo.ts'
 import type { Item, Scene } from './scene.ts'
-import { actionFor } from './settings.ts'
+import { actionFor, keyFor } from './settings.ts'
 import { play } from './sound.ts'
 
 const AIMS: Record<string, [number, number]> = {
@@ -30,10 +31,16 @@ type Setting = {
   field: Field
   scene: Scene
   me: { x: number; y: number }
+  /** The animals to point at first, if someone chose */
+  toward: Group | undefined
   /** Everyone and everything standing up, apart from the player */
   items: (now: number) => Item[]
   moment: () => Moment
   taken: (answer: Answer<'photo'>) => void
+  /** Whether a panel's open on top, so the keys are for that */
+  covered: () => boolean
+  /** Do anything a key can do that isn't aiming, zooming or taking a photo. Says whether it did */
+  act: (action: string) => boolean
   /** Called when it's put away, or swapped for the other one */
   done: (next?: Tool) => void
 }
@@ -41,7 +48,9 @@ type Setting = {
 /** What someone sees through a camera or binoculars: a black screen with a round view in it. */
 export class Finder {
   private readonly to: Setting
-  private readonly tool: Tool
+  readonly tool: Tool
+  /** The camera and lens it went up with */
+  private readonly fitted: string
   private readonly hands = new AbortController()
   /** Which way each key that's down aims */
   private readonly held = new Map<string, string>()
@@ -61,6 +70,7 @@ export class Finder {
     this.to = to
     const { me, field, context } = to
     const { camera, lens } = context.me
+    this.fitted = `${camera} ${lens}`
     this.range = zoomOf(context.guide.kit, camera, lens)
 
     const subject = this.nearest()
@@ -83,6 +93,20 @@ export class Finder {
       this.away = 0
     }
 
+    const hint = (action: string) => {
+      const key = action === 'menu' ? 'Esc' : keyFor(action)
+      return el('kbd', { textContent: key, ariaHidden: 'true' })
+    }
+    const keyed = (to: HTMLElement, action: string) => {
+      to.append(' ', hint(action))
+      return to
+    }
+    const step = (name: string, action: string, by: number) => {
+      const press = button('', () => this.zoomBy(by))
+      press.append(hint(action))
+      press.setAttribute('aria-label', name)
+      return press
+    }
     const other: Tool = tool === 'camera' ? 'binoculars' : 'camera'
     this.zoomer.setAttribute('aria-label', 'Zoom')
     const canZoom = tool === 'camera' && this.range[1] > this.range[0]
@@ -96,33 +120,58 @@ export class Finder {
       el(
         'div',
         { className: 'finder-bar' },
-        button('Lower', () => this.stop(), 'down'),
-        tool === 'camera' && canZoom
-          ? el('label', { className: 'zoomer' }, el('span', { textContent: 'Zoom' }), this.zoomer)
-          : el('span'),
-        tool === 'camera'
-          ? el('button', {
+        el(
+          'div',
+          { className: 'finder-side' },
+          keyed(
+            button('Lower', () => this.stop(), 'down'),
+            'menu',
+          ),
+          (other === 'camera' || context.me.kit.includes('binoculars')) &&
+            keyed(
+              button(other === 'camera' ? 'Camera' : 'Binoculars', () => this.stop(other), 'swap'),
+              other,
+            ),
+        ),
+        tool === 'camera' &&
+          el(
+            'button',
+            {
               type: 'button',
               className: 'shutter',
               ariaLabel: 'Take the photo',
+              title: `Take the photo (${keyFor('shutter')})`,
               onclick: () => void this.shoot(),
-            })
-          : el('span'),
-        other === 'camera' || context.me.kit.includes('binoculars')
-          ? button(other === 'camera' ? 'Camera' : 'Binoculars', () => this.stop(other), 'swap')
-          : el('span'),
+            },
+            hint('shutter'),
+          ),
+        tool === 'camera' &&
+          el(
+            'div',
+            { className: 'finder-side' },
+            canZoom &&
+              el(
+                'div',
+                { className: 'zoomer' },
+                step('Zoom out', 'wider', -8),
+                this.zoomer,
+                step('Zoom in', 'closer', 8),
+              ),
+            lenses.length > 0 &&
+              el(
+                'div',
+                { className: 'lenses', role: 'group', ariaLabel: 'Lenses' },
+                ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
+                  const choose = button('', () => void context.act('use', { lens: id }))
+                  choose.title = name
+                  choose.setAttribute('aria-label', name)
+                  choose.append(id ? thingIcon(id) : 'None')
+                  choose.setAttribute('aria-pressed', String(id === lens))
+                  return choose
+                }),
+              ),
+          ),
       ),
-      tool === 'camera' &&
-        lenses.length > 0 &&
-        el(
-          'div',
-          { className: 'lenses' },
-          ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
-            const choose = button(name, () => void this.fit(id))
-            if (id === lens) choose.setAttribute('aria-pressed', 'true')
-            return choose
-          }),
-        ),
     )
     to.view.after(this.bar)
     to.view.setAttribute(
@@ -136,14 +185,11 @@ export class Finder {
   }
 
   private nearest(): Group | undefined {
-    return this.to.field.groups
+    const { toward, field } = this.to
+    if (toward && !toward.fled) return toward
+    return field.groups
       .filter(({ fled, away }) => !fled && away < 760)
       .sort((a, b) => a.away - b.away)[0]
-  }
-
-  private async fit(lens: string) {
-    await this.to.context.act('use', { lens })
-    this.stop('camera')
   }
 
   stop(next?: Tool) {
@@ -161,20 +207,18 @@ export class Finder {
       'keydown',
       (event) => {
         const { key, code, target } = event
+        if (this.to.covered()) return
         // A button with the focus takes Space and Enter for itself
         const press = key === ' ' || key === 'Enter'
         if (press && (target as HTMLElement).closest?.('button')) return
         if ((target as HTMLElement).closest?.('input') && code.startsWith('Arrow')) return
         const action = key === 'Enter' ? 'shutter' : actionFor(event)
         if (action === 'menu') this.stop()
-        else if (action === 'camera' || action === 'binoculars') {
-          const has = action === 'camera' || this.to.context.me.kit.includes('binoculars')
-          this.stop(action !== this.tool && has ? action : undefined)
-        } else if (action === 'shutter') void this.shoot()
+        else if (action === 'shutter') void this.shoot()
         else if (action === 'closer') this.zoomBy(8)
         else if (action === 'wider') this.zoomBy(-8)
         else if (AIMS[action]) this.held.set(code, action)
-        else return
+        else if (!event.repeat && !this.to.act(action)) return
         event.preventDefault()
         event.stopImmediatePropagation()
       },
@@ -182,6 +226,14 @@ export class Finder {
     )
     window.addEventListener('keyup', ({ code }) => this.held.delete(code), { signal })
     window.addEventListener('blur', () => this.held.clear(), { signal })
+    // After a press on a button or the zoom, keys go back to the camera
+    window.addEventListener(
+      'pointerup',
+      () => {
+        if (this.bar.contains(document.activeElement)) this.to.view.focus()
+      },
+      { signal },
+    )
     let last: [number, number] | undefined
     canvas.addEventListener(
       'pointerdown',
@@ -226,9 +278,9 @@ export class Finder {
     this.aim.y = Math.max(me.y - far, Math.min(me.y + far, this.aim.y + dy))
   }
 
-  /** How much of the bottom of the screen the controls take */
+  /** How much of the bottom of the screen the controls and slots take */
   private get low() {
-    return this.bar.offsetHeight + 16
+    return this.to.surface.height - this.bar.offsetTop + 8
   }
 
   private get mm() {
@@ -289,7 +341,11 @@ export class Finder {
   private last = performance.now()
 
   draw() {
-    const { surface, scene, field, items, moment } = this.to
+    const { surface, scene, field, items, moment, context, covered } = this.to
+    const { camera, lens } = context.me
+    // With another camera or lens it all looks different, so raise it again
+    if (this.tool === 'camera' && this.fitted !== `${camera} ${lens}` && !covered())
+      return this.stop('camera')
     const { context: brush, canvas, width, height } = surface
     const now = performance.now()
     const seconds = Math.min(0.05, (now - this.last) / 1000)

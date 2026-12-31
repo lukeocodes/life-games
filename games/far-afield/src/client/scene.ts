@@ -46,7 +46,11 @@ export type Item = {
   /** Trees and buildings let us see whoever's behind them */
   covers?: boolean
   shadow?: false
+  /** The animals it's one of, if it's an animal on the map */
+  group?: object
 }
+/** What a glow round something says: that it can be used, or that it's what will be used */
+export type Glow = 'faint' | 'bright' | undefined
 
 /** A part of the map: its top left corner, and how much is across and down */
 export type View = { x: number; y: number; wide: number; tall: number }
@@ -112,6 +116,7 @@ export class Scene {
       under?: () => void
       torch?: boolean
       clear?: { x: number; y: number }
+      glow?: (item: Item) => Glow
     } = {},
   ) {
     this.dress(moment.day)
@@ -135,7 +140,10 @@ export class Scene {
         each.y - me.y < up * size &&
         me.x > each.x - left * size - 10 &&
         me.x < each.x + right * size + 10
-      this.drawItem(context, each, dots, (each.alpha ?? 1) * (hides ? 0.45 : 1))
+      const alpha = (each.alpha ?? 1) * (hides ? 0.45 : 1)
+      const glow = options.glow?.(each)
+      if (glow) this.drawGlow(context, each, dots, alpha, glow)
+      this.drawItem(context, each, dots, alpha)
     }
     const tint = tintAt(light.height)
     if (tint) this.drawTint(context, view, tint, dark, options.torch ? me : undefined)
@@ -273,6 +281,30 @@ export class Scene {
     if (item.sway) context.transform(1, 0, item.sway, 1, 0, 0)
     context.scale(item.flip ? -size : size, size)
     context.drawImage(picture, -left, -up, picture.width / sharp, picture.height / sharp)
+    context.restore()
+  }
+
+  /** A thin bright edge, and a soft light round that */
+  private drawGlow(
+    context: CanvasRenderingContext2D,
+    item: Item,
+    dots: number,
+    alpha: number,
+    glow: Glow,
+  ) {
+    context.save()
+    context.shadowColor = glow === 'bright' ? '#fff0b8' : 'rgb(255 240 184 / 0.7)'
+    // Shadows are measured in dots, however the map's scaled
+    context.shadowBlur = (glow === 'bright' ? 22 : 12) * dots
+    this.drawItem(context, item, dots, alpha)
+    if (glow === 'bright') this.drawItem(context, item, dots, alpha)
+    context.shadowBlur = 0
+    const edge = (glow === 'bright' ? 2.6 : 1.6) * dots
+    for (let i = 0; i < 8; i++) {
+      context.shadowOffsetX = Math.cos((i * Math.PI) / 4) * edge
+      context.shadowOffsetY = Math.sin((i * Math.PI) / 4) * edge
+      this.drawItem(context, item, dots, alpha)
+    }
     context.restore()
   }
 
