@@ -45,7 +45,7 @@ const KEY = 'far-afield-settings'
 const starting = (): Settings => ({
   keys: Object.fromEntries(ACTIONS.map(({ id, key }) => [id, key])),
   volume: 60,
-  music: 70,
+  music: 40,
   ambience: 100,
   effects: 100,
   run: false,

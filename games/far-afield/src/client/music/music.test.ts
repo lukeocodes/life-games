@@ -1,11 +1,15 @@
 import { expect, test } from 'vitest'
 import { gameData, readSeeds } from '../../seeds/read.ts'
 import { pluck } from './band.ts'
+import { BRIEFS, type Brief } from './briefs.ts'
 import { compose } from './compose.ts'
-import { MOODS, moodFor, TRADITIONS, traditionOf } from './traditions.ts'
+import { MOODS, moodFor, TRADITIONS, type Tradition, traditionOf } from './traditions.ts'
 
 const data = gameData(readSeeds())
 const maps = Object.values(data.places).flatMap((place) => place.maps)
+
+/** Lake Victoria's is used for the Mau Forest too */
+const briefOf = (id: string) => BRIEFS[id === 'KE-09' ? 'KE-08' : id] as Brief
 
 /** Chances that come out the same every time */
 const chances = (seed: number) => () => {
@@ -27,35 +31,65 @@ test('everywhere open has music, and so does every landscape', () => {
 test('parts of a country have their own, and the longest id wins', () => {
   expect(traditionOf('GB-SCT-T2')).toBe(TRADITIONS['GB-SCT'])
   expect(traditionOf('GB-ENG-04')).toBe(TRADITIONS.GB)
-  expect(traditionOf('KE-18')).toBe(TRADITIONS['KE-T2'])
+  expect(traditionOf('KE-18')).toBe(TRADITIONS['KE-18'])
   expect(traditionOf('KE-05')).toBe(TRADITIONS.KE)
 })
 
-test('every piece is about a minute, in tune, and never too loud or too busy', () => {
-  for (const [name, tradition] of Object.entries(TRADITIONS))
+const steps = (pitches: number[], home: number) =>
+  new Set(pitches.map((pitch) => (((pitch - home) % 12) + 12) % 12))
+
+test('every place is described, and nothing plays that isn’t in the description', () => {
+  for (const [name, tradition] of Object.entries(TRADITIONS)) {
+    const brief = briefOf(name)
+    expect(tradition.kind === 'air' ? tradition.lead : tradition.plucked, name).toBe(brief.plays[0])
+    const bar = tradition.step * (tradition.kind === 'air' ? tradition.bar : 12)
+    for (const [biome, mood] of Object.entries(MOODS)) {
+      if (['conifer', 'offshore'].includes(biome)) continue
+      expect(bar / mood.pace, `${name} ${biome}`).toBeGreaterThanOrEqual(brief.bar[0])
+      expect(bar / mood.pace, `${name} ${biome}`).toBeLessThanOrEqual(brief.bar[1])
+    }
+  }
+})
+
+test('every piece keeps to its description, and is never too long, loud or busy', () => {
+  for (const [name, tradition] of Object.entries(TRADITIONS)) {
+    const { plays, scales } = briefOf(name)
     for (const biome of Object.keys(MOODS))
       for (const night of [false, true])
         for (let seed = 1; seed < 6; seed++) {
           const mood = moodFor(biome, night)
           const { notes, long } = compose(tradition, mood, chances(seed))
           const what = `${name} ${biome} ${seed}`
-          expect(long, what).toBeGreaterThan(35)
-          expect(long, what).toBeLessThan(130)
-          expect(notes.length / long, what).toBeLessThan(12)
-          const scale =
-            tradition.kind === 'air' ? tradition.mode : [...tradition.low, ...tradition.high]
-          const inTune = new Set(
-            scale.map((n) => (((n + tradition.root + mood.shift) % 12) + 12) % 12),
+          expect(long, what).toBeGreaterThan(45)
+          expect(long, what).toBeLessThan(140)
+          expect(notes.length / long, what).toBeLessThan(5)
+          const tuned = notes.filter(({ voice }) => !['drum', 'shaker', 'bell'].includes(voice))
+          const used = steps(
+            tuned.map(({ pitch }) => pitch),
+            tradition.root + mood.shift,
           )
+          expect(
+            scales.some((scale) => [...used].every((n) => scale.includes(n))),
+            `${what} ${[...used]}`,
+          ).toBe(true)
           for (const { voice, pitch, at, loud } of notes) {
+            if (voice !== 'drone') expect(plays, what).toContain(voice)
             expect(at).toBeGreaterThanOrEqual(0)
             expect(loud).toBeLessThan(1.6)
-            if (['drum', 'shaker', 'bell', 'drone'].includes(voice)) continue
-            expect(inTune.has(pitch % 12), `${what} ${pitch}`).toBe(true)
             // A flute up with the birds could be taken for one
             expect(pitch, what).toBeLessThan(91)
           }
         }
+  }
+})
+
+test('no two places have the same instrument with the same rhythm', () => {
+  const styles = [...new Set(Object.values(TRADITIONS))].map((each) =>
+    each.kind === 'air'
+      ? `${each.lead} ${JSON.stringify(each.rhythms)}`
+      : `${each.plucked} ${JSON.stringify(each.lows)}`,
+  )
+  expect(new Set(styles).size).toBe(styles.length)
 })
 
 test('the same chances write the same piece, and others don’t', () => {
@@ -63,6 +97,29 @@ test('the same chances write the same piece, and others don’t', () => {
     compose(TRADITIONS.KE as never, moodFor('savanna', false), chances(seed))
   expect(write(3)).toEqual(write(3))
   expect(write(3)).not.toEqual(write(4))
+})
+
+test('strings are only for some places', () => {
+  const played = Object.values(TRADITIONS).map((each) =>
+    each.kind === 'air' ? each.lead : each.plucked,
+  )
+  expect(new Set(played).size).toBeGreaterThanOrEqual(7)
+})
+
+test('a pattern isn’t the same from one time round to the next', () => {
+  for (const id of ['KE-08', 'KE-18', 'KE-T2']) {
+    const style = TRADITIONS[id] as Tradition
+    const mood = moodFor('town', false)
+    const cycle = (12 * style.step) / mood.pace
+    const { notes } = compose(style, mood, chances(7))
+    const again = notes.filter(({ voice, pitch, at }) =>
+      notes.some(
+        (each) =>
+          each.voice === voice && each.pitch === pitch && Math.abs(at - each.at - cycle) < 0.05,
+      ),
+    )
+    expect(again.length / notes.length, id).toBeLessThan(0.35)
+  }
 })
 
 test('a plucked string plays the note it was asked for', () => {

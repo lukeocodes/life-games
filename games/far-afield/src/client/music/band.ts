@@ -60,32 +60,43 @@ export function pluck(kind: Pluck, hz: number): Float32Array<ArrayBuffer> {
   return out
 }
 
-/** The sound of a big space: noise that fades, and gets duller as it does */
-export function space(audio: BaseAudioContext, seconds: number): AudioBuffer {
-  const buffer = audio.createBuffer(2, Math.round(audio.sampleRate * seconds), audio.sampleRate)
-  for (const side of [0, 1]) {
-    const data = buffer.getChannelData(side)
-    let last = 0
-    for (let i = 0; i < data.length; i++) {
-      const t = i / data.length
-      const dull = 0.35 + 0.6 * t
-      last = last * dull + (Math.random() * 2 - 1) * (1 - dull)
-      data[i] = last * (1 - t) ** 3
-    }
+/**
+ * The echo of a big space. Four delays that feed themselves cost a phone about a fifth of what a
+ * recorded echo does. Their lengths share no beat, so it's a wash and not a stutter.
+ */
+export function room(audio: BaseAudioContext, into: AudioNode): AudioNode {
+  const way = audio.createGain()
+  way.gain.value = 0.45
+  for (const [i, seconds] of [0.0437, 0.0531, 0.0677, 0.0793].entries()) {
+    const wait = audio.createDelay(0.1)
+    wait.delayTime.value = seconds
+    const dull = audio.createBiquadFilter()
+    dull.type = 'lowpass'
+    dull.frequency.value = 2600
+    dull.Q.value = -3
+    const keep = audio.createGain()
+    // It's gone in about two seconds, however long the delay is
+    keep.gain.value = 0.001 ** (seconds / 2)
+    const pan = audio.createStereoPanner()
+    pan.pan.value = i % 2 ? 0.7 : -0.7
+    way.connect(wait)
+    wait.connect(dull).connect(keep).connect(wait)
+    wait.connect(pan).connect(into)
   }
-  return buffer
+  return way
 }
 
 /** Plays pieces, one at a time, with a good long quiet between them. */
 export class Band {
   private readonly audio: BaseAudioContext
   private readonly dry: AudioNode
-  private readonly echo: ConvolverNode
+  private readonly echo: AudioNode
   private readonly strings = new Map<string, AudioBuffer>()
   private readonly hiss: AudioBuffer
   private stage: { dry: GainNode; wet: GainNode } | undefined
   private playing: { piece: Piece; began: number; next: number } | undefined
   private key = ''
+  private here = ''
   private from: { id: string; mood: Mood } | undefined
   /** When the next piece can start */
   private due = 0
@@ -93,9 +104,7 @@ export class Band {
   constructor(audio: BaseAudioContext, into: AudioNode) {
     this.audio = audio
     this.dry = into
-    this.echo = audio.createConvolver()
-    this.echo.buffer = space(audio, 2.6)
-    this.echo.connect(into)
+    this.echo = room(audio, into)
     this.hiss = audio.createBuffer(1, RATE, RATE)
     const data = this.hiss.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -103,6 +112,9 @@ export class Band {
 
   /** Where they are. Somewhere with different music fades out what's playing, but nightfall waits. */
   move(id: string, biome: string, night: boolean) {
+    const here = `${id} ${biome} ${night}`
+    if (here === this.here) return
+    this.here = here
     this.from = { id, mood: moodFor(biome, night) }
     const tradition = traditionOf(id)
     const key = `${tradition ? JSON.stringify(tradition) : ''}${biome}`
@@ -153,7 +165,7 @@ export class Band {
     }
     if (now > began + piece.long) {
       this.stop()
-      this.due = now + 45 + Math.random() * 60
+      this.due = now + 90 + Math.random() * 90
     }
   }
 
@@ -249,6 +261,38 @@ export class Band {
       wobble.start(at)
       wobble.stop(at + long + 0.4)
       noise('bandpass', hz * 1.5, 1.2, 0.022)
+    } else if (voice === 'reed' || voice === 'pipes') {
+      // Two reeds a hair apart, which is what makes a concertina shimmer. Pipes are one, and plainer
+      const soft = Math.min(voice === 'reed' ? 0.09 : 0.025, long * 0.4)
+      fade(soft, soft)
+      const dull = audio.createBiquadFilter()
+      dull.type = 'lowpass'
+      dull.frequency.value = Math.min(2400, hz * 3.5)
+      dull.connect(gain)
+      if (voice === 'reed') {
+        tone('sawtooth', hz, 0.11, dull)
+        tone('sawtooth', hz * 1.004, 0.09, dull)
+      } else {
+        tone('square', hz, 0.09, dull)
+        tone('sawtooth', hz, 0.05, dull)
+      }
+    } else if (voice === 'voices') {
+      // A few people singing "oo": a buzz through the shape of a mouth
+      const slow = Math.min(0.5, long * 0.3)
+      fade(slow, slow)
+      for (const [about, q, amount] of [
+        [330, 3, 1],
+        [780, 5, 0.4],
+      ] as const) {
+        const mouth = audio.createBiquadFilter()
+        mouth.type = 'bandpass'
+        mouth.frequency.value = about
+        mouth.Q.value = q
+        const part = audio.createGain()
+        part.gain.value = amount
+        mouth.connect(part).connect(gain)
+        for (const by of [0.995, 1.004]) tone('sawtooth', hz * by, 0.3, mouth)
+      }
     } else if (voice === 'drone') {
       fade(Math.min(4, long / 3), Math.min(4, long / 3))
       const dull = audio.createBiquadFilter()

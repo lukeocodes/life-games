@@ -1,5 +1,5 @@
 import { CALLS, type Call, call, nextCaller } from './calls.ts'
-import { Band, space } from './music/band.ts'
+import { Band, room } from './music/band.ts'
 import { onSettings, settings } from './settings.ts'
 
 /** Every sound is made here as it's needed, so there are no files to load and nothing to license. */
@@ -24,7 +24,7 @@ let noise: AudioBuffer
 
 /** Call it from a click, because browsers keep quiet until there's been one. */
 export function wake() {
-  if (audio) return void audio.resume()
+  if (audio) return level()
   try {
     audio = new AudioContext()
   } catch {
@@ -77,7 +77,7 @@ export function wake() {
   }, 400)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) void audio?.suspend()
-    else void audio?.resume()
+    else level()
   })
 }
 const level = () => {
@@ -90,6 +90,9 @@ const level = () => {
   ] as const)
     each.gain.setTargetAtTime((percent / 100) ** 1.6, audio.currentTime, 0.05)
   if (!settings.music || !settings.volume) band?.stop()
+  // With everything off there's nothing to work out, which saves a phone's battery
+  if (settings.volume && !document.hidden) void audio.resume()
+  else if (!settings.volume) void audio.suspend()
 }
 
 /** Crickets, each with its own note and its own time, on a loop that's played twice at once */
@@ -136,12 +139,11 @@ export function distance(audio: BaseAudioContext, into: AudioNode = outdoors): A
   dull.frequency.value = 1100
   const straight = audio.createGain()
   straight.gain.value = 0.16
-  const echo = audio.createConvolver()
-  echo.buffer = space(audio, 2.2)
   const back = audio.createGain()
   back.gain.value = 0.3
   dull.connect(straight).connect(into)
-  dull.connect(echo).connect(back).connect(into)
+  back.connect(into)
+  dull.connect(room(audio, back))
   return dull
 }
 
@@ -252,6 +254,8 @@ export function sample(what: 'effects' | 'ambience' | 'music') {
 }
 
 let next = 0
+/** When the levels were last set. A few times a second is plenty */
+let setAt = -1
 let callAt = 0
 const called = new Map<string, number>()
 /** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
@@ -277,18 +281,25 @@ let struck = 0
 export function around(here: Air) {
   if (!audio || !air) return
   const { sea, night, song, wind, rain, flash, heat } = here
-  band?.move(here.home, here.biome, night)
   const { currentTime: now } = audio
-  const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
-  const loud = (sea ? 0.3 + 0.4 * wind : 0.07 + 0.6 * wind) * gust
-  air.wind.gain.setTargetAtTime(loud, now, 0.6)
-  air.tone.frequency.setTargetAtTime((sea ? 700 : 380) * (0.6 + 0.4 * gust + 0.8 * wind), now, 0.6)
-  air.rain.gain.setTargetAtTime(0.9 * rain, now, 0.8)
-  const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 11) / 11))
-  const loudest = here.biome === 'town' ? 0.06 : 0.16
-  const chirping = warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
-  air.insects.gain.setTargetAtTime(chirping, now, 2)
-  hush.gain.setTargetAtTime(1 - 0.6 * (song?.near ?? 0), now, 0.8)
+  band?.move(here.home, here.biome, night)
+  if (now - setAt > 0.25) {
+    setAt = now
+    const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
+    const loud = (sea ? 0.3 + 0.4 * wind : 0.07 + 0.6 * wind) * gust
+    air.wind.gain.setTargetAtTime(loud, now, 0.6)
+    air.tone.frequency.setTargetAtTime(
+      (sea ? 700 : 380) * (0.6 + 0.4 * gust + 0.8 * wind),
+      now,
+      0.6,
+    )
+    air.rain.gain.setTargetAtTime(0.9 * rain, now, 0.8)
+    const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 11) / 11))
+    const loudest = here.biome === 'town' ? 0.06 : 0.16
+    const chirping = warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
+    air.insects.gain.setTargetAtTime(chirping, now, 2)
+    hush.gain.setTargetAtTime(1 - 0.6 * (song?.near ?? 0), now, 0.8)
+  }
   if (now > callAt && settings.ambience && settings.volume) {
     if (callAt && rain < 0.6 && wind < 0.75) {
       const id = nextCaller(here.callers(), now, called, Math.random)
