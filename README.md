@@ -8,7 +8,7 @@ Open source games for [Life](https://lifespace.social), and an example of how to
 | [Dot and the Endless Scroll](games/endless-scroll) | Netlify   | A ten-minute RPG on a canvas, with a score the server works out   |
 | [Far Afield](games/far-afield)                     | Netlify   | A wildlife game still being built, with a real world map as seeds |
 
-There's also a [graphics maker](graphics-maker), [a page](https://life-graphics-maker.netlify.app) and a command for drawing your own animals, trees and people from Far Afield's art. Start with the 60 SVGs there, which you can use for anything.
+There's also a [graphics maker](graphics-maker), for drawing your own animals, trees and people from Far Afield's art. [Use it on its page](https://life-graphics-maker.netlify.app) or from the command line, or take one of the 60 SVGs to start with. They're free to use for anything.
 
 ## Try it
 
