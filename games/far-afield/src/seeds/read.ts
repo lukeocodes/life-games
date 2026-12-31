@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import type { GameData } from '../play/data.ts'
 import type {
   AnimalSeed,
+  Article,
   MapSeed,
   PlaceFile,
   Rarity,
@@ -155,14 +156,18 @@ export function gameData(seeds: Seeds): GameData {
     const file = placeFile(seeds, id ?? '')
     if (file.open) places[id ?? ''] = { maps: file.maps, animals: file.animals }
   }
-  return { world, places, articles: articlesOf(seeds, places) }
+  return { world, places }
 }
 
-/** Animals are looked up by scientific name, unless `articles.csv` knows a better title. */
-function articlesOf(seeds: Seeds, places: GameData['places']): GameData['articles'] {
+/**
+ * What to read about each habitat, and each animal in an open place. Animals are looked up by
+ * scientific name, unless `articles.csv` knows a better title.
+ */
+export function articlesFile(seeds: Seeds): Record<string, Article> {
+  const { places } = gameData(seeds)
   const chosen = new Map(seeds.articles.map((row) => [`${row.kind}/${row.id}`, row.title ?? '']))
   const wild = new Set(seeds.animals.filter(({ kind }) => kind === 'Wild').map(({ id }) => id))
-  const articles: GameData['articles'] = {}
+  const articles: Record<string, Article> = {}
   for (const [key, title] of chosen) if (key.startsWith('habitat/')) articles[key] = { title }
   for (const { id, scientific } of Object.values(places).flatMap(({ animals }) => animals)) {
     const key = `animal/${id}`

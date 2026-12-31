@@ -49,6 +49,24 @@ const page = await browser.newPage({
   reducedMotion: 'reduce',
 })
 page.setDefaultTimeout(8000)
+// Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
+let looked = 0
+const cors = { 'access-control-allow-origin': '*' }
+await page.route('https://api.gbif.org/**', (route) =>
+  route.fulfill({
+    headers: cors,
+    json: route.request().url().includes('/match')
+      ? { usageKey: 1, rank: 'SPECIES' }
+      : { category: 'VULNERABLE' },
+  }),
+)
+await page.route('https://en.wikipedia.org/**', (route) => {
+  if (!looked++) return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
+  const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
+  const words = `This is a pretend article about ${title}, with just enough words in it to read. `
+  const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
+  return route.fulfill({ headers: cors, json: { query: { pages: [{ title, extract }] } } })
+})
 const problems: string[] = []
 const refusals: string[] = []
 page.on('console', (message) => {

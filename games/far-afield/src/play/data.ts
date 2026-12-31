@@ -1,4 +1,4 @@
-import type { AnimalSeed, Article, MapSeed, RouteSeed, SeaSeed, WorldFile } from '../seeds/types.ts'
+import type { AnimalSeed, MapSeed, RouteSeed, SeaSeed, WorldFile } from '../seeds/types.ts'
 import { grow, type Land } from '../world/land.ts'
 import { growSea } from '../world/sea.ts'
 import { growTown } from '../world/town.ts'
@@ -7,14 +7,12 @@ import { growTown } from '../world/town.ts'
 export type GameData = {
   world: Omit<WorldFile, 'outline'>
   places: Record<string, { maps: MapSeed[]; animals: AnimalSeed[] }>
-  /** What to read about each animal and habitat, by `animal/red-fox` or `habitat/savanna` */
-  articles: Record<string, Article>
 }
 
 export type Guide = ReturnType<typeof guideTo>
 
 /** The seeds, arranged for looking things up. */
-export function guideTo({ world, places }: Omit<GameData, 'articles'>) {
+export function guideTo({ world, places }: GameData) {
   const maps = new Map<string, MapSeed>()
   for (const place of Object.values(places)) for (const map of place.maps) maps.set(map.id, map)
   const towns = new Map(world.towns.map((town) => [town.id, town]))

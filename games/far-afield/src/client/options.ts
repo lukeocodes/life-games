@@ -263,7 +263,7 @@ export function createOptions(context: Context, sheet: Sheet) {
       'Credits',
       [
         text(
-          'Far Afield is free and open source. Outlines come from Natural Earth. Landscapes come from Ecoregions2017 under CC BY 4.0, and we changed them to make our maps. We checked every species against GBIF. Facts to read come from Wikipedia under CC BY-SA 4.0, shortened, and conservation statuses come from the IUCN Red List through GBIF. Headings are in National Park, under the SIL Open Font License.',
+          'Far Afield is free and open source. Outlines come from Natural Earth. Landscapes come from Ecoregions2017 under CC BY 4.0, and we changed them to make our maps. We checked every species against GBIF. Facts to read come from Wikipedia under CC BY-SA 4.0, shortened, and conservation statuses come from the IUCN Red List through GBIF. Your browser asks them when you press Learn more, so they see your IP address. Headings are in National Park, under the SIL Open Font License.',
         ),
         el(
           'div',

@@ -54,16 +54,6 @@ export function createApi(
     return answer as T
   }
 
-  /** Something that's the same for everyone, so it needs no session and the browser can keep it */
-  async function look<T>(path: string): Promise<T> {
-    const response = await send(`/api/${path}`).catch(() => {
-      throw new ApiError('offline')
-    })
-    const answer = await response.json().catch(() => ({}))
-    if (!response.ok) throw new ApiError(String(answer.error ?? 'server_error'))
-    return answer as T
-  }
-
   async function signIn(): Promise<SignedIn> {
     if (!life) {
       const guest = await once<Guest>('guest', { key: guestKey.get() })
@@ -87,7 +77,7 @@ export function createApi(
     }
   }
 
-  return { signIn, call, look }
+  return { signIn, call }
 }
 
 /** What went wrong, in words */

@@ -3,7 +3,6 @@ import { createLife, LifeError, type Player } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
 import type { GameData } from '../play/data.ts'
 import type { News, Photo } from '../play/save.ts'
-import { createLibrary } from './library.ts'
 import { createPlay, type Me, type Turn } from './play.ts'
 import { Refusal } from './refusal.ts'
 import type { Store } from './store.ts'
@@ -22,8 +21,6 @@ export type Settings = {
   SESSION_SECRET: string
   /** Only if codes aren't swapped at ${LIFE_API}/v1/play/token. */
   LIFE_TOKEN_URL?: string | undefined
-  /** A web or email address, so that Wikipedia can reach whoever runs this. It allows 20 times as much with one. */
-  WIKI_CONTACT?: string | undefined
 }
 
 /** A guest has no `accessToken`, so nothing they do can reach Life. */
@@ -46,8 +43,6 @@ export type Options = {
   data: GameData
   store: Store
   fetch?: typeof fetch
-  /** For looking things up, away from Life */
-  look?: typeof fetch
   clock?: () => number
 }
 
@@ -62,11 +57,6 @@ export function createApp(settings: Settings, options: Options) {
 
   const { data, store, clock = Date.now } = options
   const sealer = createSealer(settings.SESSION_SECRET)
-  const about = createLibrary(data.articles, {
-    ...(options.look ? { get: options.look } : {}),
-    clock,
-    contact: settings.WIKI_CONTACT,
-  })
   const play = createPlay(data, sealer, settings.SESSION_SECRET)
   const life = createLife({
     api: settings.LIFE_API,
@@ -204,14 +194,10 @@ export function createApp(settings: Settings, options: Options) {
     }
 
   return async function handle(request: Request): Promise<Response> {
-    const { pathname } = new URL(request.url)
-    const route = routes[`${request.method} ${pathname}`]
-    const [, thing] = /^\/api\/about\/([a-z]+\/[a-z0-9-]+)$/.exec(pathname) ?? []
-    if (!route && !(thing && request.method === 'GET')) return answer(404, { error: 'not_found' })
+    const route = routes[`${request.method} ${new URL(request.url).pathname}`]
+    if (!route) return answer(404, { error: 'not_found' })
     try {
-      // The same for everyone, so whatever's in front of the server can keep it for a while
-      if (thing) return Response.json(await about(thing), { headers: SHARED })
-      return answer(200, await route?.(request))
+      return answer(200, await route(request))
     } catch (error) {
       if (error instanceof Refusal) return answer(error.status, { error: error.code })
       if (error instanceof LifeError) {
@@ -229,11 +215,6 @@ export function createApp(settings: Settings, options: Options) {
       return answer(500, { error: 'server_error' })
     }
   }
-}
-
-const SHARED = {
-  'cache-control': 'public, max-age=3600',
-  'netlify-cdn-cache-control': 'public, durable, s-maxage=1209600, stale-while-revalidate=1209600',
 }
 
 const answer = (status: number, body: unknown) =>
