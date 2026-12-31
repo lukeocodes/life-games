@@ -1,0 +1,11 @@
+id,from,to,kind,source,checked
+fly-london-edinburgh,GB-ENG-T1,GB-SCT-T1,flight,,no
+fly-london-belfast,GB-ENG-T1,GB-NIR-T1,flight,https://www.flightsfrom.com/LCY-BHD,no
+fly-edinburgh-belfast,GB-SCT-T1,GB-NIR-T1,flight,https://www.flightsfrom.com/EDI-BHD,no
+fly-cardiff-belfast,GB-WLS-T1,GB-NIR-T1,flight,https://www.flightconnections.com/flights-from-cwl-to-bhd,no
+fly-london-nairobi,GB-ENG-T1,KE-T1,flight,https://www.flightsfrom.com/LHR-NBO,no
+fly-nairobi-mombasa,KE-T1,KE-T2,flight,,no
+rail-london-cardiff,GB-ENG-T1,GB-WLS-T1,train,,no
+rail-london-edinburgh,GB-ENG-T1,GB-SCT-T1,train,,no
+rail-nairobi-mombasa,KE-T1,KE-T2,train,https://krc.co.ke/madaraka-express-passenger-service/,no
+fly-edinburgh-lerwick,GB-SCT-T1,GB-SCT-T2,flight,https://www.loganair.co.uk,no

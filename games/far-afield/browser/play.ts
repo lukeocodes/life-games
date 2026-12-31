@@ -1,0 +1,838 @@
+/**
+ * Plays the game in a real browser, inside pretend Life: makes a character, finds an animal,
+ * photographs and sells it, buys kit, spots a bird, catches a fish, flies to Kenya, goes to
+ * sea, follows a quest, and plays again without Life. It runs the finished build, with saves kept in memory so that it can skip ahead.
+ */
+import assert from 'node:assert/strict'
+import { execSync } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+import { pretendLife } from '@life-games/dev/pretend-life'
+import { chromium } from 'playwright'
+import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
+import type { Save } from '../src/play/save.ts'
+import { type SpotKind, spotsOn } from '../src/play/spots.ts'
+import { newTrips, travelled } from '../src/play/trips.ts'
+import { gameData, readSeeds } from '../src/seeds/read.ts'
+import { TILE } from '../src/world/land.ts'
+import { routeTo } from '../src/world/route.ts'
+import { serveOutput } from './serve.ts'
+
+const LIFE = 'http://localhost:4412'
+const GAME = 'http://localhost:5192'
+const YOU = '3f0c8f3e-5a0b-4c57-9d55-0e6b1f1f6a01'
+const settings = {
+  LIFE_ORIGIN: LIFE,
+  LIFE_API: LIFE,
+  LIFE_CLIENT_ID: 'far-afield',
+  LIFE_CLIENT_SECRET: 'pretend-secret',
+  SESSION_SECRET: 'only-for-this-test-only-for-this-test',
+}
+Object.assign(process.env, settings)
+const root = `${import.meta.dirname}/..`
+const pictures = `${root}/test-results`
+mkdirSync(pictures, { recursive: true })
+if (!process.argv.includes('--built')) execSync('pnpm build', { cwd: root, stdio: 'inherit' })
+
+const pretend = pretendLife({
+  slug: 'far-afield',
+  name: 'Far Afield',
+  url: GAME,
+  clientId: settings.LIFE_CLIENT_ID,
+  clientSecret: settings.LIFE_CLIENT_SECRET,
+})
+const { server, store } = await serveOutput(5192)
+const servers = [await pretend.listen(4412), server]
+const browser = await chromium.launch()
+const page = await browser.newPage({
+  viewport: { width: 1200, height: 860 },
+  deviceScaleFactor: 1,
+  reducedMotion: 'reduce',
+})
+page.setDefaultTimeout(8000)
+// Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
+let looked = 0
+let refusing = false
+const cors = { 'access-control-allow-origin': '*' }
+await page.route('https://api.gbif.org/**', (route) =>
+  route.fulfill({
+    headers: cors,
+    json: route.request().url().includes('/match')
+      ? { usageKey: 1, rank: 'SPECIES' }
+      : { category: 'VULNERABLE' },
+  }),
+)
+await page.route('https://en.wikipedia.org/**', (route) => {
+  if (!looked++ || refusing)
+    return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
+  const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
+  const words = `This is a pretend article about ${title}, with just enough words in it to read. `
+  const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
+  return route.fulfill({ headers: cors, json: { query: { pages: [{ title, extract }] } } })
+})
+const problems: string[] = []
+const refusals: string[] = []
+page.on('console', (message) => {
+  // The browser logs every refusal, and being refused is part of the game
+  if (message.type() === 'error' && !message.text().includes('Failed to load resource'))
+    problems.push(message.text())
+})
+page.on('response', async (answer) => {
+  // Which refusals were met, in case something fails
+  if (answer.status() >= 400 && answer.url().startsWith(`${GAME}/api/`))
+    refusals.push(`${answer.url().slice(GAME.length)} ${await answer.text().catch(() => '')}`)
+})
+page.on('pageerror', (error) => problems.push(String(error)))
+const game = page.frameLocator('iframe')
+const view = game.locator('#view')
+const sheet = game.locator('.sheet')
+const place = game.locator('.where h2')
+const picture = (name: string) => page.screenshot({ path: `${pictures}/${name}.png` })
+const press = (name: string | RegExp) => game.getByRole('button', { name }).first().click()
+/** Press a key and let go, long enough for the game to see it */
+const tap = (key: string) => page.keyboard.press(key, { delay: 60 })
+/** `--only=bird,fish` plays the start and then just the steps with those words in their names */
+const only = process.argv.find((each) => each.startsWith('--only='))?.slice(7)
+let played = 0
+const step = async (name: string, run: () => Promise<void>) => {
+  if (only && played++ > 1 && !only.split(',').some((word) => name.includes(word))) return
+  await run()
+  console.log(`✓ ${name}`)
+}
+
+const guide = guideTo(gameData(readSeeds()))
+const mapOf = (id: string) => {
+  const where = whereIs(guide, id) as Where
+  const land = landAt(guide, where)
+  return { where, land, spots: spotsOn(where, land) }
+}
+
+/** Where they are, from the map in the corner */
+async function standing(size: number) {
+  const style = (await game.locator('.marker').getAttribute('style')) ?? ''
+  const [x = 0, y = 0] = [/left: ([\d.]+)/, /top: ([\d.]+)/].map((part) =>
+    Number(style.match(part)?.[1]),
+  )
+  return { x: (x / 100) * size * TILE, y: (y / 100) * size * TILE }
+}
+
+/** Walk to a point by tapping the ground, as someone playing would. */
+async function walkTo(id: string, to: { x: number; y: number }, close = 40) {
+  const { land } = mapOf(id)
+  const long = land.size * TILE
+  for (let tries = 0; tries < 60; tries++) {
+    const me = await standing(land.size)
+    if (Math.hypot(me.x - to.x, me.y - to.y) < close) return
+    const box = await view.boundingBox()
+    assert(box)
+    const wide = Math.min(
+      1080,
+      Math.max(560, box.width * 0.86),
+      long,
+      (long * box.width) / box.height,
+    )
+    const zoom = box.width / wide
+    const tall = box.height / zoom
+    const keep = (middle: number, seen: number) =>
+      Math.max(0, Math.min(long - seen, middle - seen / 2))
+    const [left, top] = [keep(me.x, wide), keep(me.y - 30, tall)]
+    const next = routeTo(land, me, to).find(({ x, y }) => Math.hypot(x - me.x, y - me.y) > 20) ?? to
+    const far = Math.hypot(next.x - me.x, next.y - me.y)
+    const share = Math.min(1, 230 / far)
+    const [x, y] = [me.x + (next.x - me.x) * share, me.y + (next.y - me.y) * share]
+    await view.click({ position: { x: (x - left) * zoom, y: (y - top) * zoom }, force: true })
+    await page.waitForTimeout(Math.max(120, (far * share * 1000) / 165))
+  }
+  throw new Error(`Couldn't walk to ${JSON.stringify(to)} on ${id}`)
+}
+
+async function open() {
+  await page.goto(`${LIFE}/games/far-afield`)
+  await press('Play')
+}
+/** Change the save, then load the game again. */
+async function skip(change: (save: Save) => void) {
+  // Leave first, or a page that's still looking for animals can put them back where they were
+  await page.goto('about:blank')
+  const kept = await store.load(YOU)
+  assert(kept)
+  change(kept.save)
+  await store.keep(YOU, kept.save, kept.version)
+  await open()
+  await place.waitFor()
+}
+const saved = async () => (await store.load(YOU))?.save as Save
+
+/** Stand at a shop's door, then push up into it. */
+async function goIn(town: string, id: string, change: (save: Save) => void = () => {}) {
+  const door = mapOf(town).land.doors?.find((each) => each.id === id)
+  assert(door)
+  await skip((save) => {
+    save.place = town
+    save.spot = [Math.round(door.x), Math.round(door.y + 12), 1]
+    change(save)
+  })
+  await page.waitForTimeout(150)
+  await tap('w')
+  await sheet.locator('h2').waitFor()
+}
+
+/** Stand beside a kind of spot that has something in it. */
+async function standBy(id: string, kind: SpotKind, busy: number[] | undefined, away = 90) {
+  const { land, spots } = mapOf(id)
+  for (const spot of spots.filter(
+    (each) => each.kind === kind && (!busy || busy.includes(each.i)),
+  )) {
+    for (let angle = 0; angle < 6.3; angle += 0.4) {
+      const [x, y] = [spot.x + Math.cos(angle) * away, spot.y + Math.sin(angle) * away]
+      const tile = Math.floor(y / TILE) * land.size + Math.floor(x / TILE)
+      if (land.solid[tile]) continue
+      await skip((save) => {
+        save.place = id
+        save.spot = [Math.round(x), Math.round(y), 1]
+      })
+      return spot
+    }
+  }
+  throw new Error(`No ${kind} to stand by on ${id}`)
+}
+
+try {
+  await step('starts with a title, and signs in with Life', async () => {
+    await page.goto(`${LIFE}/games/far-afield`)
+    await game.getByRole('button', { name: 'Play' }).waitFor()
+    await page.waitForTimeout(700)
+    await picture('1-title')
+    await press('Play')
+    await page.locator('#consent button[value=yes]').click()
+    await sheet.getByText('Welcome to Far Afield').waitFor()
+  })
+
+  await step('makes a character and picks a town', async () => {
+    await press('Make your character')
+    await sheet.getByRole('radio', { name: 'Curly' }).check({ force: true })
+    await sheet.getByRole('radio', { name: 'Purple' }).first().check({ force: true })
+    await picture('2-character')
+    await sheet.getByRole('checkbox', { name: 'Beard', exact: true }).check({ force: true })
+    await sheet.getByRole('checkbox', { name: 'Freckles' }).check({ force: true })
+    await press('Choose where to start')
+    await picture('3-towns')
+    await press('Start in London')
+    await place.getByText('London').waitFor()
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.waitForTimeout(400)
+    await picture('4-town-phone')
+    await page.setViewportSize({ width: 1200, height: 860 })
+    const { looks } = await saved()
+    assert.equal(looks.hair, 'curly')
+    assert.equal(looks.face?.split(' ').length, 2, 'Freckles and a beard go together')
+    await page.waitForTimeout(500)
+    await picture('4-town')
+  })
+
+  await step('looks round the shops', async () => {
+    for (const id of ['camera', 'home', 'airport', 'station', 'harbour', 'passport']) {
+      await goIn('GB-ENG-T1', id)
+      await picture(`5-${id}`)
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
+    }
+    // Walking up to a door and stopping doesn't go in, and tapping the building does
+    const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'camera')
+    assert(door)
+    await skip((save) => (save.spot = [Math.round(door.x) + 60, Math.round(door.y + 60), 1]))
+    const box = await view.boundingBox()
+    assert(box)
+    await walkTo('GB-ENG-T1', { x: door.x, y: door.y + 40 }, 30)
+    assert(!(await sheet.isVisible()))
+    await page.keyboard.down('w')
+    await sheet.getByText('Camera shop').waitFor()
+    await page.keyboard.up('w')
+    await tap('Escape')
+  })
+
+  await step('walks out of town and into the country', async () => {
+    const { land } = mapOf('GB-ENG-T1')
+    await skip((save) => (save.spot = [400, 27 * TILE + 16, 1]))
+    await walkTo('GB-ENG-T1', { x: 20, y: 27 * TILE + 16 }, 30).catch(() => {})
+    await page.keyboard.down('ArrowLeft')
+    await place.getByText('The Weald').waitFor()
+    await page.keyboard.up('ArrowLeft')
+    assert(land)
+    await page.waitForTimeout(600)
+    await picture('6-country')
+  })
+
+  await step('finds an animal and photographs it', async () => {
+    const { land, spots } = mapOf('GB-ENG-07')
+    const [spot] = spots
+    assert(spot)
+    // Come at it from downwind and not past it, or it smells or hears them
+    const wind = await game.locator('.log').getByText('Wind from the').last().innerText()
+    const right = /west/.test(wind) ? 1 : /east/.test(wind) ? -1 : 0
+    const down = /north/.test(wind) ? 1 : /south/.test(wind) ? -1 : 0
+    const from = [0, 0.4, -0.4, 0.8, -0.8]
+      .map((turn) => Math.atan2(down, right) + turn)
+      .map((turn) => ({ x: spot.x + Math.cos(turn) * 120, y: spot.y + Math.sin(turn) * 120 }))
+      .find(({ x, y }) => !land.solid[Math.floor(y / TILE) * land.size + Math.floor(x / TILE)])
+    assert(from, 'Somewhere downwind to stand')
+    await skip((save) => (save.spot = [Math.round(from.x), Math.round(from.y), 1]))
+    await game.getByRole('button', { name: 'Raise your camera' }).waitFor()
+    await page.waitForTimeout(600)
+    await picture('7-found')
+    await tap('1')
+    await page.waitForTimeout(500)
+    await picture('8-camera')
+    assert.equal(await game.locator('.finder').getByRole('slider').inputValue(), '50')
+    await tap('r')
+    await page.waitForTimeout(150)
+    await picture('8-portrait')
+    await tap('r')
+    await game.getByRole('button', { name: 'Take photo' }).click()
+    await game.locator('.shown strong').waitFor()
+    await page.waitForTimeout(400)
+    await picture('9-photo')
+    assert.equal(Object.keys((await saved()).best).length, 1)
+    // The log says what was found and what's in the photo, and nothing says what it's worth yet
+    const log = game.locator('.log')
+    for (const words of ['Found: ', 'Photo taken: ', 'Wind from the'])
+      await log.getByText(words).first().waitFor()
+    assert.doesNotMatch(await game.locator('.shown').innerText(), /point|coin/)
+  })
+
+  await step('uses every key with the camera up', async () => {
+    const finder = game.locator('.finder')
+    const zoom = finder.getByRole('slider', { name: 'Zoom' })
+    for (const [key, title] of [
+      ['i', 'Kit'],
+      ['q', 'Quests'],
+      ['g', 'Guidebook'],
+      ['p', 'Album'],
+      ['t', 'Achievements'],
+      ['z', 'Wait'],
+    ] as const) {
+      await tap(key)
+      await game.getByRole('dialog', { name: title }).waitFor()
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
+      assert(await finder.isVisible(), `The camera's still up after ${title}`)
+    }
+    // Using the mouse doesn't take the keys away
+    await zoom.click({ position: { x: 20, y: 8 } })
+    const before = await zoom.inputValue()
+    await tap('ArrowRight')
+    assert.equal(await zoom.inputValue(), before, 'Arrows aim rather than zoom')
+    await tap('=')
+    assert(Number(await zoom.inputValue()) > Number(before), 'Keys zoom')
+    await picture('9-keys')
+    await tap('c')
+    await finder.waitFor({ state: 'hidden' })
+    await tap('1')
+    await finder.waitFor()
+    await tap('m')
+    await finder.waitFor({ state: 'hidden' })
+    await tap('Escape')
+    await game.locator('.hud').waitFor()
+  })
+
+  await step('uses whatever they point at, when two things are in reach', async () => {
+    const { land, spots } = mapOf('GB-NIR-03')
+    const [spot] = spots
+    assert(spot)
+    const stop = { x: land.start.x + 76, y: land.start.y - 10 }
+    const far = Math.hypot(spot.x - stop.x, spot.y - stop.y)
+    const [x, y] = [
+      stop.x + ((spot.x - stop.x) / far) * 80,
+      stop.y + ((spot.y - stop.y) / far) * 80,
+    ]
+    const prompt = game.locator('.prompt')
+    const box = await view.boundingBox()
+    assert(box)
+    let found = false
+    // On some winds the animal smells them and runs, so point straight at where it lives, and try again
+    const zoom = box.width / Math.max(560, box.width * 0.86)
+    const from = [box.width / 2 + (spot.x - x) * zoom, box.height / 2 + (spot.y - y + 30) * zoom]
+    const near = [0, -25, 25, -50, 50, -80, 80]
+    const points = near
+      .flatMap((dy) => near.map((dx) => [dx, dy] as const))
+      .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+    search: for (let tries = 0; tries < 4; tries++) {
+      await skip((save) => {
+        save.place = 'GB-NIR-03'
+        save.spot = [Math.round(x), Math.round(y), 1]
+      })
+      await game.locator('.log', { hasText: 'Found: ' }).waitFor()
+      await prompt.getByText('Go into Belfast').waitFor()
+      if (!tries) await picture('9-glow-near')
+      for (const [dx, dy] of points) {
+        await page.mouse.move(box.x + (from[0] ?? 0) + dx, box.y + (from[1] ?? 0) + dy)
+        await page.waitForTimeout(40)
+        found = (await prompt.textContent())?.includes('Raise your camera') ?? false
+        if (found) break search
+      }
+    }
+    assert(found, 'Pointing at the animal chooses it')
+    await picture('9-glow-pointed')
+    await page.mouse.move(box.x + 5, box.y + box.height - 5)
+    await prompt.getByText('Go into Belfast').waitFor()
+  })
+
+  await step('sells it at the picture desk', async () => {
+    const { land } = mapOf('GB-ENG-07')
+    await skip((save) => {
+      save.place = 'GB-ENG-07'
+      save.spot = [land.start.x + 40, land.start.y + 10, 1]
+    })
+    await press('Go into London')
+    await place.getByText('London').waitFor()
+    await goIn('GB-ENG-T1', 'picture')
+    await picture('10-desk')
+    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
+    await sheet.getByText('Nothing to sell yet').waitFor()
+    assert((await saved()).coins > 100, 'Selling pays')
+  })
+
+  await step('buys binoculars and a rod', async () => {
+    await goIn('GB-ENG-T1', 'outdoor', (save) => (save.coins = 5000))
+    for (const name of ['Binoculars', 'First rod', 'Better lures', 'Red torch', 'Quiet boots'])
+      await sheet.locator('li', { hasText: name }).getByRole('button', { name: /^Buy/ }).click()
+    await sheet.locator('li', { hasText: 'First rod' }).getByText('Yours').waitFor()
+    await picture('11-shop')
+  })
+
+  await step('drags things between their kit, slots and body', async () => {
+    await tap('Escape')
+    await tap('i')
+    const drag = async (from: ReturnType<typeof sheet.locator>, to: typeof from) => {
+      const [a, b] = [await from.boundingBox(), await to.boundingBox()]
+      assert(a && b)
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 + 9, { steps: 3 })
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 })
+      await picture('11-dragging')
+      await page.mouse.up()
+      await page.waitForTimeout(300)
+    }
+    const bag = sheet.locator('.bag')
+    await drag(bag.getByRole('button', { name: 'Binoculars' }), sheet.locator('[data-slot="6"]'))
+    assert.equal((await saved()).slots[6], 'binoculars')
+    await drag(bag.getByRole('button', { name: 'Quiet boots' }), sheet.locator('[data-part=feet]'))
+    assert.equal((await saved()).looks.feet, 'quiet-boots')
+    // The same without dragging
+    await sheet.getByRole('button', { name: 'Clothes' }).click()
+    await bag.getByRole('button', { name: 'Waistcoat' }).click()
+    await sheet.getByRole('button', { name: 'Wear it' }).click()
+    await page.waitForTimeout(300)
+    assert.equal((await saved()).looks.coat, 'waistcoat')
+    await picture('11-kit')
+    await tap('i')
+    await sheet.waitFor({ state: 'hidden' })
+  })
+
+  await step('spots a bird through binoculars, then photographs it', async () => {
+    let song: Awaited<ReturnType<typeof standBy>> | undefined
+    await skip((save) => {
+      save.kit = [...new Set([...save.kit, 'long-lens', 'binoculars', 'first-rod'])]
+      save.lens = 'long-lens'
+      save.waited += (((34 - ((Date.now() / 60_000) % 24)) % 24) + 24) % 24
+    })
+    const { spots } = mapOf('GB-ENG-07')
+    for (const each of spots.filter(({ kind }) => kind === 'song')) {
+      song = await standBy('GB-ENG-07', 'song', [each.i], 150)
+      await page.waitForTimeout(500)
+      if (await game.locator('.prompt', { hasText: 'Look for the bird' }).isVisible()) break
+      song = undefined
+    }
+    assert(song, 'No birds sang')
+    await picture('12-song')
+    await press('Look for the bird')
+    await page.waitForTimeout(300)
+    await picture('13-binoculars')
+    // It starts 130 to one side of whichever bird's nearest, and a little low
+    const hold = async (key: string, ms: number) => {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(ms)
+      await page.keyboard.up(key)
+    }
+    const spotted = game.locator('.found', { hasText: 'Switch to your camera' })
+    await hold('ArrowUp', 330)
+    await hold('ArrowRight', 640)
+    if (
+      !(await spotted.waitFor({ timeout: 2500 }).then(
+        () => true,
+        () => false,
+      ))
+    ) {
+      await hold('ArrowLeft', 1280)
+      await spotted.waitFor({ timeout: 6000 })
+    }
+    await picture('14-bird')
+    await game.locator('.finder').getByRole('button', { name: 'Camera' }).click()
+    await page.waitForTimeout(400)
+    await picture('15-long-lens')
+    await game.getByRole('button', { name: 'Take photo' }).click()
+    await game.locator('.shown strong').waitFor()
+    await tap('Escape')
+  })
+
+  await step('catches a fish', async () => {
+    // An animal in reach comes before the water, so fish where there isn't one
+    let quiet = false
+    const rivers = mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')
+    for (const [each, away] of [110, 80, 140, 60, 165].flatMap((far) =>
+      rivers.map((river) => [river, far] as const),
+    )) {
+      await standBy('GB-ENG-07', 'river', [each.i], away)
+      // Nobody can cast in the same second as taking a photo
+      await page.waitForTimeout(900)
+      quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
+      if (quiet) break
+    }
+    if (!quiet) await picture('16-no-water')
+    assert(quiet, 'Nowhere quiet to fish')
+    await press('Fish here')
+    await game.getByText('Waiting for a bite').waitFor()
+    await picture('16-fishing')
+    // It comes up by itself, and then taking the photo is up to them
+    await game.locator('.log', { hasText: 'Caught: ' }).waitFor({ timeout: 15000 })
+    await game.locator('.finder').waitFor()
+    const { photos } = (await saved()).counts
+    await page.waitForTimeout(400)
+    await picture('17-pose')
+    await tap('r')
+    for (let i = 0; i < 6; i++) await tap('=')
+    await page.waitForTimeout(200)
+    await picture('17-pose-portrait')
+    await tap(' ')
+    await game.locator('.shown strong').waitFor()
+    assert.equal((await saved()).counts.photos, photos + 1)
+    await page.waitForTimeout(500)
+    await picture('17-catch')
+    await tap('r')
+    await tap('Escape')
+    await game.locator('.log', { hasText: 'You let the fish go' }).waitFor()
+    // Walking off puts the rod away
+    await page.waitForTimeout(900)
+    await press('Fish here')
+    await game.getByText('Waiting for a bite').waitFor()
+    await tap('d')
+    await game.getByText('Waiting for a bite').waitFor({ state: 'hidden' })
+  })
+
+  await step('flies to Kenya, after dark', async () => {
+    await goIn('GB-ENG-T1', 'airport', (save) => save.kit.push('passport'))
+    await sheet.locator('li', { hasText: 'Nairobi' }).getByRole('button').click()
+    await place.getByText('Nairobi').waitFor()
+    await press('Menu')
+    await sheet.getByRole('button', { name: /^Wait/ }).click()
+    await press('Until dusk')
+    await page.waitForTimeout(300)
+    await tap('z')
+    await press('3 hours')
+    await page.waitForTimeout(500)
+    await picture('18-nairobi-night')
+  })
+
+  await step('goes to sea', async () => {
+    await goIn('KE-T2', 'harbour', (save) => (save.waited += 15))
+    await picture('19-harbour')
+    await sheet.locator('li', { hasText: 'Mombasa Reefs' }).getByRole('button').click()
+    await place.getByText('Mombasa Reefs').waitFor()
+    await page.waitForTimeout(500)
+    await picture('20-sea')
+    await press('Back to port')
+    await place.getByText('Mombasa', { exact: true }).waitFor()
+  })
+
+  await step('reads about an animal and a habitat', async () => {
+    let n = 0
+    await skip((save) => {
+      n = ++save.counts.photos
+      save.best['red-fox'] = { points: 1, stars: 2, times: 3, n }
+    })
+    const at = { x: 1010, y: 1585, w: 330, day: 110, hour: 12, at: Date.now() }
+    const seen = ['red-fox', 'european-hedgehog'].map((id) => ({
+      id,
+      many: 1,
+      stars: 2,
+      seed: 1,
+      spot: ['grass', 1010, 1600],
+    }))
+    const photo = { n, map: 'GB-ENG-07', ...at, camera: 'phone', film: false, points: 1, seen }
+    await store.addPhotos(YOU, [photo as never])
+    await tap('p')
+    await sheet.locator('.photo').first().click()
+    const [animal, habitat] = [sheet.locator('.learn').first(), sheet.locator('.learn').last()]
+    // The first try is refused, and then it works
+    await animal.getByText('Learn more').click()
+    await animal.getByRole('button', { name: 'Try again' }).click()
+    await animal.getByText('Vulnerable').waitFor()
+    await animal.getByText('Habitat', { exact: true }).click()
+    assert.equal(await animal.getByText('References').count(), 0)
+    assert.equal(await animal.locator('a, iframe').count(), 0, 'Only Life can open a link')
+    await habitat.getByText('Learn more').click()
+    await habitat.getByText('This is a pretend article').first().waitFor()
+    await picture('20-learn-photo')
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+  })
+
+  await step('reads the guidebook, and turns its pages', async () => {
+    const title = sheet.locator('.leaf h3').first()
+    const turnTo = (name: string) => title.getByText(name, { exact: true }).waitFor()
+    const look = sheet.getByRole('searchbox')
+    await tap('g')
+    await sheet.getByRole('button', { name: 'United Kingdom' }).click()
+    await turnTo('United Kingdom')
+    await picture('20-book-contents')
+    await sheet.locator('.edges').getByText('Broadleaf woodland').click()
+    await turnTo('Broadleaf woodland')
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-scene')
+    await tap('ArrowRight')
+    await turnTo('Where to find broadleaf woodland')
+    await sheet.locator('.reading .words p').first().waitFor()
+    await picture('20-book-habitat')
+    await sheet.getByRole('button', { name: 'Next page' }).click()
+    await turnTo('In broadleaf woodland')
+    await page.waitForTimeout(300)
+    await picture('20-book-list')
+    // Look one up, and there's their best photo, stuck in, beside something to read
+    await look.fill('fox mammal')
+    await turnTo('Looking up “fox mammal”')
+    await sheet.locator('.plates').getByText('Red fox').click()
+    await turnTo('Red fox')
+    assert.equal(await look.inputValue(), '')
+    await sheet.locator('.polaroid').waitFor()
+    await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    await picture('20-book-fox')
+    assert.equal(await sheet.locator('.reading a, iframe').count(), 0, 'Only Life can open a link')
+    await sheet.locator('.parts').getByText('Habitat').click()
+    // Going back to a page asks for nothing
+    await tap('ArrowRight')
+    await sheet.locator('.reading .words p').first().waitFor()
+    const before = looked
+    await tap('ArrowLeft')
+    await turnTo('Red fox')
+    await sheet.locator('.reading .words p').first().waitFor()
+    assert.equal(looked, before)
+    // Too much reading makes anyone's eyes blurry
+    refusing = true
+    await look.fill('kingfisher')
+    await sheet.locator('.plates').getByText('Common kingfisher').click()
+    await sheet.getByText('Our eyes have gone blurry').waitFor()
+    await picture('20-book-blurry')
+    refusing = false
+    await sheet.getByRole('button', { name: 'Look again' }).click()
+    await sheet.locator('.reading .words p').first().waitFor()
+    // A phone shows a page at a time
+    await page.setViewportSize({ width: 390, height: 780 })
+    await turnTo('Common kingfisher')
+    await picture('20-book-phone')
+    await sheet.getByRole('button', { name: 'Next page' }).click()
+    await sheet.locator('.reading .words p').first().waitFor()
+    await picture('20-book-phone-reading')
+    await sheet.locator('.edges').getByText('Broadleaf woodland').click()
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-phone-scene')
+    await page.setViewportSize({ width: 1200, height: 860 })
+    // Kenya has a book of its own
+    await sheet.getByRole('button', { name: 'Kenya' }).click()
+    await turnTo('Kenya')
+    await sheet.locator('.edges').getByText('Savanna').click()
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-kenya')
+    // What's been read is still there after coming back to the game
+    await skip(() => {})
+    const asked = looked
+    await tap('g')
+    await sheet.getByRole('button', { name: 'United Kingdom' }).click()
+    await look.fill('red fox')
+    await sheet.locator('.plates').getByText('Red fox').click()
+    await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    assert.equal(looked, asked)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await picture('20-book-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+  })
+
+  await step('opens every screen, by button and by key', async () => {
+    for (const [name, key, wait] of [
+      ['Quests', 'q', '.quest'],
+      ['Guidebook', 'g', '.book h3'],
+      ['Album', 'p', '.photo'],
+      ['Achievements', 't', '.tag'],
+      ['Menu', 'Escape', '.menu li'],
+    ] as const) {
+      await game.locator('.dock').getByRole('button', { name }).click()
+      await sheet.locator(wait).first().waitFor()
+      await page.waitForTimeout(500)
+      await picture(`21-${name.toLowerCase()}`)
+      await tap(key)
+      await sheet.waitFor({ state: 'hidden' })
+      await tap(key)
+      await sheet.waitFor()
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
+    }
+    for (const [name, wait] of [
+      ['Jobs', '.jobs li'],
+      ['Leaderboard', '.board li'],
+      ['How to play', 'h3'],
+      ['Credits', '.links button'],
+      ['Settings', '.keys li'],
+    ] as const) {
+      await press('Menu')
+      await sheet.locator('.menu').getByRole('button', { name }).click()
+      await sheet.locator(wait).first().waitFor()
+      await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
+      if (name !== 'Settings') await sheet.getByRole('button', { name: 'Close' }).click()
+    }
+    // Give the kit another key, and use it
+    await sheet.getByRole('button', { name: /^Kit: I/ }).click()
+    await page.keyboard.press('j')
+    await sheet.getByRole('button', { name: /^Kit: J/ }).waitFor()
+    await tap('Escape')
+    await tap('j')
+    await sheet.locator('.doll').waitFor()
+    await tap('Escape')
+    // M makes the little map bigger, and Escape puts it back
+    await tap('m')
+    await game.locator('.small.big').waitFor()
+    await picture('21-map')
+    await tap('m')
+    await game.locator('.small:not(.big)').waitFor()
+    await tap('m')
+    await tap('Escape')
+    await game.locator('.small:not(.big)').waitFor()
+    await page.setViewportSize({ width: 900, height: 700 })
+    await tap('c')
+    await page.waitForTimeout(300)
+    await picture('21-narrow-camera')
+    await tap('Escape')
+    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
+  await step('follows a quest to the end, and is offered more', async () => {
+    await skip((save) => {
+      const steps = [{ rule: 'sell', words: 'Sell a photo', place: 'KE-T2' }]
+      const quest = save.quest.now ?? save.quest.offers[0]
+      assert(quest)
+      save.quest.now = { ...quest, steps, step: 0 }
+      save.quest.offers = []
+    })
+    await goIn('KE-T2', 'picture')
+    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
+    await sheet.getByText('Nothing to sell yet').waitFor()
+    await tap('Escape')
+    await tap('q')
+    assert.equal(await sheet.getByRole('button', { name: 'Follow this one' }).count(), 3)
+    await picture('21-offers')
+    await sheet.getByRole('button', { name: 'Follow this one' }).first().click()
+    await sheet.locator('.quest-steps [aria-current]').waitFor()
+    await picture('21-following')
+    await tap('q')
+  })
+
+  await step('looks at the world, where only the UK and Kenya open', async () => {
+    const panel = game.locator('#panel')
+    // Sailing from London, back and forth to Nairobi, and through Belfast without stopping
+    await skip((save) => {
+      save.towns = ['GB-ENG-T1', 'GB-SCT-T1', 'KE-T1', 'KE-T2']
+      save.trips = newTrips('GB-ENG-T1')
+      for (const [to, by] of [
+        ['SEA-02', 'boat'],
+        ['GB-ENG-T1', 'port'],
+        ['GB-NIR-T1', 'flight'],
+        ['GB-SCT-T1', 'flight'],
+        ['GB-ENG-T1', 'train'],
+        ['KE-T1', 'flight'],
+        ['GB-ENG-T1', 'flight'],
+        ['KE-T1', 'flight'],
+        ['KE-T2', 'train'],
+      ] as const)
+        travelled(save.trips, to, by)
+      assert.equal(save.trips.lines.length, 6)
+    })
+    await press('Menu')
+    await press('World map')
+    assert.deepEqual(await panel.locator('.key li').allTextContents(), ['Plane', 'Boat', 'Land'])
+    assert.equal(await panel.locator('.places li').count(), 249)
+    await picture('22-world')
+    await panel.getByRole('searchbox').fill('united k')
+    await panel.locator('.places button', { hasText: 'United Kingdom' }).click()
+    for (let i = 0; i < 6; i++) await press('Zoom in')
+    await page.waitForTimeout(800)
+    await picture('22-world-close')
+    await panel.getByRole('button', { name: 'Open United Kingdom' }).click()
+    await panel.locator('[data-map]').first().waitFor()
+    await picture('22-uk')
+    await panel.getByRole('button', { name: 'Globe' }).click()
+    await panel.getByRole('searchbox').fill('fra')
+    await panel.getByRole('button', { name: 'France' }).click()
+    await panel.getByText('Not open yet').waitFor()
+    await panel.getByRole('button', { name: 'See its outline' }).click()
+    await panel.getByText(/isn.t open yet/).waitFor()
+    const file = await page.request.get(`${GAME}/seeds/FR.json`)
+    assert.deepEqual(Object.keys(await file.json()), ['open', 'outline'])
+    await panel.getByRole('button', { name: 'Globe' }).click()
+    await panel.getByRole('searchbox').fill('kenya')
+    await panel.locator('.places button', { hasText: 'Kenya' }).click()
+    await panel.getByRole('button', { name: 'Open Kenya' }).click()
+    await panel.locator('[data-map]').first().waitFor()
+    assert.equal(await panel.locator('[data-map]').count(), 19)
+    await picture('23-kenya')
+    await panel.getByRole('button', { name: 'Globe' }).click()
+    await tap('Escape')
+    await place.getByText('Mombasa', { exact: true }).waitFor()
+  })
+
+  await step('fits a phone', async () => {
+    await page.setViewportSize({ width: 390, height: 780 })
+    await standBy('KE-15', 'open', undefined, 170)
+    await page.waitForTimeout(700)
+    await picture('24-phone')
+    await tap('c')
+    await page.waitForTimeout(400)
+    await picture('25-phone-camera')
+    await press('Put away')
+    await press('Menu')
+    await picture('26-phone-menu')
+    const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)
+    assert(wide <= 0, `The page is ${wide}px too wide`)
+  })
+
+  await step('plays on its own away from Life, and comes back to the same game', async () => {
+    await page.setViewportSize({ width: 1200, height: 860 })
+    await page.goto(GAME)
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.getByRole('button', { name: 'Make your character' }).click()
+    await page.getByRole('button', { name: 'Birder' }).click()
+    await page.getByRole('button', { name: 'Choose where to start' }).click()
+    await page.getByRole('button', { name: 'Start in Edinburgh' }).click()
+    await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
+    await page.waitForTimeout(500)
+    await picture('27-alone')
+    await tap('Escape')
+    await page.locator('.menu').waitFor()
+    assert.equal(await page.getByText('Leaderboard').count(), 0)
+    assert.equal(await page.getByText(/on Life/).count(), 0)
+    await page.reload()
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
+  })
+
+  assert.deepEqual(problems, [])
+} catch (error) {
+  await picture('problem')
+  console.error(problems, refusals.slice(-6))
+  throw error
+} finally {
+  await browser.close()
+  for (const each of servers) each.close()
+}

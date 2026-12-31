@@ -1,0 +1,33 @@
+{
+  "well-travelled": {
+    "coins": 5000,
+    "waited": 0,
+    "kit": [
+      "first-camera",
+      "everyday-camera",
+      "film-camera",
+      "long-lens",
+      "close-lens",
+      "binoculars",
+      "quiet-boots",
+      "red-torch",
+      "first-rod",
+      "passport"
+    ],
+    "camera": "everyday-camera",
+    "film": { "left": 0, "rolls": 2, "shots": [] },
+    "maps": ["GB-ENG-07", "KE-11", "KE-15"],
+    "towns": ["GB-ENG-T1", "GB-SCT-T1", "KE-T1"],
+    "stamps": ["GB", "KE"],
+    "slots": [
+      "everyday-camera",
+      "film-camera",
+      "long-lens",
+      "close-lens",
+      "binoculars",
+      "first-rod",
+      "red-torch",
+      ""
+    ]
+  }
+}

@@ -1,0 +1,214 @@
+#maker {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+#maker .intro {
+  display: grid;
+  gap: 0.4rem;
+}
+
+#maker h1 {
+  font-size: 1.9rem;
+}
+
+#maker section {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+#maker .made {
+  scroll-margin-top: 1rem;
+}
+
+/* Squares behind it show that it's see-through */
+.stage {
+  display: grid;
+  height: min(26rem, 45vh);
+  padding: 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: repeating-conic-gradient(#fffaf0 0 25%, #efe7d3 0 50%) 0 0 / 1.5rem 1.5rem;
+}
+
+.stage svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+#maker input[type="color"] {
+  width: 2.6rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+
+.every {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.parts,
+.coat {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+
+.slide,
+.pick {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.parts fieldset {
+  grid-column: 1 / -1;
+}
+
+.parts fieldset,
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.parts legend {
+  padding: 0 0 0.2rem;
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.6rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.6rem;
+  background: var(--card);
+  cursor: pointer;
+}
+
+.tick:has(:checked) {
+  border-color: var(--accent);
+}
+
+.colours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.colours label,
+.coat label:has([type="color"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+#maker code {
+  display: block;
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+  background: var(--well);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.begin #search {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.found {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.6rem;
+}
+
+.found button {
+  display: grid;
+  grid-template-rows: 5rem auto;
+  gap: 0.3rem;
+  padding: 0.6rem 0.4rem 0.4rem;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.bases {
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+}
+
+.bases button {
+  grid-template-rows: 3.6rem auto;
+}
+
+#maker button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.found canvas {
+  place-self: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.found p {
+  grid-column: 1 / -1;
+}
+
+/* On a phone, the picture stays in view while someone changes it */
+@media (max-width: 55.99rem) {
+  #maker {
+    gap: 0.9rem;
+  }
+
+  #maker .work,
+  #maker .made {
+    display: contents;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 1;
+    height: 34vh;
+  }
+
+  #maker .change,
+  #maker .begin {
+    margin-top: 1rem;
+  }
+
+  /* It's done with by here, so this slides over it */
+  #maker .begin {
+    position: relative;
+    z-index: 2;
+    background: var(--paper);
+  }
+}
+
+@media (min-width: 56rem) {
+  /* The picture stays in view beside the controls, and stops where they do */
+  .work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+  }
+
+  #maker .made {
+    position: sticky;
+    top: 1rem;
+  }
+}

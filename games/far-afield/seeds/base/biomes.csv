@@ -1,0 +1,15 @@
+id,name,colour
+rainforest,Rainforest,#2f7d4f
+dry-forest,Dry tropical forest,#93a03f
+tropical-pine,Tropical pine forest,#4d8f6a
+broadleaf,Broadleaf woodland,#6aa84f
+conifer,Conifer forest,#3f7f6b
+taiga,Taiga,#5b8f86
+savanna,Savanna,#d9b650
+steppe,Steppe and grassland,#c3c46a
+flooded-grassland,Flooded grassland,#6fb3a2
+mountain-grassland,Mountain grassland,#a99bc4
+tundra,Tundra,#a9c4cf
+mediterranean,Mediterranean scrub,#b98f4e
+desert,Desert,#e6c48d
+mangrove,Mangrove,#4c9aa0

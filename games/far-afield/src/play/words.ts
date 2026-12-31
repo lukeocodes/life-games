@@ -1,0 +1,73 @@
+import type { AnimalSeed } from '../seeds/types.ts'
+
+/** Where to look for each kind of animal */
+export const HOMES: Record<string, string> = {
+  grass: 'in long grass',
+  open: 'on open ground',
+  water: 'at the water’s edge',
+  tree: 'in trees',
+  flowers: 'among flowers',
+  song: 'in treetops, with binoculars',
+  shore: 'on the shore, with binoculars',
+  river: 'in rivers and lakes, with a rod',
+  surf: 'off the beach, with a rod',
+  inshore: 'at sea near port',
+  offshore: 'in the open sea',
+  town: 'in towns',
+}
+export const TIMES: Record<string, string> = {
+  day: 'by day',
+  night: 'at night',
+  dusk: 'at dawn or dusk',
+}
+
+const or = (words: string[]) =>
+  new Intl.ListFormat('en-GB', { type: 'disjunction' }).format([...new Set(words)])
+
+/** `in long grass or in trees, at night` */
+export function whereWords({ home, active }: AnimalSeed): string {
+  const always = active.includes('any') || active.length > 2
+  const times = always ? [] : active.map((each) => TIMES[each] ?? each)
+  if (times.length > 1 && active.includes('dusk'))
+    return `${or(home.map((each) => HOMES[each] ?? each))}, ${active.includes('night') ? 'at night, dawn or dusk' : 'by day, from dawn to dusk'}`
+  return [or(home.map((each) => HOMES[each] ?? each)), or(times)].filter(Boolean).join(', ')
+}
+
+/** First words of species' names that are names themselves, so they keep their capital */
+const NAMES =
+  /^(\S*’s?|Abyssinian|African|Alpine|Angolan|Arctic|Atlantic|Baltic|Bohemian|Canada|Cape|Egyptian|Eurasian|European|Gaboon|Goliath|Indo-Pacific|Magadi|Manx|Masai|Moorish|Mwanza|Namaqua|New|Nile|Nubian|Picasso|Roman|Scottish|Senegal|Sokoke|Sudan|Victoria|Von|Welsh)$/
+
+/** A species' name inside a sentence: `red fox`, but `European hedgehog` */
+export const plain = (name: string) =>
+  NAMES.test(name.split(' ')[0] ?? '') ? name : name.charAt(0).toLowerCase() + name.slice(1)
+
+/** `a red fox`, `an otter`, `a European hedgehog` */
+export const aNamed = (name: string) =>
+  `${/^[aeio]|^u(?!ni)/i.test(name) && !/^eu/i.test(name) ? 'an' : 'a'} ${plain(name)}`
+
+/** `foxes`, `geese`, `deer` */
+export function many(kind: string): string {
+  if (/deer|sheep|fish/.test(kind)) return kind
+  if (kind === 'goose') return 'geese'
+  if (/mouse$/.test(kind)) return kind.replace(/mouse$/, 'mice')
+  if (/[^aeiou]y$/.test(kind)) return kind.replace(/y$/, 'ies')
+  return `${kind}${/(s|x|sh|ch)$/.test(kind) ? 'es' : 's'}`
+}
+
+/** A place's name inside a sentence: `the Weald` */
+export const placeName = (name: string) =>
+  /Pennines|District|Cotswolds|New Forest|Coast|Mournes|Lakes|Hebrides|Caledonian|Highlands|North East|Cairngorms|Mountains|Mau Forest|Mara$|Estuary|Firth|Sea$|Bristol Channel|Sounds|Frontier|Reefs|Bank$|Ocean$/.test(
+    name,
+  )
+    ? `the ${name}`
+    : name.replace(/^The /, 'the ')
+
+/** What kind of thing it is, for a hint that gives nothing away */
+export function sizeWords({ cm, group }: AnimalSeed): string {
+  const size = cm < 8 ? 'tiny' : cm < 40 ? 'small' : cm < 130 ? 'good-sized' : 'big'
+  const kind =
+    { Mammal: 'furry', Bird: 'feathered', Reptile: 'scaly', Amphibian: 'damp', Fish: 'silvery' }[
+      group
+    ] ?? 'many-legged'
+  return `${size} and ${kind}`
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Far Afield</title>
+    <link rel="icon" href="/icon.svg" />
+  </head>
+  <body>
+    <div id="game" class="walking">
+      <main>
+        <h1 class="unseen">Far Afield</h1>
+        <section class="map" aria-label="Game">
+          <div id="view" role="application" aria-describedby="keys">
+            <canvas></canvas>
+          </div>
+          <p id="keys" class="unseen">
+            On the world map, arrow keys turn the globe, plus and minus zoom, and Enter opens the
+            place in the middle. Every place is also in the list.
+          </p>
+          <div class="zoom" hidden></div>
+          <div id="messages"></div>
+          <div id="title">
+            <canvas id="poster" width="880" height="500" aria-hidden="true"></canvas>
+            <h2>Far Afield</h2>
+            <p>Find real animals in the wild, and photograph them.</p>
+          </div>
+        </section>
+        <aside id="panel"></aside>
+      </main>
+      <p role="status" class="unseen"></p>
+    </div>
+    <script type="module" src="/src/client/main.ts"></script>
+  </body>
+</html>

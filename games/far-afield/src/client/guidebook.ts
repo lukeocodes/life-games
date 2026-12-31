@@ -1,0 +1,584 @@
+import { type Chapter, chaptersOf, livingAt, placesIn } from '../play/chapters.ts'
+import { whereIs } from '../play/data.ts'
+import type { Photo } from '../play/save.ts'
+import { type Way, waysFrom, wayWords } from '../play/ways.ts'
+import { placeName, whereWords } from '../play/words.ts'
+import type { AnimalSeed } from '../seeds/types.ts'
+import { problemOf } from './api.ts'
+import { Book, type Spread } from './book.ts'
+import type { Context } from './context.ts'
+import { button, count, el } from './dom.ts'
+import { habitatScene } from './habitat-scene.ts'
+import { readingPage } from './learn.ts'
+import { drawPhoto } from './photo.ts'
+import { stuckIn } from './polaroid.ts'
+import type { Sheet } from './sheet.ts'
+import { whenSeen } from './when-seen.ts'
+
+type With = {
+  picture: (animal: AnimalSeed, known: boolean) => HTMLElement
+  openPhoto: (photo: Photo, back: () => void) => void
+}
+type Show = 'all' | 'left' | 'found'
+
+/** How many fit on a page of pictures. The left one has a heading */
+const [LEFT, RIGHT] = [9, 12]
+/** For the sea and towns, which aren't one of the world's landscapes */
+const COLOURS: Record<string, string> = {
+  town: '#a0705a',
+  inshore: '#4f94b8',
+  offshore: '#4a6cae',
+}
+
+const text = (words: string, className = '') => el('p', { textContent: words, className })
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n)
+const page = (className: string, ...children: (Node | string | false | undefined)[]) =>
+  el('section', { className: `page ${className}` }, ...children)
+
+/**
+ * A book for each country. It has a contents page, then a chapter for each habitat that opens on
+ * a view of it, then two pages for every animal, and an index at the back.
+ */
+export function createGuidebook(context: Context, sheet: Sheet, { picture, openPhoto }: With) {
+  const { guide, drawings, api } = context
+  const { world } = guide
+  let country = ''
+  let looking = ''
+  let show: Show = 'all'
+  let group = ''
+  let onlyKit = false
+  /** Where each country's book was left open */
+  const left = new Map<string, string>()
+  const photos = new Map<number, Promise<Photo | undefined>>()
+
+  let animals: AnimalSeed[] = []
+  let chapters: Chapter[] = []
+  let ways = new Map<string, Way>()
+  const homes = new Map<string, string[]>()
+
+  const edges = el('nav', { className: 'edges', ariaLabel: 'Chapters' })
+  const look = el('input', {
+    type: 'search',
+    placeholder: 'fox, bird, rare, night',
+    ariaLabel: 'Look up an animal',
+  })
+  const book = new Book((spread) => {
+    if (!spread.id.startsWith('found/')) left.set(country, spread.id)
+    context.say(spread.title)
+    markEdge(spread.id)
+  })
+
+  // What they know, and what they can do
+
+  const isSecret = ({ rarity, id }: AnimalSeed) =>
+    // A legend stays a secret until someone's found it
+    rarity === 'Once in a lifetime' && !context.me.best[id] && !context.me.met.includes(id)
+  const known = (id: string) => (context.me.best[id] ? 2 : context.me.met.includes(id) ? 1 : 0)
+
+  /** What they'd have to buy before they could photograph it */
+  function lacks({ seen, fight, cm }: AnimalSeed): string {
+    const { kit } = context.me
+    const rod = Math.max(
+      0,
+      ...kit.map((id) =>
+        guide.kit.get(id)?.kind === 'rod' ? (guide.kit.get(id)?.strength ?? 0) : 0,
+      ),
+    )
+    if (seen === 'binoculars' && !kit.includes('binoculars')) return 'You need binoculars'
+    if (seen === 'rod' && !rod) return 'You need a rod'
+    if (seen === 'rod' && rod < fight) return 'You need a stronger rod'
+    if (seen !== 'rod' && cm < 8 && !kit.includes('close-lens'))
+      return 'Easier with a close-up lens'
+    return ''
+  }
+  const can = (animal: AnimalSeed) => !lacks(animal) || lacks(animal).startsWith('Easier')
+  const nameOf = (id: string) => whereIs(guide, id)?.name ?? id
+  const cost = (id: string) => {
+    const way = ways.get(id)
+    return way ? way.price + way.legs.length * 25 : Infinity
+  }
+  const wayTo = (id: string) => {
+    const way = ways.get(id)
+    if (!way) return ''
+    if (!way.legs.length) return 'You’re here'
+    return `${wayWords(guide, way)}${way.price ? `, ${count(way.price, 'coin')}` : ''}`
+  }
+
+  const chosen = (all: AnimalSeed[]) =>
+    all.filter(
+      (animal) =>
+        (show === 'all' || (show === 'found') === Boolean(context.me.best[animal.id])) &&
+        (!group || animal.group === group) &&
+        (!onlyKit || can(animal)),
+    )
+
+  // Pages of pictures
+
+  const choose = (
+    label: string,
+    options: [string, string][],
+    value: string,
+    pick: (id: string) => void,
+  ) => {
+    const select = el(
+      'select',
+      { onchange: () => pick(select.value) },
+      ...options.map(([id, name]) => el('option', { value: id, textContent: name })),
+    )
+    select.value = value
+    select.ariaLabel = label
+    return select
+  }
+
+  function filters(first: string): HTMLElement {
+    // Whatever was left out changes how many pages there are, so start from the first
+    const again = () => {
+      bind(first)
+    }
+    const only = el('input', { type: 'checkbox', checked: onlyKit })
+    only.onchange = () => {
+      onlyKit = only.checked
+      again()
+    }
+    const groups = [...new Set(animals.map((animal) => animal.group))].sort()
+    return el(
+      'div',
+      { className: 'filters' },
+      choose(
+        'Show',
+        [
+          ['all', 'Everything'],
+          ['left', 'Still to find'],
+          ['found', 'Photographed'],
+        ],
+        show,
+        (id) => {
+          show = id as Show
+          again()
+        },
+      ),
+      choose(
+        'Kind',
+        [['', 'Any kind'], ...groups.map((each): [string, string] => [each, each])],
+        group,
+        (id) => {
+          group = id
+          again()
+        },
+      ),
+      el('label', { className: 'check' }, only, ' My kit can do it'),
+    )
+  }
+
+  const tile = (animal: AnimalSeed, note = '') => {
+    const best = context.me.best[animal.id]
+    return el(
+      'li',
+      {},
+      el(
+        'button',
+        { type: 'button', onclick: () => openAnimal(animal.id) },
+        picture(animal, known(animal.id) > 0),
+        el('span', { textContent: animal.name }),
+        (best || note) &&
+          el('span', { className: 'soft', textContent: best ? stars(best.stars) : note }),
+      ),
+    )
+  }
+
+  /** As many spreads of pictures as it takes */
+  function plates(
+    id: string,
+    title: string,
+    about: string,
+    all: AnimalSeed[],
+    { note, choosing = true }: { note?: (animal: AnimalSeed) => string; choosing?: boolean } = {},
+  ): Spread[] {
+    const shown = choosing ? chosen(all) : all
+    const many = Math.max(1, Math.ceil(shown.length / (LEFT + RIGHT)))
+    return Array.from({ length: many }, (_, i) => {
+      const from = i * (LEFT + RIGHT)
+      const tiles = (start: number, most: number) =>
+        el(
+          'ul',
+          { className: 'plates' },
+          ...shown.slice(start, start + most).map((animal) => tile(animal, note?.(animal))),
+        )
+      return {
+        id: `${id}/${i}`,
+        title,
+        pages: () => [
+          page(
+            'list',
+            el('h3', { textContent: title }),
+            text(about || count(shown.length, 'animal'), 'soft'),
+            choosing && filters(`${id}/0`),
+            tiles(from, LEFT),
+            !shown.length && text('Nothing here with these choices.'),
+          ),
+          shown.length > from + LEFT ? page('list', tiles(from + LEFT, RIGHT)) : undefined,
+        ],
+      }
+    })
+  }
+
+  // The front of the book
+
+  function contents(): Spread {
+    const { me } = context
+    const placeOf = world.places.find(({ id }) => id === country)?.name ?? ''
+    const line = (name: string, about: string, tag: string, id: string, colour = '') => {
+      const go = el(
+        'button',
+        { type: 'button', onclick: () => book.goTo(id) },
+        el('span', {}, el('strong', { textContent: name }), text(about, 'soft')),
+        el('span', { className: 'tag', textContent: tag }),
+      )
+      if (colour) go.style.setProperty('--tab', colour)
+      go.classList.toggle('marked', Boolean(colour))
+      return el('li', {}, go)
+    }
+    return {
+      id: 'contents',
+      title: placeOf,
+      pages: () => [
+        page(
+          'contents',
+          el('h3', { textContent: placeOf }),
+          text(
+            `You’ve photographed ${animals.filter(({ id }) => me.best[id]).length} of ${count(animals.length, 'animal')}.`,
+          ),
+          el(
+            'ul',
+            {},
+            ...chapters.map((chapter) =>
+              line(
+                chapter.name,
+                `${chapter.animals.filter(({ id }) => me.best[id]).length} of ${chapter.animals.length} photographed`,
+                `${pageOf(`scene/${chapter.id}`)}`,
+                `scene/${chapter.id}`,
+                colourOf(chapter.id),
+              ),
+            ),
+          ),
+        ),
+        page(
+          'contents',
+          el('h3', { textContent: 'Where to look next' }),
+          el(
+            'ul',
+            {},
+            ...nearest().map(({ id, here }) =>
+              line(nameOf(id), wayTo(id), `${here.length} to find`, `place/${id}/0`),
+            ),
+          ),
+        ),
+      ],
+    }
+  }
+
+  /** The cheapest places to get to with something left to find */
+  const nearest = () =>
+    placesIn(guide, country)
+      .filter((id) => ways.has(id))
+      .sort((a, b) => cost(a) - cost(b))
+      .map((id) => ({ id, here: leftAt(id) }))
+      .filter(({ here }) => here.length)
+      .slice(0, 6)
+  const leftAt = (id: string) =>
+    livingAt(guide, id, animals)
+      .filter((animal) => !context.me.best[animal.id] && can(animal))
+      // Those that live in the fewest other places first, as they're why anyone would come
+      .sort(
+        (a, b) =>
+          (homes.get(a.id)?.length ?? 0) - (homes.get(b.id)?.length ?? 0) ||
+          a.name.localeCompare(b.name),
+      )
+
+  const colourOf = (id: string) =>
+    COLOURS[id] ?? world.biomes.find((biome) => biome.id === id)?.colour ?? '#6f8a72'
+
+  // A chapter
+
+  function chapterPages(chapter: Chapter): Spread[] {
+    const { me } = context
+    const { id, name, places } = chapter
+    const near = places.toSorted((a, b) => cost(a) - cost(b))
+    // Where they are, then somewhere they've been, then anywhere
+    const view = near.find((each) => me.maps.includes(each)) ?? near[0] ?? ''
+    return [
+      {
+        id: `scene/${id}`,
+        title: name,
+        pages: () => {
+          const both = habitatScene(guide, drawings, chapter, view, known, (animal) =>
+            openAnimal(animal.id),
+          )
+          both[0].prepend(
+            el(
+              'div',
+              { className: 'plaque' },
+              el('h3', { textContent: name }),
+              text(`${nameOf(view)}. Press an animal to read about it.`),
+            ),
+          )
+          return both
+        },
+      },
+      {
+        id: `about/${id}`,
+        title: `About ${name.toLowerCase()}`,
+        pages: () => [
+          page(
+            'contents',
+            el('h3', { textContent: `Where to find ${name.toLowerCase()}` }),
+            el(
+              'ul',
+              { className: 'reach' },
+              ...near
+                .slice(0, 10)
+                .map((each) =>
+                  el(
+                    'li',
+                    {},
+                    el('strong', { textContent: nameOf(each) }),
+                    text(wayTo(each) || 'You can’t get there yet', 'soft'),
+                  ),
+                ),
+              near.length > 10 && el('li', {}, text(`And ${near.length - 10} more.`, 'soft')),
+            ),
+          ),
+          readingPage(context, 'habitat', id, () => book.still()),
+        ],
+      },
+      ...plates(`list/${id}`, `In ${name.toLowerCase()}`, '', chapter.animals),
+    ]
+  }
+
+  // An animal
+
+  function photoOf(n: number): Promise<Photo | undefined> {
+    const before = photos.get(n)
+    if (before) return before
+    const asked = api
+      .call<{ photos: Photo[] }>('photos', { only: n })
+      .then((answer) => answer.photos[0])
+    photos.set(n, asked)
+    asked.catch(() => photos.delete(n))
+    return asked
+  }
+
+  function stuckPhoto(animal: AnimalSeed): HTMLElement {
+    const best = context.me.best[animal.id]
+    const space = el('div', { className: 'space' }, picture(animal, known(animal.id) > 0))
+    const words = text('Space for your photo')
+    space.append(words)
+    if (!best) return space
+    words.textContent = 'Finding your photo…'
+    const holder = el('div', { className: 'holder' }, space)
+    whenSeen(holder, async () => {
+      try {
+        const [photo] = await Promise.all([photoOf(best.n), book.still()])
+        if (!photo) throw new Error('No photo')
+        const canvas = el('canvas', { width: 600, height: 450 })
+        drawPhoto(canvas, photo, guide, drawings, 600)
+        const stuck = stuckIn(animal.id, canvas, nameOf(photo.map), stars(best.stars), () =>
+          openPhoto(photo, open),
+        )
+        stuck
+          .querySelector('button')
+          ?.setAttribute(
+            'aria-label',
+            `Your best photo of ${animal.name}, with ${count(best.stars, 'star')}`,
+          )
+        holder.replaceChildren(stuck)
+      } catch (error) {
+        words.textContent = problemOf(error)
+      }
+    })
+    return holder
+  }
+
+  function livesIn(id: string): string {
+    const all = (homes.get(id) ?? []).toSorted((a, b) => cost(a) - cost(b))
+    const [nearest] = all
+    if (!nearest) return 'Nobody knows'
+    if (all.length > placesIn(guide, country).length * 0.6) return 'Nearly everywhere'
+    const names = all.map((each) => placeName(nameOf(each)))
+    return names.length > 4
+      ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more`
+      : new Intl.ListFormat('en-GB').format(names)
+  }
+
+  function animalPages(animal: AnimalSeed): Spread {
+    const { id, name, scientific, rarity, cm } = animal
+    return {
+      id: `animal/${id}`,
+      title: name,
+      pages: () => {
+        const best = context.me.best[id]
+        const need = lacks(animal)
+        const fact = (label: string, words: string) =>
+          el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: words }))
+        return [
+          page(
+            'animal-page',
+            el('h3', { textContent: name }),
+            el(
+              'p',
+              { className: 'soft' },
+              el('i', { textContent: scientific }),
+              ` · ${rarity}, ${animal.group.toLowerCase()}`,
+            ),
+            stuckPhoto(animal),
+            el(
+              'dl',
+              {},
+              fact('Look', capital(whereWords(animal))),
+              fact('Found in', capital(livesIn(id))),
+              fact('Size', `About ${cm.toLocaleString('en-GB')} cm`),
+              fact(
+                'You',
+                best
+                  ? `Photographed ${best.times === 1 ? 'once' : `${best.times} times`}${best.cm ? `. Longest ${best.cm} cm` : ''}`
+                  : `${known(id) ? 'Seen, but not photographed yet' : 'Not seen yet'}${need ? `. ${need}` : ''}`,
+              ),
+            ),
+          ),
+          readingPage(context, 'animal', id, () => book.still()),
+        ]
+      },
+    }
+  }
+
+  // Putting it together
+
+  let spreads: Spread[] = []
+  const pageOf = (id: string) => spreads.findIndex((each) => each.id === id) * 2 + 1
+
+  function write(): Spread[] {
+    const told = new Set<string>()
+    const byName = animals.toSorted((a, b) => a.name.localeCompare(b.name))
+    const places = nearest().map(({ id, here }) => ({ id, here }))
+    return [
+      contents(),
+      ...places.flatMap(({ id, here }) =>
+        plates(`place/${id}`, `Still to find in ${placeName(nameOf(id))}`, wayTo(id), here, {
+          choosing: false,
+          note: (animal) => (homes.get(animal.id)?.length === 1 ? 'Only found here' : ''),
+        }),
+      ),
+      ...chapters.flatMap((chapter) => {
+        // Each animal has one page, in the first chapter it's in
+        const its = chapter.animals.filter(({ id }) => !told.has(id))
+        for (const { id } of its) told.add(id)
+        return [...chapterPages(chapter), ...its.map(animalPages)]
+      }),
+      ...plates('index', 'Everything, A to Z', '', byName),
+    ]
+  }
+
+  function lookedUp(): Spread[] {
+    const words = looking.toLowerCase().split(/\s+/).filter(Boolean)
+    const has = new Map<string, string>()
+    for (const { name, animals: its } of chapters)
+      for (const { id } of its) has.set(id, `${has.get(id) ?? ''} ${name}`)
+    const found = animals.filter((animal) => {
+      const { id, name, scientific, group: kind, rarity } = animal
+      const all =
+        `${name} ${scientific} ${kind} ${rarity} ${whereWords(animal)} ${has.get(id)}`.toLowerCase()
+      return words.every((word) => all.includes(word))
+    })
+    const named = (animal: AnimalSeed) =>
+      words.some((word) => animal.name.toLowerCase().includes(word)) ? 0 : 1
+    found.sort((a, b) => named(a) - named(b) || a.name.localeCompare(b.name))
+    return plates('found', `Looking up “${looking.trim()}”`, '', found, { choosing: false })
+  }
+
+  function bind(at: string) {
+    spreads = looking.trim() ? lookedUp() : write()
+    book.bind(spreads, looking.trim() ? 'found/0' : at)
+  }
+
+  function openAnimal(id: string) {
+    if (looking) {
+      looking = ''
+      look.value = ''
+      bind(left.get(country) ?? 'contents')
+    }
+    book.goTo(`animal/${id}`)
+  }
+
+  const chapterAt = (id: string): string => {
+    if (id.startsWith('index')) return 'index/0'
+    const [kind, of] = id.split('/')
+    if (kind === 'animal')
+      return `scene/${chapters.find((each) => each.animals.some((animal) => animal.id === of))?.id}`
+    return ['scene', 'about', 'list'].includes(kind ?? '') ? `scene/${of}` : 'contents'
+  }
+  function markEdge(id: string) {
+    for (const edge of edges.children)
+      if ((edge as HTMLElement).dataset.to === chapterAt(id)) edge.ariaCurrent = 'true'
+      else edge.ariaCurrent = null
+  }
+  function drawEdges() {
+    const edge = (name: string, to: string, colour: string) => {
+      const press = button(name, () => {
+        if (looking) {
+          looking = ''
+          look.value = ''
+          bind(left.get(country) ?? 'contents')
+        }
+        book.goTo(to)
+      })
+      press.dataset.to = to
+      press.style.setProperty('--tab', colour)
+      return press
+    }
+    edges.replaceChildren(
+      edge('Contents', 'contents', '#b98a3a'),
+      edge('A to Z', 'index/0', '#8d8379'),
+      ...chapters.map(({ id, name }) => edge(name, `scene/${id}`, colourOf(id))),
+    )
+  }
+
+  look.oninput = () => {
+    looking = look.value
+    bind(left.get(country) ?? 'contents')
+  }
+
+  function open() {
+    const { me } = context
+    country ||= guide.placeOf(me.place)
+    animals = guide.animalsIn(country).filter((animal) => !isSecret(animal))
+    chapters = chaptersOf(guide, country, animals)
+    ways = waysFrom(guide, me.place, me)
+    homes.clear()
+    for (const id of placesIn(guide, country))
+      for (const animal of livingAt(guide, id, animals))
+        homes.set(animal.id, [...(homes.get(animal.id) ?? []), id])
+    drawEdges()
+    bind(left.get(country) ?? 'contents')
+    sheet.open('Guidebook', [book.view, edges], {
+      icon: 'guide',
+      book: true,
+      onKey: book.onKey,
+      tool: el('label', { className: 'look-up' }, 'Look up ', look),
+      tabs: world.places
+        .filter((place) => place.open)
+        .map(({ id, name }) => ({
+          name,
+          chosen: id === country,
+          open: () => {
+            country = id
+            looking = ''
+            look.value = ''
+            open()
+          },
+        })),
+    })
+  }
+
+  return open
+}

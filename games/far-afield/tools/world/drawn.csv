@@ -1,0 +1,50 @@
+place,biome,name,lon,lat
+GB-ENG,Temperate Broadleaf & Mixed Forests,North Pennines,-2.36,54.79
+GB-ENG,Temperate Broadleaf & Mixed Forests,Devon and Cornwall,-4.09,50.67
+GB-ENG,Temperate Broadleaf & Mixed Forests,Peak District,-2.29,53.42
+GB-ENG,Temperate Broadleaf & Mixed Forests,The Wash,-0.64,52.93
+GB-ENG,Temperate Broadleaf & Mixed Forests,Yorkshire,-1.03,54.01
+GB-ENG,Temperate Broadleaf & Mixed Forests,Cotswolds,-2.02,52.26
+GB-ENG,Temperate Broadleaf & Mixed Forests,The Weald,-0.06,51.38
+GB-ENG,Temperate Broadleaf & Mixed Forests,New Forest,-1.99,51.18
+GB-ENG,Temperate Broadleaf & Mixed Forests,East Anglia,0.75,52.36
+GB-SCT,Temperate Broadleaf & Mixed Forests,Hebrides,-6.09,57.32
+GB-SCT,Temperate Broadleaf & Mixed Forests,North East,-2.79,57.11
+GB-SCT,Temperate Broadleaf & Mixed Forests,Shetland,-1.23,60.37
+GB-SCT,Temperate Broadleaf & Mixed Forests,Northern Highlands,-4.09,58.4
+GB-SCT,Temperate Broadleaf & Mixed Forests,Southern Scotland,-4.0,55.68
+GB-SCT,Temperate Conifer Forests,Caledonian forest,-4.71,57.61
+GB-SCT,Temperate Conifer Forests,Cairngorms,-3.94,56.94
+GB-WLS,Temperate Broadleaf & Mixed Forests,Pembrokeshire,-4.46,51.9
+GB-WLS,Temperate Broadleaf & Mixed Forests,Bannau Brycheiniog,-3.34,51.76
+GB-WLS,Temperate Broadleaf & Mixed Forests,Eryri,-3.74,53.05
+GB-WLS,Temperate Broadleaf & Mixed Forests,Cambrian Mountains,-3.57,52.42
+GB-NIR,Temperate Broadleaf & Mixed Forests,Fermanagh Lakes,-7.41,54.5
+GB-NIR,Temperate Broadleaf & Mixed Forests,Mournes,-6.16,54.4
+GB-NIR,Temperate Broadleaf & Mixed Forests,Causeway Coast,-6.55,54.93
+IE,Temperate Broadleaf & Mixed Forests,Mayo and Connemara,-9.12,53.82
+IE,Temperate Broadleaf & Mixed Forests,Kerry and Cork,-9.36,52.04
+IE,Temperate Broadleaf & Mixed Forests,Midland Lakes,-7.19,53.76
+IE,Temperate Broadleaf & Mixed Forests,Donegal,-7.94,54.84
+IE,Temperate Broadleaf & Mixed Forests,The Burren,-8.55,53.04
+IE,Temperate Broadleaf & Mixed Forests,Munster Vales,-8.01,52.3
+IE,Temperate Broadleaf & Mixed Forests,Wicklow,-6.82,52.83
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Turkana,35.11,4.24
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Lake Victoria,34.74,0.18
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Laikipia,36.57,0.77
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Chalbi,37.04,3.58
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Turkwel,35.61,2.41
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Masai Mara,35.93,-1.41
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Tsavo West,38.68,-3.39
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Mwingi,38.4,-0.55
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Mandera,40.59,3.3
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Samburu,37.43,2.11
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Buna,38.96,2.72
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Merti,38.62,0.96
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Amboseli,37.48,-1.98
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Tsavo East,39.29,-2.01
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Garissa,40.23,-0.56
+KE,"Tropical & Subtropical Grasslands, Savannas & Shrublands",Wajir,40.23,1.4
+KE,Tropical & Subtropical Moist Broadleaf Forests,Mau Forest,35.39,-0.18
+KE,Tropical & Subtropical Moist Broadleaf Forests,Coast forests,40.17,-2.67
+KE,Tropical & Subtropical Moist Broadleaf Forests,Mount Kenya,37.21,-0.24

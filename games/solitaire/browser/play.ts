@@ -97,7 +97,10 @@ try {
   await step('drags a card, undoes it, and gives a hint', async () => {
     const { moves } = playByHints(seed)
     let at = 0
-    while (!/^\d>\d:/.test(moves[at] as string)) {
+    // Drag from one column to another, and not a king to an empty one, as there's nothing to aim at
+    const drags = (move = '') => /^\d>\d:/.test(move) && game.columns[Number(move[2])]?.up.length
+    while (!drags(moves[at])) {
+      assert(moves[at], 'No card to drag in this deal')
       await makeMove(frame, game, moves[at] as Move)
       game = play(game, moves[at++] as Move) as Game
     }

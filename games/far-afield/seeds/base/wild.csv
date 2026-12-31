@@ -1,0 +1,671 @@
+id,place,seen,land,home,active,season,herd,fight,shy,cm,look,colours,maps
+european-hedgehog,GB,walk,broadleaf town,grass,night,,1,,.3,25,hedgehog,,
+red-fox,GB,walk,broadleaf conifer town,grass,dusk night,,1,,.9,100,fox,,-GB-SCT-01
+european-wildcat,GB,walk,conifer,grass,dusk night,,1,,1.4,75,quad cat long=1 leg=.8 tail=1.1 fat=1 stripes,#987 #dcb #432,GB-SCT -GB-SCT-01
+european-badger,GB,walk,broadleaf,grass,night,,2,,.7,85,badger,,-GB-SCT-01
+eurasian-otter,GB,walk,broadleaf conifer coast,water,dusk any,,1,,1,105,quad low long=1.35 leg=.45 tail=1.2 thick,#754 #cba #432,
+pine-marten,GB,walk,conifer broadleaf,tree,dusk night,,1,,1.2,70,quad low long=1.2 leg=.6 tail=1.1 bushy bib,#643 #eb6 #321,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-05 -GB-SCT-01
+stoat,GB,walk,broadleaf conifer,grass,day,,1,,1.1,30,quad low long=1.4 leg=.45 tail=.7 tip,#a63 #fed #221,
+red-deer,GB,walk,broadleaf conifer,open,dusk day,,4,,.9,200,deer,,GB-SCT GB-ENG-09 GB-ENG-05 GB-ENG-02 GB-ENG-08 GB-NIR -GB-SCT-01
+roe-deer,GB,walk,broadleaf conifer,grass,dusk day,,2,,1.1,120,hind,#b75 #edb,-GB-NIR -GB-SCT-01
+wild-boar,GB,walk,broadleaf,grass,dusk night,,3,,.8,150,quad long=1.15 leg=.7 fat=1.35 snout=1.5 bristle tusk,#554a44 #766 #322,GB-ENG-04 GB-WLS-04 GB-ENG-07
+sika-deer,GB,walk,broadleaf conifer,open,dusk day,,3,,1,140,hind spots,#865 #dcb,GB-SCT GB-ENG-05 GB-NIR -GB-SCT-01
+red-squirrel,GB,walk,conifer broadleaf,tree,day,,1,,.9,38,squirrel,,GB-SCT GB-NIR GB-ENG-01 GB-WLS-01 GB-WLS-03 -GB-SCT-01
+mountain-hare,GB,walk,conifer broadleaf,grass,day dusk,,1,,1.1,55,quad hare,#ddd8d0 #fff #333,GB-SCT GB-NIR GB-ENG-02
+brown-hare,GB,walk,broadleaf,grass,dusk day,,2,,1.2,60,quad hare,#a7804f #eed #332,-GB-SCT-01
+eurasian-beaver,GB,walk,broadleaf,water,dusk night,,2,,.8,110,quad low long=1 leg=.4 tail=.9 paddle fat=1.4,#643 #864 #321,GB-SCT GB-ENG-09 GB-ENG-07 GB-WLS -GB-SCT-01 -GB-SCT-02
+grey-seal,GB,walk,coast,water,any,,4,,.5,200,seal,#778 #aab #334,
+common-dormouse,GB,walk,broadleaf,tree,night,summer,1,,.7,8,quad mouse bushy,#d94 #fdb #321,GB-ENG GB-WLS
+european-robin,GB,walk,broadleaf conifer town,tree,day,,1,,.6,14,robin,,
+eurasian-blue-tit,GB,binoculars,broadleaf town,song,day,,2,,1,12,bird small stripe bib,#6a9a5a #fd5 #38c #48b #333 #557,
+common-kingfisher,GB,binoculars,broadleaf,shore,day,,1,,1.4,17,bird small big-bill,#08b #e72 #08b #079 #222 #d42,-GB-SCT-01 -GB-SCT-02 -GB-SCT-07
+atlantic-puffin,GB,walk,coast,water,day,summer,6,,.5,28,puffin,,GB-SCT GB-WLS GB-NIR-02 GB-ENG-01 GB-ENG-03
+western-barn-owl,GB,walk,broadleaf,tree,night dusk,,1,,.9,35,owl,,-GB-SCT-01
+tawny-owl,GB,walk,broadleaf conifer town,tree,night,,1,,.8,39,perched-owl,#865 #dcb #643 #754 #cb7 #aa8,-GB-NIR -GB-SCT-01 -GB-SCT-02
+eurasian-eagle-owl,GB,walk,broadleaf conifer,tree,night,,1,,1,68,perched-owl ears,#965 #db8 #643 #743 #333 #aa8,GB-ENG
+golden-eagle,GB,walk,conifer broadleaf,open,day,,1,,1.3,85,raptor,#643 #754 #a73 #532 #333 #dc4,GB-SCT
+white-tailed-eagle,GB,walk,broadleaf conifer coast,water,day,,1,,1.2,90,raptor white-tail,#765 #876 #cb9 #654 #dc5 #dc5,GB-SCT GB-ENG-05 GB-NIR
+peregrine-falcon,GB,binoculars,broadleaf coast town,song,day,,1,,1.2,45,raptor small bars,#567 #eee #334 #456 #333 #dc4,
+white-stork,GB,walk,broadleaf,water,day,summer,2,,.5,105,wader neck=1 bill=1.1,#fff #fff #fff #222 #d42 #d42,GB-ENG-07
+mandarin-duck,GB,walk,broadleaf,water,any,,2,,.9,45,duck sail,#754 #fed #e83 #c62 #d43 #da4,GB-ENG GB-WLS
+mute-swan,GB,walk,broadleaf town,water,any,,2,,.2,150,swan,#fff #fff #fff #eee #e72 #333,
+western-capercaillie,GB,walk,conifer,grass,dusk,,1,,1.3,85,fowl fan,#334 #445 #234 #543 #dca #665,GB-SCT
+rock-ptarmigan,GB,walk,conifer,grass,day,,2,,.7,35,fowl,#998f86 #fff #998 #fff #222 #fff,GB-SCT-07 GB-SCT-03
+golden-pheasant,GB,walk,broadleaf,grass,dusk,,1,,1.3,100,fowl long-tail crest,#c42 #d43 #fb3 #268 #db6 #db6,GB-ENG-08 GB-ENG-05
+common-raven,GB,binoculars,broadleaf conifer coast,song,day,,2,,1,64,bird crow,#223 #223 #223 #334 #111 #222,
+common-adder,GB,walk,broadleaf conifer,grass,day,summer,1,,.7,60,snake zigzag,#a98 #cba #322,-GB-NIR -GB-SCT-01
+grass-snake,GB,walk,broadleaf,water,day,summer,1,,.9,90,snake collar,#7a7a4a #cc9 #dc5,GB-ENG GB-WLS
+alpine-newt,GB,walk,broadleaf,water,any,,1,,.4,11,newt,#456 #e72 #345,GB-ENG
+common-frog,GB,walk,broadleaf conifer,water,any,,2,,.6,9,frog,#875 #dc9 #543,
+peacock-butterfly,GB,walk,broadleaf town,flowers,day,summer,1,,.8,7,butterfly eyes,#a32 #432 #68b,
+stag-beetle,GB,walk,broadleaf,tree,dusk,summer,1,,.2,6,beetle jaws,#422 #211 #632,GB-ENG-07 GB-ENG-05 GB-ENG-08
+seven-spot-ladybird,GB,walk,broadleaf town,flowers,day,summer,1,,.1,1.5,beetle round spots,#d32 #111 #111,
+buff-tailed-bumblebee,GB,walk,broadleaf town,flowers,day,summer,2,,.4,3,bee,#222 #ec4 #dcb,
+emperor-dragonfly,GB,walk,broadleaf,water,day,summer,1,,1,9,dragonfly,#28c #5a4 #cde,GB-ENG GB-WLS
+hummingbird-hawk-moth,GB,walk,broadleaf town,flowers,day,summer,1,,1.1,5,moth,#987 #e83 #433,
+wasp-spider,GB,walk,broadleaf,grass,day,summer,1,,.3,3,spider bands,#fd4 #222 #eec,GB-ENG
+roman-snail,GB,walk,broadleaf,grass,any,,1,,0,6,snail,#dcb98a #a98 #cba,GB-ENG-04 GB-ENG-07
+eastern-grey-squirrel,GB,walk,broadleaf town,tree,day,,2,,.4,45,squirrel,#999 #888,GB-ENG GB-WLS GB-SCT-06 GB-SCT-05 GB-NIR
+rock-pigeon,GB,walk,broadleaf coast town,town,any,,4,,.3,33,bird plump,#89a #89a #567 #789 #333 #d56,
+house-sparrow,GB,walk,broadleaf town,town,day,,4,,.6,15,bird small stout bib,#a74 #ccb #777 #853 #333 #a87,
+grey-heron,GB,walk,broadleaf conifer coast town,water,any,,1,,.9,95,wader neck=1.2 bill=1.1 plume,#9ab #eee #eee #678 #dc6 #876,
+osprey,GB,walk,broadleaf conifer,water,day,summer,1,,1.2,58,raptor stripe,#543 #fff #eee #432 #333 #bba,GB-SCT GB-ENG-01 GB-ENG-05 GB-WLS
+baltic-herring,GB,rod,,surf,any,,,6,,30,fish slim,#357 #dee #89a,
+basking-shark,GB,boat,,inshore,day,summer,1,,.2,800,shark,#667 #998 #445,
+black-tailed-godwit,GB,binoculars,broadleaf coast,shore,any,,3,,1.1,42,wader bill=1.6,#a86 #eee #b63 #875 #e94 #222,
+common-blackbird,GB,walk,broadleaf conifer town,open grass song,day dusk,,1,,.8,25,bird,#222 #222 #222 #222 #e92 #543,
+common-bottlenose-dolphin,GB,boat,,inshore,any,,4,,.3,300,dolphin,#678 #bcc #456,
+common-kestrel,GB,binoculars,broadleaf town,song,day,,1,,1.1,34,raptor small,#b63 #ec9 #79a #b63 #333 #dc4,
+common-nightingale,GB,binoculars,broadleaf,song,night,summer,1,,1.1,16,bird small,#a64 #dcb #a64 #a53 #654 #a87,GB-ENG-07 GB-ENG-08
+domestic-cattle,GB,walk,broadleaf,open,day,,4,,.1,250,quad long=1.25 leg=.8 fat=1.35 horns=short,#953 #b74 #dcb,
+domestic-dog,GB,walk,town,town,any,,1,,.1,80,quad long=1 leg=.9 tail=.8,#c95 #edb #432,
+eurasian-oystercatcher,GB,walk,coast,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
+eurasian-skylark,GB,binoculars,broadleaf,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
+european-perch,GB,rod,,river,any,,,5,,40,fish deep bars spiny,#786a3a #cc8 #d52,
+european-rabbit,GB,walk,broadleaf coast,grass,dusk day,,4,,1,42,quad hare short,#987 #ccb #432,
+fallow-deer,GB,walk,broadleaf,grass,dusk day,,5,,.8,150,deer spots,#b74 #edb,GB-ENG GB-WLS
+goldcrest,GB,binoculars,broadleaf conifer,song,any,,2,,.8,9,bird small stripe,#7a7a4a #ddc #fc2 #665 #333 #865,
+harbour-seal,GB,walk,coast,water,any,,4,,.7,160,seal spots,#988 #cba #443,GB-SCT GB-NIR GB-ENG-06 GB-ENG-08 GB-ENG-07
+heraldic-lion,GB,walk,broadleaf,open,night,,1,,.1,220,lion,#fc3 #d92,GB-ENG
+little-auk,GB,binoculars,coast,shore,day,winter,3,,.8,19,bird plump,#223 #fff #223 #223 #222 #556,GB-SCT GB-ENG-01
+little-owl,GB,walk,broadleaf,tree,dusk night,,1,,.8,23,perched-owl,#865 #dcc #754 #754 #dc8 #cb9,GB-ENG GB-WLS
+mallard,GB,walk,broadleaf conifer town,water,any,,4,,.3,56,duck,#987 #a75 #163 #765 #dc4 #e72,
+northern-gannet,GB,binoculars,coast,shore,day,summer,4,,.8,95,bird sea neck,#fff #fff #ec9 #222 #abc #333,
+northern-lapwing,GB,walk,broadleaf,open water shore,day,,4,,1.1,30,bird crest leg=1.3,#354 #fff #222 #243 #222 #a55,
+orca,GB,boat,,inshore,any,,3,,.2,650,whale patch,#112 #fff #112,
+red-kite,GB,binoculars,broadleaf,song,day,,1,,.9,63,raptor fork,#a53 #b64 #ccc #743 #dc4 #dc4,GB-WLS GB-ENG GB-SCT-05 GB-SCT-06 GB-NIR-03
+short-beaked-common-dolphin,GB,boat,,inshore offshore,any,,5,,.2,220,dolphin side,#345 #dca #eee,
+small-tortoiseshell,GB,walk,broadleaf town,flowers,day,summer,1,,.8,5,butterfly,#e72 #432 #fc5,
+two-spotted-ladybird,GB,walk,broadleaf town,flowers,day,summer,1,,.1,1.2,beetle round spots,#c22 #111 #111,
+unicorn,GB,walk,broadleaf conifer,open,night,,1,,1.4,230,unicorn,,GB-SCT
+water-deer,GB,walk,broadleaf,water,dusk,,1,,1.1,90,quad deer tusk,#b96 #edc #321,GB-ENG-08 GB-ENG-06
+welsh-dragon,GB,walk,broadleaf,open,night,,1,,.1,500,dragon,#c22 #e85 #822,GB-WLS
+western-honey-bee,GB,walk,broadleaf town,flowers,day,summer,3,,.3,2,bee,#a72 #532 #ec8,
+white-throated-dipper,GB,walk,broadleaf conifer,water,day,,1,,1,18,bird small bib,#432 #532 #432 #432 #222 #555,GB-SCT GB-WLS GB-ENG-01 GB-ENG-02 GB-ENG-03 GB-ENG-09 GB-NIR
+wood-mouse,GB,walk,broadleaf conifer,grass,night,,1,,.9,10,quad mouse,#a74 #fed #321,
+weasel,GB,walk,broadleaf conifer,grass,day,,1,,1.2,20,quad low long=1.5 leg=.4 tail=.35,#b63 #fff #321,-GB-NIR -GB-SCT-01
+european-polecat,GB,walk,broadleaf,grass,night,,1,,1,45,quad low long=1.3 leg=.5 tail=.6 mask,#543 #ba7 #211,GB-WLS GB-ENG
+european-water-vole,GB,walk,broadleaf,water,day,,1,,1,20,quad mouse fat=1.3,#754 #a87 #321,-GB-NIR -GB-SCT-01
+european-mole,GB,walk,broadleaf,grass,any,,1,,.8,15,quad mouse fat=1.5 no-ears,#334 #445 #e99,-GB-NIR -GB-SCT-01
+common-shrew,GB,walk,broadleaf conifer,grass,any,,1,,1,8,quad mouse long-nose,#654 #bba #321,-GB-NIR -GB-SCT-01
+bank-vole,GB,walk,broadleaf conifer,grass,any,,1,,1,10,quad mouse fat=1.2,#a63 #cba #321,-GB-NIR -GB-SCT-01
+harvest-mouse,GB,walk,broadleaf,grass,dusk night,,1,,.8,6,quad mouse,#d84 #fff #321,GB-ENG GB-WLS
+reeves-muntjac,GB,walk,broadleaf,grass,dusk night,,1,,1,85,quad deer horns=short,#a63 #dcb #321,GB-ENG GB-WLS
+reindeer,GB,walk,conifer,open,any,,6,,.1,200,deer,#877 #ddd,GB-SCT-07
+feral-goat,GB,walk,broadleaf conifer,open,day,,4,,.6,130,quad long=1 leg=.85 horns=back beard,#998 #ddd #443,GB-SCT GB-WLS GB-NIR GB-ENG-01 -GB-SCT-01
+new-forest-pony,GB,walk,broadleaf,open,any,,4,,.1,200,pony,#8a5a36 #d8b88a,GB-ENG-05 GB-ENG-09
+common-pipistrelle,GB,walk,broadleaf conifer town,tree,night,summer,2,,.6,20,bat,#643 #864 #322,-GB-SCT-01
+brown-long-eared-bat,GB,walk,broadleaf conifer,tree,night,summer,1,,.7,25,bat ears,#865 #ba8 #433,-GB-SCT-01
+greater-horseshoe-bat,GB,walk,broadleaf,tree,night,summer,1,,.9,35,bat,#976 #cba #433,GB-ENG-05 GB-ENG-09 GB-WLS-02 GB-WLS-04
+brown-rat,GB,walk,broadleaf town,town,night dusk,,2,,.8,25,quad mouse fat=1.2,#765 #a98 #e99,
+harbour-porpoise,GB,boat,,inshore,any,,2,,.5,160,dolphin short,#445 #ccc #334,
+minke-whale,GB,boat,,inshore offshore,any,,1,,.2,800,whale long,#345 #ccd #234,
+risso-s-dolphin,GB,boat,,inshore offshore,any,,4,,.3,320,dolphin blunt scars,#99a #ddd #667,
+fin-whale,GB,boat,,offshore,any,,1,,.1,2000,whale long,#456 #dde #345,
+common-wood-pigeon,GB,walk,broadleaf conifer town,open grass song,any,,2,,.6,41,bird plump collar,#89a #c9a #789 #789 #e93 #d56,
+eurasian-collared-dove,GB,walk,broadleaf town,open grass song,any,,2,,.6,32,bird collar,#cba #dcc #dcc #ba9 #333 #a45,
+stock-dove,GB,binoculars,broadleaf,song,any,,2,,.9,33,bird plump,#79a #b9a #79a #689 #dc8 #d56,
+great-tit,GB,binoculars,broadleaf conifer town,song,any,,2,,.9,14,bird small stripe bib,#7a8a4a #fd4 #222 #579 #222 #567,
+coal-tit,GB,binoculars,broadleaf conifer,song,any,,2,,.9,11,bird small bib,#778 #dca #222 #667 #222 #456,
+marsh-tit,GB,binoculars,broadleaf,song,any,,1,,1,12,bird small,#a98 #dcb #222 #987 #222 #456,GB-ENG GB-WLS
+willow-tit,GB,binoculars,broadleaf,song,any,,1,,1,12,bird small,#a97 #dcb #222 #986 #222 #456,GB-ENG GB-WLS
+european-crested-tit,GB,binoculars,conifer,song,any,,1,,1,12,bird small crest,#a87 #dcb #ccc #987 #222 #456,GB-SCT
+long-tailed-tit,GB,binoculars,broadleaf conifer town,song,any,,5,,.8,14,bird small long-tail,#322 #ebb #fff #a77 #222 #432,
+eurasian-wren,GB,binoculars,broadleaf conifer town,song,any,,1,,.9,10,bird small cocked,#964 #cb9 #964 #853 #654 #b87,
+dunnock,GB,walk,broadleaf conifer town,open grass song,any,,1,,.9,14,bird small,#864 #89a #789 #753 #333 #b76,
+song-thrush,GB,walk,broadleaf conifer town,open grass song,any,,1,,1,22,bird spots,#865 #fec #865 #754 #654 #dba,
+mistle-thrush,GB,walk,broadleaf conifer,open grass song,any,,1,,1.1,27,bird spots,#987 #fed #987 #876 #654 #dba,
+redwing,GB,walk,broadleaf town,open grass song,any,winter,5,,1.1,21,bird spots stripe,#654 #fed #654 #a43 #dc4 #ba8,
+fieldfare,GB,walk,broadleaf,open grass song,any,winter,5,,1.2,25,bird spots,#843 #fdb #89a #743 #dc4 #432,
+eurasian-blackcap,GB,binoculars,broadleaf,song,day,summer,1,,.9,13,bird small,#887 #ccc #222 #776 #333 #567,
+garden-warbler,GB,binoculars,broadleaf,song,day,summer,1,,1,14,bird small,#a98 #dcb #a98 #987 #654 #876,
+common-whitethroat,GB,binoculars,broadleaf,song,day,summer,1,,1,14,bird small bib,#a86 #ecc #889 #b74 #765 #ca8,
+willow-warbler,GB,binoculars,broadleaf conifer,song,day,summer,1,,.9,11,bird small stripe,#8a8a5a #eeb #8a8a5a #774 #765 #ca8,
+common-chiffchaff,GB,binoculars,broadleaf town,song,day,summer,1,,.9,11,bird small stripe,#7a7a55 #ddb #7a7a55 #664 #333 #322,
+wood-warbler,GB,binoculars,broadleaf,song,day,summer,1,,1,12,bird small stripe,#7a9a4a #fff #ed5 #795 #765 #ca8,GB-WLS GB-SCT GB-ENG-09 GB-ENG-01
+sedge-warbler,GB,binoculars,broadleaf,shore,day,summer,1,,1,13,bird small stripe,#975 #edb #543 #864 #654 #a98,
+eurasian-reed-warbler,GB,binoculars,broadleaf,shore,day,summer,1,,1,13,bird small,#a86 #edc #a86 #975 #765 #876,GB-ENG GB-WLS
+spotted-flycatcher,GB,binoculars,broadleaf,song,day,summer,1,,.8,14,bird small,#a98 #eed #a98 #876 #333 #222,
+european-pied-flycatcher,GB,binoculars,broadleaf,song,day,summer,1,,.9,13,bird small,#222 #fff #222 #333 #222 #222,GB-WLS GB-ENG-09 GB-ENG-01 GB-SCT-06
+common-redstart,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,14,bird small bib,#789 #e73 #778 #765 #222 #222,GB-WLS GB-SCT GB-ENG
+black-redstart,GB,binoculars,broadleaf town,song,any,,1,,1,14,bird small,#445 #556 #334 #654 #222 #222,GB-ENG
+european-stonechat,GB,binoculars,broadleaf coast,song,any,,2,,.9,12,bird small,#432 #e84 #222 #432 #222 #222,
+whinchat,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,12,bird small stripe,#a85 #ea6 #654 #864 #222 #222,GB-SCT GB-WLS GB-ENG
+northern-wheatear,GB,binoculars,broadleaf conifer coast,shore,day,summer,1,,1,15,bird small stripe,#9ab #eca #9ab #333 #222 #222,
+eurasian-nuthatch,GB,binoculars,broadleaf town,song,any,,1,,.8,14,bird small stripe,#68a #ea7 #68a #579 #567 #a86,GB-ENG GB-WLS GB-SCT-06
+eurasian-treecreeper,GB,binoculars,broadleaf conifer,song,any,,1,,.8,13,bird small bill=1.3,#865 #fff #865 #754 #654 #a98,
+great-spotted-woodpecker,GB,binoculars,broadleaf conifer town,song,any,,1,,1,23,bird pecker,#222 #edc #222 #333 #333 #667,
+lesser-spotted-woodpecker,GB,binoculars,broadleaf,song,any,,1,,1,15,bird pecker small,#222 #eed #c33 #333 #333 #667,GB-ENG
+european-green-woodpecker,GB,walk,broadleaf,open grass song,any,,1,,1.1,33,bird pecker,#6a8a3a #cc9 #c33 #593 #555 #776,GB-ENG GB-WLS GB-SCT-06
+eurasian-jay,GB,walk,broadleaf conifer town,open grass song,any,,1,,1.2,34,bird,#c98 #dba #cba #38c #222 #a87,
+eurasian-magpie,GB,walk,broadleaf town,open grass song,any,,2,,.9,45,bird long-tail,#223 #fff #112 #246 #222 #222,
+western-jackdaw,GB,walk,broadleaf town,open grass song,any,,4,,.7,33,bird crow,#333 #333 #889 #223 #222 #222,
+rook,GB,walk,broadleaf,open grass song,any,,5,,.9,46,bird crow,#223 #223 #223 #224 #aa9 #222,
+carrion-crow,GB,walk,broadleaf conifer town,open grass song,any,,2,,.9,47,bird crow,#222 #222 #222 #222 #111 #222,-GB-NIR
+hooded-crow,GB,walk,broadleaf conifer coast,open grass song,any,,2,,.9,47,bird crow,#999 #999 #222 #222 #111 #222,GB-SCT GB-NIR
+red-billed-chough,GB,binoculars,coast,song,any,,2,,1,40,bird crow bill=1.2,#223 #223 #223 #224 #d32 #d32,GB-WLS GB-ENG-09 GB-SCT-02 GB-NIR-02
+common-starling,GB,walk,broadleaf coast town,open grass song,any,,6,,.7,21,bird spots,#324 #334 #235 #433 #dc4 #c76,
+eurasian-tree-sparrow,GB,binoculars,broadleaf,song,any,,3,,1,14,bird small stout bib,#a74 #dcb #843 #853 #222 #ba8,
+common-chaffinch,GB,walk,broadleaf conifer town,open grass song,any,,2,,.7,15,bird small stout,#865 #d87 #79a #334 #89a #a87,
+brambling,GB,binoculars,broadleaf,song,any,winter,4,,1,15,bird small stout,#432 #e94 #222 #333 #dc6 #b87,
+european-greenfinch,GB,binoculars,broadleaf town,song,any,,2,,.8,15,bird small stout,#7a9a3a #ad5 #7a9a4a #ed3 #dcb #cb9,
+european-goldfinch,GB,binoculars,broadleaf town,song,any,,4,,.9,12,bird small stout mask,#b85 #fed #c22 #ec2 #edc #ba9,
+eurasian-siskin,GB,binoculars,broadleaf conifer,song,any,,4,,.8,12,bird small stout,#7a8a3a #dd5 #222 #332 #a98 #543,
+common-linnet,GB,binoculars,broadleaf coast,song,any,,3,,1,13,bird small stout,#964 #d76 #998 #743 #665 #a87,
+lesser-redpoll,GB,binoculars,broadleaf conifer,song,any,,3,,.8,12,bird small stout,#865 #ecb #c33 #754 #dc6 #543,
+common-crossbill,GB,binoculars,conifer,song,any,,3,,.7,16,bird small stout hook,#c43 #d54 #c43 #533 #432 #654,
+scottish-crossbill,GB,binoculars,conifer,song,any,,2,,.7,17,bird small stout hook,#b43 #c54 #b43 #533 #432 #654,GB-SCT
+eurasian-bullfinch,GB,binoculars,broadleaf conifer,song,any,,2,,1.1,15,bird small stout,#89a #e66 #222 #333 #222 #a87,
+hawfinch,GB,binoculars,broadleaf,song,any,,1,,1.3,18,bird small stout big-bill,#a75 #db9 #d95 #346 #567 #d98,GB-ENG GB-WLS
+yellowhammer,GB,binoculars,broadleaf,song,any,,2,,1,16,bird small stout,#a64 #ee6 #fd3 #864 #789 #ca9,
+common-reed-bunting,GB,binoculars,broadleaf,shore,any,,1,,1,15,bird small stout bib,#974 #eee #222 #753 #443 #865,
+corn-bunting,GB,binoculars,broadleaf,song,any,,1,,1,18,bird small stout spots,#a97 #edc #a97 #875 #dc8 #cb9,GB-ENG GB-SCT-05
+snow-bunting,GB,binoculars,conifer coast,shore,any,winter,4,,.6,16,bird small stout,#ca8 #fff #eee #222 #da5 #222,GB-SCT GB-ENG-08
+white-wagtail,GB,walk,broadleaf conifer coast town,open water shore,any,,1,,.6,18,bird small long-tail bib,#889 #fff #222 #333 #222 #222,
+grey-wagtail,GB,binoculars,broadleaf conifer town,shore,any,,1,,.9,18,bird small long-tail,#789 #ee4 #789 #333 #222 #a87,
+western-yellow-wagtail,GB,binoculars,broadleaf,shore,day,summer,2,,1,16,bird small long-tail,#8a8a3a #fd3 #bb4 #554 #222 #222,GB-ENG
+meadow-pipit,GB,binoculars,broadleaf conifer coast,shore,any,,2,,1,15,bird small spots,#875 #eed #875 #764 #765 #d98,
+tree-pipit,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,15,bird small spots,#976 #edb #976 #865 #765 #d98,
+barn-swallow,GB,binoculars,broadleaf conifer town,song,day,summer,3,,.7,18,bird small fork,#236 #fed #a32 #235 #222 #222,
+western-house-martin,GB,binoculars,broadleaf town,song,day,summer,3,,.7,13,bird small fork,#235 #fff #235 #234 #222 #eee,
+sand-martin,GB,binoculars,broadleaf,shore,day,summer,4,,.8,12,bird small fork,#975 #fff #975 #864 #222 #222,
+common-swift,GB,binoculars,broadleaf town,song,day,summer,4,,.5,17,bird small fork long-wing,#433 #433 #544 #322 #222 #222,
+common-cuckoo,GB,binoculars,broadleaf conifer,song,day,summer,1,,1.2,33,bird long-tail bars,#89a #eee #89a #678 #333 #ec4,
+european-turtle-dove,GB,binoculars,broadleaf,song,day,summer,2,,1.2,27,bird collar,#a86 #dab #89a #b74 #333 #a45,GB-ENG-07 GB-ENG-08 GB-ENG-06
+long-eared-owl,GB,binoculars,broadleaf conifer,song,night,,1,,1.1,36,perched-owl ears,#a75 #dca #a75 #864 #333 #cba,
+short-eared-owl,GB,binoculars,broadleaf coast,song,dusk day,,1,,1.1,37,perched-owl,#b96 #edc #b96 #975 #333 #dcb,
+eurasian-sparrowhawk,GB,binoculars,broadleaf conifer town,song,any,,1,,1.3,33,raptor small bars,#678 #ecb #678 #567 #333 #dc4,
+northern-goshawk,GB,binoculars,broadleaf conifer,song,any,,1,,1.4,55,raptor bars,#567 #eee #456 #456 #333 #dc4,
+common-buzzard,GB,binoculars,broadleaf conifer,song,any,,1,,1,54,raptor,#754 #ca8 #754 #643 #333 #dc4,
+western-marsh-harrier,GB,binoculars,broadleaf,shore,any,,1,,1.1,52,raptor,#643 #854 #dc9 #789 #333 #dc4,GB-ENG
+hen-harrier,GB,binoculars,broadleaf conifer,song,any,,1,,1.2,48,raptor,#abc #eee #abc #9ab #333 #dc4,
+merlin,GB,binoculars,broadleaf conifer,song,any,,1,,1.1,29,raptor small bars,#68a #da8 #68a #579 #333 #dc4,
+eurasian-hobby,GB,binoculars,broadleaf,song,day,summer,1,,1.1,33,raptor small bars,#456 #edc #334 #345 #333 #dc4,GB-ENG GB-WLS
+common-pheasant,GB,walk,broadleaf,grass,any,,1,,.8,80,fowl long-tail,#b63 #a42 #164 #a74 #dca #999,
+red-legged-partridge,GB,walk,broadleaf,grass,any,,3,,1,34,fowl bars,#a86 #dca #c43 #a86 #d32 #d43,GB-ENG GB-SCT-05
+grey-partridge,GB,walk,broadleaf,grass,any,,3,,1.1,30,fowl,#a86 #89a #d84 #965 #897 #998,
+red-grouse,GB,walk,broadleaf conifer,grass,any,,2,,1,38,fowl,#832 #943 #832 #621 #222 #ddd,GB-SCT GB-ENG-01 GB-ENG-02 GB-ENG-03 GB-WLS GB-NIR
+black-grouse,GB,walk,broadleaf conifer,grass,dusk,,3,,1.1,55,fowl fan,#223 #224 #223 #433 #222 #665,GB-SCT GB-ENG-01 GB-WLS
+common-quail,GB,binoculars,broadleaf,song,dusk,summer,1,,1.3,18,fowl small,#a85 #dc9 #864 #964 #876 #db9,GB-ENG
+corn-crake,GB,binoculars,broadleaf,song,night,summer,1,,1.3,28,fowl,#b85 #9ab #9ab #a53 #c97 #c97,GB-SCT-02 GB-SCT-04 GB-NIR
+common-moorhen,GB,walk,broadleaf town,water,any,,2,,.7,33,fowl leg=1.2,#433 #345 #334 #432 #d32 #9b3,
+eurasian-coot,GB,walk,broadleaf town,water,any,,4,,.4,38,duck coot,#223 #223 #112 #334 #fff #787,
+water-rail,GB,binoculars,broadleaf,shore,dusk,,1,,1.3,25,fowl bill=1.6,#754 #678 #678 #643 #d43 #b87,
+common-crane,GB,walk,broadleaf,open,day,,2,,1.3,115,wader neck=1.2 leg=1.1,#9ab #abc #222 #89a #cb8 #333,GB-ENG-08 GB-ENG-06 GB-ENG-05
+little-egret,GB,walk,broadleaf coast,water,any,,1,,.9,60,wader neck=1.2 plume,#fff #fff #fff #fff #222 #222,GB-ENG GB-WLS GB-NIR
+great-egret,GB,walk,broadleaf,water,any,,1,,1,95,wader neck=1.3,#fff #fff #fff #fff #ec4 #333,GB-ENG GB-WLS
+eurasian-bittern,GB,binoculars,broadleaf,shore,dusk,,1,,1.3,75,wader neck=1 spots,#b84 #db7 #543 #964 #cb6 #ab7,GB-ENG-08 GB-ENG-06 GB-ENG-05 GB-ENG-03
+eurasian-spoonbill,GB,walk,broadleaf coast,water,any,,2,,1,85,wader neck=1.1 spoon,#fff #fff #fec #fff #222 #222,GB-ENG
+great-crested-grebe,GB,walk,broadleaf town,water,any,,2,,.7,49,duck neck crest,#654 #fff #a43 #543 #c98 #786,
+little-grebe,GB,binoculars,broadleaf,shore,any,,1,,1,26,duck small,#543 #865 #832 #432 #333 #676,
+tufted-duck,GB,walk,broadleaf town,water,any,,4,,.5,43,duck crest,#222 #fff #213 #222 #9ac #678,
+common-pochard,GB,walk,broadleaf,water,any,winter,3,,.8,46,duck,#abb #223 #a42 #9aa #456 #678,
+eurasian-teal,GB,binoculars,broadleaf coast,shore,any,winter,4,,1,36,duck small,#9aa #edb #843 #888 #333 #777,
+eurasian-wigeon,GB,binoculars,broadleaf coast,shore,any,winter,5,,1,48,duck,#abb #eee #a43 #aaa #9ac #777,
+gadwall,GB,walk,broadleaf,water,any,,2,,.9,51,duck,#988 #ccc #a97 #877 #444 #e94,
+northern-shoveler,GB,binoculars,broadleaf,shore,any,winter,2,,1,48,duck big-bill,#333 #b53 #153 #9bd #222 #e72,
+northern-pintail,GB,binoculars,broadleaf coast,shore,any,winter,3,,1.1,60,duck neck long-tail,#abb #fff #543 #999 #789 #666,
+common-goldeneye,GB,binoculars,broadleaf conifer coast,shore,any,winter,2,,1.1,45,duck,#223 #fff #142 #222 #222 #e94,
+goosander,GB,binoculars,broadleaf conifer,shore,any,,2,,1.1,62,duck neck,#223 #fed #143 #ddd #c33 #d54,
+common-eider,GB,walk,coast,water,any,,4,,.6,60,duck,#fff #222 #fff #222 #ab8 #885,GB-SCT GB-NIR GB-ENG-01 GB-ENG-03
+common-shelduck,GB,walk,broadleaf coast,water,any,,2,,.9,62,duck neck,#fff #fff #142 #b63 #d33 #e89,
+greylag-goose,GB,walk,broadleaf town,water,any,,5,,.5,82,duck neck tall,#a98 #cba #a98 #876 #e84 #e99,
+canada-goose,GB,walk,broadleaf town,water,any,,5,,.2,95,duck neck tall chin,#a86 #cba #222 #864 #222 #333,
+barnacle-goose,GB,walk,broadleaf coast,water,any,winter,6,,.8,62,duck neck tall,#889 #eee #222 #667 #222 #222,GB-SCT GB-ENG-01
+pink-footed-goose,GB,walk,broadleaf coast,water,any,winter,6,,1,68,duck neck tall,#988 #cbb #543 #877 #d78 #d78,GB-SCT GB-ENG-06 GB-ENG-08 GB-ENG-01
+whooper-swan,GB,walk,broadleaf conifer,water,any,winter,3,,.7,150,swan,#fff #fff #fff #eee #ec3 #222,GB-SCT GB-NIR GB-ENG-08 GB-ENG-06
+eurasian-curlew,GB,binoculars,broadleaf coast,shore,any,,2,,1.2,55,wader bill=1.9 down spots,#a87 #edc #a87 #865 #754 #789,
+common-redshank,GB,binoculars,broadleaf coast,shore,any,,2,,1.3,28,wader bill=1 spots,#876 #eee #876 #765 #d43 #e53,
+common-greenshank,GB,binoculars,broadleaf conifer coast,shore,any,,1,,1.2,32,wader bill=1.1,#889 #fff #aaa #778 #567 #897,GB-SCT GB-ENG-08
+common-sandpiper,GB,binoculars,broadleaf conifer,shore,day,summer,1,,1.1,20,wader small bill=.8,#865 #fff #865 #754 #654 #897,
+dunlin,GB,binoculars,broadleaf coast,shore,any,,6,,.9,18,wader small bill=1,#a64 #223 #ba9 #865 #222 #222,
+sanderling,GB,binoculars,coast,shore,any,winter,6,,.8,20,wader small bill=.8,#ccc #fff #ddd #999 #222 #222,
+ruddy-turnstone,GB,binoculars,coast,shore,any,,4,,.5,23,wader small bill=.5 leg=.6,#b63 #fff #eee #433 #222 #e72,
+common-ringed-plover,GB,binoculars,broadleaf coast,shore,any,,2,,.9,19,wader small bill=.4 collar,#a86 #fff #a86 #864 #e82 #e92,
+european-golden-plover,GB,binoculars,broadleaf conifer coast,shore,any,,5,,1.1,28,wader small bill=.5,#b94 #222 #b94 #a83 #222 #666,
+pied-avocet,GB,binoculars,broadleaf coast,shore,any,,3,,1,44,wader bill=1.5 up,#fff #fff #222 #222 #222 #8ac,GB-ENG
+common-snipe,GB,binoculars,broadleaf conifer,shore,any,,1,,1.3,26,wader bill=1.8 leg=.6 stripe,#864 #edc #643 #754 #a86 #897,
+eurasian-woodcock,GB,binoculars,broadleaf conifer,song,dusk night,,1,,1.3,34,wader bill=1.6 leg=.5 bars,#964 #dba #864 #853 #a87 #a98,
+black-headed-gull,GB,walk,broadleaf coast town,water,any,,5,,.3,38,bird sea,#ccd #fff #432 #bbc #a22 #a22,
+european-herring-gull,GB,walk,broadleaf coast town,water,any,,4,,.2,60,bird sea,#bcc #fff #fff #abb #ec3 #ebb,
+great-black-backed-gull,GB,walk,coast,water,any,,1,,.6,72,bird sea,#334 #fff #fff #223 #ec4 #ebb,
+common-gull,GB,walk,broadleaf coast,water,any,,4,,.5,42,bird sea,#abc #fff #fff #9ab #dc5 #cc7,
+black-legged-kittiwake,GB,binoculars,coast,shore,day,summer,6,,.7,39,bird sea,#abc #fff #fff #9ab #ed5 #222,GB-SCT GB-ENG-01 GB-ENG-03 GB-WLS GB-NIR-02
+common-tern,GB,binoculars,broadleaf coast,shore,day,summer,4,,.9,34,bird sea fork,#bcc #fff #222 #abb #d32 #d32,
+arctic-tern,GB,binoculars,coast,shore,day,summer,5,,.6,35,bird sea fork,#bcc #ccd #222 #abb #c22 #c22,GB-SCT GB-NIR GB-ENG-01 GB-WLS-01
+little-tern,GB,binoculars,coast,shore,day,summer,3,,1,23,bird sea fork,#bcc #fff #222 #abb #ec3 #e92,GB-ENG GB-WLS GB-SCT-05
+common-guillemot,GB,binoculars,coast,shore,day,summer,6,,.6,40,bird sea upright,#433 #fff #433 #322 #222 #333,GB-SCT GB-ENG-01 GB-ENG-03 GB-WLS GB-NIR-02 GB-ENG-09
+razorbill,GB,binoculars,coast,shore,day,summer,5,,.6,39,bird sea upright big-bill,#222 #fff #222 #222 #111 #222,GB-SCT GB-ENG-03 GB-WLS GB-NIR-02 GB-ENG-09
+black-guillemot,GB,binoculars,coast,shore,any,,2,,.7,33,bird sea,#222 #222 #222 #eee #222 #d32,GB-SCT GB-NIR GB-WLS-01
+northern-fulmar,GB,binoculars,coast,shore,any,,4,,.4,48,bird sea,#abb #fff #fff #899 #cb8 #aab,
+manx-shearwater,GB,boat,,inshore offshore,day,summer,4,,.5,34,bird sea hook,#222 #fff #222 #222 #333 #dab,
+european-storm-petrel,GB,boat,,offshore,night,summer,3,,.5,16,bird sea small,#322 #322 #322 #322 #222 #222,
+great-skua,GB,walk,coast,water,day,summer,1,,.2,56,bird sea hook,#754 #865 #643 #643 #333 #333,GB-SCT
+great-cormorant,GB,walk,broadleaf coast town,water,any,,3,,.8,90,bird sea neck upright,#223 #234 #223 #324 #dc8 #222,
+european-shag,GB,walk,coast,water,any,,3,,.7,73,bird sea neck upright crest,#132 #132 #132 #243 #444 #222,
+red-throated-diver,GB,binoculars,broadleaf coast,shore,any,,1,,1.2,61,duck neck,#765 #eee #89a #654 #333 #333,GB-SCT
+black-throated-diver,GB,binoculars,broadleaf conifer,shore,day,summer,1,,1.3,66,duck neck,#223 #eee #89a #223 #222 #333,GB-SCT
+bearded-reedling,GB,binoculars,broadleaf,shore,any,,4,,1,16,bird small long-tail bib,#c84 #db9 #9ab #a63 #ec4 #222,GB-ENG-08 GB-ENG-06 GB-ENG-07 GB-ENG-03
+eurasian-golden-oriole,GB,binoculars,broadleaf,song,day,summer,1,,1.3,24,bird,#fc2 #fc2 #fc2 #222 #c54 #567,GB-ENG-08
+eurasian-hoopoe,GB,binoculars,broadleaf coast,song,day,summer,1,,1,28,bird crest bill=1.8 down bars,#eb8 #ec9 #eb8 #222 #654 #777,GB-ENG
+rose-ringed-parakeet,GB,binoculars,broadleaf town,song,any,,4,,.7,40,bird parrot long-tail,#5b4 #8d6 #5b4 #493 #d33 #888,GB-ENG-07 GB-ENG-08
+bohemian-waxwing,GB,binoculars,broadleaf town,song,any,winter,5,,.4,18,bird small crest,#ca9 #dba #c96 #765 #333 #222,
+common-lizard,GB,walk,broadleaf conifer coast,grass,day,summer,1,,1,14,lizard,#865 #cb8 #543,-GB-SCT-01
+slow-worm,GB,walk,broadleaf,grass,day,summer,1,,.4,40,snake plain,#b96 #a98 #864,-GB-NIR -GB-SCT-01
+sand-lizard,GB,walk,broadleaf coast,grass,day,summer,1,,1.1,18,lizard spots,#5a4 #986 #543,GB-ENG-05 GB-ENG-07 GB-ENG-09
+smooth-snake,GB,walk,broadleaf,grass,day,summer,1,,.8,60,snake spots,#987 #ba9 #543,GB-ENG-05 GB-ENG-07
+common-toad,GB,walk,broadleaf conifer,water,night,,1,,.2,12,frog fat,#865 #cb9 #643,-GB-NIR -GB-SCT-01
+natterjack-toad,GB,walk,broadleaf coast,water,night,,1,,.4,7,frog fat stripe,#8a8a5a #dd6 #554,GB-ENG GB-WLS-01
+smooth-newt,GB,walk,broadleaf conifer,water,any,,1,,.4,10,newt spots,#875 #e94 #543,-GB-SCT-01
+great-crested-newt,GB,walk,broadleaf,water,night,summer,1,,.5,15,newt crest,#322 #f93 #221,-GB-NIR -GB-SCT-01
+red-admiral,GB,walk,broadleaf town,flowers,day,summer,1,,.8,7,butterfly bands,#322 #e42 #fff,
+painted-lady,GB,walk,broadleaf coast,flowers,day,summer,1,,.8,7,butterfly,#e94 #322 #fff,
+comma-butterfly,GB,walk,broadleaf,flowers,day,summer,1,,.8,6,butterfly ragged,#e82 #532 #b61,GB-ENG GB-WLS GB-SCT-06
+common-brimstone,GB,walk,broadleaf,flowers,day,summer,1,,.8,7,butterfly plain,#ee5 #dd6 #e92,GB-ENG GB-WLS
+orange-tip,GB,walk,broadleaf,flowers,day,summer,1,,.8,5,butterfly tips,#fff #ddd #f82,
+common-blue,GB,walk,broadleaf coast,flowers,day,summer,1,,.8,4,butterfly plain,#58e #9be #fff,
+large-blue,GB,walk,broadleaf,flowers,day,summer,1,,.8,5,butterfly spots,#58c #346 #fff,GB-ENG-04 GB-ENG-05
+purple-emperor,GB,walk,broadleaf,tree,day,summer,1,,1,9,butterfly bands,#426 #213 #fff,GB-ENG
+old-world-swallowtail,GB,walk,broadleaf,flowers,day,summer,1,,1,9,butterfly tails,#fe7 #222 #48c,GB-ENG-08
+marbled-white,GB,walk,broadleaf,flowers,day,summer,2,,.8,6,butterfly spots,#fff #333 #999,GB-ENG GB-WLS
+mountain-ringlet,GB,walk,conifer,flowers,day,summer,1,,.8,4,butterfly eyes,#432 #a53 #222,GB-SCT
+elephant-hawk-moth,GB,walk,broadleaf,flowers,night,summer,1,,.6,7,moth,#d58 #8a8a4a #eab,
+emperor-moth,GB,walk,broadleaf conifer,flowers,day,summer,1,,.8,8,butterfly eyes,#a98 #e94 #433,
+garden-tiger-moth,GB,walk,broadleaf,flowers,night,summer,1,,.6,7,moth spots,#543 #e53 #fed,
+six-spot-burnet,GB,walk,broadleaf coast,flowers,day,summer,2,,.3,4,moth spots,#243 #d32 #d32,
+banded-demoiselle,GB,walk,broadleaf,water,day,summer,2,,.9,6,dragonfly,#26a #136 #48c,GB-ENG GB-WLS GB-NIR
+common-darter,GB,walk,broadleaf,water,day,summer,1,,.9,5,dragonfly,#d43 #a42 #dde,
+golden-ringed-dragonfly,GB,walk,broadleaf conifer,water,day,summer,1,,.9,9,dragonfly bands,#222 #fd3 #dde,GB-SCT GB-WLS GB-ENG
+meadow-grasshopper,GB,walk,broadleaf,grass,day,summer,1,,1,3,hopper,#7a4 #a96 #453,
+common-garden-spider,GB,walk,broadleaf town,tree,any,,1,,.2,4,spider spots,#a64 #fed #643,
+raft-spider,GB,walk,broadleaf,water,day,summer,1,,.8,6,spider stripe,#432 #ec9 #321,GB-ENG GB-WLS GB-SCT
+garden-snail,GB,walk,broadleaf town,grass,any,,1,,0,5,snail bands,#a74 #776 #532,
+european-shore-crab,GB,walk,coast,water,any,,2,,.7,10,crab,#675 #a96 #453,
+european-lobster,GB,rod,,surf,any,,,4,,45,lobster,#235 #357 #e72,
+edible-crab,GB,walk,coast,water,any,,1,,.6,20,crab,#a53 #c75 #222,
+moon-jellyfish,GB,walk,coast,water,day,summer,3,,0,25,jelly,#cde #edf #b8c,
+brown-trout,GB,rod,,river,any,,,6,,60,fish spots,#875 #dc7 #a75,
+atlantic-salmon,GB,rod,,river,any,,,10,,110,fish spots,#567 #dde #789,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-09
+rainbow-trout,GB,rod,,river,any,,,7,,65,fish spots band,#687 #dcd #d78,
+european-grayling,GB,rod,,river,any,,,6,,45,fish slim big-fin,#789 #ccc #a57,GB-ENG GB-WLS GB-SCT-06
+arctic-char,GB,rod,,river,any,,,6,,55,fish spots,#465 #e64 #fff,GB-SCT GB-WLS-01 GB-ENG-01
+northern-pike,GB,rod,,river,any,,,9,,120,fish long jaw spots,#675 #dd9 #a75,
+common-roach,GB,rod,,river,any,,,4,,35,fish,#578 #dde #d53,
+common-rudd,GB,rod,,river,any,,,4,,38,fish deep,#874 #dc6 #d42,
+common-bream,GB,rod,,river,any,,,4,,60,fish deep,#765 #ba7 #543,
+common-carp,GB,rod,,river,any,,,8,,85,fish deep scales barbels,#874 #cb6 #754,
+tench,GB,rod,,river,any,,,6,,60,fish deep,#574 #9a5 #453,
+crucian-carp,GB,rod,,river,any,,,4,,35,fish deep,#a73 #dc6 #a63,GB-ENG
+european-chub,GB,rod,,river,any,,,5,,55,fish,#775 #ddb #d64,GB-ENG GB-WLS GB-SCT-06
+common-barbel,GB,rod,,river,any,,,8,,80,fish long barbels,#875 #dcb #d85,GB-ENG GB-WLS
+common-dace,GB,rod,,river,any,,,3,,25,fish slim,#678 #dee #cb8,GB-ENG GB-WLS
+common-minnow,GB,rod,,river,any,,,1,,9,fish slim spots,#685 #dc9 #d54,
+zander,GB,rod,,river,any,,,7,,80,fish long bars spiny,#786 #ddc #876,GB-ENG
+ruffe,GB,rod,,river,any,,,2,,16,fish spiny spots,#885 #cc9 #764,GB-ENG GB-SCT-06
+european-eel,GB,rod,,river,any,,,6,,80,eel,#553 #cc8 #442,
+wels-catfish,GB,rod,,river,any,,,10,,180,fish long flat-head barbels,#454 #997 #343,GB-ENG
+atlantic-mackerel,GB,rod,,surf,any,,,6,,45,fish slim zigzag,#276 #dee #567,
+european-seabass,GB,rod,,surf,any,,,7,,80,fish spiny,#678 #dee #567,
+pollack,GB,rod,,surf,any,,,7,,80,fish,#764 #cb7 #653,
+atlantic-cod,GB,rod,,surf offshore,any,,,8,,110,fish spots barbels,#874 #dcb #764,
+haddock,GB,rod,,offshore,any,,,6,,70,fish spots,#667 #ddd #445,
+whiting,GB,rod,,surf,any,,,4,,45,fish slim,#986 #dde #765,
+thicklip-grey-mullet,GB,rod,,surf,any,,,6,,60,fish,#678 #ccd #567,
+european-flounder,GB,rod,,surf,any,,,4,,40,flatfish,#765 #987 #d84,
+european-plaice,GB,rod,,surf,any,,,5,,55,flatfish spots,#875 #e72 #654,
+turbot,GB,rod,,inshore offshore,any,,,8,,80,flatfish round,#987 #ba9 #654,
+atlantic-halibut,GB,rod,,offshore,any,,,10,,220,flatfish,#554 #776 #443,
+ballan-wrasse,GB,rod,,surf,any,,,6,,45,fish deep spots,#863 #ca6 #d64,
+cuckoo-wrasse,GB,rod,,surf,any,,,4,,35,fish band,#e83 #e94 #27c,
+garfish,GB,rod,,surf,any,,,5,,75,eel bill,#386 #dee #275,
+red-gurnard,GB,rod,,surf inshore,any,,,4,,35,fish spiny big-fin,#d53 #edc #e74,
+lumpfish,GB,rod,,surf,any,,,4,,40,fish deep,#579 #9bc #468,
+european-conger,GB,rod,,surf,any,,,10,,180,eel,#556 #998 #334,
+small-spotted-catshark,GB,rod,,surf,any,,,5,,70,shark spots,#ca8 #edc #a75,
+common-smooth-hound,GB,rod,,surf inshore,any,,,8,,120,shark,#999 #ddd #777,
+tope-shark,GB,rod,,inshore,any,,,9,,170,shark,#888 #ddd #666,
+blue-shark,GB,rod,,offshore,any,,,10,,280,shark long,#36a #dde #258,
+porbeagle,GB,rod,,offshore,any,,,10,,250,shark,#456 #eee #345,
+thornback-ray,GB,rod,,surf inshore,any,,,7,,85,ray spots,#a86 #dba #754,
+atlantic-bluefin-tuna,GB,rod,,offshore,any,,,10,,260,fish slim tuna,#235 #ccd #dc3,
+ling,GB,rod,,offshore,any,,,9,,150,eel fish-tail,#765 #cba #543,
+ocean-sunfish,GB,boat,,offshore,day,summer,1,,.1,200,sunfish,#899 #bcc #677,
+african-elephant-savanna,KE,walk,savanna rainforest,open,any,,3,,.25,450,elephant,,-KE-09
+hippopotamus,KE,walk,savanna,water,any,,3,,.3,330,quad long=1.3 leg=.4 fat=1.7 snout=1.1 blunt,#7a6468 #b98a84 #433,
+white-rhinoceros,KE,walk,savanna,open,day dusk,,2,,.4,360,quad long=1.2 leg=.65 fat=1.45 snout=1.4 rhino,#988 #aaa #655,KE-10 KE-08 KE-15
+black-rhinoceros,KE,walk,savanna,grass,day dusk,,1,,.8,320,quad long=1.1 leg=.7 fat=1.35 snout=1.2 rhino,#877 #998 #544,KE-10 KE-15 KE-16 KE-17 KE-19 KE-08
+northern-giraffe,KE,walk,savanna,open,day,,2,,.5,480,giraffe,#ecd3a0 #a8652f,KE-08 KE-04 KE-10
+reticulated-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,,KE-02 KE-03 KE-05 KE-06 KE-07 KE-10 KE-13 KE-14
+masai-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,#e6cb93 #7d4a26,KE-15 KE-16 KE-17 KE-19 KE-12
+plains-zebra,KE,walk,savanna,open,day,,5,,.7,230,pony pattern=stripes dark-nose,#f4eee2 #f4eee2 #241f2b,
+grevy-s-zebra,KE,walk,savanna,open,day,,3,,.9,260,pony pattern=fine-stripes dark-nose,#f4eee2 #f4eee2 #241f2b,KE-01 KE-02 KE-05 KE-10 KE-13 KE-17
+lion,KE,walk,savanna,grass,any,,2,,.4,230,lion,,
+leopard,KE,walk,savanna rainforest,grass,night dusk,,1,,1.1,190,lioness pattern=rosettes pattern-colour=#3a2a26,#e0ab5c #f5e2bb,
+cheetah,KE,walk,savanna,grass,day,,1,,1,190,cheetah,,
+serval,KE,walk,savanna,grass,dusk,,1,,1.1,100,quad cat long=1 leg=1.2 tail=.6 big-ears spots,#d9a55c #f5e6c8 #321,
+caracal,KE,walk,savanna,grass,dusk night,,1,,1.2,95,quad cat long=1 leg=1.1 tail=.6 tufts,#c07c4a #f0dcc0 #321,
+spotted-hyena,KE,walk,savanna,grass,night dusk,,3,,.6,150,quad long=1 leg=1.05 neck=1.2 slope tail=.6 fat=1.1 spots,#a88a66 #c9b08c #433,
+aardwolf,KE,walk,savanna,grass,night,,1,,1.1,85,quad long=1 leg=1 slope mane stripes tail=.8,#c9a877 #e8d3ae #332,
+african-wild-dog,KE,walk,savanna,open,dusk day,,5,,.7,110,quad long=1 leg=1.15 tail=.8 big-ears patches,#8a6236 #e8c98f #221,KE-10 KE-15 KE-16 KE-17 KE-19 KE-13 KE-14
+bat-eared-fox,KE,walk,savanna,grass,dusk night,,2,,1,60,quad long=.95 leg=.9 tail=1.1 bushy big-ears mask,#a5906f #ddcba4 #221,
+aardvark,KE,walk,savanna,grass,night,,1,,1.1,180,quad long=1.15 leg=.65 fat=1.25 snout=1.9 rabbit-ears tail=1 thick,#b09a86 #cbb7a3 #655,
+banded-mongoose,KE,walk,savanna,grass,day,,5,,1,60,quad low long=1.25 leg=.45 tail=.9 bands,#8c7a66 #a89680 #322,
+common-warthog,KE,walk,savanna,open,day,,3,,1,130,quad long=1.1 leg=.75 fat=1.25 snout=1.6 tusk mane tail=.6,#7d6a5e #96836f #54382a,
+blue-wildebeest,KE,walk,savanna,open,day,,6,,.8,230,quad long=1.05 leg=1 neck=.9 slope horns=bull beard mane tail=1,#6d6c74 #8a8890 #222,KE-15 KE-16 KE-11 KE-19
+impala,KE,walk,savanna,open,day,,5,,1,150,quad long=1.05 leg=1.15 neck=1.25 horns=lyre deer,#b8703a #f0d9b8 #321,KE-15 KE-16 KE-10 KE-12 KE-17 KE-19 KE-08 KE-05 KE-13
+greater-kudu,KE,walk,savanna,grass,dusk,,2,,1.1,240,quad long=1.05 leg=1.15 neck=1.2 horns=spiral few-stripes deer,#9c7f6a #c9b6a0 #321,KE-04 KE-05 KE-10 KE-17 KE-13
+common-eland,KE,walk,savanna,open,day,,3,,1,320,quad long=1.15 leg=1 neck=1 fat=1.15 horns=straight few-stripes,#c09a6c #d9bd94 #432,
+bongo,KE,walk,rainforest,grass,dusk night,,1,,1.3,230,quad long=1.1 leg=.95 neck=1 horns=lyre stripes,#a8481f #c25c2a #f3e6cf,KE-09 KE-11
+african-buffalo,KE,walk,savanna rainforest,open,any,,4,,.4,300,buffalo,,-KE-01 -KE-02 -KE-03
+klipspringer,KE,walk,savanna,open,day,,2,,1.1,85,quad long=.9 leg=1.05 neck=1.1 horns=short deer,#a8915f #d9c79c #321,KE-10 KE-04 KE-05 KE-17 KE-19 KE-15
+kirk-s-dik-dik,KE,walk,savanna,grass,day dusk,,2,,1.2,65,dikdik,,
+vervet-monkey,KE,walk,savanna rainforest town,tree,day,,4,,.6,55,monkey,#9a9478 #e8e2d0 #222,
+guereza-colobus,KE,walk,rainforest,tree,day,,3,,.6,60,colobus,,KE-09 KE-11
+senegal-bushbaby,KE,walk,savanna rainforest,tree,night,,2,,.9,18,monkey big-eyes ears,#9a8f86 #d6cdc2 #b5762a,
+rock-hyrax,KE,walk,savanna rainforest,open,day,,4,,.7,50,quad long=1 leg=.4 fat=1.4 blunt no-tail,#8a6c4e #b79b78 #322,
+naked-mole-rat,KE,walk,savanna,grass,any,,3,,.4,10,quad mouse long=1.4 leg=.35 no-ears,#e0a9a0 #edc4ba #c77,
+common-ostrich,KE,walk,savanna,open,day,,3,,.7,230,ostrich,,
+lesser-flamingo,KE,walk,savanna,water,day,,6,,.8,90,flamingo,,KE-10 KE-04 KE-15 KE-16 KE-02 KE-01 KE-08
+grey-crowned-crane,KE,walk,savanna rainforest,open,day,,2,,.7,105,wader neck=1.1 leg=1.1 crown,#8d949c #b4bac0 #f4f4f4 #eee #444 #444,
+marabou-stork,KE,walk,savanna town,open,day,,2,,.2,140,marabou,,
+saddle-billed-stork,KE,walk,savanna,water,day,,2,,.8,145,wader neck=1.2 leg=1.2 bill=1.7,#222 #fff #223 #222 #d32 #333,
+secretarybird,KE,walk,savanna,open,day,,2,,.8,130,wader neck=.8 leg=1.3 bill=.4 hook plume,#a9b0b4 #c4cacd #e8752c #222 #567 #da9,
+martial-eagle,KE,binoculars,savanna,song,day,,1,,1,85,raptor spots,#4a3c36 #f3efe6 #4a3c36 #43352f #222 #dc6,
+african-fish-eagle,KE,walk,savanna rainforest,water,day,,2,,.7,73,raptor,#6a3420 #7a3c24 #fff #2a2422 #ec4 #ec4,
+bateleur,KE,binoculars,savanna,song,day,,1,,.9,60,raptor short-tail,#7a3a26 #222 #222 #888 #d32 #d32,
+white-backed-vulture,KE,walk,savanna,open,day,,4,,.6,94,raptor bald,#8a7358 #a98f70 #a89a92 #6f5a44 #222 #333,
+lilac-breasted-roller,KE,binoculars,savanna,song,day,,1,,.7,36,bird long-tail bib,#a6794c #4fb3c9 #7a9a5a #2a5fd0 #222 #997,
+southern-carmine-bee-eater,KE,binoculars,rainforest,song,day,winter,4,,.8,34,bird long-tail bill=1.5 down stripe,#c8324a #e0566a #2a8a96 #b92a40 #222 #555,KE-18
+superb-starling,KE,walk,savanna town,grass,day,,4,,.4,18,starling,,
+southern-ground-hornbill,KE,walk,savanna,open,day,,3,,.8,100,fowl tall big-bill,#222 #222 #c22 #111 #222 #222,KE-15 KE-08 KE-16 KE-19
+grey-parrot,KE,binoculars,rainforest,song,day,,2,,1.1,33,bird parrot,#9aa0a6 #b9bec2 #c9ced2 #868c92 #222 #888,KE-09
+great-blue-turaco,KE,binoculars,rainforest,song,day,,2,,1,74,bird long-tail crest,#2f93b0 #b9cf4a #2f93b0 #2787a3 #eab52c #333,KE-09
+malachite-sunbird,KE,binoculars,rainforest,song,day,,1,,.9,18,bird small long-tail bill=1.9 down,#0f9a5c #12a866 #0f9a5c #246 #222 #222,KE-09 KE-11
+malachite-kingfisher,KE,binoculars,savanna,shore,day,,1,,1.2,13,bird small big-bill crest,#2454c8 #e08436 #2f7ad0 #1f48b0 #e23 #d32,
+goliath-heron,KE,walk,savanna coast,water,day,,1,,1,145,wader neck=1.3 leg=1.2 bill=1.4,#7f8a92 #7c4a34 #8f4a2e #76808a #333 #333,
+long-tailed-widowbird,KE,binoculars,savanna,shore,day,,1,,.9,50,bird small stout long-tail,#1b1a1e #1b1a1e #1b1a1e #b3341f #abc #543,KE-10
+nile-crocodile,KE,walk,savanna,water,any,,1,,.2,380,croc,#6a6a46 #b8b083 #44452e,
+leopard-tortoise,KE,walk,savanna,grass,day,,1,,.1,45,tortoise,,
+black-mamba,KE,walk,savanna,grass,day,,1,,.9,260,snake plain,#6e6a5e #b7b19f #333,-KE-02
+puff-adder,KE,walk,savanna,grass,dusk night,,1,,.2,100,snake chevrons fat,#b08d55 #d9bf8c #4a3621,
+nile-monitor,KE,walk,savanna rainforest,water,day,,1,,1,150,lizard long spots,#5c5a40 #c9bf72 #333326,
+common-agama,KE,walk,savanna town,open,day,,2,,.8,28,lizard agama,#3a4fae #f07a2e #2b3a86,
+jackson-s-chameleon,KE,walk,rainforest,tree,day,,1,,.1,30,chameleon,,KE-11 KE-09
+painted-reed-frog,KE,walk,savanna,water,night,,2,,.6,4,frog stripe,#e8d48a #f6efc9 #5a2f22,
+plain-tiger-butterfly,KE,walk,savanna town,flowers,day,,1,,.6,8,butterfly tips,#e98a2c #2a201c #fff,
+citrus-swallowtail,KE,walk,savanna rainforest town,flowers,day,,1,,.9,9,butterfly spots,#2a2620 #f0e08a #d64,
+western-barn-owl,KE,walk,savanna,tree,night dusk,,1,,.9,35,owl,,
+bearded-vulture,KE,binoculars,savanna rainforest,song,day,,1,,1,110,raptor bib,#4c4844 #e6a860 #f0dcc0 #3d3a38 #444 #777,KE-11 KE-10 KE-04
+greater-flamingo,KE,walk,savanna,water,day,,5,,.8,130,flamingo,#f8d5d2 #f2a9a6,KE-10 KE-04 KE-16 KE-01
+green-sea-turtle,KE,boat,,inshore,any,,1,,.4,110,turtle sea,#6b7a4a #d9cf9a #44512e,
+african-sacred-ibis,KE,walk,savanna rainforest town,water,day,,4,,.5,70,wader bill=1.4 down,#fff #fff #222 #eee #222 #222,
+egyptian-cobra,KE,walk,savanna,grass,dusk night,,1,,.7,160,snake hood,#7a5c3a #c8a874 #3c2c1c,
+great-white-pelican,KE,walk,savanna,water,day,,5,,.5,160,pelican,#f8f1ea #fff #f3e2d6 #333 #ecc04a #e2a06a,KE-10 KE-04 KE-08 KE-16
+grey-headed-kingfisher,KE,binoculars,savanna,song,day,,1,,.8,21,bird small big-bill,#30343c #a8502c #b9b4ae #2a6ed0 #d43 #d43,
+hawksbill-turtle,KE,boat,,inshore,any,,1,,.5,85,turtle sea hook,#8a5a2c #e8c98a #4a2f1a,
+humpback-whale,KE,boat,,inshore offshore,any,,1,,.2,1400,whale long-fin,#334 #ccd #223,
+kori-bustard,KE,walk,savanna,open,day,,1,,.8,120,wader neck=1.1 leg=.9 bill=.4 crest,#a48a68 #e4ddd0 #b9b4ac #947a58 #997 #cb8,
+steppe-eagle,KE,binoculars,savanna,song,day,winter,1,,1,75,raptor,#5b4230 #6a4d38 #7a5a40 #4a3426 #333 #dc4,
+striped-hyena,KE,walk,savanna,grass,night,,1,,1,120,quad long=1 leg=1.05 slope mane stripes tail=.8,#b0a088 #cfc2aa #322,KE-01 KE-02 KE-04 KE-05 KE-10 KE-17 KE-13
+tawny-eagle,KE,binoculars,savanna,song,day,,1,,.9,66,raptor,#a67c4e #b98e5e #b08656 #6b4c32 #443 #dc4,
+whale-shark,KE,boat,,inshore offshore,day,,1,,.1,900,shark spots,#4a5d70 #e6ebee #dde,
+thomson-s-gazelle,KE,walk,savanna,open,day,,6,,1.1,100,quad long=1 leg=1.15 neck=1.2 horns=ring deer side,#c78a4c #fff #2a2020,KE-15 KE-16 KE-10 KE-08
+grant-s-gazelle,KE,walk,savanna,open,day,,4,,1,140,quad long=1.05 leg=1.15 neck=1.2 horns=ring deer,#d2a273 #fff #321,
+gerenuk,KE,walk,savanna,open,day,,2,,1.1,150,quad long=.95 leg=1.3 neck=2.6 horns=lyre deer,#b0713f #f0dcc0 #321,KE-01 KE-02 KE-03 KE-05 KE-06 KE-07 KE-13 KE-14 KE-16 KE-17 KE-19
+beisa-oryx,KE,walk,savanna,open,day,,4,,1,180,quad long=1.05 leg=1 neck=1 horns=straight mask side,#b5a48e #f2ece0 #221,KE-01 KE-02 KE-03 KE-05 KE-06 KE-07 KE-13 KE-14 KE-10 KE-17
+topi,KE,walk,savanna,open,day,,4,,.8,170,quad long=1 leg=1.05 slope horns=lyre socks,#8a4526 #a05632 #3c3346,KE-15 KE-08 KE-14
+hartebeest,KE,walk,savanna,open,day,,4,,.8,190,quad long=1 leg=1.05 slope horns=lyre snout=1.3,#c18a52 #ecd2a4 #432,
+hirola,KE,walk,savanna,open,day,,3,,1,170,quad long=1 leg=1.05 slope horns=lyre,#b98d5a #ddc39a #fff,KE-14 KE-17
+waterbuck,KE,walk,savanna,water,day,,3,,.8,210,quad long=1.05 leg=.95 neck=1.05 horns=ring rump,#7d6a58 #a39280 #fff,
+bushbuck,KE,walk,savanna rainforest,grass,dusk night,,1,,1.2,130,quad long=1 leg=.95 neck=1 horns=short few-stripes deer,#8a4a26 #c08a5a #321,
+lesser-kudu,KE,walk,savanna,grass,dusk,,2,,1.2,160,quad long=1 leg=1.1 neck=1.2 horns=spiral few-stripes deer,#8c7a6c #b8a898 #321,KE-16 KE-17 KE-19 KE-13 KE-14 KE-07 KE-06
+sitatunga,KE,walk,savanna,water,dusk,,1,,1.2,150,quad long=1.05 leg=1 neck=1 horns=spiral few-stripes,#8a5a38 #b0805a #321,KE-04 KE-08
+common-duiker,KE,walk,savanna,grass,dusk night,,1,,1.2,90,quad long=1 leg=.9 horns=short deer,#a08660 #d6c4a0 #321,
+steenbok,KE,walk,savanna,grass,day,,1,,1.1,80,quad long=.95 leg=1 horns=short deer,#c0713a #f3e6d3 #321,KE-15 KE-16 KE-12 KE-17 KE-19 KE-10
+harvey-s-duiker,KE,walk,rainforest,grass,day,,1,,1.2,85,quad long=1.05 leg=.8 horns=back,#9a4a22 #b9633a #332,
+mountain-reedbuck,KE,walk,savanna,open,day dusk,,2,,1.1,125,quad long=1 leg=1 horns=short deer,#9c8a70 #eee #321,KE-10 KE-15 KE-04
+bohor-reedbuck,KE,walk,savanna,water,dusk,,2,,1.1,130,quad long=1 leg=1 horns=ring deer,#c49a5c #eadcb8 #321,KE-15 KE-16 KE-08 KE-10
+suni,KE,walk,rainforest,grass,dusk,,1,,1.3,60,quad long=.95 leg=.95 horns=short deer,#8f6a4a #d9c0a0 #321,
+giant-forest-hog,KE,walk,rainforest,grass,dusk night,,2,,.9,190,quad long=1.1 leg=.7 fat=1.4 snout=1.6 tusk bristle,#2f2926 #433b36 #1a1615,KE-09 KE-11
+bushpig,KE,walk,savanna rainforest,grass,night,,2,,1,130,quad long=1.1 leg=.65 fat=1.3 snout=1.5 tusk mane,#7a4a30 #9a7a62 #ddd,
+black-backed-jackal,KE,walk,savanna,grass,any,,2,,.8,85,quad long=1 leg=1 tail=.9 bushy big-ears saddle,#c4884e #ecd9b8 #3a3634,
+african-golden-wolf,KE,walk,savanna,grass,any,,1,,.9,95,quad long=1 leg=1.05 tail=.9 bushy,#b39868 #e4d3ac #432,
+common-genet,KE,walk,savanna,tree,night,,1,,1,60,quad low long=1.3 leg=.5 tail=1.2 spots rings,#b8a88c #dccfb4 #221,
+african-civet,KE,walk,savanna rainforest,grass,night,,1,,.9,100,quad low long=1.2 leg=.6 tail=.9 spots mask bands,#8d8678 #b5ad9c #1f1c1b,
+honey-badger,KE,walk,savanna,grass,night dusk,,1,,.3,80,quad low long=1.2 leg=.5 tail=.5 fat=1.2 cape,#2a2624 #2a2624 #ddd8cf,
+common-dwarf-mongoose,KE,walk,savanna,open,day,,5,,.9,26,quad low long=1.3 leg=.4 tail=.9,#7a4f34 #96694a #321,
+slender-mongoose,KE,walk,savanna rainforest,grass,day,,1,,1.1,50,quad low long=1.4 leg=.4 tail=1.1,#a3633a #c18a5e #221,
+marsh-mongoose,KE,walk,savanna,water,night dusk,,1,,1.1,70,quad low long=1.2 leg=.5 tail=.9,#3f2d22 #57402f #221,
+african-clawless-otter,KE,walk,savanna rainforest,water,dusk,,2,,1,140,quad low long=1.4 leg=.4 tail=1.1 thick bib,#5a4030 #efe6d6 #321,
+olive-baboon,KE,walk,savanna rainforest,open,day,,5,,.5,110,monkey baboon,#7d7453 #9a916c #3a3230,
+yellow-baboon,KE,walk,savanna rainforest,open,day,,5,,.5,110,monkey baboon,#b0985f #d9c795 #43372c,KE-16 KE-17 KE-18 KE-19 KE-14
+blue-monkey,KE,walk,rainforest,tree,day,,3,,.7,65,monkey,#5b6066 #a8a8a0 #222,
+angolan-colobus,KE,walk,rainforest,tree,day,,3,,.8,60,colobus,,KE-18
+red-tailed-monkey,KE,walk,rainforest,tree,day,,2,,.8,50,monkey,#6d5a3c #e8e2d6 #c05a26,KE-09
+greater-galago,KE,walk,rainforest,tree,night,,1,,.9,35,monkey big-eyes ears,#8a7c70 #cabfb2 #b5762a,KE-18 KE-11
+cape-hare,KE,walk,savanna,grass,night,,1,,1.2,50,quad hare,#a08a68 #f0e8d8 #332,
+unstriped-ground-squirrel,KE,walk,savanna,open,day,,2,,.9,24,squirrel,#b5794a #96603a,
+striped-ground-squirrel,KE,walk,savanna,open,day,,2,,.9,26,squirrel,#a98656 #8a6a40,
+crested-porcupine,KE,walk,savanna,grass,night,,1,,.6,80,quad low long=1 leg=.4 fat=1.5 quills,#2e2723 #453a34 #f3ede0,
+ground-pangolin,KE,walk,savanna,grass,night,,1,,.5,100,quad low long=1.3 leg=.4 tail=1.3 thick scales no-ears,#8d6b45 #a9845a #5f4529,
+zorilla,KE,walk,savanna,grass,night,,1,,.9,35,quad low long=1.2 leg=.4 tail=1 bushy cape,#231f1f #231f1f #f4f1ea,
+zanj-elephant-shrew,KE,walk,rainforest,grass,day,,1,,1.3,28,quad mouse long-nose leg=.45,#7c2f1c #c0602c #211,KE-18
+rufous-elephant-shrew,KE,walk,savanna,grass,day,,1,,1.3,13,quad mouse long-nose leg=.42,#b08055 #efe2cc #321,
+straw-coloured-fruit-bat,KE,walk,rainforest town,tree,night,,4,,.4,75,bat ears,#b08a50 #d0b070 #433,
+indo-pacific-bottlenose-dolphin,KE,boat,,inshore,any,,4,,.3,250,dolphin,#677480 #ccd2d6 #456,
+spinner-dolphin,KE,boat,,inshore offshore,any,,6,,.3,200,dolphin side,#4a545f #a9b2b8 #eee,
+dugong,KE,boat,,inshore,any,,1,,.7,270,seal plain fat,#8a8078 #a39a90 #665c55,
+hadada-ibis,KE,walk,savanna rainforest town,open,day,,2,,.4,75,wader bill=1.4 down leg=.7,#8a8478 #9a9488 #8f897d #4a7a5a #433 #433,
+glossy-ibis,KE,walk,savanna,water,day,,3,,.9,58,wader bill=1.4 down,#6a2f2a #6a2f2a #5a2a2a #2f4a3a #765 #654,
+yellow-billed-stork,KE,walk,savanna,water,day,,3,,.7,100,wader neck=1.1 leg=1.1 bill=1.3,#fff #fbe9ea #d43 #222 #f0c030 #d66,
+african-openbill,KE,walk,savanna,water,day,,2,,.8,85,wader neck=1 leg=1 bill=1.2,#2a2628 #2a2628 #2a2628 #1e1a1c #a98 #333,
+abdim-s-stork,KE,walk,savanna,open,day,winter,4,,.7,80,wader neck=1 leg=1 bill=1,#223 #fff #334 #222 #8a7 #766,
+woolly-necked-stork,KE,walk,savanna coast,water,day,,1,,.8,85,wader neck=1 leg=1 bill=1,#2a2430 #fff #fff #1f1a26 #433 #633,
+hamerkop,KE,walk,savanna rainforest,water,day,,1,,.7,55,wader neck=.6 leg=.7 bill=.8 back-crest,#6a4a34 #7a563e #6a4a34 #5c3f2c #222 #222,
+black-headed-heron,KE,walk,savanna town,open,day,,1,,.7,88,wader neck=1.2 bill=1.1,#7d868c #b0b6ba #26282c #6e777d #555 #333,
+western-cattle-egret,KE,walk,savanna rainforest town,open,day,,5,,.4,48,wader neck=.8 bill=.7 plume,#fff #fff #eb9 #fff #ec4 #654,
+black-heron,KE,walk,savanna,water,day,,2,,.9,55,wader neck=1 bill=1 plume,#2a2c34 #2a2c34 #2a2c34 #23252d #222 #222,
+black-crowned-night-heron,KE,binoculars,savanna,shore,night dusk,,1,,.8,60,wader neck=.5 leg=.6 bill=.8,#223 #eee #223 #9aa #222 #cc6,
+african-spoonbill,KE,walk,savanna,water,day,,2,,.9,90,wader neck=1.1 spoon,#fff #fff #fff #fff #c99 #d55,
+pink-backed-pelican,KE,walk,savanna,water,day,,3,,.5,130,pelican,#d3cfca #dcd6d2 #cfcac6 #8a8480 #ecc99a #dba,
+egyptian-goose,KE,walk,savanna town,water,day,,2,,.4,70,duck neck tall,#a5764a #dcc4a0 #b98a60 #5a3a28 #d78 #d78,
+spur-winged-goose,KE,walk,savanna,water,day,,2,,.7,95,duck neck tall,#223 #eee #c55 #243 #d55 #d66,
+yellow-billed-duck,KE,walk,savanna,water,day,,2,,.7,55,duck,#5a5048 #7a6e62 #443c36 #4c443c #f0d030 #333,
+red-billed-teal,KE,walk,savanna,water,day,,3,,.8,45,duck,#6a5a4c #d8c8b0 #433 #5a4b3e #d44 #444,
+african-jacana,KE,walk,savanna,water,day,,2,,.8,28,wader small bill=.6 leg=1.2,#8a3f1e #7a3518 #f4f0e8 #7c371a #8ac #788,
+black-crake,KE,binoculars,savanna,shore,day dusk,,1,,1,20,fowl small,#23262a #23262a #23262a #1b1e21 #d6de3a #e23,
+red-knobbed-coot,KE,walk,savanna,water,day,,4,,.5,42,duck coot,#23262a #23262a #1b1e21 #2b2e33 #fff #777,
+blacksmith-lapwing,KE,walk,savanna,open water shore,day,,2,,.6,30,wader small leg=1.1 bill=.5,#abb0b4 #fff #222 #9aa0a4 #222 #222,
+crowned-lapwing,KE,walk,savanna,open water shore,day,,2,,.6,30,wader small leg=1.1 bill=.5,#a8987f #fff #222 #978670 #d55 #d44,
+spur-winged-lapwing,KE,walk,savanna,open water shore,day,,2,,.7,27,wader small leg=1 bill=.5,#b09a7c #222 #222 #a08a6c #222 #333,
+black-winged-stilt,KE,binoculars,savanna,shore,day,,3,,.9,38,wader leg=1.7 bill=1.2,#222 #fff #fff #222 #222 #e67,
+water-thick-knee,KE,binoculars,savanna,shore,night dusk,,1,,.8,40,wader small leg=1 bill=.5 stripe,#a8987f #f3ecdf #a8987f #8f9a90 #333 #9a8,
+crab-plover,KE,binoculars,coast,shore,day,winter,3,,.9,41,wader leg=1.1 bill=.8,#222 #fff #fff #222 #222 #9ab,KE-18
+curlew-sandpiper,KE,binoculars,savanna coast,shore,day,winter,5,,.9,20,wader small bill=1.1 down,#9a9288 #f3efe8 #a89f94 #857d74 #222 #222,
+greater-crested-tern,KE,binoculars,coast,shore,day,,3,,.7,48,bird sea fork crest,#8f979e #fff #222 #7f878e #ec4 #222,KE-18
+sooty-gull,KE,walk,coast,water,day,,3,,.4,45,bird sea,#6a5a50 #e8e2da #43332c #574a41 #b8c84a #a9a24a,KE-18
+helmeted-guineafowl,KE,walk,savanna,grass,day,,5,,.7,55,fowl fat spots,#454a55 #5a606c #3a8ac0 #3c414b #c9a878 #444,
+vulturine-guineafowl,KE,walk,savanna,grass,day,,5,,.7,65,fowl spots long-tail,#23305e #2a4fd0 #7a8a96 #1c2547 #b9b09a #444,KE-05 KE-06 KE-07 KE-13 KE-14 KE-17 KE-01 KE-02 KE-03
+yellow-necked-spurfowl,KE,walk,savanna,grass,day,,2,,.7,35,fowl,#6a5646 #c8b494 #f0c23a #5a4839 #333 #333,
+crested-francolin,KE,walk,savanna,grass,day,,2,,.8,32,fowl crest,#7a5a40 #dccaa8 #6a4a32 #69492f #333 #c55,
+black-bellied-bustard,KE,walk,savanna,open,day,,1,,1,60,wader neck=1.1 leg=1 bill=.4,#a98a60 #222 #b9a07c #967a54 #997 #cc8,
+buff-crested-bustard,KE,walk,savanna,open,day,,1,,1,50,wader neck=.9 leg=.8 bill=.4 crest,#b08e62 #222 #c9a678 #9a7a50 #997 #cc8,
+african-pygmy-goose,KE,binoculars,savanna,shore,day,,2,,1,32,duck small,#1f4a3c #d98a3c #f4f1e8 #1a3f33 #f0c030 #333,KE-18 KE-14
+lappet-faced-vulture,KE,walk,savanna,open,day,,1,,.6,105,raptor bald,#3d322c #e2d6c6 #c9736a #33291f #554 #567,
+ruppell-s-vulture,KE,walk,savanna,open,day,,3,,.6,95,raptor bald spots,#6a5a4c #a8947e #c4b8ac #55473b #ca8 #555,
+hooded-vulture,KE,walk,savanna,open,day,,2,,.4,68,raptor bald,#4d3a2e #5a4538 #e0a8a0 #402f25 #333 #789,
+augur-buzzard,KE,binoculars,savanna rainforest,song,day,,1,,.8,58,raptor short-tail,#2a2c30 #fff #2a2c30 #22242a #333 #dc4,
+long-crested-eagle,KE,binoculars,savanna rainforest,song,day,,1,,.8,55,raptor crest,#2c2422 #332a27 #2c2422 #241d1b #dc6 #dc6,
+verreaux-s-eagle,KE,binoculars,savanna,song,day,,1,,1,88,raptor,#1f1e20 #252427 #1f1e20 #18171a #cc6 #dc4,
+black-chested-snake-eagle,KE,binoculars,savanna,song,day,,1,,1,66,raptor,#5a4a40 #f3efe8 #4a3c34 #4d3f36 #555 #ba9,
+eastern-chanting-goshawk,KE,binoculars,savanna,song,day,,1,,.8,52,raptor small,#a6adb4 #cfd4d8 #a6adb4 #959ca3 #ec6 #e64,
+african-harrier-hawk,KE,binoculars,savanna rainforest town,song,day,,1,,.9,62,raptor bars,#9aa2a9 #d6dade #a4acb3 #8a9299 #333 #ec4,
+african-crowned-eagle,KE,binoculars,rainforest,song,day,,1,,1,88,raptor crest bars,#3f3a3a #d9b98c #4a3f3a #332f2f #333 #dc4,
+black-kite,KE,binoculars,savanna rainforest town,song,day,,3,,.4,56,raptor fork,#6a4c34 #7c5a3e #8a7a68 #57402c #ec4 #ec4,
+black-winged-kite,KE,binoculars,savanna,song,day dusk,,1,,.7,33,raptor small,#b4bcc4 #fff #fff #222 #222 #ec4,
+pygmy-falcon,KE,binoculars,savanna,song,day,,2,,.6,20,raptor small,#8f99a4 #fff #a2abb4 #7a5040 #89a #e84,
+african-hawk-eagle,KE,binoculars,savanna,song,day,,1,,1,62,raptor spots,#2c2a2c #f5f1ea #2c2a2c #232123 #345 #dc4,
+verreaux-s-eagle-owl,KE,walk,savanna,tree,night,,1,,.7,63,perched-owl ears,#a59a90 #cfc6bc #b0a59a #8f8479 #cb9 #a98,
+spotted-eagle-owl,KE,walk,savanna rainforest town,tree,night,,1,,.7,45,perched-owl ears,#8d8276 #cdc3b5 #998e81 #7a6f64 #333 #a98,
+african-wood-owl,KE,walk,rainforest,tree,night,,1,,.8,34,perched-owl,#7a5238 #dfc8ac #8a6246 #69452e #dc6 #dba,
+pearl-spotted-owlet,KE,binoculars,savanna,song,any,,1,,.7,19,perched-owl,#8a6242 #efe4d2 #96704e #775236 #cc8 #cc8,
+hartlaub-s-turaco,KE,binoculars,rainforest,song,day,,2,,.9,43,bird long-tail crest,#2f7a4a #3a8a54 #20304a #1f4a7a #c43 #333,KE-09 KE-11
+white-bellied-go-away-bird,KE,walk,savanna,open grass song,day,,2,,.7,50,bird long-tail crest,#a7acae #fff #a7acae #979c9e #555 #444,
+red-chested-cuckoo,KE,binoculars,savanna rainforest,song,day,,1,,1.1,30,bird long-tail bib,#5a626b #d9854a #6a727b #4c545d #333 #dc4,
+diederik-cuckoo,KE,binoculars,savanna,song,day,,1,,1,19,bird small bars,#2f8a5a #fff #2f8a5a #27774d #333 #444,
+white-browed-coucal,KE,binoculars,savanna,song,day,,1,,.9,40,bird long-tail stripe,#6a4a3a #f0e4d0 #4a3a34 #a8522c #222 #334,
+african-green-pigeon,KE,binoculars,savanna rainforest,song,day,,3,,.8,27,bird plump parrot-green,#8aa04a #a4b85a #94aa52 #7a8a5a #d54 #e74,
+laughing-dove,KE,walk,savanna rainforest town,open grass song,day,,3,,.5,25,bird collar,#b0806a #d9a8a0 #c69a94 #8a98a8 #222 #d55,
+ring-necked-dove,KE,walk,savanna,open grass song,day,,3,,.6,26,bird collar,#a89c94 #cfc6c0 #b9b0aa #978c84 #222 #755,
+namaqua-dove,KE,walk,savanna,open grass song,day,,2,,.6,25,bird small long-tail bib,#a39c98 #fff #a39c98 #8a6a54 #ea5 #d66,
+emerald-spotted-wood-dove,KE,binoculars,savanna rainforest,song,day,,1,,.7,20,bird small plump,#a08a78 #e0c4bc #a5acb4 #2f9a5c #333 #956,
+speckled-pigeon,KE,walk,savanna town,town,day,,3,,.3,34,bird plump spots,#8a3f3a #a4aab4 #9aa0aa #7a3832 #333 #d66,
+yellow-throated-sandgrouse,KE,binoculars,savanna,shore,day,,3,,1,30,fowl,#9a8a5a #6a3f2c #ecd27a #87784c #789 #a98,KE-15 KE-16 KE-08
+chestnut-bellied-sandgrouse,KE,binoculars,savanna,shore,day,,4,,1,32,fowl long-tail,#b39a6a #5a3226 #cbb07c #a0885c #789 #a98,
+fischer-s-lovebird,KE,binoculars,savanna town,song,day,,4,,.6,15,bird small parrot,#4fae3f #8bd05a #f07a30 #449a36 #d32 #888,KE-16 KE-19 KE-11 KE-10
+orange-bellied-parrot,KE,binoculars,savanna,song,day,,2,,.8,23,bird parrot,#8a7a6a #ee7a2c #9a8a7a #6a6a4a #222 #333,
+red-fronted-parrot,KE,binoculars,rainforest,song,day,,2,,.9,28,bird parrot,#3f8a4a #6ab85a #e0582c #2f6a3a #ccc #666,
+little-swift,KE,binoculars,savanna town,song,day,,5,,.4,12,bird small long-wing,#232226 #232226 #232226 #1b1a1e #222 #222,
+speckled-mousebird,KE,binoculars,savanna rainforest town,song,day,,4,,.5,33,bird small long-tail crest,#8a7662 #b09c84 #8a7662 #7a6754 #888 #d66,
+blue-naped-mousebird,KE,binoculars,savanna,song,day,,4,,.6,34,bird small long-tail crest,#a3a090 #c4c0ae #a3a090 #929080 #d33 #d44,
+narina-trogon,KE,binoculars,rainforest,song,day,,1,,.9,32,bird long-tail,#1f9a5a #d8303a #1f9a5a #6a7a80 #dc6 #b88,
+pied-kingfisher,KE,binoculars,savanna,shore,day,,2,,.6,25,bird small big-bill crest spots,#222 #fff #222 #444 #222 #222,
+giant-kingfisher,KE,binoculars,savanna,shore,day,,1,,1,44,bird big-bill crest spots,#2c3038 #b5562c #2c3038 #3a4048 #222 #333,
+woodland-kingfisher,KE,binoculars,savanna rainforest,song,day,,1,,.8,22,bird small big-bill,#58b4dc #e6edf0 #b8c4cc #2f8fd0 #d33 #222,
+striped-kingfisher,KE,binoculars,savanna,song,day,,1,,.8,17,bird small big-bill,#6a5a4c #efe8dc #8a7a6a #3f8ab0 #a43 #a66,
+little-bee-eater,KE,binoculars,savanna,song,day,,2,,.6,16,bird small bill=1.4 down stripe,#5aa83f #e8a24a #5aa83f #4f9638 #222 #333,
+white-fronted-bee-eater,KE,binoculars,savanna,song,day,,3,,.7,23,bird small bill=1.4 down bib,#4f9a4a #dda05a #f2efe8 #448a40 #222 #333,KE-10 KE-04 KE-11
+white-throated-bee-eater,KE,binoculars,savanna,song,day,,4,,.8,30,bird small bill=1.4 down long-tail stripe,#8ac06a #cfe6c0 #222 #c8a45a #222 #555,
+european-bee-eater,KE,binoculars,savanna,song,day,winter,4,,.9,28,bird small bill=1.4 down stripe,#a8542c #3fa3b8 #a8542c #c78a3c #222 #433,
+european-roller,KE,binoculars,savanna,song,day,winter,1,,.9,31,bird,#b0703c #6cc4d4 #6cc4d4 #2f6fd0 #333 #a86,
+rufous-crowned-roller,KE,binoculars,savanna,song,day,,1,,.8,38,bird spots stripe,#8a8a6a #b56a7a #a86a4a #3a5fc0 #222 #886,
+green-wood-hoopoe,KE,binoculars,savanna,song,day,,4,,.6,36,bird long-tail bill=1.8 down,#1f6a5a #2a4a7a #1f6a5a #3a2f6a #d43 #d43,
+african-hoopoe,KE,walk,savanna town,open grass song,day,,1,,.7,27,bird crest bill=1.8 down bars,#d9784a #e08a58 #d9784a #222 #444 #555,
+northern-red-billed-hornbill,KE,walk,savanna,open grass song,day,,2,,.5,45,bird long-tail horn-bill,#3a3634 #f3efe8 #d6d0c8 #4a4644 #d33 #444,
+von-der-decken-s-hornbill,KE,walk,savanna,open grass song,day,,2,,.5,46,bird long-tail horn-bill,#2a2826 #fff #ddd8d0 #222 #e0402c #444,
+african-grey-hornbill,KE,walk,savanna,open grass song,day,,2,,.6,48,bird long-tail horn-bill stripe,#7a7068 #e8e2d8 #8a8078 #6a6058 #222 #444,
+silvery-cheeked-hornbill,KE,binoculars,rainforest,song,day,,2,,.7,78,bird long-tail horn-bill,#222 #fff #8a8f94 #1a1a1a #d9cfa8 #333,KE-11 KE-18
+red-and-yellow-barbet,KE,binoculars,savanna,song,day,,2,,.4,22,bird small stout spots,#2a2422 #f2c838 #e2562c #332c29 #c65 #788,
+d-arnaud-s-barbet,KE,binoculars,savanna,song,day,,2,,.5,18,bird small stout spots,#6a5a48 #f0dc7a #e8c23a #5a4b3b #876 #788,
+spot-flanked-barbet,KE,binoculars,savanna,song,day,,1,,.7,14,bird small stout spots stripe,#26221f #f4efe0 #1c1917 #302b27 #333 #666,
+greater-honeyguide,KE,binoculars,savanna,song,day,,1,,.7,20,bird small bib,#7a7064 #efeae0 #8a8074 #6a6054 #e9a #876,
+nubian-woodpecker,KE,binoculars,savanna,song,day,,1,,.8,22,bird pecker spots,#8a7a3f #efe6c8 #c8322c #7a6b36 #555 #776,
+cardinal-woodpecker,KE,binoculars,savanna rainforest,song,day,,1,,.8,15,bird pecker small bars,#6a5a3f #e8dfc4 #b8402c #5c4e36 #555 #776,
+african-paradise-flycatcher,KE,binoculars,savanna rainforest town,song,day,,1,,.7,36,bird small long-tail crest,#b0522c #7a8a9a #1f3a5a #a34a27 #37a #37a,
+african-pied-wagtail,KE,walk,savanna rainforest town,open water shore,day,,2,,.4,20,bird small long-tail stripe,#1f1f22 #fff #1f1f22 #2a2a2e #222 #222,
+common-bulbul,KE,walk,savanna rainforest town,open grass song,day,,2,,.4,19,bird small crest,#7a6a58 #cfc4b2 #3a302a #6b5c4c #222 #222,
+african-stonechat,KE,binoculars,savanna rainforest,song,day,,2,,.6,13,bird small,#222 #fff #222 #2c2624 #222 #222,KE-09 KE-11 KE-10 KE-15
+white-browed-robin-chat,KE,binoculars,savanna rainforest town,song,day dusk,,1,,.7,20,bird small stripe,#7a7a70 #f08a30 #222 #6a6a60 #222 #654,
+northern-anteater-chat,KE,binoculars,savanna,song,day,,2,,.4,18,bird small,#2e2622 #332a26 #2e2622 #251f1b #222 #222,KE-10 KE-15 KE-11
+capped-wheatear,KE,binoculars,savanna,shore,day,,1,,.6,17,bird small bib stripe,#7a5a40 #f6f0e6 #222 #6a4d36 #222 #222,
+rattling-cisticola,KE,binoculars,savanna,song,day,,1,,.7,14,bird small,#8a7458 #efe4d0 #9a6a44 #79654c #654 #b87,
+grey-backed-camaroptera,KE,binoculars,savanna rainforest,song,day,,1,,.8,11,bird small cocked,#8f9296 #cfd2d4 #8f9296 #7a8a3a #333 #b86,
+tawny-flanked-prinia,KE,binoculars,savanna rainforest,song,day,,2,,.6,12,bird small cocked long-tail stripe,#9a8464 #efe4cc #9a8464 #8a7456 #333 #b86,
+abyssinian-white-eye,KE,binoculars,savanna rainforest,song,day,,3,,.7,11,bird small,#8aa43f #f0dc5a #8aa43f #7a9236 #222 #678,
+scarlet-chested-sunbird,KE,binoculars,savanna rainforest town,song,day,,1,,.8,14,bird small bill=1.7 down bib,#2a1f1c #d42a24 #2a1f1c #241a18 #222 #222,
+variable-sunbird,KE,binoculars,savanna rainforest town,song,day,,1,,.8,11,bird small bill=1.6 down,#2a7ab0 #f2d23a #2a7ab0 #3a4a54 #222 #222,
+bronze-sunbird,KE,binoculars,rainforest,song,day,,1,,.8,22,bird small long-tail bill=1.8 down,#7a5a2a #6a4a2c #8a6a30 #4a3a2c #222 #222,KE-09 KE-11
+golden-winged-sunbird,KE,binoculars,rainforest,song,day,,1,,.8,23,bird small long-tail bill=1.8 down,#8a5a2a #332824 #8a5a2a #f0c22c #222 #222,KE-09 KE-11
+beautiful-sunbird,KE,binoculars,savanna,song,day,,1,,.8,15,bird small long-tail bill=1.6 down,#1f9a5a #d83a2c #1f9a5a #2a4a3a #222 #222,
+fork-tailed-drongo,KE,walk,savanna,open grass song,day,,1,,.4,25,bird fork,#1f1f24 #1f1f24 #1f1f24 #18181c #222 #222,
+long-tailed-fiscal,KE,binoculars,savanna,song,day,,2,,.4,30,bird small long-tail hook,#26262a #fff #1a1a1e #3a3a40 #222 #222,
+northern-fiscal,KE,binoculars,savanna rainforest town,song,day,,1,,.5,22,bird small long-tail hook,#26262a #fff #1a1a1e #2a2a30 #222 #222,KE-09 KE-10 KE-11 KE-15 KE-08
+northern-white-crowned-shrike,KE,binoculars,savanna,song,day,,3,,.6,22,bird small stout stripe,#6a5a4c #fff #fff #5c4d40 #222 #333,
+rosy-patched-bushshrike,KE,binoculars,savanna,song,day,,2,,.7,23,bird small long-tail bib,#a8988a #e8707c #a8988a #97877a #222 #567,
+tropical-boubou,KE,binoculars,savanna rainforest,song,day,,2,,.8,22,bird small,#1f1f22 #fbe9e4 #1f1f22 #18181a #222 #567,
+black-headed-oriole,KE,binoculars,savanna rainforest,song,day,,1,,.8,22,bird,#c8c03a #f4d42c #1a1a1a #4a4a3a #c54 #567,
+pied-crow,KE,walk,savanna town,open grass song,day,,3,,.4,48,bird crow bib,#1a1a1e #fff #1a1a1e #141418 #111 #222,
+cape-crow,KE,walk,savanna,open grass song,day,,2,,.6,46,bird crow bill=1.2,#1f1c1e #1f1c1e #1f1c1e #18161a #111 #222,KE-10 KE-15 KE-04
+hildebrandt-s-starling,KE,walk,savanna,open grass song,day,,3,,.5,18,bird small,#20409a #d8742c #20307a #2a4fb0 #222 #222,KE-15 KE-10 KE-11 KE-12 KE-16 KE-19
+golden-breasted-starling,KE,binoculars,savanna,song,day,,4,,.8,35,bird small long-tail,#2a7ac0 #f6c62c #1f9a7a #4a3a9a #222 #333,KE-05 KE-06 KE-07 KE-13 KE-14 KE-16 KE-17 KE-19 KE-12
+greater-blue-eared-starling,KE,walk,savanna,open grass song,day,,3,,.5,22,bird,#1f8a8a #2a4a9a #1f7a7a #1f6a8a #222 #222,
+violet-backed-starling,KE,binoculars,savanna rainforest,song,day,,3,,.9,17,bird small,#8a2fa0 #fff #8a2fa0 #6a2480 #222 #222,
+red-winged-starling,KE,binoculars,savanna rainforest town,song,day,,3,,.5,30,bird,#1f2030 #1f2030 #1f2030 #b0482a #222 #222,
+wattled-starling,KE,walk,savanna,open grass song,day,,5,,.6,21,bird small,#b9ada2 #d6ccc2 #e2d06a #222 #edc #b88,
+red-billed-oxpecker,KE,binoculars,savanna,song,day,,3,,.6,20,bird small stout,#7a5f48 #d9b98c #7a5f48 #69503c #d32 #444,
+baglafecht-weaver,KE,binoculars,savanna rainforest town,song,day,,2,,.5,15,bird small stout mask,#3a3a2a #f4d43a #f0c83a #2f2f24 #222 #b87,KE-09 KE-10 KE-11
+speke-s-weaver,KE,binoculars,savanna,song,day,,4,,.5,15,bird small stout mask,#c8b43a #f4d83a #ecd03a #4a4a2f #222 #b87,
+village-weaver,KE,binoculars,savanna town,song,day,,4,,.5,17,bird small stout,#d8b83a #f4d02a #2a201a #4a4430 #222 #b87,
+white-browed-sparrow-weaver,KE,walk,savanna,open grass song,day,,4,,.4,18,bird small stout stripe,#7a5a40 #fff #4a3426 #694c35 #333 #a87,
+white-headed-buffalo-weaver,KE,walk,savanna,open grass song,day,,3,,.4,19,bird small stout,#4a3a30 #fff #fff #c8442c #333 #333,
+red-billed-quelea,KE,binoculars,savanna,song,day,,7,,.9,12,bird small stout mask,#a08a66 #eac8a8 #d88a6a #7a684c #d32 #c76,
+northern-red-bishop,KE,binoculars,savanna,shore,day,,3,,.7,11,bird small stout,#e2502a #222 #222 #8a6a48 #222 #b87,KE-10 KE-04 KE-05
+jackson-s-widowbird,KE,binoculars,savanna,song,day,,2,,.8,30,bird small stout long-tail,#1f1c1c #1f1c1c #1f1c1c #6a4a34 #9a9 #654,KE-15 KE-10 KE-11
+pin-tailed-whydah,KE,binoculars,savanna rainforest town,song,day,,1,,.6,32,bird small stout long-tail,#1f1f22 #fff #1f1f22 #2a2a2e #d33 #444,
+red-cheeked-cordon-bleu,KE,binoculars,savanna town,song,day,,3,,.5,13,bird small stout,#9a7a5c #6ab8dc #6ab8dc #8a6a4e #c67 #a87,
+purple-grenadier,KE,binoculars,savanna,song,day,,2,,.6,14,bird small stout long-tail,#8a4f34 #5a3fb0 #a8583a #7a452e #d33 #444,
+african-firefinch,KE,binoculars,savanna rainforest,song,day,,2,,.6,11,bird small stout,#6a5a50 #b8303a #7a6a62 #5c4d44 #457 #556,
+yellow-rumped-seedeater,KE,binoculars,savanna,song,day,,3,,.6,11,bird small stout,#8a7a64 #efe8d8 #8a7a64 #7a6b56 #876 #a87,
+african-citril,KE,binoculars,rainforest,song,day,,2,,.6,12,bird small stout mask,#7a8a3a #ecd83a #6a7a34 #5a6a2c #876 #a87,KE-09 KE-11
+cinnamon-chested-bee-eater,KE,binoculars,rainforest,song,day,,2,,.6,22,bird small bill=1.4 down stripe,#3f9a4a #b05a2c #3f9a4a #378a41 #222 #333,KE-09 KE-11
+sokoke-scops-owl,KE,walk,rainforest,tree,night,,1,,.9,17,perched-owl ears,#a5672f #cf9450 #a5672f #935a28 #cb8 #cb8,KE-18
+fischer-s-turaco,KE,binoculars,rainforest,song,day,,2,,1,40,bird long-tail crest,#2a8a5a #3a9a68 #c8322c #1f4a8a #c43 #333,KE-18
+african-penduline-tit,KE,binoculars,savanna,song,day,,2,,.7,8,bird small,#8a8a6a #e8dcae #9a9a7a #7a7a5c #345 #456,
+red-throated-tit,KE,binoculars,savanna,song,day,,2,,.7,11,bird small,#6a6f76 #d99a7a #3a3a40 #555a61 #222 #456,KE-15 KE-16
+mwanza-flat-headed-rock-agama,KE,walk,savanna,open,day,,2,,.8,30,lizard agama,#3f5ac0 #e0567a #2f4490,KE-15 KE-08
+rainbow-skink,KE,walk,savanna,open,day,,1,,1,22,lizard stripes,#3a2f28 #e87a2c #2f8ac0,KE-17 KE-16 KE-19
+flap-necked-chameleon,KE,walk,savanna rainforest,tree,day,,1,,.1,25,chameleon,#8ab04a #e8d87a,
+boomslang,KE,walk,savanna rainforest,tree,day,,1,,.9,140,snake plain,#4f9a3a #a4cc6a #2a5a20,
+african-rock-python,KE,walk,savanna,water,night dusk,,1,,.4,350,snake blotches fat,#a8824a #d9bf8a #4a3320,
+gaboon-viper,KE,walk,rainforest,grass,night,,1,,.1,120,snake chevrons fat,#b98f6a #e6d2b4 #4f3426,KE-09
+helmeted-terrapin,KE,walk,savanna,water,day,,2,,.8,25,turtle,#6a5f44 #b9ac84 #4a4230,
+pancake-tortoise,KE,walk,savanna,open,day,,1,,.4,17,turtle flat,#a5854a #ddc78a #6a5230,KE-05 KE-12 KE-13 KE-17 KE-10
+tropical-house-gecko,KE,walk,savanna rainforest town,tree,night,,2,,.8,12,lizard spots,#cbb9a0 #e6dac6 #8a7660,
+african-bullfrog,KE,walk,savanna,water,night,,1,,.2,20,frog fat,#6a7a3a #f0dc6a #4a5528,
+african-common-toad,KE,walk,savanna town,water,night,,1,,.3,11,frog fat,#8a7452 #d9cba8 #5f4c34,
+african-clawed-frog,KE,walk,savanna rainforest,water,night,,1,,.8,10,frog,#6a6a4e #d9d2b0 #4a4a36,
+mocker-swallowtail,KE,walk,rainforest,flowers,day,,1,,.9,10,butterfly tails,#f4ecc0 #222 #fff,
+green-banded-swallowtail,KE,walk,rainforest,flowers,day,,1,,.9,10,butterfly bands,#1a1c1e #1a1c1e #2fc0b0,
+dung-beetle,KE,walk,savanna,grass,any,,2,,.1,4,beetle round,#2a2624 #1c1918 #4a4440,
+goliath-beetle,KE,walk,rainforest,tree,day,,1,,.2,10,beetle stripes,#5a2a22 #f0ebe0 #1f1a18,KE-09
+safari-ant,KE,walk,rainforest,grass,any,,6,,0,2,ant,#7a2f1c #5a2014 #3a140c,
+african-praying-mantis,KE,walk,savanna rainforest,flowers,day,,1,,.3,7,mantis,#6ab03f #8cc85a #e8c04a,
+hairy-golden-orb-weaver,KE,walk,rainforest savanna,tree,any,,1,,.1,8,spider long-leg,#d9a83a #333 #f0e0a0,
+baboon-spider,KE,walk,savanna,grass,night,,1,,.4,12,spider hairy,#d9882c #a85f1f #3a2a1c,
+giant-african-land-snail,KE,walk,rainforest town,grass,any,,1,,0,15,snail tall,#a87a4a #6a5a4c #5f3d22,KE-18 KE-11
+ghost-crab,KE,walk,coast,water,night dusk,,3,,1.1,8,crab eyes,#d9cfa8 #efe8cc #8a8266,KE-18
+coconut-crab,KE,walk,coast,tree,night,,1,,.2,45,crab,#6a4a6a #a8603a #3a2a3c,KE-18
+nile-perch,KE,rod,,river,any,,,10,,180,fish deep spiny,#9aa0a4 #dde0e2 #7d8488,KE-08 KE-01
+nile-tilapia,KE,rod,,river,any,,,5,,45,fish deep bars spiny,#8a8c80 #c9c8b8 #c66,
+victoria-tilapia,KE,rod,,river,any,,,5,,35,fish deep spiny,#7a7a6a #b9ac90 #a54,KE-08
+magadi-tilapia,KE,rod,,river,any,,,2,,10,fish deep spiny,#7a9aa0 #cfe0dc #e8c84a,KE-15 KE-16
+north-african-catfish,KE,rod,,river,any,,,8,,120,fish long flat-head barbels,#5a5a4a #cfcab4 #44443a,
+marbled-lungfish,KE,rod,,river,any,,,9,,140,eel fat,#7a6a50 #cbb98f #4f4431,KE-08
+redbelly-tilapia,KE,rod,,river,any,,,4,,27,fish deep bars spiny,#7a7a4a #c2543a #5a5a36,
+tigerfish,KE,rod,,river,any,,,9,,75,fish slim stripes jaw,#8a9aa4 #e2e8ea #e25a3a,KE-01 KE-04
+silver-cyprinid,KE,rod,,river,any,,,1,,8,fish slim,#8a9ab0 #e8eef0 #e8d06a,KE-08
+ripon-barbel,KE,rod,,river,any,,,7,,70,fish barbels scales,#8a7a4a #cfc08a #a87a3a,KE-08 KE-15
+largemouth-black-bass,KE,rod,,river,any,,,6,,55,fish band jaw,#5f7a3f #dcdcae #3f5229,KE-10 KE-11
+elephant-snout-fish,KE,rod,,river,any,,,6,,80,fish long trunk,#6a5f58 #a89a8c #544a44,KE-08 KE-01 KE-04
+sudan-squeaker,KE,rod,,river,any,,,5,,40,fish spiny barbels,#7a7468 #c2baa8 #5f594e,KE-01 KE-04
+electric-catfish,KE,rod,,river,any,,,7,,90,fish fat barbels spots,#b0988c #dcc6b8 #4a403c,KE-01
+milkfish,KE,rod,,surf,any,,,8,,110,fish slim,#6a8a9a #e6ecee #5a7a8a,
+giant-trevally,KE,rod,,surf inshore,any,,,10,,140,fish deep tuna,#8a969c #d6dcde #4a5458,
+bluefin-trevally,KE,rod,,surf inshore,any,,,7,,80,fish deep spots tuna,#4a9ab0 #c6dcd8 #2a6ad0,
+emperor-angelfish,KE,rod,,surf,any,,,3,,35,fish deep stripes,#f0c83a #2a4ab0 #f0b02a,
+blue-barred-parrotfish,KE,rod,,surf,any,,,5,,60,fish scales,#3aa89a #e8a86a #4a7ad0,
+humphead-wrasse,KE,rod,,inshore,any,,,9,,180,fish deep hump,#3a8a8a #6ab09a #2a6a6e,
+powder-blue-tang,KE,rod,,surf,any,,,3,,25,fish deep,#4a8ae0 #6aa4ea #f4d43a,
+clown-triggerfish,KE,rod,,surf,any,,,4,,40,fish deep spots,#23242a #f4f4ec #f0c82a,
+picasso-triggerfish,KE,rod,,surf,any,,,3,,25,fish deep band,#b9a47a #f6f2e6 #2a4a9a,
+moorish-idol,KE,rod,,surf,any,,,2,,22,fish deep bars big-fin,#f4e8a0 #fbf6dc #222,
+red-lionfish,KE,rod,,surf,any,,,3,,35,fish bars spiny big-fin,#b04a34 #f2dccc #7a2c1f,
+honeycomb-stingray,KE,rod,,surf inshore,any,,,9,,150,ray spots,#b99a62 #e6d3a4 #5a4426,
+blacktip-reef-shark,KE,rod,,surf inshore,any,,,9,,150,shark tips,#a8987f #efe8dc #222,
+snubnose-emperor,KE,rod,,surf,any,,,4,,35,fish deep,#9a8a6a #dcd2b8 #c9762c,
+mangrove-red-snapper,KE,rod,,surf,any,,,7,,90,fish deep spiny,#a8483a #d88a74 #8a3a2f,
+brown-marbled-grouper,KE,rod,,inshore,any,,,9,,95,fish deep spots spiny,#9a7a56 #cbb08a #5a4330,
+giant-grouper,KE,rod,,inshore,any,,,10,,240,fish deep spots spiny,#6a6348 #a89c70 #3a3626,
+cobia,KE,rod,,inshore offshore,any,,,9,,160,fish slim stripes,#5a4a3f #e0d8cc #43372f,
+great-barracuda,KE,rod,,inshore,any,,,9,,150,fish long jaw spots,#7a8a90 #dfe5e6 #3a4448,
+narrow-barred-spanish-mackerel,KE,rod,,inshore offshore,any,,,8,,150,fish slim bars tuna,#5a7a90 #dbe4e8 #3f5a6e,
+mahi-mahi,KE,rod,,offshore,any,,,9,,140,fish long hump spots,#2aa06a #f0d83a #2a7ac0,
+wahoo,KE,rod,,offshore,any,,,10,,170,fish slim bars tuna,#2a5a8a #cfdce4 #2f7ab8,
+yellowfin-tuna,KE,rod,,offshore,any,,,10,,180,fish slim tuna,#23426a #dfe4e6 #f4d22c,
+skipjack-tuna,KE,rod,,offshore,any,,,7,,80,fish slim stripes tuna,#2f3f6a #d9dfe4 #4a5a80,
+indo-pacific-sailfish,KE,rod,,offshore,any,,,10,,300,fish long sail spear,#23407a #c2ccd6 #2f5fc0,
+black-marlin,KE,rod,,offshore,any,,,10,,420,fish long spear tuna,#263652 #cfd6dc #1f2b44,
+swordfish,KE,rod,,offshore,any,,,10,,380,fish long spear,#4f4f5c #a8a8b2 #3f3f4a,
+oceanic-manta-ray,KE,boat,,inshore offshore,day,,1,,.2,500,ray manta,#26282e #f2f2f0 #1a1b20,
+scalloped-hammerhead,KE,rod,,offshore,any,,,10,,300,shark hammer,#8a8a80 #e6e4da #6a6a62,
+coelacanth,KE,rod,,offshore,any,,,9,,170,fish deep spots scales,#2f3f66 #5a6c94 #cfd6e4,
