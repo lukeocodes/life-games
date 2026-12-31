@@ -8,6 +8,7 @@ import { CountryView } from './country.ts'
 import { button, count, el, tile } from './dom.ts'
 import { type Found, GlobeView, type Travels } from './globe.ts'
 import { icon } from './icons.ts'
+import { learnMore } from './learn.ts'
 import type { Point } from './projection.ts'
 import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
@@ -305,6 +306,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
             { className: 'links' },
             ...next.map((other) => button(other.name, () => chooseMap(file, view, other))),
           ),
+          learnMore({ life }, 'habitat', map.biome, biomes.get(map.biome)?.name ?? ''),
         ),
       )
     panel.scrollTo({ top: 0 })

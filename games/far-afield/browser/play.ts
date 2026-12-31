@@ -49,6 +49,24 @@ const page = await browser.newPage({
   reducedMotion: 'reduce',
 })
 page.setDefaultTimeout(8000)
+// Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
+let looked = 0
+const cors = { 'access-control-allow-origin': '*' }
+await page.route('https://api.gbif.org/**', (route) =>
+  route.fulfill({
+    headers: cors,
+    json: route.request().url().includes('/match')
+      ? { usageKey: 1, rank: 'SPECIES' }
+      : { category: 'VULNERABLE' },
+  }),
+)
+await page.route('https://en.wikipedia.org/**', (route) => {
+  if (!looked++) return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
+  const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
+  const words = `This is a pretend article about ${title}, with just enough words in it to read. `
+  const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
+  return route.fulfill({ headers: cors, json: { query: { pages: [{ title, extract }] } } })
+})
 const problems: string[] = []
 const refusals: string[] = []
 page.on('console', (message) => {
@@ -131,6 +149,8 @@ async function open() {
 }
 /** Change the save, then load the game again. */
 async function skip(change: (save: Save) => void) {
+  // Leave first, or a page that's still looking for animals can put them back where they were
+  await page.goto('about:blank')
   const kept = await store.load(YOU)
   assert(kept)
   change(kept.save)
@@ -515,6 +535,44 @@ try {
     await picture('20-sea')
     await press('Back to port')
     await place.getByText('Mombasa', { exact: true }).waitFor()
+  })
+
+  await step('reads about an animal and a habitat', async () => {
+    let n = 0
+    await skip((save) => {
+      n = ++save.counts.photos
+    })
+    const at = { x: 900, y: 900, w: 700, day: 1, hour: 12, at: Date.now() }
+    const seen = ['red-fox', 'european-hedgehog'].map((id) => ({
+      id,
+      many: 1,
+      stars: 2,
+      seed: 1,
+      spot: ['grass', 900, 900],
+    }))
+    const photo = { n, map: 'GB-ENG-07', ...at, camera: 'phone', film: false, points: 1, seen }
+    await store.addPhotos(YOU, [photo as never])
+    await tap('p')
+    await sheet.locator('.photo').first().click()
+    const [animal, habitat] = [sheet.locator('.learn').first(), sheet.locator('.learn').last()]
+    // The first try is refused, and then it works
+    await animal.getByText('Learn more').click()
+    await animal.getByRole('button', { name: 'Try again' }).click()
+    await animal.getByText('Vulnerable').waitFor()
+    await animal.getByText('Habitat', { exact: true }).click()
+    assert.equal(await animal.getByText('References').count(), 0)
+    assert.equal(await animal.locator('a, iframe').count(), 0, 'Only Life can open a link')
+    await habitat.getByText('Learn more').click()
+    await habitat.getByText('This is a pretend article').first().waitFor()
+    await picture('20-learn-photo')
+    await tap('g')
+    await sheet.locator('.area[open] .habitat .learn summary').first().click()
+    await sheet.locator('.area[open] .habitat .facts p').first().waitFor()
+    await sheet.locator('.area[open] .guide .learn summary').first().click()
+    await sheet.locator('.area[open] .guide .facts p').first().waitFor()
+    await picture('20-learn-guidebook')
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
   })
 
   await step('opens every screen, by button and by key', async () => {

@@ -100,6 +100,8 @@ export const PROBLEMS: Record<string, string> = {
   new_list: 'The picture desk has just put up a new list, so the prices have changed.',
   too_soon: 'Give it a second.',
   life_unavailable: 'Life isn’t answering. Try again in a minute.',
+  no_answer: 'Couldn’t look that up just now. Try again in a minute.',
+  nothing_known: 'There’s nothing to read about this yet.',
   rate_limited: 'That was a lot at once. Try again in a minute.',
 }
 export const problemOf = (error: unknown) =>

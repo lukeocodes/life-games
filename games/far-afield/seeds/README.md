@@ -15,12 +15,14 @@ Everything Far Afield knows about the world, as plain text you can read and corr
 | `base/animals.csv`      | Every animal, how rare it is and where it lives                                                                                                                |
 | `base/wild.csv`         | Each animal in an open place: when and where to find it, how shy it is, how long it is and how to draw it                                                      |
 | `base/plants.csv`       | Trees, bushes, grasses, reeds, ferns and flowers: how to draw each, the landscapes and maps it grows on, whether it likes water or towns, and how common it is |
+| `base/plants.csv`       | Trees and bushes: how to draw each, the landscapes and maps it grows on, whether it likes water or towns, and how common it is                                 |
 | `base/drawings.json`    | Animals drawn by hand. The rest are drawn from `wild.csv`                                                                                                      |
 | `base/kit.csv`          | Cameras, lenses, outdoor kit and boats                                                                                                                         |
 | `base/prices.csv`       | What travel costs                                                                                                                                              |
 | `base/jobs.csv`         | Jobs, which are three each day, and what they pay                                                                                                              |
 | `base/achievements.csv` | Achievements, and how to earn them                                                                                                                             |
 | `base/sea.csv`          | Areas of sea, the port each one is reached from, and the size of boat it needs                                                                                 |
+| `base/articles.csv`     | The Wikipedia article for each habitat, and for any animal whose scientific name doesn't lead to the right one                                                 |
 | `base/settings.json`    | Numbers the whole game shares, such as the length of a day                                                                                                     |
 | `base/world.json`       | The outline of every place, for the globe                                                                                                                      |
 | `base/outlines/*.json`  | The outline of every map in one place                                                                                                                          |
