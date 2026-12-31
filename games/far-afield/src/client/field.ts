@@ -1,0 +1,396 @@
+import type { Where } from '../play/data.ts'
+import { boxAt, type Member, membersOf } from '../play/meet.ts'
+import type { Subject } from '../play/score.ts'
+import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
+import type { AnimalSeed } from '../seeds/types.ts'
+import type { Land } from '../world/land.ts'
+import type { Context } from './context.ts'
+import { animalItem, clumpItem, type Item, type Scene, type View } from './scene.ts'
+
+/** What gives each kind of spot away, for the arrow at the edge of the screen */
+const HINTS: Record<SpotKind, string> = {
+  grass: 'Rustling grass',
+  open: 'Fresh tracks',
+  water: 'Something by the water',
+  tree: 'Something in a tree',
+  flowers: 'Something in the flowers',
+  song: 'Birdsong',
+  shore: 'Birds on the shore',
+  river: 'Fish rising',
+  surf: 'Fish in the surf',
+  inshore: 'Something at the surface',
+  offshore: 'Something at the surface',
+  shoal: 'A shoal of fish',
+  town: 'Something in the street',
+}
+/** How close someone has to come before an animal shows itself */
+const CLOSE: Partial<Record<SpotKind, number>> = {
+  inshore: 230,
+  offshore: 260,
+  open: 190,
+  water: 180,
+}
+const CLOSE_ENOUGH = 150
+/** How close the ordinary animal lets someone walk */
+const NERVE = 46
+
+export type Group = {
+  spot: Spot
+  note: string
+  animal: AnimalSeed
+  members: Member[]
+  since: number
+  /** From 0, calm, to 1, when it runs */
+  fear: number
+  fled?: number
+  away: number
+}
+
+type Sign = { spot: Spot; asked?: boolean; tried?: number }
+
+/** The animals on a map: what gives them away, what they do when they're found, and when they run. */
+export class Field {
+  /** Busy spots where nothing has been found yet */
+  signs = new Map<number, Sign>()
+  groups: Group[] = []
+  readonly spots: Spot[]
+  private until = 0
+  private loading = false
+  private readonly context: Context
+  private readonly where: Where
+  private readonly land: Land
+  private readonly calm: boolean
+
+  constructor(context: Context, where: Where, land: Land, calm: boolean) {
+    this.context = context
+    this.where = where
+    this.land = land
+    this.calm = calm
+    this.spots = spotsOn(where, land)
+    void this.load()
+  }
+
+  /** Ask which spots are busy. Everything there before has moved on. */
+  async load() {
+    if (this.loading) return
+    this.loading = true
+    const answer = await this.context.act('signs')
+    this.loading = false
+    // Try again in a while if it didn't work
+    this.until = answer?.until ?? this.context.now() + 15_000
+    if (!answer || answer.place !== this.where.id) return
+    this.signs = new Map(
+      this.spots.filter(({ i }) => answer.spots.includes(i)).map((spot) => [spot.i, { spot }]),
+    )
+    this.groups = this.groups.filter((group) => !group.fled && this.recent(group))
+    for (const { spot } of this.groups) this.signs.delete(spot.i)
+  }
+
+  private recent = ({ since }: Group) => performance.now() - since < 60_000
+
+  /** Move time on. `speed` is how fast they're moving, from 0. */
+  step(seconds: number, me: { x: number; y: number }, speed: number) {
+    if (this.context.now() > this.until) void this.load()
+    for (const sign of this.signs.values()) {
+      const { spot } = sign
+      if (sign.asked || isSong(spot.kind) || isWater(spot.kind)) continue
+      if (Math.hypot(spot.x - me.x, spot.y - me.y) > (CLOSE[spot.kind] ?? CLOSE_ENOUGH)) continue
+      void this.find(sign, me)
+    }
+    const now = performance.now()
+    for (const group of this.groups) this.frighten(group, seconds, me, speed, now)
+    this.groups = this.groups.filter(({ fled }) => !fled || now - fled < 1600)
+  }
+
+  /** See what's at a spot. */
+  async find(sign: Sign, me: { x: number; y: number }): Promise<Group | undefined> {
+    if (sign.asked) return
+    sign.asked = true
+    const { spot } = sign
+    const answer = await this.context.act('find', { spot: spot.i, x: me.x, y: me.y }, [
+      'nothing_there',
+      'too_fast',
+      'too_far',
+    ])
+    if (!answer) {
+      // It may work from nearer, or a moment later, but don't keep asking
+      sign.tried = (sign.tried ?? 0) + 1
+      if (sign.tried > 2) this.signs.delete(spot.i)
+      else setTimeout(() => (sign.asked = false), 1500)
+      return
+    }
+    this.signs.delete(spot.i)
+    const animal = this.context.guide
+      .animalsIn(this.context.guide.placeOf(this.where.id))
+      .find(({ id }) => id === answer.animal)
+    if (!animal) return
+    const members = membersOf(animal, spot, answer.seed, this.land)
+    const group: Group = {
+      spot,
+      note: answer.note,
+      animal,
+      members,
+      since: performance.now(),
+      fear: 0,
+      away: 0,
+    }
+    this.groups.push(group)
+    const known = this.context.me.best[animal.id]
+    this.context.tell(`${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`)
+    return group
+  }
+
+  private frighten(
+    group: Group,
+    seconds: number,
+    me: { x: number; y: number },
+    speed: number,
+    now: number,
+  ) {
+    if (group.fled) return
+    group.away = Math.min(...group.members.map((each) => Math.hypot(each.x - me.x, each.y - me.y)))
+    const { kit } = this.context.me
+    const has = (id: string) => kit.includes(id)
+    const { animal } = group
+    const still = speed < 5
+    let near = NERVE * Math.max(0.25, animal.shy) * (isSong(group.spot.kind) ? 1.5 : 1)
+    if (has('quiet-boots')) near *= 0.72
+    if (has('camouflage')) near *= 0.78
+    if (speed > 200) near *= 1.8
+    // The wind carries their scent
+    const [wx] = this.wind()
+    const downwind = ((group.spot.x - me.x) * wx) / (group.away || 1)
+    near *= 1 + 0.3 * downwind
+    const close = Math.max(0, Math.min(1, (near * 2 - group.away) / near))
+    const hidden = still && has('hide')
+    group.fear += (close && !hidden ? close * (still ? 0.12 : 0.75) : -0.25) * seconds
+    group.fear = Math.max(0, group.fear)
+    // Nothing stays for ever
+    if (now - group.since > 120_000 && group.away > 260) group.fear = 1
+    if (group.fear < 1) return
+    group.fled = now
+    const many = group.members.length
+    this.context.tell(`Scared off: ${nameOf(animal, many)}`)
+  }
+
+  /** Which way the wind blows. It turns slowly, and it's the same for everyone. */
+  wind(): [number, number] {
+    const turn = this.context.now() / 400_000 + this.where.at[0]
+    return [Math.cos(turn), Math.sin(turn)]
+  }
+
+  /** The animals near enough to be in a photo */
+  subjects(): (Subject & { note: string })[] {
+    return this.groups
+      .filter(({ fled }) => !fled)
+      .map(({ animal, members, note }) => ({ animal, members, note }))
+  }
+
+  // Drawing
+
+  items(scene: Scene, now: number): Item[] {
+    const list: Item[] = []
+    for (const spot of this.spots) {
+      if (spot.kind !== 'grass' && spot.kind !== 'flowers') continue
+      const busy = this.signs.has(spot.i)
+      const sway =
+        busy && !this.calm ? Math.sin(now / 90) * 0.13 * Math.max(0, Math.sin(now / 700)) : 0
+      if (spot.kind === 'grass') {
+        list.push(
+          clumpItem(scene, 'grass', spot.i % 3, spot.x - 26, spot.y - 10, sway),
+          clumpItem(scene, 'grass', (spot.i + 1) % 3, spot.x + 28, spot.y - 6, -sway),
+        )
+        if (busy) list.push(clumpItem(scene, 'grass', (spot.i + 2) % 3, spot.x, spot.y + 4, sway))
+      } else list.push(clumpItem(scene, 'flowers', spot.i % 3, spot.x, spot.y - 6, sway))
+    }
+    for (const group of this.groups) list.push(...this.itemsOf(group, now))
+    return list
+  }
+
+  private itemsOf(group: Group, now: number): Item[] {
+    const { animal, members, fled, since, spot } = group
+    return members.map((member, i) => {
+      const item = animalItem(member, animal.colours, this.context.drawings)
+      const out = Math.min(1, (now - since) / 500)
+      item.alpha = out
+      if (fled) {
+        const t = (now - fled) / 1600
+        const way = member.flip ? -1 : 1
+        const flies = animal.group === 'Bird' || spot.kind === 'song'
+        item.x += way * t * 520
+        item.up =
+          (item.up ?? 0) + (flies ? t * 260 : this.calm ? 0 : Math.abs(Math.sin(t * 22)) * 7)
+        item.alpha = 1 - t * t
+      } else if (!this.calm) {
+        // Breathing, and now and then a look round
+        item.sway = Math.sin(now / 900 + i * 2) * 0.018
+        if (spot.kind === 'inshore' || spot.kind === 'offshore')
+          item.up = Math.sin(now / 700 + i) * 3 - 2
+      }
+      return item
+    })
+  }
+
+  /** Signs that lie flat: tracks, and rings on the water */
+  drawFlat(context: CanvasRenderingContext2D, scene: Scene, now: number) {
+    const t = this.calm ? 0.5 : (now % 1800) / 1800
+    for (const { spot } of this.signs.values()) {
+      const { kind, x, y } = spot
+      if (kind === 'open' || kind === 'water' || kind === 'town') {
+        context.fillStyle = scene.palette.barkS ?? '#4a3a38'
+        context.globalAlpha = 0.55
+        for (let i = 0; i < 9; i++) {
+          const along = i * 15 - 110
+          const [px, py] = [x + along * 0.9, y + along * 0.42 + (i % 2 ? 5 : -5)]
+          context.beginPath()
+          context.ellipse(px, py, 4.2, 3, 0.4, 0, 7)
+          for (const toe of [-1, 0, 1]) {
+            context.moveTo(px + 6 + 1.6, py + toe * 3.4 + 2)
+            context.arc(px + 6, py + toe * 3.4 + 2, 1.6, 0, 7)
+          }
+          context.fill()
+        }
+        context.globalAlpha = 1
+      }
+    }
+    context.lineWidth = 2.4
+    context.strokeStyle = scene.palette.waterL ?? '#bcdde2'
+    for (const spot of this.spots) {
+      const { kind, x, y } = spot
+      const splash = (kind === 'inshore' || kind === 'offshore') && this.signs.has(spot.i)
+      if (!isWater(kind) && !splash) continue
+      for (const late of [0, 0.5]) {
+        const ring = (t + late + spot.i * 0.13) % 1
+        context.globalAlpha = (1 - ring) * 0.9
+        context.beginPath()
+        context.ellipse(x, y, 6 + ring * 26, 3 + ring * 13, 0, 0, 7)
+        context.stroke()
+      }
+      if (kind === 'river' || kind === 'surf') this.drawFish(context, x, y, now + spot.i * 900)
+    }
+    context.globalAlpha = 1
+  }
+
+  /** A fish that jumps now and then, so that ripples aren't mistaken for rain */
+  private drawFish(context: CanvasRenderingContext2D, x: number, y: number, now: number) {
+    const t = this.calm ? 0.5 : (now % 4200) / 700
+    if (t > 1) return
+    context.save()
+    context.globalAlpha = 0.9
+    context.translate(x - 16 + t * 32, y - Math.sin(t * Math.PI) * 24)
+    context.rotate((t - 0.5) * 2)
+    context.fillStyle = '#6b8796'
+    context.beginPath()
+    context.ellipse(0, 0, 8, 3, 0, 0, 7)
+    context.moveTo(-7, 0)
+    context.lineTo(-13, -4)
+    context.lineTo(-13, 4)
+    context.fill()
+    context.restore()
+  }
+
+  /** Signs in the air: rustling, birdsong, and how frightened each animal is */
+  drawOver(context: CanvasRenderingContext2D, view: View, now: number) {
+    const beat = this.calm ? 0.6 : (now % 1200) / 1200
+    context.lineCap = 'round'
+    for (const { spot } of this.signs.values()) {
+      const { kind, x, y } = spot
+      if (x < view.x - 80 || x > view.x + view.wide + 80) continue
+      if (isWater(kind)) continue
+      if (isSong(kind)) {
+        const high = kind === 'song' ? 110 : 26
+        context.font = '700 24px system-ui, sans-serif'
+        context.textAlign = 'center'
+        context.lineWidth = 4
+        for (const [i, note] of ['♪', '♫'].entries()) {
+          const t = (beat + i * 0.5) % 1
+          context.globalAlpha = Math.sin(t * Math.PI)
+          const [px, py] = [x + 14 - i * 30 + Math.sin(t * 6) * 5, y - high - t * 34]
+          context.strokeStyle = '#fffdf7'
+          context.strokeText(note, px, py)
+          context.fillStyle = '#7a2f2a'
+          context.fillText(note, px, py)
+        }
+      } else {
+        const high = kind === 'tree' ? 46 : kind === 'grass' ? 58 : 34
+        context.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(beat * Math.PI))
+        for (const [colour, width] of [
+          ['#23302b', 6],
+          ['#ffd45e', 3.4],
+        ] as const) {
+          context.strokeStyle = colour
+          context.lineWidth = width
+          context.beginPath()
+          for (const [dx, dy] of [
+            [-13, -9],
+            [0, -15],
+            [13, -9],
+          ] as const) {
+            context.moveTo(x + dx * 0.7, y - high + dy * 0.5)
+            context.lineTo(x + dx * 1.35, y - high + dy * 1.35)
+          }
+          context.stroke()
+        }
+      }
+    }
+    for (const { members, fear, fled, animal } of this.groups) {
+      if (fled || fear < 0.3) continue
+      const [first] = members
+      if (!first) continue
+      const y = boxAt(first, animal.colours)[1] - 12
+      context.globalAlpha = 1
+      context.font = '800 26px system-ui, sans-serif'
+      context.textAlign = 'center'
+      context.lineWidth = 5
+      context.strokeStyle = '#fffdf7'
+      const mark = fear > 0.65 ? '!' : '?'
+      context.strokeText(mark, first.x, y)
+      context.fillStyle = fear > 0.65 ? '#c8431f' : '#23302b'
+      context.fillText(mark, first.x, y)
+    }
+    context.globalAlpha = 1
+  }
+
+  /** The nearest thing worth walking to, if it's out of view. */
+  hint(
+    me: { x: number; y: number },
+    view: View,
+  ): { text: string; x: number; y: number } | undefined {
+    const { kit } = this.context.me
+    const rod = kit.some((id) => id.endsWith('-rod'))
+    const inside = ({ x, y }: Spot) =>
+      x > view.x + 30 &&
+      x < view.x + view.wide - 30 &&
+      y > view.y + 60 &&
+      y < view.y + view.tall - 60
+    if (this.groups.some(({ fled }) => !fled)) return
+    const near = [...this.signs.values()]
+      .map(({ spot }) => spot)
+      .filter(
+        ({ kind }) => (!isSong(kind) || kit.includes('binoculars')) && (!isWater(kind) || rod),
+      )
+      .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0]
+    if (!near || inside(near)) return
+    return { text: HINTS[near.kind], x: near.x, y: near.y }
+  }
+
+  /** The nearest spot of some kinds, and how far it is */
+  nearest(me: { x: number; y: number }, test: (kind: SpotKind) => boolean, busy: boolean) {
+    let best: Spot | undefined
+    let least = Infinity
+    for (const spot of this.spots) {
+      if (!test(spot.kind) || (busy && !this.signs.has(spot.i))) continue
+      const away = Math.hypot(spot.x - me.x, spot.y - me.y)
+      if (away < least) [best, least] = [spot, away]
+    }
+    return best && { spot: best, away: least }
+  }
+}
+
+/** `Three red deer` or `A robin` */
+export function nameOf(animal: AnimalSeed, many: number): string {
+  const name = animal.name
+  if (many < 2) return name
+  const words = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight']
+  return `${name}, ${words[many] ?? many} together`
+}

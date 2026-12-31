@@ -75,6 +75,8 @@ export const START_COINS = 100
 /** The first things to do, and what they earn when they're all done */
 export const STEPS = ['out', 'find', 'photo', 'sell'] as const
 export const STEPS_PAY = 100
+/** For the first photo of each species */
+export const NEW_PAY = 10
 /** A bonus at every tenth species */
 export const TENTH_PAY = 100
 export const MOST_UNSOLD = 300
@@ -243,6 +245,7 @@ export function record(save: Save, photo: Photo, facts: Omit<Facts, 'film'>, rul
       n: before && before.points >= points ? before.n : photo.n,
       ...(cm ? { cm: Math.max(cm, before?.cm ?? 0) } : {}),
     }
+    if (!before) pay(save, NEW_PAY)
     if (before || Object.keys(save.best).length % 10) continue
     pay(save, TENTH_PAY)
     news.push({ kind: 'tenth', id: String(Object.keys(save.best).length), pay: TENTH_PAY })

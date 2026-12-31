@@ -1,5 +1,5 @@
 # Test seeds
 
-Made-up data for development, such as players and saved photos, goes here. It's never loaded in production, and nothing in [`base`](../base) may depend on it.
+Made-up data for development. It's never loaded in production, and nothing in [`base`](../base) may depend on it.
 
-There's nothing here yet, because the game doesn't save anything yet.
+`players.json` has saved games to start from. Each one lists only what differs from a new game. Run `pnpm --filter @life-games/far-afield seed` to use the first, or put another's name after it.

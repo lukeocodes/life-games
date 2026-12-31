@@ -144,7 +144,7 @@ describe('judging a photo', () => {
     const [close, far] = [shot(130)[0], shot(700)[0]]
     expect(close).toMatchObject({ id: 'lion', points: lion.points, stars: 3 })
     expect(far?.points).toBeLessThan((close?.points ?? 0) / 2)
-    expect(shot(1100)).toEqual([])
+    expect(shot(1500)).toEqual([])
   })
 
   it('needs the animal to be in it, and not behind a tree', () => {

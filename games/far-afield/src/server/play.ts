@@ -36,9 +36,8 @@ export type Turn = {
 }
 
 /** What the page is told about a save. The points of photos on film stay secret. */
-export type Me = Omit<Save, 'film' | 'spot' | 'receipt'> & {
+export type Me = Omit<Save, 'film'> & {
   film: { left: number; rolls: number; shots: number }
-  receipt: string[]
   /** What the picture desk would pay for everything they haven't sold */
   worth: number
 }
@@ -48,6 +47,11 @@ const FASTEST = 680
 const NOTE_LASTS = 5 * 60_000
 
 type Found = { spot: Pick<Spot, 'kind' | 'x' | 'y' | 'i'>; animal: string; seed: number }
+/** The hour a new player's first day begins */
+const MORNING = 9
+/** How long the animals nearest the start are, at least, in centimetres */
+const FIRST_FIND = 35
+
 type FoundNote = Found & { player: string; place: string }
 type FishNote = {
   player: string
@@ -121,7 +125,10 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       whenAt(moment, where.at),
       moment.day,
     )
-    const animal = pickOne(animals, tierOf((luck[1] ?? 0) % 10_000), luck[2] ?? 0)
+    // And it's big enough for a first camera, so nobody's first find is a snail
+    const big = spot.i === 0 ? animals.filter(({ cm }) => cm >= FIRST_FIND) : []
+    const pick = big.length ? big : animals
+    const animal = pickOne(pick, tierOf((luck[1] ?? 0) % 10_000), luck[2] ?? 0)
     return animal && { spot, animal: animal.id, seed: (luck[3] ?? 0) >>> 1 }
   }
 
@@ -283,7 +290,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     /** Put a line in the water. What's going to bite is settled now, and kept secret. */
     async cast(turn: Turn) {
       const { save, player, now } = turn
-      if (now - save.last < 2500) throw new Refusal(429, 'too_soon')
+      if (now - save.last < 900) throw new Refusal(429, 'too_soon')
       const rod = Math.max(0, ...save.kit.map((id) => rodOf(id)))
       if (!rod) throw new Refusal(400, 'needs_rod')
       const { where, spot } = spotFor(turn, 230)
@@ -348,7 +355,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         hour: Math.round(moment.hour * 100) / 100,
         x,
         y,
-        w: 220,
+        // Room for them and the fish, which are drawn at the same scale
+        w: Math.round(Math.max(105, Math.min(360, note.cm * 0.75 + 70))),
         camera: save.camera,
         film: false,
         seen: [
@@ -549,7 +557,11 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     begin(body: Record<string, unknown>, now: number): Save {
       const town = String(body.town)
       if (!guide.towns.has(town)) throw new Refusal(400, 'bad_request')
-      return newSave(looksFrom(body.looks), town, now)
+      const save = newSave(looksFrom(body.looks), town, now)
+      // Everyone begins on a bright morning
+      const { hour } = momentOf(now, save, placeOf(town).where)
+      save.waited = Math.round(((MORNING - hour + 24) % 24) * 100) / 100
+      return save
     },
 
     /** Get a save ready for a request: a new day has new jobs. */
@@ -559,7 +571,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     },
 
     view(save: Save): Me {
-      const { spot: _, film, ...rest } = save
+      const { film, ...rest } = save
       const worth = worthOf(save).coins.reduce((sum, each) => sum + each, 0)
       return { ...rest, film: { ...film, shots: film.shots.length }, worth }
     },

@@ -30,7 +30,9 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 export function readSeeds(folder = BASE) {
-  const csv = (name: string) => parseCsv(readFileSync(`${folder}/${name}.csv`, 'utf8'))
+  // Files keep plain apostrophes, and people see curly ones
+  const csv = (name: string) =>
+    parseCsv(readFileSync(`${folder}/${name}.csv`, 'utf8').replaceAll("'", '’'))
   const json = (name: string) => JSON.parse(readFileSync(`${folder}/${name}.json`, 'utf8'))
   return {
     places: csv('places'),

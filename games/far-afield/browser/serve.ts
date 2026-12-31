@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { extname } from 'node:path'
 import { type Handler, onNode } from '@life-games/dev/node'
+import type { Store } from '../src/server/store.ts'
 
 const output = `${import.meta.dirname}/../dist/page`
 
@@ -14,22 +15,21 @@ const TYPES: Record<string, string> = {
 }
 
 /** Serve the finished build as Netlify would, headers and all. */
-export async function serveOutput(port: number): Promise<Server> {
+export async function serveOutput(port: number): Promise<{ server: Server; store: Store }> {
   const headers = readFileSync(`${output}/_headers`, 'utf8')
     .split('\n')
     .flatMap((line): [string, string][] => {
       const [, name, value] = /^ {2}([^:]+): (.*)$/.exec(line) ?? []
       return name && value ? [[name, value]] : []
     })
-  // By a name TypeScript can't follow, as it's plain JavaScript
-  const { default: api, config } = (await import(
-    `${import.meta.dirname}/../netlify/functions/api.mjs`
-  )) as { default: Handler; config: { path: string } }
-  const toApi = config.path.replace('*', '')
+  // The build Netlify runs, but with saves in memory. By a name TypeScript can't follow
+  const { createApp, createMemoryStore, data } = await import(`${output}/../server/app.js`)
+  const store = createMemoryStore()
+  const api: Handler = createApp(process.env, { data, store })
 
   const handle: Handler = async (request) => {
     const { pathname } = new URL(request.url)
-    if (pathname.startsWith(toApi)) return api(request)
+    if (pathname.startsWith('/api/')) return api(request)
     const file = `${output}${pathname === '/' ? '/index.html' : pathname}`
     if (!existsSync(file)) return new Response('Not found', { status: 404, headers })
     const type = TYPES[extname(file)] ?? 'application/octet-stream'
@@ -38,6 +38,6 @@ export async function serveOutput(port: number): Promise<Server> {
 
   return new Promise((resolve) => {
     const server = createServer(onNode(handle))
-    server.listen(port, () => resolve(server))
+    server.listen(port, () => resolve({ server, store }))
   })
 }

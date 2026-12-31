@@ -263,12 +263,13 @@ describe('finding and photographing', () => {
 
   it('doesn’t make rare animals any likelier by waiting', async () => {
     const before = await post('signs')
-    const waited = await post('wait', { hours: 6 })
-    expect(waited.me.waited).toBe(6)
+    const waited = (await store.load(YOU))?.save.waited ?? 0
+    const after6 = await post('wait', { hours: 6 })
+    expect(after6.me.waited).toBeCloseTo(waited + 6)
     const after = await post('signs')
     const same = after.spots.filter((each: number) => before.spots.includes(each))
     expect(same.length).toBeGreaterThan(after.spots.length * 0.9)
-    expect((await post('wait', { hours: 1e9 })).me.waited).toBe(30)
+    expect((await post('wait', { hours: 1e9 })).me.waited).toBeCloseTo(waited + 30)
   })
 })
 

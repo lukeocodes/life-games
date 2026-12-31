@@ -1,8 +1,8 @@
 import type { LifeFrame } from '@life-games/life/frame'
-import type { Player } from '@life-games/life/server'
-import type { SignedIn } from '../server/app.ts'
+import type { Acted, SignedIn } from '../server/app.ts'
+import type { Playing } from '../server/play.ts'
 
-const SCOPE = 'player:read'
+const SCOPE = 'player:read scores:write'
 
 export class ApiError extends Error {
   readonly code: string
@@ -12,19 +12,24 @@ export class ApiError extends Error {
   }
 }
 
+type Actions = Playing['actions']
+export type Action = keyof Actions
+/** What the server says back after each action */
+export type Answer<Name extends Action> = Awaited<ReturnType<Actions[Name]>> & Acted
+
 export type Api = ReturnType<typeof createApi>
 
 /** Our own server, with a session that lives only as long as this page. */
 export function createApi(life: LifeFrame, send: typeof fetch = (...args) => fetch(...args)) {
   let session = ''
 
-  async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function once<T>(name: string, body: unknown): Promise<T> {
     let response: Response
     try {
-      response = await send(path, {
-        method,
+      response = await send(`/api/${name}`, {
+        method: 'POST',
         headers: { authorization: `Bearer ${session}`, 'content-type': 'application/json' },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        body: JSON.stringify(body ?? {}),
       })
     } catch {
       throw new ApiError('offline')
@@ -34,11 +39,45 @@ export function createApi(life: LifeFrame, send: typeof fetch = (...args) => fet
     return answer as T
   }
 
-  async function signIn(): Promise<Player> {
-    const signedIn = await call<SignedIn>('POST', '/api/session', await life.authorize(SCOPE))
+  async function signIn(): Promise<SignedIn> {
+    const signedIn = await once<SignedIn>('session', await life.authorize(SCOPE))
     session = signedIn.session
-    return signedIn.player
+    return signedIn
   }
 
-  return { signIn }
+  /** A session ends after a few hours, so sign in again and carry on. */
+  async function call<T>(name: string, body?: unknown): Promise<T> {
+    try {
+      return await once<T>(name, body)
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'signed_out') throw error
+      await signIn()
+      return once<T>(name, body)
+    }
+  }
+
+  return { signIn, call }
 }
+
+/** What went wrong, in words */
+export const PROBLEMS: Record<string, string> = {
+  offline: 'You seem to be offline. Try again in a moment.',
+  busy: 'That clashed with another tab. Try again.',
+  not_enough: 'You don’t have enough coins for that yet.',
+  needs_passport: 'You need a passport to fly there. The passport office sells them.',
+  needs_binoculars: 'You need binoculars to find small birds. The outdoor shop sells them.',
+  needs_rod: 'You need a rod. The outdoor shop sells them.',
+  no_film: 'You’re out of film. The camera shop sells rolls.',
+  roll_finished: 'That roll is finished. Develop it at a picture desk first.',
+  not_explored: 'The bus only goes to maps you’ve walked to before, or next to this one.',
+  no_way: 'There’s no way there from here.',
+  too_late: 'You’ve left the shop, so it can’t go back now.',
+  have_it: 'You already have that.',
+  nothing_there: 'Whatever it was has gone.',
+  got_away: 'It got away.',
+  too_soon: 'Give it a second.',
+  life_unavailable: 'Life isn’t answering. Try again in a minute.',
+  rate_limited: 'That was a lot at once. Try again in a minute.',
+}
+export const problemOf = (error: unknown) =>
+  (error instanceof ApiError && PROBLEMS[error.code]) || 'Something went wrong. Try again.'

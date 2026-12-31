@@ -1,0 +1,26 @@
+import type { LifeFrame } from '@life-games/life/frame'
+import type { Drawings } from '../art/beasts.ts'
+import type { Guide } from '../play/data.ts'
+import type { Me } from '../server/play.ts'
+import type { Action, Answer, Api } from './api.ts'
+
+/** What every part of the page shares */
+export type Context = {
+  life: LifeFrame
+  api: Api
+  guide: Guide
+  drawings: Drawings
+  me: Me
+  /** The server's clock */
+  now: () => number
+  /** Ask the server to do something, then show what came of it. Undefined if it couldn't. */
+  act: <Name extends Action>(
+    name: Name,
+    body?: object,
+    quiet?: string[],
+  ) => Promise<Answer<Name> | undefined>
+  /** Read out to anyone using a screen reader */
+  say: (text: string) => void
+  /** Show a line of words for a few seconds */
+  tell: (text: string) => void
+}

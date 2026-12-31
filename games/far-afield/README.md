@@ -1,6 +1,8 @@
 # Far Afield
 
-A wildlife photography game for [Life](https://lifespace.social), set in the real world. **It's still being built.** So far you can turn the globe, look at the maps of the UK and Kenya, and walk around them. There are no animals or photos yet, and nothing is saved.
+A wildlife photography game for [Life](https://lifespace.social), set in the real world. You walk around wild places, find real animals and photograph them. The photos earn coins for better cameras, lenses, boats and travel.
+
+**The UK and Kenya are open**, with 42 maps, 7 towns and 13 areas of sea. More places will open later.
 
 ## Try it on your machine
 
@@ -11,7 +13,9 @@ pnpm install
 pnpm --filter @life-games/far-afield dev
 ```
 
-Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players.
+Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in `.saves`, so delete that folder to start again.
+
+To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces your saved game with one from [`seeds/test`](seeds/test) that has coins, kit and a passport.
 
 ## How it's made
 
@@ -21,18 +25,27 @@ Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up
 | `tools/world`       | The Python that worked out the maps. You don't need it to run the game |
 | `src/seeds`         | Turns the seeds into the files the page asks for                       |
 | `src/world`         | Grows a map from its line in the seeds, and tells the time             |
-| `src/art`           | The drawings and their colours for each season                         |
-| `src/client`        | The globe, the country maps and walking, on a canvas with no libraries |
-| `src/server`        | Signing in with Life. It runs on any host                              |
+| `src/art`           | Every drawing, and the colours for each season                         |
+| `src/play`          | The rules, which the page and the server share                         |
+| `src/client`        | Everything you see, on a canvas with no libraries                      |
+| `src/server`        | Signing in, saves, and the last word on every rule                     |
 | `netlify`, `*.toml` | What Netlify needs                                                     |
-| `browser`           | Looks round the world in a real browser                                |
+| `browser`           | Plays the whole game in a real browser                                 |
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 
 **Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
+
+**The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
+
+**Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look.
+
+**Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
 
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
 ## Put it on Netlify
 
 Follow the steps for [Dot and the Endless Scroll](../endless-scroll/README.md#put-it-on-netlify), but set the package directory to `games/far-afield`.
+
+Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. To keep them somewhere else, write another `Store` like the two in `src/server`.

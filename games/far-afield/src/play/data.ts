@@ -81,8 +81,6 @@ function shores(maps: Map<string, MapSeed>) {
   return over
 }
 
-export const isTown = (id: string) => /-T\d+$/.test(id)
-
 /** A map, a town or a sea: anywhere someone can be */
 export type Where = MapSeed & {
   kind: 'map' | 'town' | 'sea'

@@ -1,0 +1,489 @@
+import { isCloseUp, PHOTO_SHAPE, widthAt, zoomOf } from '../play/camera.ts'
+import { boxAt } from '../play/meet.ts'
+import { sizeIn } from '../play/score.ts'
+import { isSong } from '../play/spots.ts'
+import type { Moment } from '../world/clock.ts'
+import type { Answer } from './api.ts'
+import type { Surface } from './canvas.ts'
+import type { Context } from './context.ts'
+import { button, el } from './dom.ts'
+import type { Field, Group } from './field.ts'
+import { warm } from './photo.ts'
+import type { Item, Scene } from './scene.ts'
+
+const AIMS: Record<string, [number, number]> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  KeyA: [-1, 0],
+  KeyD: [1, 0],
+  KeyW: [0, -1],
+  KeyS: [0, 1],
+}
+/** Binoculars show this much, however far away it is */
+const BINOCULARS = 300
+
+export type Tool = 'camera' | 'binoculars'
+type Setting = {
+  context: Context
+  surface: Surface
+  view: HTMLElement
+  field: Field
+  scene: Scene
+  me: { x: number; y: number }
+  /** Everyone and everything standing up, apart from the player */
+  items: (now: number) => Item[]
+  moment: () => Moment
+  taken: (answer: Answer<'photo'>) => void
+  /** Called when it's put away, or swapped for the other one */
+  done: (next?: Tool) => void
+}
+
+/** What someone sees through a camera or binoculars: a black screen with a round view in it. */
+export class Finder {
+  private readonly to: Setting
+  private readonly tool: Tool
+  private readonly hands = new AbortController()
+  private readonly held = new Set<string>()
+  private readonly bar: HTMLElement
+  private readonly words = el('p', { className: 'found' })
+  private readonly zoomer = el('input', { type: 'range', min: '0', max: '100', value: '0' })
+  private aim: { x: number; y: number }
+  /** How far off the subject was when the camera went up. It stays the same until it's down. */
+  private readonly away: number
+  private readonly range: [number, number]
+  private flash = 0
+  private busy = false
+  private steady = 0
+
+  constructor(tool: Tool, to: Setting) {
+    this.tool = tool
+    this.to = to
+    const { me, field, context } = to
+    const { camera, lens } = context.me
+    this.range = zoomOf(context.guide.kit, camera, lens)
+
+    const subject = this.nearest()
+    const song = field.nearest(me, isSong, true)
+    if (tool === 'camera') {
+      const [first] = subject?.members ?? []
+      const box = first && subject ? boxAt(first, subject.animal.colours) : undefined
+      this.aim = box
+        ? { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }
+        : { x: me.x, y: me.y - 60 }
+      this.away = subject ? Math.min(700, subject.away) : 160
+      // The first camera hardly zooms, so it starts at its longest. Lenses have room either way
+      this.zoomer.value = lens ? '40' : '100'
+    } else {
+      // Towards the song, but not right at it: finding the bird is the game
+      this.aim =
+        song && song.away < 460
+          ? { x: song.spot.x + (song.spot.x > me.x ? -130 : 130), y: song.spot.y - 10 }
+          : { x: me.x, y: me.y - 120 }
+      this.away = 0
+    }
+
+    const other: Tool = tool === 'camera' ? 'binoculars' : 'camera'
+    this.zoomer.setAttribute('aria-label', 'Zoom')
+    const canZoom = tool === 'camera' && this.range[1] > this.range[0]
+    const lenses = context.guide.world.kit.filter(
+      ({ kind, id }) => kind === 'lens' && context.me.kit.includes(id),
+    )
+    this.bar = el(
+      'div',
+      { className: 'finder' },
+      this.words,
+      el(
+        'div',
+        { className: 'finder-bar' },
+        button('Lower', () => this.stop(), 'down'),
+        tool === 'camera' && canZoom
+          ? el('label', { className: 'zoomer' }, el('span', { textContent: 'Zoom' }), this.zoomer)
+          : el('span'),
+        tool === 'camera'
+          ? el('button', {
+              type: 'button',
+              className: 'shutter',
+              ariaLabel: 'Take the photo',
+              onclick: () => void this.shoot(),
+            })
+          : el('span'),
+        other === 'camera' || context.me.kit.includes('binoculars')
+          ? button(other === 'camera' ? 'Camera' : 'Binoculars', () => this.stop(other), 'swap')
+          : el('span'),
+      ),
+      tool === 'camera' &&
+        lenses.length > 0 &&
+        el(
+          'div',
+          { className: 'lenses' },
+          ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
+            const choose = button(name, () => void this.fit(id))
+            if (id === lens) choose.setAttribute('aria-pressed', 'true')
+            return choose
+          }),
+        ),
+    )
+    to.view.after(this.bar)
+    to.view.setAttribute(
+      'aria-label',
+      tool === 'camera'
+        ? 'Looking through your camera. Arrow keys aim, plus and minus zoom, Space takes the photo and Escape puts it down'
+        : 'Looking through your binoculars. Arrow keys aim, and Escape puts them down',
+    )
+    this.listen()
+    to.view.focus()
+  }
+
+  private nearest(): Group | undefined {
+    return this.to.field.groups
+      .filter(({ fled, away }) => !fled && away < 760)
+      .sort((a, b) => a.away - b.away)[0]
+  }
+
+  private async fit(lens: string) {
+    await this.to.context.act('use', { lens })
+    this.stop('camera')
+  }
+
+  stop(next?: Tool) {
+    this.hands.abort()
+    this.bar.remove()
+    this.to.done(next)
+  }
+
+  // Hands
+
+  private listen() {
+    const { view, surface } = this.to
+    const { canvas } = surface
+    const signal = this.hands.signal
+    view.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return
+        const { key, code } = event
+        if (key === 'Escape' || key === 'c' || key === 'b') {
+          event.stopImmediatePropagation()
+          const next = key === 'c' ? 'camera' : key === 'b' ? 'binoculars' : undefined
+          const has = next !== 'binoculars' || this.to.context.me.kit.includes('binoculars')
+          this.stop(next && next !== this.tool && has ? next : undefined)
+        } else if (key === ' ' || key === 'Enter') void this.shoot()
+        else if (key === '+' || key === '=') this.zoomBy(8)
+        else if (key === '-') this.zoomBy(-8)
+        else if (AIMS[code]) this.held.add(code)
+        else return
+        event.preventDefault()
+      },
+      { signal },
+    )
+    window.addEventListener('keyup', ({ code }) => this.held.delete(code), { signal })
+    window.addEventListener('blur', () => this.held.clear(), { signal })
+    let last: [number, number] | undefined
+    canvas.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!event.isPrimary) return
+        canvas.setPointerCapture(event.pointerId)
+        last = [event.clientX, event.clientY]
+      },
+      { signal },
+    )
+    canvas.addEventListener(
+      'pointermove',
+      (event) => {
+        if (!last || !event.isPrimary) return
+        const k = 1 / this.scale()
+        this.point((last[0] - event.clientX) * k, (last[1] - event.clientY) * k)
+        last = [event.clientX, event.clientY]
+      },
+      { signal },
+    )
+    const lift = () => (last = undefined)
+    canvas.addEventListener('pointerup', lift, { signal })
+    canvas.addEventListener('pointercancel', lift, { signal })
+    canvas.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault()
+        this.zoomBy(-event.deltaY * 0.06)
+      },
+      { passive: false, signal },
+    )
+  }
+
+  private zoomBy(by: number) {
+    this.zoomer.value = String(Number(this.zoomer.value) + by)
+  }
+
+  private point(dx: number, dy: number) {
+    const { me } = this.to
+    const far = this.tool === 'camera' ? 700 : 520
+    this.aim.x = Math.max(me.x - far, Math.min(me.x + far, this.aim.x + dx))
+    this.aim.y = Math.max(me.y - far, Math.min(me.y + far, this.aim.y + dy))
+  }
+
+  /** How much of the bottom of the screen the controls take */
+  private get low() {
+    return this.bar.offsetHeight + 16
+  }
+
+  private get mm() {
+    const [short, long] = this.range
+    // Even steps feel even when each is a share of the last
+    return short * (long / short) ** (Number(this.zoomer.value) / 100)
+  }
+
+  /** How wide the photo would be */
+  private get wide() {
+    return this.tool === 'binoculars'
+      ? BINOCULARS
+      : widthAt(this.away, this.mm, isCloseUp(this.to.context.me.lens))
+  }
+
+  private radius() {
+    const { width, height } = this.to.surface
+    return this.tool === 'camera'
+      ? Math.max(90, Math.min(width / 2 - 14, (height - this.low) / 2 - 10))
+      : Math.max(80, Math.min(width / 3.4, (height - this.low) / 2 - 10))
+  }
+  /** Pixels for each unit of the map */
+  private scale() {
+    return (this.radius() * 2 * 0.735) / this.wide
+  }
+
+  // Taking a photo
+
+  private async shoot() {
+    if (this.tool !== 'camera' || this.busy) return
+    const { context, me, field, taken } = this.to
+    this.busy = true
+    this.flash = performance.now()
+    const near = field
+      .subjects()
+      .filter(({ members }) =>
+        members.some(
+          (each) => Math.hypot(each.x - this.aim.x, each.y - this.aim.y) < this.wide + 80,
+        ),
+      )
+    const answer = await context.act('photo', {
+      notes: near.slice(0, 8).map(({ note }) => note),
+      x: me.x,
+      y: me.y,
+      away: this.away,
+      mm: this.mm,
+      cx: this.aim.x,
+      cy: this.aim.y,
+    })
+    if (answer) taken(answer)
+    // The server won't take two in a second
+    setTimeout(() => (this.busy = false), 950)
+  }
+
+  // Drawing
+
+  private last = performance.now()
+
+  draw() {
+    const { surface, scene, field, items, moment } = this.to
+    const { context: brush, canvas, width, height } = surface
+    const now = performance.now()
+    const seconds = Math.min(0.05, (now - this.last) / 1000)
+    this.last = now
+    for (const code of this.held) {
+      const [dx, dy] = AIMS[code] ?? [0, 0]
+      const step = this.wide * 0.7 * seconds
+      this.point(dx * step, dy * step)
+    }
+    const sharp = canvas.width / width
+    const scale = this.scale()
+    const dots = scale * sharp
+    const r = this.radius()
+    const [cx, cy] = [width / 2, (height - this.low) / 2]
+
+    brush.save()
+    brush.fillStyle = '#0a0b0c'
+    brush.fillRect(0, 0, width, height)
+    brush.beginPath()
+    if (this.tool === 'camera') brush.arc(cx, cy, r, 0, 7)
+    else {
+      brush.arc(cx - r * 0.62, cy, r, 0, 7)
+      brush.arc(cx + r * 0.62, cy, r, 0, 7)
+    }
+    brush.clip()
+    const wide = this.tool === 'camera' ? r : r * 1.62
+    const view = {
+      x: this.aim.x - wide / scale,
+      y: this.aim.y - r / scale,
+      wide: (wide * 2) / scale,
+      tall: (r * 2) / scale,
+    }
+    brush.fillStyle = scene.palette.g3 ?? '#588a45'
+    brush.fillRect(0, 0, width, height)
+    brush.setTransform(
+      dots,
+      0,
+      0,
+      dots,
+      (cx - wide) * sharp - view.x * dots,
+      (cy - r) * sharp - view.y * dots,
+    )
+    scene.draw(brush, view, dots, moment(), items(now), {
+      under: () => field.drawFlat(brush, scene, now),
+    })
+    if (this.tool === 'binoculars') field.drawOver(brush, view, now)
+    brush.setTransform(sharp, 0, 0, sharp, 0, 0)
+
+    if (this.tool === 'camera') this.drawFrame(brush, cx, cy, r, now)
+    else this.look(brush, cx, cy, seconds)
+    brush.restore()
+    this.tell()
+  }
+
+  /** What each camera shows on top of the view */
+  private drawFrame(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, now: number) {
+    const { camera } = this.to.context.me
+    const w = r * 0.735
+    const h = w * PHOTO_SHAPE
+    const [l, t, right, b] = [cx - w, cy - h, cx + w, cy + h]
+    if (camera === 'film-camera') warm(c, c.canvas.width, c.canvas.height)
+    // Outside the photo is a little darker
+    c.fillStyle = 'rgb(0 0 0 / 0.38)'
+    c.beginPath()
+    c.rect(cx - r, cy - r, r * 2, r * 2)
+    c.rect(l, t, w * 2, h * 2)
+    c.fill('evenodd')
+    const line = (colour: string, width: number, draw: () => void) => {
+      c.strokeStyle = colour
+      c.lineWidth = width
+      c.beginPath()
+      draw()
+      c.stroke()
+    }
+    const corners = (long: number) => () => {
+      for (const [x, y, dx, dy] of [
+        [l, t, 1, 1],
+        [right, t, -1, 1],
+        [l, b, 1, -1],
+        [right, b, -1, -1],
+      ] as const) {
+        c.moveTo(x + dx * long, y)
+        c.lineTo(x, y)
+        c.lineTo(x, y + dy * long)
+      }
+    }
+    const thirds = () => {
+      for (const i of [1, 2]) {
+        c.moveTo(l + (w * 2 * i) / 3, t)
+        c.lineTo(l + (w * 2 * i) / 3, b)
+        c.moveTo(l, t + (h * 2 * i) / 3)
+        c.lineTo(right, t + (h * 2 * i) / 3)
+      }
+    }
+    const box = (x: number, y: number, half: number) => () =>
+      c.rect(x - half, y - half * 0.8, half * 2, half * 1.6)
+    if (camera === 'film-camera') {
+      line('rgb(255 250 235 / 0.9)', 2, () => c.rect(l, t, w * 2, h * 2))
+      line('rgb(255 250 235 / 0.7)', 1.5, () => {
+        c.arc(cx, cy, 26, 0, 7)
+        c.moveTo(cx + 12, cy)
+        c.arc(cx, cy, 12, 0, 7)
+        c.moveTo(cx - 12, cy)
+        c.lineTo(cx + 12, cy)
+      })
+    } else if (camera === 'expedition-camera') {
+      line('rgb(255 255 255 / 0.25)', 1, thirds)
+      line('#f3b545', 2, corners(18))
+      for (const [dx, dy] of [
+        [0, 0],
+        [-0.45, 0],
+        [0.45, 0],
+        [-0.25, -0.35],
+        [0.25, -0.35],
+        [-0.25, 0.35],
+        [0.25, 0.35],
+      ] as const)
+        line(dx || dy ? 'rgb(243 181 69 / 0.6)' : '#f3b545', 1.6, box(cx + w * dx, cy + h * dy, 9))
+    } else if (camera === 'everyday-camera') {
+      line('rgb(255 255 255 / 0.3)', 1, thirds)
+      line('#ffffff', 2, corners(18))
+      line('#8fe388', 2, box(cx, cy, 22))
+    } else {
+      line('#ffffff', 5, corners(26))
+      line('#ffffff', 2, () => {
+        c.moveTo(cx - 9, cy)
+        c.lineTo(cx + 9, cy)
+        c.moveTo(cx, cy - 9)
+        c.lineTo(cx, cy + 9)
+      })
+    }
+    // The shutter: a blink, not a flash, so it's easy on the eyes
+    const since = now - this.flash
+    if (this.flash && since < 220) {
+      c.fillStyle = `rgb(0 0 0 / ${0.85 * (1 - since / 220)})`
+      c.fillRect(cx - r, cy - r, r * 2, r * 2)
+    }
+  }
+
+  /** Hold a singing bird in the middle for a moment to spot it. */
+  private look(c: CanvasRenderingContext2D, cx: number, cy: number, seconds: number) {
+    const { field, me } = this.to
+    const song = [...field.signs.values()].find(
+      ({ spot, asked }) =>
+        !asked &&
+        isSong(spot.kind) &&
+        Math.hypot(spot.x - me.x, spot.y - me.y) < 500 &&
+        Math.hypot(spot.x - this.aim.x, spot.y - (spot.kind === 'song' ? 90 : 10) - this.aim.y) <
+          62,
+    )
+    this.steady = song ? this.steady + seconds : 0
+    c.strokeStyle = 'rgb(255 255 255 / 0.55)'
+    c.lineWidth = 1.5
+    c.beginPath()
+    c.arc(cx, cy, 34, 0, 7)
+    c.stroke()
+    if (!song) return
+    c.strokeStyle = '#ffd45e'
+    c.lineWidth = 5
+    c.beginPath()
+    c.arc(cx, cy, 34, -Math.PI / 2, -Math.PI / 2 + Math.min(1, this.steady / 0.9) * Math.PI * 2)
+    c.stroke()
+    if (this.steady > 0.9) {
+      this.steady = 0
+      void field.find(song, me)
+    }
+  }
+
+  private tell() {
+    const { field, context, me } = this.to
+    let words = ''
+    if (this.tool === 'binoculars') {
+      const spotted = field.groups.find(({ fled, spot }) => !fled && isSong(spot.kind))
+      const song = field.nearest(me, isSong, true)
+      words = spotted
+        ? `${spotted.animal.name}. Switch to your camera`
+        : song && song.away < 500
+          ? 'Follow the notes, and hold the bird in the ring'
+          : 'No birdsong near here'
+    } else {
+      const film = context.me.camera === 'film-camera'
+      const left = context.me.film.left || (context.me.film.rolls ? 24 : 0)
+      const group = this.nearest()
+      const box = group?.members[0] && boxAt(group.members[0], group.animal.colours)
+      const size = box && group ? sizeIn(box, this.wide, group.animal.cm) : 'big'
+      words = [
+        `${Math.round(this.mm)} mm`,
+        film && `${left} left on the roll`,
+        size === 'tiny' &&
+          (group && group.animal.cm < 12
+            ? 'Too small to make out. Creep closer, or use a close-up lens'
+            : 'Too small to make out. Zoom in, or get closer'),
+        size === 'small' && 'Small, so it earns less. Get closer, or use a longer lens',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    }
+    if (this.words.textContent !== words) this.words.textContent = words
+  }
+}

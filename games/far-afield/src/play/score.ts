@@ -23,6 +23,15 @@ export const ON_FILM = 0.25
 /** How much of a photo an animal has to fill for all its points. Less for small ones. */
 export const fullShare = (cm: number) => Math.min(0.6, 0.12 + reachOf(cm) / 110)
 
+/** Any smaller than this share of a full one, and it's too small to make out. */
+const LEAST = 0.12
+/** How an animal's size in a photo compares: too small to count, small, or big enough. */
+export function sizeIn(box: ReturnType<typeof boxAt>, w: number, cm: number) {
+  const full = fullShare(cm)
+  const share = Math.max((box[2] - box[0]) / w, (box[3] - box[1]) / (w * PHOTO_SHAPE))
+  return share < full * LEAST ? 'tiny' : share < full * 0.5 ? 'small' : 'big'
+}
+
 /** Judge a photo: which animals are in it, and what each is worth. */
 export function judge(frame: Frame, subjects: Subject[], land: Land, grows: string): Seen[] {
   const seen = new Map<string, Seen>()
@@ -37,7 +46,7 @@ export function judge(frame: Frame, subjects: Subject[], land: Land, grows: stri
         (box[2] - box[0]) / frame.w,
         (box[3] - box[1]) / (frame.w * PHOTO_SHAPE),
       )
-      if (shown < 0.35 || share < full * 0.16) continue
+      if (shown < 0.35 || share < full * LEAST) continue
       many++
       const size = Math.min(1, Math.ceil(Math.min(1, share / full) * 4) / 4)
       const [dx, dy] = [(box[0] + box[2]) / 2 - frame.x, (box[1] + box[3]) / 2 - frame.y]

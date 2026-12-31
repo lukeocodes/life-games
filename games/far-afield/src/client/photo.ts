@@ -1,0 +1,135 @@
+import { type Drawings, scaleOf } from '../art/beasts.ts'
+import { PHOTO_SHAPE } from '../play/camera.ts'
+import { type Guide, landAt, type Where, whereIs } from '../play/data.ts'
+import { membersOf } from '../play/meet.ts'
+import type { Photo } from '../play/save.ts'
+import type { SpotKind } from '../play/spots.ts'
+import type { Land } from '../world/land.ts'
+import { animalItem, catchItems, clumpItem, type Item, personItem, Scene } from './scene.ts'
+
+const scenes = new Map<string, Scene>()
+
+/** A map ready to draw. The last few are kept, because growing one takes a moment. */
+export function sceneOf(guide: Guide, id: string): Scene {
+  let scene = scenes.get(id)
+  if (!scene) {
+    const where = whereIs(guide, id) as Where
+    scene = new Scene(where, landAt(guide, where) as Land)
+  }
+  scenes.delete(id)
+  scenes.set(id, scene)
+  for (const old of scenes.keys()) {
+    if (scenes.size <= 4) break
+    scenes.delete(old)
+  }
+  return scene
+}
+
+/** Draw a saved photo again. Only what was in it is saved, so the picture is made each time. */
+export function drawPhoto(
+  canvas: HTMLCanvasElement,
+  photo: Photo,
+  guide: Guide,
+  drawings: Drawings,
+  width: number,
+) {
+  const scene = sceneOf(guide, photo.map)
+  const animals = new Map(
+    guide.animalsIn(guide.placeOf(photo.map)).map((animal) => [animal.id, animal]),
+  )
+  const w = photo.w
+  const tall = w * PHOTO_SHAPE
+  canvas.width = width
+  canvas.height = Math.round(width * PHOTO_SHAPE)
+  const context = canvas.getContext('2d') as CanvasRenderingContext2D
+  const dots = width / w
+  const items: Item[] = []
+  let [x, y] = [photo.x, photo.y]
+  if (photo.fish) {
+    const fish = animals.get(photo.seen[0]?.id ?? '')
+    if (fish)
+      items.push(
+        ...catchItems(
+          photo.fish.looks,
+          { look: fish.look, colours: fish.colours, cm: photo.fish.cm },
+          x,
+          y,
+          isCold(scene, photo.day),
+          drawings,
+        ),
+      )
+    y -= 34
+  } else
+    for (const { id, seed, spot } of photo.seen) {
+      const animal = animals.get(id)
+      if (!animal) continue
+      const [kind, sx, sy] = spot as [SpotKind, number, number]
+      for (const member of membersOf(animal, { kind, x: sx, y: sy }, seed, scene.land))
+        items.push(animalItem(member, animal.colours, drawings))
+      if (kind === 'grass')
+        items.push(
+          clumpItem(scene, 'grass', 0, sx - 26, sy - 10, 0),
+          clumpItem(scene, 'grass', 1, sx + 28, sy - 6, 0),
+        )
+      if (kind === 'flowers') items.push(clumpItem(scene, 'flowers', 0, sx, sy - 6, 0))
+    }
+  const view = { x: x - w / 2, y: y - tall / 2, wide: w, tall }
+  context.setTransform(dots, 0, 0, dots, -view.x * dots, -view.y * dots)
+  scene.draw(
+    context,
+    view,
+    dots,
+    photo,
+    items,
+    photo.fish ? { clear: { x: photo.x, y: photo.y } } : {},
+  )
+  context.setTransform(1, 0, 0, 1, 0, 0)
+  if (photo.film) warm(context, canvas.width, canvas.height)
+}
+
+/** The colours of film: warmer, with darker corners */
+export function warm(context: CanvasRenderingContext2D, width: number, height: number) {
+  context.save()
+  context.globalCompositeOperation = 'multiply'
+  context.fillStyle = '#ffe8c4'
+  context.fillRect(0, 0, width, height)
+  const [x, y] = [width / 2, height / 2]
+  const shade = context.createRadialGradient(x, y, y * 0.8, x, y, x * 1.25)
+  shade.addColorStop(0, 'rgb(90 50 30 / 0)')
+  shade.addColorStop(1, 'rgb(90 50 30 / 0.45)')
+  context.fillStyle = shade
+  context.fillRect(0, 0, width, height)
+  context.restore()
+}
+
+/** Snow calls for a warm coat. Anyone without one borrows it. */
+export function isCold(scene: Scene, day: number): boolean {
+  scene.dress(day)
+  return scene.season === 'snow'
+}
+
+/** The picture on the title: someone photographing elephants and a giraffe at the end of the day */
+export function drawPoster(canvas: HTMLCanvasElement, guide: Guide, drawings: Drawings) {
+  const scene = sceneOf(guide, 'KE-15')
+  const { x, y } = scene.land.start
+  const wide = 620
+  const view = { x: x - wide / 2, y: y - 210, wide, tall: (wide * canvas.height) / canvas.width }
+  const put = (id: string, dx: number, dy: number, flip = false): Item[] => {
+    const animal = guide.animals.get(id)
+    if (!animal) return []
+    const scale = scaleOf(animal.look, animal.colours, animal.cm)
+    const member = { look: animal.look, x: x + dx, y: y + dy, up: 0, flip, scale }
+    return [animalItem(member, animal.colours, drawings)]
+  }
+  const items = [
+    ...put('masai-giraffe', 60, -40, true),
+    ...put('african-elephant-savanna', 170, 20, true),
+    ...put('plains-zebra', 10, 40, true),
+    ...put('superb-starling', -90, 80, false),
+    personItem({}, x - 190, y + 70, false, { arms: 'camera' }),
+  ]
+  const context = canvas.getContext('2d') as CanvasRenderingContext2D
+  const dots = canvas.width / wide
+  context.setTransform(dots, 0, 0, dots, -view.x * dots, -view.y * dots)
+  scene.draw(context, view, dots, { day: 30, hour: 17.4 }, items)
+}
