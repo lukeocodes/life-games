@@ -108,7 +108,7 @@ Press a picture to open its SVG. The name under it is what the command line call
 
 ## Make more
 
-There are two ways, and they draw the same things. Everything alive in the game is there to start from: hundreds of animals, the trees and bushes, and people.
+There are two ways, and they draw the same things. Everything alive in the game is there to start from: hundreds of animals, more than a hundred trees, bushes, grasses and flowers, and people.
 
 ### On the page
 
