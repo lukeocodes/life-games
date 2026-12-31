@@ -8,6 +8,8 @@ Open source games for [Life](https://lifespace.social), and an example of how to
 | [Dot and the Endless Scroll](games/endless-scroll) | Netlify   | A ten-minute RPG on a canvas, with a score the server works out   |
 | [Far Afield](games/far-afield)                     | Netlify   | A wildlife game still being built, with a real world map as seeds |
 
+There's also a [graphics maker](graphics-maker), for drawing your own animals, trees and people from Far Afield's art. [Use it on its page](https://life-graphics-maker.netlify.app) or from the command line, or take one of the 60 SVGs to start with. They're free to use for anything.
+
 ## Try it
 
 You need Node 22.12 or later and [pnpm](https://pnpm.io). You don't need a Life account.
@@ -65,15 +67,16 @@ When it's ready, submit it from your settings on Life. Someone at Life plays it 
 
 ## What's here
 
-| Path            | What                                                            |
-| --------------- | --------------------------------------------------------------- |
-| `games/*`       | The games. Anything about a game's host stays in its own folder |
-| `packages/life` | Talking to Life, from the page and from the server              |
-| `packages/dev`  | Pretend Life, and what runs it beside Vite                      |
-| `art`           | Life's logo and mascot. **Not open source**                     |
+| Path             | What                                                              |
+| ---------------- | ----------------------------------------------------------------- |
+| `games/*`        | The games. Anything about a game's host stays in its own folder   |
+| `packages/life`  | Talking to Life, from the page and from the server                |
+| `packages/dev`   | Pretend Life, and what runs it beside Vite                        |
+| `graphics-maker` | A page and a command that draw animals, trees and people. **CC0** |
+| `art`            | Life's logo and mascot. **Not open source**                       |
 
 `pnpm check` runs the linter, types, tests and builds. `pnpm test:browser` plays the games in a real browser. It needs Chromium once: `pnpm --filter @life-games/solitaire exec playwright install chromium`.
 
 ## Licence
 
-The code is [MIT](LICENSE). The [`art`](art) folder isn't: Life's logo, Dot and everything drawn from them are [all rights reserved](art/LICENSE). Use your own art in your own game.
+The code is [MIT](LICENSE). Pictures from the [graphics maker](graphics-maker) are [CC0](graphics-maker/LICENSE), so use them for anything. A credit would be lovely, but you don't have to. The [`art`](art) folder isn't: Life's logo, Dot and everything drawn from them are [all rights reserved](art/LICENSE). Use your own art in your own game.

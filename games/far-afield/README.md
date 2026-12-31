@@ -52,6 +52,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
+**You can use the drawings too.** The [graphics maker](../../graphics-maker) draws anything alive in the game, or something new, as an SVG or a PNG that's free to use for anything.
+
 ## Put it on Netlify
 
 Follow the steps for [Dot and the Endless Scroll](../endless-scroll/README.md#put-it-on-netlify), but set the package directory to `games/far-afield`.
