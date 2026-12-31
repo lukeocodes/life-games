@@ -149,6 +149,8 @@ async function open() {
 }
 /** Change the save, then load the game again. */
 async function skip(change: (save: Save) => void) {
+  // Leave first, or a page that's still looking for animals can put them back where they were
+  await page.goto('about:blank')
   const kept = await store.load(YOU)
   assert(kept)
   change(kept.save)
