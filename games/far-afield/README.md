@@ -60,6 +60,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 Follow the steps for [Dot and the Endless Scroll](../endless-scroll/README.md#put-it-on-netlify), but set the package directory to `games/far-afield`.
 
+Ours is linked to this repository, so whatever's merged to `main` goes live, and each pull request gets a preview. Releases that don't change the game are skipped.
+
 Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. To keep them in Postgres instead, as ours does on [Neon](https://neon.com)'s free plan:
 
 1. Make a database, and run [`schema.sql`](schema.sql) on it.

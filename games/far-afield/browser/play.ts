@@ -51,6 +51,7 @@ const page = await browser.newPage({
 page.setDefaultTimeout(8000)
 // Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
 let looked = 0
+let refusing = false
 const cors = { 'access-control-allow-origin': '*' }
 await page.route('https://api.gbif.org/**', (route) =>
   route.fulfill({
@@ -61,7 +62,8 @@ await page.route('https://api.gbif.org/**', (route) =>
   }),
 )
 await page.route('https://en.wikipedia.org/**', (route) => {
-  if (!looked++) return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
+  if (!looked++ || refusing)
+    return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
   const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
   const words = `This is a pretend article about ${title}, with just enough words in it to read. `
   const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
@@ -546,14 +548,15 @@ try {
     let n = 0
     await skip((save) => {
       n = ++save.counts.photos
+      save.best['red-fox'] = { points: 1, stars: 2, times: 3, n }
     })
-    const at = { x: 900, y: 900, w: 700, day: 1, hour: 12, at: Date.now() }
+    const at = { x: 1010, y: 1585, w: 330, day: 110, hour: 12, at: Date.now() }
     const seen = ['red-fox', 'european-hedgehog'].map((id) => ({
       id,
       many: 1,
       stars: 2,
       seed: 1,
-      spot: ['grass', 900, 900],
+      spot: ['grass', 1010, 1600],
     }))
     const photo = { n, map: 'GB-ENG-07', ...at, camera: 'phone', film: false, points: 1, seen }
     await store.addPhotos(YOU, [photo as never])
@@ -570,12 +573,90 @@ try {
     await habitat.getByText('Learn more').click()
     await habitat.getByText('This is a pretend article').first().waitFor()
     await picture('20-learn-photo')
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+  })
+
+  await step('reads the guidebook, and turns its pages', async () => {
+    const title = sheet.locator('.leaf h3').first()
+    const turnTo = (name: string) => title.getByText(name, { exact: true }).waitFor()
+    const look = sheet.getByRole('searchbox')
     await tap('g')
-    await sheet.locator('.area[open] .habitat .learn summary').first().click()
-    await sheet.locator('.area[open] .habitat .facts p').first().waitFor()
-    await sheet.locator('.area[open] .guide .learn summary').first().click()
-    await sheet.locator('.area[open] .guide .facts p').first().waitFor()
-    await picture('20-learn-guidebook')
+    await sheet.getByRole('button', { name: 'United Kingdom' }).click()
+    await turnTo('United Kingdom')
+    await picture('20-book-contents')
+    await sheet.locator('.edges').getByText('Broadleaf woodland').click()
+    await turnTo('Broadleaf woodland')
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-scene')
+    await tap('ArrowRight')
+    await turnTo('Where to find broadleaf woodland')
+    await sheet.locator('.reading .words p').first().waitFor()
+    await picture('20-book-habitat')
+    await sheet.getByRole('button', { name: 'Next page' }).click()
+    await turnTo('In broadleaf woodland')
+    await page.waitForTimeout(300)
+    await picture('20-book-list')
+    // Look one up, and there's their best photo, stuck in, beside something to read
+    await look.fill('fox mammal')
+    await turnTo('Looking up “fox mammal”')
+    await sheet.locator('.plates').getByText('Red fox').click()
+    await turnTo('Red fox')
+    assert.equal(await look.inputValue(), '')
+    await sheet.locator('.polaroid').waitFor()
+    await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    await picture('20-book-fox')
+    assert.equal(await sheet.locator('.reading a, iframe').count(), 0, 'Only Life can open a link')
+    await sheet.locator('.parts').getByText('Habitat').click()
+    // Going back to a page asks for nothing
+    await tap('ArrowRight')
+    await sheet.locator('.reading .words p').first().waitFor()
+    const before = looked
+    await tap('ArrowLeft')
+    await turnTo('Red fox')
+    await sheet.locator('.reading .words p').first().waitFor()
+    assert.equal(looked, before)
+    // Too much reading makes anyone's eyes blurry
+    refusing = true
+    await look.fill('kingfisher')
+    await sheet.locator('.plates').getByText('Common kingfisher').click()
+    await sheet.getByText('Our eyes have gone blurry').waitFor()
+    await picture('20-book-blurry')
+    refusing = false
+    await sheet.getByRole('button', { name: 'Look again' }).click()
+    await sheet.locator('.reading .words p').first().waitFor()
+    // A phone shows a page at a time
+    await page.setViewportSize({ width: 390, height: 780 })
+    await turnTo('Common kingfisher')
+    await picture('20-book-phone')
+    await sheet.getByRole('button', { name: 'Next page' }).click()
+    await sheet.locator('.reading .words p').first().waitFor()
+    await picture('20-book-phone-reading')
+    await sheet.locator('.edges').getByText('Broadleaf woodland').click()
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-phone-scene')
+    await page.setViewportSize({ width: 1200, height: 860 })
+    // Kenya has a book of its own
+    await sheet.getByRole('button', { name: 'Kenya' }).click()
+    await turnTo('Kenya')
+    await sheet.locator('.edges').getByText('Savanna').click()
+    await sheet.locator('.lives').first().waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-book-kenya')
+    // What's been read is still there after coming back to the game
+    await skip(() => {})
+    const asked = looked
+    await tap('g')
+    await sheet.getByRole('button', { name: 'United Kingdom' }).click()
+    await look.fill('red fox')
+    await sheet.locator('.plates').getByText('Red fox').click()
+    await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    assert.equal(looked, asked)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await picture('20-book-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
     await tap('Escape')
     await sheet.waitFor({ state: 'hidden' })
   })
@@ -583,7 +664,7 @@ try {
   await step('opens every screen, by button and by key', async () => {
     for (const [name, key, wait] of [
       ['Quests', 'q', '.quest'],
-      ['Guidebook', 'g', '.area .guide li'],
+      ['Guidebook', 'g', '.book h3'],
       ['Album', 'p', '.photo'],
       ['Achievements', 't', '.tag'],
       ['Menu', 'Escape', '.menu li'],

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { guideTo, habitatOf } from '../play/data'
 import { articlesFile, gameData, readSeeds } from '../seeds/read'
+import type { Kept } from './keep'
 import { createLibrary, readArticle, tidy } from './library'
 
 const seeds = readSeeds()
@@ -88,6 +89,46 @@ describe('asking about something', () => {
     await Promise.all([about('animal/red-fox'), about('animal/red-fox')])
     await about('animal/red-fox')
     expect(asked).toHaveLength(3)
+  })
+
+  it('remembers after the page is closed, until the words are a month old', async () => {
+    const shelf = new Map<string, Kept>()
+    const keep = {
+      get: async (id: string) => shelf.get(id),
+      set: async (id: string, kept: Kept) => void shelf.set(id, kept),
+    }
+    let day = 0
+    let refused = false
+    const visit = () =>
+      createLibrary(
+        async () => articles,
+        async (input) => {
+          asked.push(new URL(String(input)))
+          if (refused) throw new TypeError('Failed to fetch')
+          return fox(new URL(String(input)))
+        },
+        keep,
+        () => day * 86_400_000,
+      )('animal/red-fox')
+    const first = await visit()
+    expect(asked).toHaveLength(3)
+    day = 29
+    expect(await visit()).toEqual(first)
+    expect(asked).toHaveLength(3)
+    day = 31
+    await visit()
+    expect(asked).toHaveLength(6)
+    // An old answer is better than none
+    day = 90
+    refused = true
+    expect(await visit()).toEqual(first)
+  })
+
+  it('can leave Wikipedia alone for a while', async () => {
+    await expect(about('animal/red-fox', false)).rejects.toMatchObject({ code: 'no_answer' })
+    expect(asked).toEqual([])
+    await about('animal/red-fox')
+    expect((await about('animal/red-fox', false)).title).toBe('Red fox')
   })
 
   it('only asks about things in the game', async () => {
