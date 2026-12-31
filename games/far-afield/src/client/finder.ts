@@ -346,6 +346,15 @@ export class Finder {
   // Drawing
 
   private last = performance.now()
+  private seen = ''
+
+  /** Whether the view has moved since it was last asked, or the shutter's closing */
+  get moving(): boolean {
+    const now = `${this.aim.x},${this.aim.y},${this.zoomer.value},${portrait}`
+    const moved = now !== this.seen
+    this.seen = now
+    return moved || this.held.size > 0 || performance.now() - this.flash < 300
+  }
 
   draw() {
     const { surface, scene, field, items, moment, context, covered, held, me } = this.to

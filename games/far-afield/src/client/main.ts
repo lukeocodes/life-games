@@ -22,6 +22,7 @@ import { Sheet } from './sheet.ts'
 import { Shots } from './shots.ts'
 import { play as sound, wake } from './sound.ts'
 import { begin } from './start.ts'
+import { holdStill } from './touch.ts'
 
 const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
 
@@ -32,6 +33,7 @@ function dress() {
 }
 dress()
 onSettings(dress)
+holdStill()
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()

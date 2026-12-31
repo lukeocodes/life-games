@@ -3,27 +3,28 @@ import { el } from './dom.ts'
 /** What a line's about, which gives it its colour */
 export type LogKind = 'sense' | 'found' | 'risk' | 'photo' | 'good' | 'plain'
 
-const MOST = 80
+const MOST = 40
+/** How long a line stays, and how long it takes to go, in milliseconds */
+const STAYS = 16_000
+const GOES = 900
 
-/** What's happened lately, newest at the bottom, like a chat. */
+/** What's happened lately, newest at the bottom, like a chat. It's only to read, so touches go through it. */
 export class Log {
-  readonly view = el('div', { className: 'log', tabIndex: 0, role: 'log', ariaLabel: 'Field log' })
+  readonly view = el('div', { className: 'log', role: 'log', ariaLabel: 'Field log' })
   /** The time in the game */
   clock = () => ''
 
   add(text: string, kind: LogKind = 'plain') {
     const { view } = this
-    // Stay at the bottom, unless they've scrolled up to read something
-    const following = view.scrollHeight - view.scrollTop - view.clientHeight < 24
-    view.append(
-      el(
-        'p',
-        { className: `log-${kind}` },
-        el('span', { className: 'when', textContent: this.clock() }),
-        ` ${text}`,
-      ),
+    const line = el(
+      'p',
+      { className: `log-${kind}` },
+      el('span', { className: 'when', textContent: this.clock() }),
+      ` ${text}`,
     )
+    view.append(line)
     while (view.children.length > MOST) view.firstElementChild?.remove()
-    if (following) view.scrollTop = view.scrollHeight
+    setTimeout(() => line.classList.add('going'), STAYS)
+    setTimeout(() => line.classList.add('gone'), STAYS + GOES)
   }
 }

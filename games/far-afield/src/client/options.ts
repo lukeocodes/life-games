@@ -22,7 +22,7 @@ const heading = (words: string) => el('h3', { textContent: words })
 
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
-  type Switch = 'run' | 'arrow'
+  type Switch = 'run' | 'arrow' | 'cool'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -119,6 +119,7 @@ export function createOptions(context: Context, sheet: Sheet) {
           ['less', 'Less'],
           ['full', 'All of it'],
         ]),
+        toggle('cool', 'Run cooler and save battery, with less smooth movement'),
         heading('Keys'),
         text(
           'Arrow keys always walk, and Escape opens this menu. If a key’s in use, the two swap.',
@@ -226,6 +227,11 @@ export function createOptions(context: Context, sheet: Sheet) {
     sheet.open(
       'How to play',
       [
+        ...part(
+          'Getting about',
+          'On a phone, put your thumb anywhere on the map and drag. The further you push, the faster you go, and right out to the edge you run. You can hold and drag with a mouse too.',
+          'Press an animal, a sign or the water when you’re near it to use it.',
+        ),
         ...part(
           'Finding animals',
           'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',

@@ -28,13 +28,20 @@ export class Surface {
   height = 1
   colours = {} as Colours
   draw: () => void = () => {}
+  /** Whether it's time for another picture. If not, the last one stays and it asks again next frame */
+  due: (now: number) => boolean = () => true
+  /** The most dots to draw for each pixel. More are sharper, and make a phone hotter */
+  sharpest = 3
   /** How much of its right and bottom edges something else covers, so the middle's still the middle */
   covered: () => [right: number, bottom: number] = () => [0, 0]
   private waiting = false
+  private stale = true
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
     this.context = canvas.getContext('2d') as CanvasRenderingContext2D
+    // Safari takes touches for its own zooming, selecting and swiping back unless it's told not to
+    canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
     new ResizeObserver(() => this.fit()).observe(canvas.parentElement as HTMLElement)
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.fit())
     this.fit()
@@ -42,7 +49,7 @@ export class Surface {
 
   fit() {
     const { width, height } = (this.canvas.parentElement as HTMLElement).getBoundingClientRect()
-    const dots = devicePixelRatio || 1
+    const dots = Math.min(this.sharpest, devicePixelRatio || 1)
     const [right, bottom] = this.covered()
     this.width = width - right
     this.height = height - bottom
@@ -57,14 +64,18 @@ export class Surface {
     this.colours = Object.fromEntries(
       names.map((name) => [name, style.getPropertyValue(`--${name}`).trim()]),
     ) as Colours
-    this.redraw()
+    this.redraw(true)
   }
 
-  redraw() {
+  /** Draw at the next frame that's due, or whether it's due or not if what's there is `stale`. */
+  redraw(stale = false) {
+    this.stale ||= stale
     if (this.waiting) return
     this.waiting = true
-    requestAnimationFrame(() => {
+    requestAnimationFrame((now) => {
       this.waiting = false
+      if (!this.due(now) && !this.stale) return this.redraw()
+      this.stale = false
       this.context.clearRect(0, 0, this.canvas.width, this.canvas.height)
       this.draw()
     })

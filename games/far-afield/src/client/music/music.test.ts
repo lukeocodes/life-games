@@ -72,13 +72,14 @@ test('every piece keeps to its description, and is never too long, loud or busy'
             scales.some((scale) => [...used].every((n) => scale.includes(n))),
             `${what} ${[...used]}`,
           ).toBe(true)
-          for (const { voice, pitch, at, loud } of notes) {
-            if (voice !== 'drone') expect(plays, what).toContain(voice)
-            expect(at).toBeGreaterThanOrEqual(0)
-            expect(loud).toBeLessThan(1.6)
-            // A flute up with the birds could be taken for one
-            expect(pitch, what).toBeLessThan(91)
-          }
+          // Asked once for each piece: there are far too many notes to ask about every one
+          const voices = new Set(notes.map(({ voice }) => voice))
+          voices.delete('drone')
+          expect(plays, what).toEqual(expect.arrayContaining([...voices]))
+          expect(Math.min(...notes.map(({ at }) => at)), what).toBeGreaterThanOrEqual(0)
+          expect(Math.max(...notes.map(({ loud }) => loud)), what).toBeLessThan(1.6)
+          // A flute up with the birds could be taken for one
+          expect(Math.max(...notes.map(({ pitch }) => pitch)), what).toBeLessThan(91)
         }
   }
 })

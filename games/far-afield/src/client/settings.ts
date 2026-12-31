@@ -39,6 +39,8 @@ export type Settings = {
   arrow: boolean
   motion: 'system' | 'less' | 'full'
   text: 'normal' | 'large' | 'largest'
+  /** Fewer and softer pictures, so a phone runs cooler and lasts longer */
+  cool: boolean
 }
 
 const KEY = 'far-afield-settings'
@@ -52,6 +54,7 @@ const starting = (): Settings => ({
   arrow: true,
   motion: 'system',
   text: 'normal',
+  cool: false,
 })
 
 /** Browsers can refuse to keep anything, and the game works all the same. */
