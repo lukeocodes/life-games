@@ -1,6 +1,7 @@
 import { createSealer } from '@life-games/life/seal'
 import { createLife, LifeError, type Player } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
+import { type Changes, changesTo } from '../play/changes.ts'
 import type { GameData } from '../play/data.ts'
 import type { News, Photo } from '../play/save.ts'
 import { createPlay, type Me, type Turn } from './play.ts'
@@ -27,11 +28,18 @@ export type Settings = {
 type Session = { accessToken?: string; player: Player }
 
 /** `me` is null until they've made a character. */
-export type SignedIn = { session: string; player: Player; me: Me | null; now: number }
+export type SignedIn = { session: string; player: Player; now: number } & Latest
+/** Their game, and which version of it this is. The page says which one it has when it asks again. */
+type Latest = { me: Me | null; rev: string }
 /** For playing without Life. The key is all that brings them back to their save. */
 export type Guest = SignedIn & { key: string }
 /** What every action answers with, besides its own news */
 export type Acted = { me: Me; now: number; build: string; news?: News[] }
+/** How that's sent: only what changed, if the page has the version from just before */
+export type Sent = Omit<Acted, 'me'> & { rev: string } & (
+    | { me: Me }
+    | { from: string; changes: Changes }
+  )
 
 const LONGEST_BODY = 8_000
 const PAGE = 24
@@ -79,27 +87,43 @@ export function createApp(settings: Settings, options: Options) {
     action: string,
     run: (turn: Turn) => Promise<object>,
     body: Record<string, unknown>,
-  ): Promise<Acted> {
+  ): Promise<Sent> {
     // If another tab got in first, start again from what it left
     for (let tries = 0; tries < 3; tries++) {
       const kept = await store.load(player)
       if (!kept) throw new Refusal(409, 'no_save')
+      const before = JSON.stringify(kept.save)
       const turn: Turn = { player, save: kept.save, body, now: clock(), photos: [] }
       play.ready(turn.save, player, turn.now, action)
       const answer = await run(turn)
-      if (!(await store.keep(player, turn.save, kept.version))) continue
+      const changed = JSON.stringify(turn.save) !== before
+      const rev = changed ? await store.keep(player, turn.save, kept.version) : kept.version
+      if (!rev) continue
       if (turn.photos.length) await store.addPhotos(player, turn.photos)
-      return { ...answer, me: play.view(turn.save), now: turn.now, build: BUILD }
+      const me = play.view(turn.save)
+      const from = kept.version
+      return {
+        ...answer,
+        now: turn.now,
+        build: BUILD,
+        rev,
+        ...(body.rev === from
+          ? { from, changes: changesTo(play.view(JSON.parse(before)), me) }
+          : { me }),
+      }
     }
     throw new Refusal(409, 'busy')
   }
 
   /** Their game as the page sees it, or null before they've made a character */
-  async function gameOf(player: string): Promise<Me | null> {
+  async function gameOf(player: string): Promise<Latest> {
     const kept = await store.load(player)
-    if (!kept) return null
+    if (!kept) return { me: null, rev: '' }
+    const before = JSON.stringify(kept.save)
     play.ready(kept.save, player, clock())
-    return play.view(kept.save)
+    // What getting it ready changed isn't kept yet, so the page has no version of it to name
+    const rev = JSON.stringify(kept.save) === before ? kept.version : ''
+    return { me: play.view(kept.save), rev }
   }
 
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
@@ -114,7 +138,7 @@ export function createApp(settings: Settings, options: Options) {
       return {
         session: await sealer.seal('session', session, expiresAt),
         player,
-        me: await gameOf(player.id),
+        ...(await gameOf(player.id)),
         now: clock(),
       }
     },
@@ -132,17 +156,18 @@ export function createApp(settings: Settings, options: Options) {
         session: await sealer.seal('session', session, now + 12 * HOUR),
         key: await sealer.seal('guest', id, now + KEY_LASTS),
         player,
-        me: await gameOf(id),
+        ...(await gameOf(id)),
         now,
       }
     },
 
-    'POST /api/start': async (request): Promise<Acted> => {
+    'POST /api/start': async (request): Promise<Sent> => {
       const { player } = await sessionOf(request)
       const now = clock()
       const save = play.begin(await bodyOf(request), player.id, now)
-      if (!(await store.keep(player.id, save))) throw new Refusal(409, 'have_save')
-      return { me: play.view(save), now, build: BUILD }
+      const rev = await store.keep(player.id, save)
+      if (!rev) throw new Refusal(409, 'have_save')
+      return { me: play.view(save), rev, now, build: BUILD }
     },
 
     'POST /api/delete': async (request) => {

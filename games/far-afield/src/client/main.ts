@@ -159,7 +159,7 @@ async function run() {
     const context = shared as unknown as Context
     context.act = async (name, body, quiet = []) => {
       try {
-        const answer = await api.call<Acted>(name, body)
+        const answer = await api.act(name, body)
         context.me = answer.me
         ahead = answer.now - Date.now()
         if (answer.build !== BUILD) offerNew()

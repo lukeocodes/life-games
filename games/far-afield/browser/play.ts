@@ -512,6 +512,7 @@ try {
   await step('catches a fish', async () => {
     // An animal in reach comes before the water, so fish where there isn't one
     let quiet = false
+    let loud: [spot: number, away: number] | undefined
     const rivers = mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')
     for (const [each, away] of [110, 80, 140, 60, 165].flatMap((far) =>
       rivers.map((river) => [river, far] as const),
@@ -521,6 +522,7 @@ try {
       await page.waitForTimeout(900)
       quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
       if (quiet) break
+      loud ??= [each.i, away]
     }
     if (!quiet) await picture('16-no-water')
     assert(quiet, 'Nowhere quiet to fish')
@@ -551,6 +553,26 @@ try {
     await game.getByText('Waiting for a bite').waitFor()
     await tap('d')
     await game.getByText('Waiting for a bite').waitFor({ state: 'hidden' })
+    // A button does what it said when they pressed it, even if an animal turns up under their finger
+    if (loud) {
+      let hold = () => {}
+      const held = new Promise<void>((done) => (hold = done))
+      await page.route('**/api/signs', async (route) => {
+        await held
+        await route.continue()
+      })
+      await standBy('GB-ENG-07', 'river', [loud[0]], loud[1])
+      await page.waitForTimeout(900)
+      await game.getByRole('button', { name: 'Fish here' }).hover()
+      await page.mouse.down()
+      hold()
+      await game.getByRole('button', { name: 'Fish here' }).waitFor({ state: 'hidden' })
+      await page.waitForTimeout(500)
+      await page.mouse.up()
+      await game.getByText('Waiting for a bite').waitFor()
+      await page.unroute('**/api/signs')
+      await tap('d')
+    }
   })
 
   await step('flies to Kenya, after dark', async () => {
@@ -679,6 +701,22 @@ try {
     await sheet.locator('.lives').first().waitFor()
     await page.waitForTimeout(300)
     await picture('20-book-phone-scene')
+    // It's clear there's more: the page number and both ways to turn
+    const [back, next] = ['Back', 'Next'].map((words) =>
+      sheet.locator('.corner', { hasText: words }),
+    )
+    await next?.getByText('Next').waitFor()
+    const number = sheet.locator('.book .number')
+    const was = await number.innerText()
+    await next?.click()
+    assert.notEqual(await number.innerText(), was)
+    await picture('20-book-phone-scene-2')
+    await back?.click()
+    assert.equal(await number.innerText(), was)
+    await sheet.locator('.edges').getByText('Contents').click()
+    await turnTo('United Kingdom')
+    await back?.waitFor({ state: 'hidden' })
+    await picture('20-book-phone-contents')
     await page.setViewportSize({ width: 1200, height: 860 })
     // Kenya has a book of its own
     await sheet.getByRole('button', { name: 'Kenya' }).click()

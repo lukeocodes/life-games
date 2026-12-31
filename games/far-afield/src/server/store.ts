@@ -8,9 +8,9 @@ export type Store = {
   load(player: string): Promise<Kept | undefined>
   /**
    * Keep a save, unless it has changed since it was loaded. Leave out `version` for a new one.
-   * Says whether it was kept.
+   * Gives the new version, or nothing if it wasn't kept.
    */
-  keep(player: string, save: Save, version?: string): Promise<boolean>
+  keep(player: string, save: Save, version?: string): Promise<string | undefined>
   addPhotos(player: string, photos: Photo[]): Promise<void>
   /** Some of a player's photos, by number. Any that are missing are left out. */
   photos(player: string, numbers: number[]): Promise<Photo[]>
@@ -21,6 +21,8 @@ export type Store = {
 export function createMemoryStore(file?: string): Store {
   type Held = { version: number; save: string; photos: Record<number, Photo> }
   let players: Record<string, Held> = {}
+  // Never the same twice, even for a game that's deleted and begun again
+  let latest = Date.now()
   if (file)
     try {
       players = JSON.parse(readFileSync(file, 'utf8'))
@@ -37,14 +39,14 @@ export function createMemoryStore(file?: string): Store {
     },
     async keep(player, save, version) {
       const held = players[player]
-      if ((held ? String(held.version) : undefined) !== version) return false
+      if ((held ? String(held.version) : undefined) !== version) return
       players[player] = {
-        version: (held?.version ?? 0) + 1,
+        version: ++latest,
         save: JSON.stringify(save),
         photos: held?.photos ?? {},
       }
       write()
-      return true
+      return String(latest)
     },
     async addPhotos(player, photos) {
       const held = players[player]

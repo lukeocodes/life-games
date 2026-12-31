@@ -15,7 +15,7 @@ import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { Field, type Group, nameOf, wayOf } from './field.ts'
+import { Field, type Group, nameOf, type Signs, wayOf } from './field.ts'
 import { Finder, type Held, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
@@ -91,6 +91,9 @@ type Target = Use & {
   spot?: Spot
 }
 
+/** How long it takes to read a change of words, in milliseconds */
+const READING = 350
+
 /** The game itself: someone walking about, and everything they can do. */
 export class Game {
   private readonly context: Context
@@ -142,7 +145,13 @@ export class Game {
   private windFrom = ''
   private readonly slots = el('div', { className: 'slot-bar' })
   private readonly screens = el('div', { className: 'screens' })
-  private readonly prompt = button('', () => this.target?.act(), 'main prompt')
+  private readonly prompt = button('', () => this.press(this.pressed), 'main prompt')
+  /** What the button offered when they put their finger on it */
+  private pressed: Target | undefined
+  /** What's on offer, and what was until a moment ago */
+  private offer: { target?: Target | undefined; before?: Target | undefined; since: number } = {
+    since: 0,
+  }
   private readonly offered = el('span')
   private readonly key = el('kbd')
   private readonly port = button('Back to port', () => void this.goToPort(), 'port')
@@ -176,6 +185,8 @@ export class Game {
     })
     this.prompt.hidden = true
     this.prompt.append(this.offered, this.key)
+    this.prompt.addEventListener('pointerdown', () => (this.pressed = this.meant()))
+    this.prompt.addEventListener('keydown', () => (this.pressed = undefined))
     this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
     this.small.onclick = () => {
@@ -237,14 +248,14 @@ export class Game {
   // Places
 
   /** Put them in a place, coming in by the way that leads back to where they were. */
-  private enter(id: string, from?: string, by?: string) {
+  private enter(id: string, from?: string, by?: string, signs?: Signs) {
     const { context } = this
     const where = whereIs(context.guide, id)
     if (!where) return
     this.where = where
     this.scene = sceneOf(context.guide, id)
     this.land = this.scene.land
-    this.field = new Field(context, where, this.land, this.weather)
+    this.field = new Field(context, where, this.land, this.weather, signs)
     const { land } = this
     const way = land.ways.find((each) => each.to === from)
     const door = land.doors?.find((each) => each.id === ARRIVALS[by ?? ''])
@@ -276,7 +287,7 @@ export class Game {
     const gone = await this.context.act('go', { to, by })
     this.going = false
     if (!gone) return false
-    this.enter(to, from, by)
+    this.enter(to, from, by, gone.signs)
     return true
   }
 
@@ -821,7 +832,7 @@ export class Game {
       this.where.at,
     )
     this.context.log.add(`You waited. It’s about ${Math.round(now.hour) % 24} o’clock`)
-    void this.field.load()
+    if (answer.signs) this.field.show(answer.signs)
   }
 
   // Hands
@@ -931,7 +942,20 @@ export class Game {
   private use() {
     const door = this.atDoor()
     if (door) this.goIn(door.id)
-    else this.target?.act()
+    else this.press()
+  }
+
+  /** What someone pressing now has read. An animal can turn up just as they reach for the button. */
+  private meant(): Target | undefined {
+    const { target, before, since } = this.offer
+    return before && performance.now() - since < READING ? before : target
+  }
+
+  private press(target = this.meant()) {
+    this.pressed = undefined
+    if (!target || this.fishing) return
+    this.target = target
+    target.act()
   }
 
   private goIn(id: string) {
@@ -1246,6 +1270,12 @@ export class Game {
     const { me, land } = this
     const { target } = this
     set(this.note, target ? (target.note ?? '') : this.hint())
+    if (target?.words !== this.offer.target?.words)
+      this.offer = {
+        before: target?.words ? this.offer.target : undefined,
+        since: performance.now(),
+      }
+    this.offer.target = target?.words ? target : undefined
     set(this.offered, target?.words ?? '')
     set(this.key, keyFor('use'))
     if (this.prompt.hidden !== !target?.words) this.prompt.hidden = !target?.words

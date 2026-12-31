@@ -1,6 +1,7 @@
 import type { LifeFrame } from '@life-games/life/frame'
-import type { Acted, Guest, SignedIn } from '../server/app.ts'
-import type { Playing } from '../server/play.ts'
+import { withChanges } from '../play/changes.ts'
+import type { Acted, Guest, Sent, SignedIn } from '../server/app.ts'
+import type { Me, Playing } from '../server/play.ts'
 import { keep } from './settings.ts'
 
 const SCOPE = 'player:read scores:write'
@@ -37,6 +38,9 @@ export function createApi(
   send: typeof fetch = (...args) => fetch(...args),
 ) {
   let session = ''
+  /** Their game as the server last told it, and which version that was */
+  let known: Me | null = null
+  let rev = ''
 
   async function once<T>(name: string, body: unknown): Promise<T> {
     let response: Response
@@ -55,29 +59,56 @@ export function createApi(
   }
 
   async function signIn(): Promise<SignedIn> {
-    if (!life) {
+    let signedIn: SignedIn
+    if (life) signedIn = await once<SignedIn>('session', await life.authorize(SCOPE))
+    else {
       const guest = await once<Guest>('guest', { key: guestKey.get() })
       guestKey.set(guest.key)
-      session = guest.session
-      return guest
+      signedIn = guest
     }
-    const signedIn = await once<SignedIn>('session', await life.authorize(SCOPE))
     session = signedIn.session
+    known = signedIn.me
+    rev = signedIn.rev
     return signedIn
   }
 
   /** A session ends after a few hours, so sign in again and carry on. */
   async function call<T>(name: string, body?: unknown): Promise<T> {
+    return again(() => once<T>(name, body))
+  }
+
+  async function again<T>(ask: () => Promise<T>): Promise<T> {
     try {
-      return await once<T>(name, body)
+      return await ask()
     } catch (error) {
       if (!(error instanceof ApiError) || error.code !== 'signed_out') throw error
       await signIn()
-      return once<T>(name, body)
+      return ask()
     }
   }
 
-  return { signIn, call }
+  /** Do something in the game. Only what changed comes back, so put it together with the rest. */
+  async function act(name: string, body?: object): Promise<Acted> {
+    try {
+      const sent = await again(() => once<Sent>(name, { ...body, rev }))
+      if ('me' in sent) {
+        known = sent.me
+        rev = sent.rev
+      } else if (known && sent.from === rev) {
+        known = withChanges(known, sent.changes)
+        rev = sent.rev
+      }
+      // Otherwise a later answer got here first, with these changes already in it
+      if (!known) throw new ApiError('server_error')
+      return { ...sent, me: { ...known } }
+    } catch (error) {
+      // Something may be shown that never happened, so ask for all of it next time
+      rev = ''
+      throw error
+    }
+  }
+
+  return { signIn, call, act }
 }
 
 /** What went wrong, in words */

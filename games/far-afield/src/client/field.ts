@@ -6,6 +6,7 @@ import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spot
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Land } from '../world/land.ts'
 import type { Weather } from '../world/weather.ts'
+import type { Answer } from './api.ts'
 import type { Context } from './context.ts'
 import { animalItem, clumpItems, type Item, type Scene, type View } from './scene.ts'
 import { isCalm } from './settings.ts'
@@ -52,6 +53,12 @@ export type Group = {
 }
 
 type Sign = { spot: Spot; asked?: boolean; tried?: number; noticed?: boolean }
+/** Which spots are busy, as the server says it */
+export type Signs = Omit<Answer<'signs'>, 'me' | 'now' | 'build' | 'news'>
+type Told = Pick<Answer<'find'>, 'note' | 'spot' | 'animal' | 'seed'>
+
+/** How long they have to photograph something new before the server hears that they only saw it */
+const ONLY_SEEN = 20_000
 
 type Point = [number, number]
 
@@ -64,6 +71,8 @@ export class Field {
   lead: number | undefined
   readonly spots: Spot[]
   private until = 0
+  /** What's at spots they haven't reached yet. It's true until everything moves on */
+  private told = new Map<number, Told>()
   /** How far the wind has carried something light, and when that was worked out */
   private carried: [x: number, y: number, at: number] = [0, 0, 0]
   private loading = false
@@ -77,13 +86,14 @@ export class Field {
   /** The weather now. It's the same for everyone here at this hour. */
   private readonly weather: () => Weather
 
-  constructor(context: Context, where: Where, land: Land, weather: () => Weather) {
+  constructor(context: Context, where: Where, land: Land, weather: () => Weather, signs?: Signs) {
     this.weather = weather
     this.context = context
     this.where = where
     this.land = land
     this.spots = spotsOn(where, land)
-    void this.load()
+    if (signs) this.show(signs)
+    else void this.load()
   }
 
   /** Ask which spots are busy. Everything there before has moved on. */
@@ -93,8 +103,15 @@ export class Field {
     const answer = await this.context.act('signs')
     this.loading = false
     // Try again in a while if it didn't work
-    this.until = answer?.until ?? this.context.now() + 15_000
-    if (!answer || answer.place !== this.where.id) return
+    if (!answer) this.until = this.context.now() + 15_000
+    if (answer) this.show(answer)
+  }
+
+  /** Put out what gives the animals away. */
+  show(answer: Signs) {
+    this.until = answer.until
+    if (answer.place !== this.where.id) return
+    this.told.clear()
     this.lead = answer.lead
     this.signs = new Map(
       this.spots.filter(({ i }) => answer.spots.includes(i)).map((spot) => [spot.i, { spot }]),
@@ -153,16 +170,40 @@ export class Field {
     this.context.log.add(`${HINTS[spot.kind]} to the ${way}${quest}`, 'sense')
   }
 
-  /** See what's at a spot. */
-  async find(sign: Sign, me: { x: number; y: number }): Promise<Group | undefined> {
-    if (sign.asked) return
-    sign.asked = true
-    const { spot } = sign
+  /** What's at a spot, if they were told on the way */
+  private known(spot: Spot): Told | undefined {
+    const told = this.told.get(spot.i)
+    if (!told || this.context.now() > this.until) return
+    const isNew = () => {
+      const { best, met } = this.context.me
+      return !best[told.animal] && !met.includes(told.animal)
+    }
+    // A photo says that they've seen it too, so most of the time there's no need to
+    if (isNew())
+      setTimeout(() => {
+        if (isNew()) void this.context.act('meet', { note: told.note }, ['bad_request'])
+      }, ONLY_SEEN)
+    return told
+  }
+
+  private async ask(spot: Spot, me: { x: number; y: number }): Promise<Told | undefined> {
+    const { until } = this
     const answer = await this.context.act('find', { spot: spot.i, x: me.x, y: me.y }, [
       'nothing_there',
       'too_fast',
       'too_far',
     ])
+    // Unless everything moved on while it was asking
+    if (until === this.until) for (const each of answer?.near ?? []) this.told.set(each.spot, each)
+    return answer
+  }
+
+  /** See what's at a spot. */
+  async find(sign: Sign, me: { x: number; y: number }): Promise<Group | undefined> {
+    if (sign.asked) return
+    sign.asked = true
+    const { spot } = sign
+    const answer = this.known(spot) ?? (await this.ask(spot, me))
     if (!answer) {
       // It may work from nearer, or a moment later, but don't keep asking
       sign.tried = (sign.tried ?? 0) + 1

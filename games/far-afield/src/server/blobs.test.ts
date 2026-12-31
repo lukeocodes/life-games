@@ -28,13 +28,13 @@ it('keeps a save only if nothing changed it first, and forgets it all when asked
   const store = createBlobStore()
   const save = newSave({}, 'GB-ENG-T1', 0)
   expect(await store.load('sam')).toBeUndefined()
-  expect(await store.keep('sam', save)).toBe(true)
-  expect(await store.keep('sam', save)).toBe(false)
+  expect(await store.keep('sam', save)).toBeTruthy()
+  expect(await store.keep('sam', save)).toBeUndefined()
 
   const first = await store.load('sam')
   expect(first?.save).toEqual(save)
-  expect(await store.keep('sam', { ...save, coins: 7 }, first?.version)).toBe(true)
-  expect(await store.keep('sam', { ...save, coins: 9 }, first?.version)).toBe(false)
+  expect(await store.keep('sam', { ...save, coins: 7 }, first?.version)).toBeTruthy()
+  expect(await store.keep('sam', { ...save, coins: 9 }, first?.version)).toBeUndefined()
   expect((await store.load('sam'))?.save.coins).toBe(7)
 
   await store.addPhotos('sam', [{ n: 1, map: 'KE-15' } as Photo])

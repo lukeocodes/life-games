@@ -2,11 +2,12 @@ import { pretendLife } from '@life-games/dev/pretend-life'
 import { challengeFor } from '@life-games/life/frame'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { middleOf, poseOf } from '../play/catch'
+import { withChanges } from '../play/changes.ts'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
 import { worthOf } from '../play/save'
-import { type Spot, spotsOn } from '../play/spots'
+import { isSong, type Spot, spotsOn } from '../play/spots'
 import { gameData, readSeeds } from '../seeds/read'
 import type { AnimalSeed } from '../seeds/types'
 import { createApp } from './app'
@@ -268,6 +269,52 @@ describe('finding and photographing', () => {
     expect((await post('find', { spot: 0, x: Number.NaN, y: 0 })).status).toBe(400)
   })
 
+  it('says what else is near, but nothing further off', async () => {
+    const { spots } = spotsAt('GB-ENG-07')
+    const { spots: busy } = await post('signs')
+    const seenFrom = (x: number, y: number, reach = 1000) =>
+      spots.filter(
+        (each) =>
+          busy.includes(each.i) &&
+          !['song', 'shore', 'river', 'surf'].includes(each.kind) &&
+          Math.hypot(each.x - x, each.y - y) <= reach,
+      )
+    const spot = spots
+      .filter((each) => seenFrom(each.x, each.y).includes(each))
+      .sort((a, b) => seenFrom(b.x, b.y).length - seenFrom(a.x, a.y).length)[0] as Spot
+    now += 60_000
+    const found = await post('find', { spot: spot.i, x: spot.x, y: spot.y })
+    const near = found.near as { spot: number; animal: string; note: string; seed: number }[]
+    expect(near.length).toBeGreaterThan(0)
+    expect([spot.i, ...near.map((each) => each.spot)].sort()).toEqual(
+      seenFrom(spot.x, spot.y)
+        .map(({ i }) => i)
+        .sort(),
+    )
+    // They haven't seen those yet, until they get there
+    expect(found.me.met).toEqual([found.animal])
+    const close = seenFrom(spot.x, spot.y, 500).map(({ i }) => i)
+    const other = near.find((each) => each.animal !== found.animal && close.includes(each.spot))
+    if (!other) throw new Error('Only one kind near here')
+    const then = await post('find', { spot: other.spot, x: spot.x, y: spot.y })
+    expect(then).toMatchObject({ animal: other.animal, seed: other.seed })
+    await cheat((save) => {
+      save.met = []
+    })
+    expect((await post('meet', { note: other.note })).me.met).toEqual([other.animal])
+    expect((await post('meet', { note: 'made up' })).error).toBe('bad_request')
+
+    // Birds that sing are only there for someone with binoculars
+    const birds = spots.filter(({ i, kind }) => busy.includes(i) && isSong(kind)).map(({ i }) => i)
+    const isBird = (each: { spot: number }) => birds.includes(each.spot)
+    expect(near.some(isBird)).toBe(false)
+    await cheat((save) => {
+      save.kit.push('binoculars')
+    })
+    const all = await post('find', { spot: spot.i, x: spot.x, y: spot.y })
+    expect(all.near.some(isBird)).toBe(true)
+  })
+
   it('needs binoculars for small birds', async () => {
     const { spots } = spotsAt('GB-ENG-07')
     const { spots: busy } = await post('signs')
@@ -312,6 +359,31 @@ describe('film', () => {
     expect(worthOf(done.me).total).toBe(done.developed[0].points + 10)
     expect((await post('photos')).photos).toHaveLength(1)
   })
+})
+
+it('sends only what changed to a page that has the last version', async () => {
+  const { rev, me } = await post('start', { town: 'GB-ENG-T1', looks: {} })
+  const signs = await post('signs', { rev })
+  expect(signs).toMatchObject({ from: rev, rev, changes: {} })
+  expect(signs.me).toBeUndefined()
+
+  const waited = await post('wait', { hours: 2, rev })
+  expect(waited.rev).not.toBe(rev)
+  expect(Object.keys(waited.changes).sort()).toEqual(['counts', 'waited'])
+  const whole = await post('signs')
+  expect(withChanges(me, waited.changes)).toEqual(whole.me)
+
+  // Another tab still has the version from before
+  expect((await post('signs', { rev })).me).toEqual(whole.me)
+  // And a page that's just been opened can carry on from what it was given
+  const again = await post('session', await codeFor())
+  expect(again.rev).toBe(waited.rev)
+  expect((await post('signs', { rev: again.rev }, again.session)).changes).toEqual({})
+  // A new day changes things, so it's given all of it
+  now += 86_400_000
+  const later = await post('session', await codeFor())
+  expect(later.rev).toBe('')
+  expect((await post('signs', { rev: later.rev }, later.session)).me).toEqual(later.me)
 })
 
 it('says which build it is, so that an old page can tell', async () => {

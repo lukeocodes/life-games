@@ -75,7 +75,7 @@ When it's ready, submit it from your settings on Life. Someone at Life plays it 
 | `graphics-maker` | A page and a command that draw animals, trees and people. **CC0** |
 | `art`            | Life's logo and mascot. **Not open source**                       |
 
-`pnpm check` runs the linter, types, tests and builds. `pnpm test:browser` plays the games in a real browser. It needs Chromium once: `pnpm --filter @life-games/solitaire exec playwright install chromium`.
+`pnpm check` runs the linter, types, tests and builds. `pnpm test:browser` plays the games in a real browser. GitHub runs `pnpm check` on each pull request, and never the browser checks, so run those on your own machine and merge only when they pass. For one game, run `pnpm --filter @life-games/far-afield test:browser`. They need Chromium once: `pnpm --filter @life-games/solitaire exec playwright install chromium`.
 
 ## Licence
 
