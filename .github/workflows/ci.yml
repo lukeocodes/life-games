@@ -26,6 +26,5 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The browser checks take many minutes, so they run on our own machines and never here. See the README.
       - run: pnpm check
-      - run: pnpm --filter @life-games/solitaire exec playwright install --with-deps chromium
-      - run: pnpm test:browser

@@ -12,6 +12,7 @@ import type {
   Side,
   Topology,
   TownSeed,
+  ViewSeed,
   WorldFile,
 } from './types.ts'
 
@@ -53,6 +54,7 @@ export function readSeeds(folder = BASE) {
     jobs: csv('jobs'),
     achievements: csv('achievements'),
     sea: csv('sea'),
+    views: csv('views'),
     articles: csv('articles'),
     settings: json('settings') as { minutesPerGameDay: number },
     world: json('world') as Topology,
@@ -88,7 +90,9 @@ export function worldFile(seeds: Seeds): WorldFile {
       .filter((row) => row.kind === 'area' && !row.shown_in)
       .map((row) => ({ id: row.id ?? '', label: row.label ?? '' })),
     biomes: seeds.biomes.map(({ id = '', name = '', colour = '' }) => ({ id, name, colour })),
-    towns: seeds.towns.filter((town) => open.has(placeOf(town.id))).map(townOf),
+    towns: seeds.towns
+      .filter((town) => open.has(placeOf(town.id)))
+      .map((town) => townOf(seeds, town)),
     routes: seeds.routes
       .filter((route) => open.has(placeOf(route.from)) && open.has(placeOf(route.to)))
       .map(({ from = '', to = '', kind }) => ({ from, to, kind: kind as RouteSeed['kind'] })),
@@ -103,6 +107,11 @@ export function worldFile(seeds: Seeds): WorldFile {
         at: [Number(sea.lon), Number(sea.lat)],
         boat: Number(sea.boat),
       })),
+    views: seeds.views
+      .filter(({ id, map }) =>
+        open.has(placeOf(seeds.sea.find((sea) => sea.id === id)?.town ?? map)),
+      )
+      .map(viewOf),
     kit: seeds.kit.map((row) => ({
       id: row.id ?? '',
       shop: row.shop ?? '',
@@ -233,10 +242,27 @@ function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {
     })
 }
 
-const townOf = (row: Record<string, string>): TownSeed => ({
+/** `red-deer@60:-24:W` is a red deer to the right of the middle and a little up, facing west. */
+const viewOf = (row: Record<string, string>): ViewSeed => ({
+  id: row.id ?? '',
+  map: row.map ?? '',
+  day: Number(row.day),
+  hour: Number(row.hour),
+  wide: Number(row.wide),
+  tall: Number(row.tall),
+  animals: words(row.animals).map((each) => {
+    const [id = '', where = ''] = each.split('@')
+    const [x, y, facing] = where.split(':')
+    return { id, x: Number(x), y: Number(y), flip: facing === 'W' }
+  }),
+  about: row.about ?? '',
+})
+
+const townOf = (seeds: Seeds, row: Record<string, string>): TownSeed => ({
   id: row.id ?? '',
   map: row.map ?? '',
   name: row.name ?? '',
+  nation: seeds.nations.find(({ id }) => row.id?.startsWith(`${id}-`))?.name ?? '',
   at: [Number(row.lon), Number(row.lat)],
 })
 

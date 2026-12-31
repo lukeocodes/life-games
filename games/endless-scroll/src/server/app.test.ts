@@ -144,7 +144,9 @@ describe('scores', () => {
     expect(await refused({ note, actions: actions.slice(0, -1) })).toBe('not_a_finished_run')
     expect(await refused({ note, actions: ['nonsense'] })).toBe('not_a_finished_run')
     expect(await refused({ note: other.body.note, actions })).toBe('not_a_finished_run')
-    expect(await refused({ note: `${note.slice(0, -2)}AA`, actions })).toBe('unknown_run')
+    // One letter different, whatever it was to begin with
+    const forged = `${note.slice(0, -2)}${note.at(-2) === 'A' ? 'B' : 'A'}${note.at(-1)}`
+    expect(await refused({ note: forged, actions })).toBe('unknown_run')
     // A session is sealed with the same secret, but it isn't a run.
     expect(await refused({ note: session, actions })).toBe('unknown_run')
     expect(await refused({ note, actions: 'attack' })).toBe('bad_request')

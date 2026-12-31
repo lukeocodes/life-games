@@ -242,10 +242,6 @@ kbd {
   font-size: 0.92rem;
 }
 
-.purse {
-  font-weight: 700;
-}
-
 .problem {
   color: var(--accent);
 }
@@ -1000,13 +996,6 @@ canvas.thing {
 
 .shown:empty {
   display: none;
-}
-
-.times {
-  color: var(--accent);
-  font-family: var(--display);
-  font-size: 1.15rem;
-  font-weight: 800;
 }
 
 .shown .tag {
@@ -2663,11 +2652,4 @@ legend {
 /* Whatever's scrolled to stays clear of the mirror */
 .inside:has(.mirror) {
   scroll-padding: 14rem 0 1rem;
-}
-
-.card .wanted {
-  width: 100%;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 0.5rem;
 }

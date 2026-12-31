@@ -4,6 +4,10 @@ import { onSettings, settings } from './settings.ts'
 
 let audio: AudioContext | undefined
 let out: GainNode
+/** Everything outdoors comes through here, so that walls can muffle it */
+let outdoors: BiquadFilterNode
+let wall: GainNode
+let inside = false
 let air: { wind: GainNode; tone: BiquadFilterNode; rain: GainNode } | undefined
 let noise: AudioBuffer
 
@@ -17,6 +21,10 @@ export function wake() {
   }
   out = audio.createGain()
   out.connect(audio.destination)
+  wall = audio.createGain()
+  outdoors = audio.createBiquadFilter()
+  outdoors.type = 'lowpass'
+  outdoors.connect(wall).connect(out)
   noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate)
   const data = noise.getChannelData(0)
   let last = 0
@@ -32,7 +40,7 @@ export function wake() {
   source.buffer = noise
   source.loop = true
   wind.gain.value = 0
-  source.connect(tone).connect(wind).connect(out)
+  source.connect(tone).connect(wind).connect(outdoors)
   source.start()
   // The same noise, higher and slower to turn, for rain
   const rain = audio.createGain()
@@ -40,9 +48,10 @@ export function wake() {
   thin.type = 'highpass'
   thin.frequency.value = 1300
   rain.gain.value = 0
-  source.connect(thin).connect(rain).connect(out)
+  source.connect(thin).connect(rain).connect(outdoors)
   air = { wind, tone, rain }
   level()
+  indoors(inside)
   onSettings(level)
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) void audio?.suspend()
@@ -51,6 +60,14 @@ export function wake() {
 }
 const level = () => {
   if (audio) out.gain.setTargetAtTime((settings.volume / 100) ** 1.6, audio.currentTime, 0.05)
+}
+
+/** Going in at a door shuts the wind, the rain and the birds outside. */
+export function indoors(on: boolean) {
+  inside = on
+  if (!audio) return
+  outdoors.frequency.setTargetAtTime(on ? 480 : 20_000, audio.currentTime, 0.12)
+  wall.gain.setTargetAtTime(on ? 0.45 : 1, audio.currentTime, 0.12)
 }
 
 /** A note that starts at once and fades */
@@ -62,6 +79,7 @@ function note(
   type: OscillatorType = 'sine',
   to = hz,
   side = 0,
+  into: AudioNode = out,
 ) {
   if (!audio) return
   const at = audio.currentTime + after
@@ -76,13 +94,20 @@ function note(
   if (side) {
     const pan = audio.createStereoPanner()
     pan.pan.value = side
-    voice.connect(gain).connect(pan).connect(out)
-  } else voice.connect(gain).connect(out)
+    voice.connect(gain).connect(pan).connect(into)
+  } else voice.connect(gain).connect(into)
   voice.start(at)
   voice.stop(at + long + 0.02)
 }
 /** A puff of noise: a footstep, a click or a splash */
-function puff(hz: number, after = 0, long = 0.08, loud = 0.4, type: BiquadFilterType = 'bandpass') {
+function puff(
+  hz: number,
+  after = 0,
+  long = 0.08,
+  loud = 0.4,
+  type: BiquadFilterType = 'bandpass',
+  into: AudioNode = out,
+) {
   if (!audio) return
   const at = audio.currentTime + after
   const source = audio.createBufferSource()
@@ -93,7 +118,7 @@ function puff(hz: number, after = 0, long = 0.08, loud = 0.4, type: BiquadFilter
   const gain = audio.createGain()
   gain.gain.setValueAtTime(loud, at)
   gain.gain.exponentialRampToValueAtTime(0.0008, at + long)
-  source.connect(filter).connect(gain).connect(out)
+  source.connect(filter).connect(gain).connect(into)
   source.start(at, Math.random() * 2)
   source.stop(at + long + 0.02)
 }
@@ -162,7 +187,8 @@ export function around({ sea, night, song, wind, rain, flash }: Air) {
     // Thunder rolls in a moment after the light
     struck = now + 5
     const after = 0.7 + Math.random() * 1.8
-    for (let i = 0; i < 5; i++) puff(90 + Math.random() * 60, after + i * 0.32, 0.9, 1.5 / (i + 1))
+    for (let i = 0; i < 5; i++)
+      puff(90 + Math.random() * 60, after + i * 0.32, 0.9, 1.5 / (i + 1), 'bandpass', outdoors)
   }
   // Birds and crickets keep quiet in the worst of it
   if (!settings.ambience || sea || now < next || rain > 0.75) return
@@ -183,11 +209,12 @@ export function around({ sea, night, song, wind, rain, flash }: Air) {
         'sine',
         to,
         song.side,
+        outdoors,
       )
     }
   } else if (night) {
     next = now + 0.9 + Math.random() * 2.5
     const hz = 3900 + Math.random() * 500
-    for (let i = 0; i < 4; i++) note(hz, i * 0.055, 0.04, 0.012)
+    for (let i = 0; i < 4; i++) note(hz, i * 0.055, 0.04, 0.012, 'sine', hz, 0, outdoors)
   }
 }

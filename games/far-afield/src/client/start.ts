@@ -6,17 +6,6 @@ import { button, el } from './dom.ts'
 import { dressing, portrait } from './portrait.ts'
 import type { Sheet } from './sheet.ts'
 
-/** A line about starting in each town */
-const TOWNS: Record<string, string> = {
-  'GB-ENG-T1': 'Hedgehogs, foxes and woodland birds on the edge of the Weald.',
-  'GB-NIR-T1': 'Mountains, coast and loughs on the doorstep.',
-  'GB-SCT-T1': 'Red deer in the hills, and seabirds along the Forth.',
-  'GB-SCT-T2': 'Puffins, otters and orcas, on islands with no road off.',
-  'GB-WLS-T1': 'Red kites and river valleys below Bannau Brycheiniog.',
-  'KE-T1': 'Forest monkeys nearby, and the savanna a bus ride away.',
-  'KE-T2': 'Coral reefs, coast forest and the Indian Ocean.',
-}
-
 /** The first few minutes: what the game is, who they are, and where they start. */
 export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted> {
   const { api, guide } = context
@@ -89,7 +78,10 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
                       'div',
                       {},
                       el('strong', { textContent: name }),
-                      el('p', { className: 'soft', textContent: TOWNS[id] ?? '' }),
+                      el('p', {
+                        className: 'soft',
+                        textContent: guide.world.views.find((view) => view.id === id)?.about ?? '',
+                      }),
                     ),
                     button(`Start in ${name}`, () => void choose(id), 'main'),
                   ),
