@@ -15,7 +15,7 @@ import type { Answer } from './api.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { Field, type Group, nameOf, wayOf } from './field.ts'
+import { Field, type Group, nameOf, type Signs, wayOf } from './field.ts'
 import { Finder, type Held, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
@@ -237,14 +237,14 @@ export class Game {
   // Places
 
   /** Put them in a place, coming in by the way that leads back to where they were. */
-  private enter(id: string, from?: string, by?: string) {
+  private enter(id: string, from?: string, by?: string, signs?: Signs) {
     const { context } = this
     const where = whereIs(context.guide, id)
     if (!where) return
     this.where = where
     this.scene = sceneOf(context.guide, id)
     this.land = this.scene.land
-    this.field = new Field(context, where, this.land, this.weather)
+    this.field = new Field(context, where, this.land, this.weather, signs)
     const { land } = this
     const way = land.ways.find((each) => each.to === from)
     const door = land.doors?.find((each) => each.id === ARRIVALS[by ?? ''])
@@ -276,7 +276,7 @@ export class Game {
     const gone = await this.context.act('go', { to, by })
     this.going = false
     if (!gone) return false
-    this.enter(to, from, by)
+    this.enter(to, from, by, gone.signs)
     return true
   }
 
@@ -821,7 +821,7 @@ export class Game {
       this.where.at,
     )
     this.context.log.add(`You waited. It’s about ${Math.round(now.hour) % 24} o’clock`)
-    void this.field.load()
+    if (answer.signs) this.field.show(answer.signs)
   }
 
   // Hands

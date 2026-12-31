@@ -40,6 +40,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
 
+**It asks for as little as it can**, because free hosting limits how often a page can ask. When someone finds an animal, the server also says what else is in that area, and that holds until the animals move on. Answers carry only what changed in the save, which `src/play/changes.ts` works out and the page puts back together.
+
 **Quests are made for each player.** `src/play/quests.ts` writes them from where someone is, what they've photographed and what they own, so no two people follow the same line. Any fare is paid for, and the animal they're looking for will be there.
 
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look.

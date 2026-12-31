@@ -58,7 +58,7 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
         for (const each of document.querySelectorAll<HTMLButtonElement>('.sheet .routes button'))
           each.disabled = true
         try {
-          const answer = await api.call<Acted>('start', { town: id, looks })
+          const answer = await api.act('start', { town: id, looks })
           started = true
           sheet.close()
           resolve(answer)

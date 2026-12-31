@@ -25,13 +25,13 @@ afterAll(() => db.close())
 
 it('keeps a save only if nothing changed it first, and forgets it all when asked', async () => {
   expect(await store.load('sam')).toBeUndefined()
-  expect(await store.keep('sam', save)).toBe(true)
-  expect(await store.keep('sam', save)).toBe(false)
+  expect(await store.keep('sam', save)).toBeTruthy()
+  expect(await store.keep('sam', save)).toBeUndefined()
 
   const first = await store.load('sam')
   expect(first?.save).toEqual(save)
-  expect(await store.keep('sam', { ...save, coins: 7 }, first?.version)).toBe(true)
-  expect(await store.keep('sam', { ...save, coins: 9 }, first?.version)).toBe(false)
+  expect(await store.keep('sam', { ...save, coins: 7 }, first?.version)).toBeTruthy()
+  expect(await store.keep('sam', { ...save, coins: 9 }, first?.version)).toBeUndefined()
   expect((await store.load('sam'))?.save.coins).toBe(7)
 
   await store.addPhotos('sam', [photo(1), photo(2), photo(3)])
@@ -44,6 +44,36 @@ it('keeps a save only if nothing changed it first, and forgets it all when asked
   expect(await store.photos('sam', [1])).toEqual([])
 })
 
+it('only asks for a save again once it has changed', async () => {
+  const sent: unknown[] = []
+  const one = createPostgresStore(async (text, values) => {
+    const { rows } = await db.query<Record<string, unknown>>(text, values)
+    sent.push(rows[0]?.save ?? null)
+    return rows
+  })
+  const version = await one.keep('sam', save)
+  const kept = await one.load('sam')
+  expect(kept).toEqual({ save, version })
+  // Changing what it gave out doesn't change what it remembers
+  if (kept) kept.save.coins = 999
+  expect((await one.load('sam'))?.save.coins).toBe(save.coins)
+  expect(sent).toEqual([null, null, null])
+
+  // Another server got in first
+  await store.keep('sam', { ...save, coins: 7 }, (await store.load('sam'))?.version)
+  expect(await one.keep('sam', { ...save, coins: 9 }, version)).toBeUndefined()
+  expect((await one.load('sam'))?.save.coins).toBe(7)
+
+  // And someone who deletes their game and begins again never gets the old one back
+  await store.remove('sam')
+  expect(await one.load('sam')).toBeUndefined()
+  await one.keep('sam', { ...save, coins: 1 })
+  await store.remove('sam')
+  await new Promise((done) => setTimeout(done, 5))
+  await store.keep('sam', { ...save, coins: 2 })
+  expect((await one.load('sam'))?.save.coins).toBe(2)
+})
+
 it('brings a game over from the old store once, with its photos', async () => {
   const old = createMemoryStore()
   const moving = createMovingStore(old, store)
@@ -53,7 +83,7 @@ it('brings a game over from the old store once, with its photos', async () => {
   const moved = await moving.load('sam')
   expect(moved?.save.coins).toBe(5)
   expect(await moving.photos('sam', [60, 1])).toEqual([photo(60), photo(1)])
-  expect(await moving.keep('sam', { ...save, coins: 6 }, moved?.version)).toBe(true)
+  expect(await moving.keep('sam', { ...save, coins: 6 }, moved?.version)).toBeTruthy()
   expect((await moving.load('sam'))?.save.coins).toBe(6)
 
   await moving.remove('sam')
