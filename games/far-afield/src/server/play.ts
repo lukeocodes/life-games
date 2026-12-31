@@ -52,10 +52,12 @@ export type Me = Omit<Save, 'film' | 'taken'> & {
 
 /** The faster of running and cycling, in units a second, with some to spare */
 const FASTEST = 680
-/** They can hear about an animal two minutes before they reach it, and then have five for photos */
-const NOTE_LASTS = 7 * 60_000
+/** How long they have for photos of something, once it's due to move on */
+const NOTE_LASTS = 5 * 60_000
 /** How close a spot has to be before they're told what's there */
 const REACH = 520
+/** How far round them they're told about at the same time. Running there takes a second or two */
+const AREA = 1000
 /** How long they can go on taking photos of one fish */
 const CATCH_LASTS = 30 * 60_000
 
@@ -140,6 +142,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
   /** What changes the animals: this many real minutes, however long anyone waits */
   const stay = (world.minutesPerGameDay * 60_000 * STAY) / 24
 
+  const movesOn = (now: number) => (Math.floor(now / stay) + 1) * stay
+
   /** What's at a spot now, if there's anything */
   async function whatsAt(turn: Turn, where: Where, spot: Spot): Promise<Found | undefined> {
     const { save, now } = turn
@@ -222,7 +226,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       place: where.id,
       spots: found.flatMap((each) => (each ? [each.spot.i] : [])),
       // Water always might have fish in it
-      until: (Math.floor(turn.now / stay) + 1) * stay,
+      until: movesOn(turn.now),
       // Where the animal their lead is about should be
       lead: lureOf(guide, turn.save, spots)?.spot,
     }
@@ -233,7 +237,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     note: await sealer.seal(
       'found',
       { ...found, player, place } satisfies FoundNote,
-      now + NOTE_LASTS,
+      movesOn(now) + NOTE_LASTS,
     ),
     spot: found.spot.i,
     animal: found.animal,
@@ -244,24 +248,25 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     signs: signsFor,
 
     /**
-     * Come close enough to a spot to see what's there. It says what's at the others within reach
-     * too, so that the page needn't ask again on the way to them.
+     * Come close enough to a spot to see what's there. It says what's at the others in the area
+     * too, so that the page needn't ask again for each of them.
      */
     async find(turn: Turn) {
       const { save } = turn
       const { where, spot, spots, me } = spotFor(turn, REACH)
-      const small = spot.kind === 'song' || spot.kind === 'shore'
-      if (small && !save.kit.includes('binoculars')) throw new Refusal(400, 'needs_binoculars')
+      if (isSong(spot.kind) && !save.kit.includes('binoculars'))
+        throw new Refusal(400, 'needs_binoculars')
       const found = await whatsAt(turn, where, spot)
       if (!found) throw new Refusal(404, 'nothing_there')
       if (animalOf(found.animal).seen === 'rod') throw new Refusal(400, 'needs_rod')
       meet(save, found.animal)
+      const birds = save.kit.includes('binoculars')
       const others = spots.filter(
         ({ i, kind, x, y }) =>
           i !== spot.i &&
-          !isSong(kind) &&
+          (birds || !isSong(kind)) &&
           !isWater(kind) &&
-          Math.hypot(x - me.x, y - me.y) <= REACH,
+          Math.hypot(x - me.x, y - me.y) <= AREA,
       )
       const near = (await Promise.all(others.map((each) => whatsAt(turn, where, each)))).filter(
         (each): each is Found => !!each && animalOf(each.animal).seen !== 'rod',

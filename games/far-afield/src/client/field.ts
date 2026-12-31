@@ -56,8 +56,9 @@ type Sign = { spot: Spot; asked?: boolean; tried?: number; noticed?: boolean }
 /** Which spots are busy, as the server says it */
 export type Signs = Omit<Answer<'signs'>, 'me' | 'now' | 'build' | 'news'>
 type Told = Pick<Answer<'find'>, 'note' | 'spot' | 'animal' | 'seed'>
-/** How long to go by what they were told on the way to somewhere else. Its note lasts 5 minutes more */
-const STILL_TRUE = 110_000
+
+/** How long they have to photograph something new before the server hears that they only saw it */
+const ONLY_SEEN = 20_000
 
 type Point = [number, number]
 
@@ -70,8 +71,8 @@ export class Field {
   lead: number | undefined
   readonly spots: Spot[]
   private until = 0
-  /** What's at spots they haven't reached yet, and when they were told */
-  private told = new Map<number, Told & { at: number }>()
+  /** What's at spots they haven't reached yet. It's true until everything moves on */
+  private told = new Map<number, Told>()
   /** How far the wind has carried something light, and when that was worked out */
   private carried: [x: number, y: number, at: number] = [0, 0, 0]
   private loading = false
@@ -172,21 +173,28 @@ export class Field {
   /** What's at a spot, if they were told on the way */
   private known(spot: Spot): Told | undefined {
     const told = this.told.get(spot.i)
-    if (!told || performance.now() - told.at > STILL_TRUE) return
-    const { best, met } = this.context.me
-    if (!best[told.animal] && !met.includes(told.animal))
-      void this.context.act('meet', { note: told.note }, ['bad_request'])
+    if (!told || this.context.now() > this.until) return
+    const isNew = () => {
+      const { best, met } = this.context.me
+      return !best[told.animal] && !met.includes(told.animal)
+    }
+    // A photo says that they've seen it too, so most of the time there's no need to
+    if (isNew())
+      setTimeout(() => {
+        if (isNew()) void this.context.act('meet', { note: told.note }, ['bad_request'])
+      }, ONLY_SEEN)
     return told
   }
 
   private async ask(spot: Spot, me: { x: number; y: number }): Promise<Told | undefined> {
-    const at = performance.now()
+    const { until } = this
     const answer = await this.context.act('find', { spot: spot.i, x: me.x, y: me.y }, [
       'nothing_there',
       'too_fast',
       'too_far',
     ])
-    for (const each of answer?.near ?? []) this.told.set(each.spot, { ...each, at })
+    // Unless everything moved on while it was asking
+    if (until === this.until) for (const each of answer?.near ?? []) this.told.set(each.spot, each)
     return answer
   }
 

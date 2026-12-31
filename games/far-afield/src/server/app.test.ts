@@ -7,7 +7,7 @@ import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
 import { worthOf } from '../play/save'
-import { type Spot, spotsOn } from '../play/spots'
+import { isSong, type Spot, spotsOn } from '../play/spots'
 import { gameData, readSeeds } from '../seeds/read'
 import type { AnimalSeed } from '../seeds/types'
 import { createApp } from './app'
@@ -272,12 +272,12 @@ describe('finding and photographing', () => {
   it('says what else is near, but nothing further off', async () => {
     const { spots } = spotsAt('GB-ENG-07')
     const { spots: busy } = await post('signs')
-    const seenFrom = (x: number, y: number) =>
+    const seenFrom = (x: number, y: number, reach = 1000) =>
       spots.filter(
         (each) =>
           busy.includes(each.i) &&
           !['song', 'shore', 'river', 'surf'].includes(each.kind) &&
-          Math.hypot(each.x - x, each.y - y) <= 520,
+          Math.hypot(each.x - x, each.y - y) <= reach,
       )
     const spot = spots
       .filter((each) => seenFrom(each.x, each.y).includes(each))
@@ -293,7 +293,8 @@ describe('finding and photographing', () => {
     )
     // They haven't seen those yet, until they get there
     expect(found.me.met).toEqual([found.animal])
-    const other = near.find(({ animal }) => animal !== found.animal)
+    const close = seenFrom(spot.x, spot.y, 500).map(({ i }) => i)
+    const other = near.find((each) => each.animal !== found.animal && close.includes(each.spot))
     if (!other) throw new Error('Only one kind near here')
     const then = await post('find', { spot: other.spot, x: spot.x, y: spot.y })
     expect(then).toMatchObject({ animal: other.animal, seed: other.seed })
@@ -302,6 +303,16 @@ describe('finding and photographing', () => {
     })
     expect((await post('meet', { note: other.note })).me.met).toEqual([other.animal])
     expect((await post('meet', { note: 'made up' })).error).toBe('bad_request')
+
+    // Birds that sing are only there for someone with binoculars
+    const birds = spots.filter(({ i, kind }) => busy.includes(i) && isSong(kind)).map(({ i }) => i)
+    const isBird = (each: { spot: number }) => birds.includes(each.spot)
+    expect(near.some(isBird)).toBe(false)
+    await cheat((save) => {
+      save.kit.push('binoculars')
+    })
+    const all = await post('find', { spot: spot.i, x: spot.x, y: spot.y })
+    expect(all.near.some(isBird)).toBe(true)
   })
 
   it('needs binoculars for small birds', async () => {
