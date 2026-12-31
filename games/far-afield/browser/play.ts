@@ -637,6 +637,22 @@ try {
     await sheet.locator('.lives').first().waitFor()
     await page.waitForTimeout(300)
     await picture('20-book-phone-scene')
+    // It's clear there's more: the page number and both ways to turn
+    const [back, next] = ['Back', 'Next'].map((words) =>
+      sheet.locator('.corner', { hasText: words }),
+    )
+    await next?.getByText('Next').waitFor()
+    const number = sheet.locator('.book .number')
+    const was = await number.innerText()
+    await next?.click()
+    assert.notEqual(await number.innerText(), was)
+    await picture('20-book-phone-scene-2')
+    await back?.click()
+    assert.equal(await number.innerText(), was)
+    await sheet.locator('.edges').getByText('Contents').click()
+    await turnTo('United Kingdom')
+    await back?.waitFor({ state: 'hidden' })
+    await picture('20-book-phone-contents')
     await page.setViewportSize({ width: 1200, height: 860 })
     // Kenya has a book of its own
     await sheet.getByRole('button', { name: 'Kenya' }).click()
