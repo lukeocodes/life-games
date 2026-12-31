@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { filesFrom } from './plugin'
 import { nextTo, parseCsv, placeFile, readSeeds, worldFile } from './read'
@@ -125,4 +126,29 @@ describe('what the page can see', () => {
   it('stays small enough to load quickly', () => {
     for (const [name, file] of filesFrom(seeds)) expect(file.length, name).toBeLessThan(300_000)
   })
+})
+
+it('draws the parts of each body the same way round, so none cuts a hole in another', () => {
+  const file = new URL('../../seeds/base/drawings.json', import.meta.url)
+  const { parts, drawings } = JSON.parse(readFileSync(file, 'utf8'))
+  /** Above 0 when a shape's drawn one way round, and below 0 for the other */
+  const turn = (d: string) => {
+    const n = (d.match(/-?[\d.]+/g) ?? []).map(Number)
+    let sum = 0
+    for (let i = 0; i < n.length; i += 2) {
+      const [x = 0, y = 0] = [n[i], n[i + 1]]
+      const [nextX = 0, nextY = 0] = [n[(i + 2) % n.length], n[(i + 3) % n.length]]
+      sum += x * nextY - nextX * y
+    }
+    return Math.sign(sum)
+  }
+  const holed: string[] = []
+  const look = (name: string, mark: unknown) => {
+    if (!mark || typeof mark !== 'object') return
+    const { body } = mark as { body?: string[] }
+    if (body && new Set(body.map((d) => turn(parts[d] ?? d))).size > 1) holed.push(name)
+    for (const inside of Object.values(mark)) look(name, inside)
+  }
+  for (const [name, marks] of Object.entries(drawings)) look(name, marks)
+  expect(holed).toEqual([])
 })

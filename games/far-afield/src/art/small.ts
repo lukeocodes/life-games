@@ -1035,6 +1035,18 @@ export const eel = (
           ),
         ]
       : []),
+    // The fin runs along its back, showing just above it
+    fill(
+      limb([
+        [24, -6, 6],
+        [44, -14, thick * 0.8],
+        [90, 2, thick],
+        [140, -13, thick],
+        [178, -3, thick * 0.8],
+        [196, 0, 6],
+      ]),
+      dark,
+    ),
     body(
       limb([
         [0, 6, 5],
@@ -1049,7 +1061,6 @@ export const eel = (
       0,
       -5,
     ),
-    line('M20 -10Q50 -30 90 -8T150 -22', dark, 4),
     ...(look.has('bill') ? [line('M218 0l44 -3', back, 5)] : []),
     dot(208, -4, 4.4, GLINT),
     dot(209, -4, 2.6, INK),
