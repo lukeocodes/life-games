@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import type { GameData } from '../play/data.ts'
 import type {
   AnimalSeed,
+  Article,
   MapSeed,
   PlaceFile,
   PlantSeed,
@@ -52,6 +53,7 @@ export function readSeeds(folder = BASE) {
     jobs: csv('jobs'),
     achievements: csv('achievements'),
     sea: csv('sea'),
+    articles: csv('articles'),
     settings: json('settings') as { minutesPerGameDay: number },
     world: json('world') as Topology,
     outlines: Object.fromEntries(
@@ -178,6 +180,26 @@ const plantsOf = (seeds: Seeds, place: string): PlantSeed[] =>
       where: words(row.where),
       many: Number(row.many),
     }))
+
+/**
+ * What to read about each habitat, and each animal in an open place. Animals are looked up by
+ * scientific name, unless `articles.csv` knows a better title.
+ */
+export function articlesFile(seeds: Seeds): Record<string, Article> {
+  const { places } = gameData(seeds)
+  const chosen = new Map(seeds.articles.map((row) => [`${row.kind}/${row.id}`, row.title ?? '']))
+  const wild = new Set(seeds.animals.filter(({ kind }) => kind === 'Wild').map(({ id }) => id))
+  const articles: Record<string, Article> = {}
+  for (const [key, title] of chosen) if (key.startsWith('habitat/')) articles[key] = { title }
+  for (const { id, scientific } of Object.values(places).flatMap(({ animals }) => animals)) {
+    const key = `animal/${id}`
+    articles[key] = {
+      title: chosen.get(key) || scientific,
+      ...(wild.has(id) ? { wild: scientific } : {}),
+    }
+  }
+  return articles
+}
 
 /** The wild animals of one place, with what the big list says about each. */
 function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {

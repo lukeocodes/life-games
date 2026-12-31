@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
-import { gameData, placeFile, readSeeds, type Seeds, worldFile } from './read.ts'
+import { articlesFile, gameData, placeFile, readSeeds, type Seeds, worldFile } from './read.ts'
 
 /** Every file the page can ask for, by its path. */
 export function filesFrom(seeds: Seeds): Map<string, string> {
   const files = new Map([['seeds/world.json', JSON.stringify(worldFile(seeds))]])
+  files.set('seeds/articles.json', JSON.stringify(articlesFile(seeds)))
   for (const { id = '' } of seeds.places)
     files.set(`seeds/${id}.json`, JSON.stringify(placeFile(seeds, id)))
   files.set(

@@ -48,6 +48,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **So are trees.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. The season changes them. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
 
+**Facts are looked up, not stored.** When someone presses “Learn more”, `src/client/library.ts` asks Wikipedia about the animal's scientific name or the habitat's article, and GBIF for its conservation status. The player's own browser asks, so each player has their own share of Wikipedia's limits, and Wikipedia and GBIF see their IP address. It keeps the plain text of the parts worth reading and drops the rest, links included.
+
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
 ## Put it on Netlify
