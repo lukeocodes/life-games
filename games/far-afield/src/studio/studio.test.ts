@@ -125,7 +125,7 @@ describe('an SVG', () => {
     const roll = () => Math.abs((Math.sin(++n) * 10_000) % 1)
     for (const shape of Object.keys(SHAPES))
       for (let i = 0; i < 5; i++) {
-        const recipe = surprise(shape, roll)
+        const recipe = surprise(shape, roll, ['#dd6a2a', '#241f2b'])
         expect(readRecipe(writeRecipe(recipe)).problems, writeRecipe(recipe)).toEqual([])
         expect(toSvg(draw(recipe, drawings)), shape).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
       }

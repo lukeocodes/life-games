@@ -169,6 +169,13 @@
   #maker .begin {
     margin-top: 1rem;
   }
+
+  /* It's done with by here, so this slides over it */
+  #maker .begin {
+    position: relative;
+    z-index: 2;
+    background: var(--paper);
+  }
 }
 
 @media (min-width: 56rem) {

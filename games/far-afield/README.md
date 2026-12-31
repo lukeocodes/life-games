@@ -21,20 +21,20 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 ## How it's made
 
-| Path                | What                                                                   |
-| ------------------- | ---------------------------------------------------------------------- |
-| [`seeds`](seeds)    | The whole world as plain text: places, maps, towns, routes and animals |
-| `tools/world`       | The Python that worked out the maps. You don't need it to run the game |
-| `src/seeds`         | Turns the seeds into the files the page asks for                       |
-| `src/world`         | Grows a map from its line in the seeds, and tells the time             |
-| `src/art`           | Every drawing, and the colours for each season                         |
-| `src/studio`        | The graphics maker: the page at `/make/`, and what `pnpm draw` uses    |
-| [`graphics`](graphics) | An SVG of everything alive in the game                              |
-| `src/play`          | The rules, which the page and the server share                         |
-| `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, guests, saves, and the last word on every rule             |
-| `netlify`, `*.toml` | What Netlify needs                                                     |
-| `browser`           | Plays the whole game in a real browser                                 |
+| Path                   | What                                                                   |
+| ---------------------- | ---------------------------------------------------------------------- |
+| [`seeds`](seeds)       | The whole world as plain text: places, maps, towns, routes and animals |
+| `tools/world`          | The Python that worked out the maps. You don't need it to run the game |
+| `src/seeds`            | Turns the seeds into the files the page asks for                       |
+| `src/world`            | Grows a map from its line in the seeds, and tells the time             |
+| `src/art`              | Every drawing, and the colours for each season                         |
+| `src/studio`           | The graphics maker: the page at `/make/`, and what `pnpm draw` uses    |
+| [`graphics`](graphics) | An SVG of everything alive in the game                                 |
+| `src/play`             | The rules, which the page and the server share                         |
+| `src/client`           | Everything you see, on a canvas with no libraries                      |
+| `src/server`           | Signing in, guests, saves, and the last word on every rule             |
+| `netlify`, `*.toml`    | What Netlify needs                                                     |
+| `browser`              | Plays the whole game in a real browser                                 |
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 

@@ -38,8 +38,8 @@ try {
   }
 
   await page.goto(MAKER)
-  await page.getByRole('heading', { name: 'Red fox' }).waitFor()
-  await page.screenshot({ path: `${pictures}/make-fox.png`, fullPage: true })
+  await page.getByRole('heading', { name: 'Common kingfisher' }).waitFor()
+  await page.screenshot({ path: `${pictures}/make-start.png`, fullPage: true })
 
   await page.getByLabel('Search').fill('wildcat')
   await page.getByRole('button', { name: 'European wildcat' }).click()
@@ -79,12 +79,13 @@ try {
   assert.ok(spill <= 0, `The page is ${spill}px too wide for a phone`)
   await other.screenshot({ path: `${pictures}/make-phone.png` })
 
-  // People and plants, with a surprise each
-  for (const name of ['Person', 'Oak']) {
+  // A person, a plant and a hand-drawn animal, with a surprise each
+  for (const name of ['Person', 'Oak', 'Red fox']) {
     await page.getByLabel('Search').fill(name)
     await page.getByRole('button', { name, exact: true }).click()
+    const before = await page.locator('.stage').innerHTML()
     await page.getByRole('button', { name: 'Surprise me' }).click()
-    await page.locator('.stage svg path').first().waitFor()
+    assert.ok((await page.locator('.stage').innerHTML()) !== before, `${name} stayed the same`)
     if (name === 'Person')
       await page.screenshot({ path: `${pictures}/make-person.png`, fullPage: true })
   }

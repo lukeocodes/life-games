@@ -94,6 +94,8 @@ async function start() {
   const colours = el('div', { className: 'colours' })
   const every = el('div', { className: 'colours' })
 
+  const all = el('details', {}, el('summary', { textContent: 'Every colour in it' }), every)
+
   /** Draw it again. The address keeps up, so a link to the page is a link to the drawing. */
   function show(from?: HTMLElement) {
     const text = writeRecipe(recipe)
@@ -121,10 +123,12 @@ async function start() {
     return el('label', {}, input, el('span', { textContent: label }))
   }
 
+  /** Its colours before any swaps */
+  const plainColours = () => coloursIn(draw({ ...recipe, swaps: {} }, drawings).marks)
+
   function showEvery() {
-    const plain = coloursIn(draw({ ...recipe, swaps: {} }, drawings).marks)
     every.replaceChildren(
-      ...plain.map((colour, i) =>
+      ...plainColours().map((colour, i) =>
         swatch(`Colour ${i + 1}`, recipe.swaps[colour] ?? colour, (now) => {
           if (now === colour) delete recipe.swaps[colour]
           else recipe.swaps[colour] = now
@@ -206,7 +210,18 @@ async function start() {
         }),
       ) ?? []),
     )
+    // Nothing else to choose from, so show them
+    if (!shape?.colours.length) all.open = true
     show()
+  }
+
+  function surpriseMe() {
+    // A tree has few choices, so the first try can be just what's there already
+    const now = writeRecipe(recipe)
+    let next = recipe
+    for (let i = 0; i < 20 && writeRecipe(next) === now; i++)
+      next = surprise(recipe.shape, Math.random, plainColours())
+    change(next)
   }
 
   function open(text: string, called?: string) {
@@ -277,7 +292,7 @@ async function start() {
       el(
         'div',
         { className: 'links' },
-        button('Surprise me', () => change(surprise(recipe.shape))),
+        button('Surprise me', surpriseMe),
         button('Start again', () => change(readRecipe(first).recipe)),
       ),
       el(
@@ -304,7 +319,7 @@ async function start() {
       parts,
       el('h3', { textContent: 'Colours' }),
       colours,
-      el('details', {}, el('summary', { textContent: 'Every colour in it' }), every),
+      all,
       el(
         'details',
         {},
@@ -341,7 +356,8 @@ async function start() {
       // Someone's cut the link short, so start as if there wasn't one
     }
     const known =
-      alive.find((one) => one.recipe === text) ?? alive.find((one) => one.id === 'red-fox')
+      alive.find((one) => one.recipe === text) ??
+      alive.find((one) => one.id === 'common-kingfisher')
     if (text && shapeOf(text.split(' ')[0] ?? ''))
       open(text, known?.recipe === text ? known.name : undefined)
     else if (known) open(known.recipe, known.name)
