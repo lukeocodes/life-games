@@ -1,0 +1,27 @@
+kind,id,title
+habitat,rainforest,Tropical and subtropical moist broadleaf forests
+habitat,dry-forest,Tropical and subtropical dry broadleaf forests
+habitat,tropical-pine,Tropical and subtropical coniferous forests
+habitat,broadleaf,Temperate broadleaf and mixed forests
+habitat,conifer,Temperate coniferous forest
+habitat,taiga,Taiga
+habitat,savanna,Savanna
+habitat,steppe,Steppe
+habitat,flooded-grassland,Flooded grasslands and savannas
+habitat,mountain-grassland,Montane grasslands and shrublands
+habitat,tundra,Tundra
+habitat,mediterranean,"Mediterranean forests, woodlands, and scrub"
+habitat,desert,Desert
+habitat,mangrove,Mangrove
+habitat,inshore,Neritic zone
+habitat,offshore,Pelagic zone
+habitat,town,Urban wildlife
+animal,domestic-cattle,Cattle
+animal,domestic-dog,Dog
+animal,feral-goat,Feral goat
+animal,new-forest-pony,New Forest pony
+animal,heraldic-lion,Lion (heraldry)
+animal,unicorn,Unicorn
+animal,welsh-dragon,Welsh Dragon
+animal,wood-warbler,Wood warbler
+animal,elephant-snout-fish,Mormyrus

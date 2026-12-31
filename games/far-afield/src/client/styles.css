@@ -1325,7 +1325,7 @@ canvas.animal {
   font-size: 1rem;
 }
 
-.area summary {
+.area > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1333,22 +1333,22 @@ canvas.animal {
   padding: 0.7rem 0.9rem;
 }
 
-.area summary::before {
+.area > summary::before {
   content: "›";
   color: var(--accent);
   font-size: 1.5rem;
   line-height: 1;
 }
 
-.area[open] summary::before {
+.area[open] > summary::before {
   rotate: 90deg;
 }
 
-.area summary > span:first-child {
+.area > summary > span:first-child {
   flex: 1;
 }
 
-.area summary .soft {
+.area > summary .soft {
   display: block;
 }
 
@@ -1358,6 +1358,72 @@ canvas.animal {
 
 .area li {
   background: var(--paper);
+}
+
+/* Facts about an animal or a habitat, which open where they are */
+.learn {
+  flex: 1 1 100%;
+  border: 0;
+  background: none;
+}
+
+.learn summary {
+  width: fit-content;
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.facts {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  line-height: 1.5;
+}
+
+.facts p {
+  margin: 0;
+}
+
+.facts > p:not(.soft),
+.facts details p {
+  color: var(--ink);
+}
+
+/* Room to read, in a list that's in columns */
+.inside .guide li:has(> div > .learn[open]) {
+  grid-column: 1 / -1;
+}
+
+.facts details p {
+  margin-top: 0.5rem;
+}
+
+.waiting {
+  height: 0.9rem;
+  border-radius: 0.3rem;
+  background: var(--edge);
+}
+
+.waiting:last-child {
+  width: 60%;
+}
+
+.credit a,
+.credit button {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+}
+
+.area .habitat {
+  padding: 0 0.9rem 0.8rem;
 }
 
 /* Quests */
