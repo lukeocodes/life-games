@@ -1,0 +1,21 @@
+id,shop,kind,name,price,about,from_mm,to_mm,strength
+first-camera,camera,camera,First camera,0,"Wide and simple, so get close",28,50,
+everyday-camera,camera,camera,Everyday camera,800,"Zooms a little further, with a grid and a focus box",28,70,
+expedition-camera,camera,camera,Expedition camera,4000,"The widest zoom, with seven focus points",24,90,
+film-camera,camera,camera,Film camera,500,Photos earn 25% more. You see them once the roll is developed,35,50,
+long-lens,camera,lens,Long lens,600,"For anything shy or far off. Fits every camera",55,250,
+close-lens,camera,lens,Close-up lens,450,"For insects, frogs and anything tiny",40,110,
+film-roll,camera,film,Roll of film,50,24 photos for the film camera,,,24
+binoculars,outdoor,tool,Binoculars,150,You can't find small birds without them,,,
+quiet-boots,outdoor,wear,Quiet boots,300,Animals take longer to notice you,,,
+camouflage,outdoor,wear,Camouflage jacket,450,Lets you get closer before anything bolts,,,
+hide,outdoor,tool,Folding hide,900,"Stand still and you vanish. Nothing takes fright",,,
+red-torch,outdoor,tool,Red torch,300,Lights the way at night without scaring anything,,,
+bicycle,outdoor,tool,Bicycle,450,Twice as fast on the maps you walk,,,
+first-rod,outdoor,rod,First rod,150,"For rivers, lakes and the beach",,,6
+strong-rod,outdoor,rod,Strong sea rod,900,Lands the biggest fish in the sea,,,10
+lures,outdoor,tool,Better lures,120,Fish bite sooner,,,
+passport,passport,paper,Passport,250,You need it to fly to another country,,,
+small-boat,harbour,boat,Small boat,1000,For the water near port,,,1
+harbour-boat,harbour,boat,Harbour boat,5000,Goes further out,,,2
+ocean-boat,harbour,boat,Ocean boat,20000,Goes to the deep sea,,,3

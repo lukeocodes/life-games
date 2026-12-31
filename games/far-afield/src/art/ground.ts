@@ -30,8 +30,31 @@ export function drawGround(
   layer(land.patches[0], 146, 'g1')
   layer(land.patches[1], 158, 'g3')
 
+  const { paved } = land
+  if (paved)
+    for (const [x, y, tile] of tilesIn(land, px, py, 0)) {
+      if (!paved[tile]) continue
+      context.fillStyle = colour('pave')
+      context.fillRect(x * TILE, y * TILE, TILE + 0.6, TILE + 0.6)
+      context.fillStyle = colour('paveL')
+      // Slabs, laid like bricks
+      for (let row = 0; row < 2; row++) {
+        const shift = row ? 8 : 0
+        for (let slab = 0; slab < 2; slab++)
+          if (roll(seed + 97, x * 2 + slab, y * 2 + row, 5) < 2)
+            context.fillRect(x * TILE + slab * 16 + shift / 2, y * TILE + row * 16, 15, 15)
+      }
+      context.fillStyle = colour('paveS')
+      for (const [side, dx, dy] of [
+        ['down', 0, 1],
+        ['up', 0, -1],
+      ] as const)
+        if (!paved[(y + dy) * land.size + x + dx])
+          context.fillRect(x * TILE, side === 'down' ? (y + 1) * TILE - 5 : y * TILE, TILE + 0.6, 5)
+    }
+
   for (const [x, y, tile] of tilesIn(land, px, py, 1)) {
-    if (land.path[tile]) continue
+    if (land.path[tile] || paved?.[tile]) continue
     const kind = roll(seed + 90, x, y, 100)
     const tx = x * TILE + roll(seed + 91, x, y, TILE)
     const ty = y * TILE + roll(seed + 92, x, y, TILE)
@@ -69,6 +92,10 @@ export function drawGround(
   layer(land.wet, -4, 'g4')
   layer(land.wet, 0, 'waterL')
   layer(land.wet, 5, 'water')
+  if (palette.deep) {
+    layer(land.wet, 40, 'deep')
+    ripples(context, land, seed, px, py, colour('waterL'))
+  }
 
   // Boards wherever a path crosses water
   for (const [name, width] of [
@@ -82,6 +109,32 @@ export function drawGround(
   context.strokeStyle = colour('plankS')
   context.lineWidth = 2
   context.stroke(trails.boards)
+}
+
+/** Short lines of light on open water */
+function ripples(
+  context: CanvasRenderingContext2D,
+  land: Land,
+  seed: number,
+  px: number,
+  py: number,
+  colour: string,
+) {
+  context.strokeStyle = colour
+  context.lineWidth = 2.5
+  context.lineCap = 'round'
+  context.globalAlpha = 0.5
+  context.beginPath()
+  for (const [x, y] of tilesIn(land, px, py, 1)) {
+    if (roll(seed + 98, x, y, 5)) continue
+    const [left, top] = [x * TILE + roll(seed + 99, x, y, 20), y * TILE + 16]
+    const long = 14 + roll(seed + 96, x, y, 22)
+    context.moveTo(left, top)
+    context.quadraticCurveTo(left + long / 4, top - 5, left + long / 2, top)
+    context.quadraticCurveTo(left + (long * 3) / 4, top + 5, left + long, top)
+  }
+  context.stroke()
+  context.globalAlpha = 1
 }
 
 function* tilesIn(land: Land, px: number, py: number, over: number) {
@@ -258,18 +311,26 @@ export function overhead(land: Land, palette: Palette): HTMLCanvasElement {
     for (let x = 0; x < size; x++) {
       const i = y * (size + 1) + x
       const depth = wet[i] ?? 0
-      const name = land.path[y * size + x]
-        ? 'path'
-        : depth > 0
-          ? 'water'
-          : depth > -12
-            ? 'waterL'
-            : (land.patches[0][i] ?? 0) > 146
-              ? 'g1'
-              : 'g2'
+      const name = land.paved?.[y * size + x]
+        ? 'pave'
+        : land.path[y * size + x]
+          ? 'path'
+          : depth > 0
+            ? palette.deep && depth > 40
+              ? 'deep'
+              : 'water'
+            : depth > -12
+              ? 'waterL'
+              : (land.patches[0][i] ?? 0) > 146
+                ? 'g1'
+                : 'g2'
       dot(name, x, y)
     }
   for (const thing of land.things)
     if (thing.kind === 'tree') dot('leafS', Math.trunc(thing.x / TILE), Math.trunc(thing.y / TILE))
+  for (const door of land.doors ?? [])
+    for (let i = -3; i <= 3; i++)
+      for (let j = -4; j < 0; j++)
+        dot('sign', Math.trunc(door.x / TILE) + i, Math.trunc(door.y / TILE) + j)
   return canvas
 }

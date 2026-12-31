@@ -1,9 +1,15 @@
 import { createSealer } from '@life-games/life/seal'
 import { createLife, LifeError, type Player } from '@life-games/life/server'
+import type { GameData } from '../play/data.ts'
+import type { News, Photo } from '../play/save.ts'
+import { createPlay, type Me, type Turn } from './play.ts'
+import { Refusal } from './refusal.ts'
+import type { Store } from './store.ts'
 
 /**
  * The game's server: a function from a web Request to a web Response, so it runs on any
- * host. It keeps nothing. A session is a sealed note that the page carries.
+ * host. A session is a sealed note that the page carries. Everything a player has is in the
+ * store, and only the rules in `play.ts` can change it.
  */
 
 export type Settings = {
@@ -18,21 +24,22 @@ export type Settings = {
 
 type Session = { accessToken: string; player: Player }
 
-export type SignedIn = { session: string; player: Player }
+/** `me` is null until they've made a character. */
+export type SignedIn = { session: string; player: Player; me: Me | null; now: number }
+/** What every action answers with, besides its own news */
+export type Acted = { me: Me; now: number; news?: News[] }
 
-const LONGEST_BODY = 4_000
+const LONGEST_BODY = 8_000
+const PAGE = 24
 
-class Refusal extends Error {
-  readonly status: number
-  readonly code: string
-  constructor(status: number, code: string) {
-    super(code)
-    this.status = status
-    this.code = code
-  }
+export type Options = {
+  data: GameData
+  store: Store
+  fetch?: typeof fetch
+  clock?: () => number
 }
 
-export function createApp(settings: Settings, options: { fetch?: typeof fetch } = {}) {
+export function createApp(settings: Settings, options: Options) {
   for (const name of [
     'LIFE_API',
     'LIFE_CLIENT_ID',
@@ -41,14 +48,44 @@ export function createApp(settings: Settings, options: { fetch?: typeof fetch } 
   ] as const)
     if (!settings[name]) throw new Error(`Set ${name}`)
 
+  const { data, store, clock = Date.now } = options
   const sealer = createSealer(settings.SESSION_SECRET)
+  const play = createPlay(data, sealer, settings.SESSION_SECRET)
   const life = createLife({
     api: settings.LIFE_API,
     clientId: settings.LIFE_CLIENT_ID,
     clientSecret: settings.LIFE_CLIENT_SECRET,
     tokenUrl: settings.LIFE_TOKEN_URL || undefined,
-    ...options,
+    ...(options.fetch ? { fetch: options.fetch } : {}),
   })
+
+  async function sessionOf(request: Request): Promise<Session> {
+    const sealed = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
+    const session = await sealer.open<Session>('session', sealed, clock())
+    if (!session) throw new Refusal(401, 'signed_out')
+    return session
+  }
+
+  /** Load a save, do one thing to it, and keep it. Nothing is kept if anything goes wrong. */
+  async function act(
+    player: string,
+    action: string,
+    run: (turn: Turn) => Promise<object>,
+    body: Record<string, unknown>,
+  ): Promise<Acted> {
+    // If another tab got in first, start again from what it left
+    for (let tries = 0; tries < 3; tries++) {
+      const kept = await store.load(player)
+      if (!kept) throw new Refusal(409, 'no_save')
+      const turn: Turn = { player, save: kept.save, body, now: clock(), photos: [] }
+      play.ready(turn.save, turn.now, action)
+      const answer = await run(turn)
+      if (!(await store.keep(player, turn.save, kept.version))) continue
+      if (turn.photos.length) await store.addPhotos(player, turn.photos)
+      return { ...answer, me: play.view(turn.save), now: turn.now }
+    }
+    throw new Refusal(409, 'busy')
+  }
 
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
     'POST /api/session': async (request): Promise<SignedIn> => {
@@ -58,10 +95,64 @@ export function createApp(settings: Settings, options: { fetch?: typeof fetch } 
       const token = await life.exchangeCode(code, codeVerifier)
       const player = await life.player(token.accessToken)
       const session: Session = { accessToken: token.accessToken, player }
-      const expiresAt = Date.now() + token.expiresInSeconds * 1000
-      return { session: await sealer.seal('session', session, expiresAt), player }
+      const expiresAt = clock() + token.expiresInSeconds * 1000
+      const kept = await store.load(player.id)
+      return {
+        session: await sealer.seal('session', session, expiresAt),
+        player,
+        me: kept ? play.view(kept.save) : null,
+        now: clock(),
+      }
+    },
+
+    'POST /api/start': async (request): Promise<Acted> => {
+      const { player } = await sessionOf(request)
+      const now = clock()
+      const save = play.begin(await bodyOf(request), now)
+      if (!(await store.keep(player.id, save))) throw new Refusal(409, 'have_save')
+      return { me: play.view(save), now }
+    },
+
+    'POST /api/delete': async (request) => {
+      const { player } = await sessionOf(request)
+      if ((await bodyOf(request)).sure !== true) throw new Refusal(400, 'bad_request')
+      await store.remove(player.id)
+      return {}
+    },
+
+    /** A page of the album, from the newest back */
+    'POST /api/photos': async (request): Promise<{ photos: Photo[]; more: boolean }> => {
+      const { player } = await sessionOf(request)
+      const { before, only } = await bodyOf(request)
+      const kept = await store.load(player.id)
+      if (!kept) throw new Refusal(409, 'no_save')
+      const most = kept.save.counts.photos
+      if (typeof only === 'number')
+        return { photos: await store.photos(player.id, [Math.trunc(only)]), more: false }
+      const from = typeof before === 'number' ? Math.min(most, Math.trunc(before) - 1) : most
+      const waiting = new Set(kept.save.film.shots.map(({ n }) => n))
+      const numbers: number[] = []
+      let n = from
+      for (; n > 0 && numbers.length < PAGE; n--) if (!waiting.has(n)) numbers.push(n)
+      return { photos: await store.photos(player.id, numbers), more: n > 0 }
+    },
+
+    /** Everyone's scores. It sends ours first, so that the board is never behind. */
+    'POST /api/board': async (request) => {
+      const { player, accessToken } = await sessionOf(request)
+      const kept = await store.load(player.id)
+      const score = kept?.save.score ?? 0
+      const saved = score
+        ? await life.submitScore(accessToken, score, `far-afield-${kept?.save.began}-${score}`)
+        : undefined
+      return { board: await life.leaderboard(accessToken, 20), scoreId: saved?.id }
     },
   }
+  for (const [name, run] of Object.entries(play.actions))
+    routes[`POST /api/${name}`] = async (request) => {
+      const { player } = await sessionOf(request)
+      return act(player.id, name, run, await bodyOf(request))
+    }
 
   return async function handle(request: Request): Promise<Response> {
     const route = routes[`${request.method} ${new URL(request.url).pathname}`]

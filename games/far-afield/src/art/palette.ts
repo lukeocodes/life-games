@@ -19,6 +19,9 @@ const ALWAYS: Palette = {
   lens: '#1f7f9e',
   plank: '#a27a52',
   plankS: '#6f5138',
+  pave: '#d9c9ae',
+  paveL: '#e3d6be',
+  paveS: '#b7a589',
 }
 
 const NAMES = 'g1 g2 g3 g4 leaf leafS leafL bark water waterL flower path rock rockS'.split(' ')
@@ -78,6 +81,12 @@ const LAND: Record<string, Partial<Record<Season, Palette>>> = {
     ),
   },
 }
+
+const SEA = row(
+  'd9c79a c9b581 a89a72 7f7a60 7fae8c 5b8a72 a9cba9 5a4a48 4f93ae a5d2dc f2efe2 d9c79a 8f979b 6b757b',
+)
+LAND.inshore = { summer: { ...SEA, deep: '#3f84a3' } }
+LAND.offshore = { summer: { ...SEA, water: '#33718f', waterL: '#5f9db5', deep: '#285e7d' } }
 
 export function paletteFor(biome: string, season: Season): Palette {
   const seasons = LAND[biome] ?? {}

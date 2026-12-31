@@ -1,0 +1,46 @@
+id,name,about,rule
+first-photo,First light,Photograph your first animal,photo times=1
+three-star,Pin sharp,Take a three-star photo,photo stars=3 times=1
+ten-sharp,Steady hands,Take ten three-star photos,photo stars=3 times=10
+two-kinds,Good company,Get two species in one photo,photo many=2 times=1
+four-kinds,Crowded frame,Get four species in one photo,photo many=4 times=1
+rare,Worth the wait,Photograph something rare,photo rarity=Rare times=1
+very-rare,Nobody will believe you,Photograph something very rare,photo rarity=Very-rare times=1
+lifetime,Once in a lifetime,Photograph something seen once in a lifetime,photo rarity=Once-in-a-lifetime times=1
+legend,The stories are true,Photograph a legendary animal,photo group=Legendary times=1
+night,Night shift,Photograph ten animals at night,photo when=night times=10
+dusk,Golden hour,Photograph ten animals at dawn or dusk,photo when=dusk times=10
+snow,Cold fingers,Photograph an animal in the snow,photo season=snow times=1
+rains,Weathering it,Photograph ten animals in the rains,photo season=rains times=10
+town,Street wildlife,Photograph ten animals in towns,photo home=town times=10
+insects,Look closer,Photograph ten kinds of insect,species group=Insect times=10
+mammals-10,Fur and four feet,Photograph ten kinds of mammal,species group=Mammal times=10
+mammals-50,Big game,Photograph 50 kinds of mammal,species group=Mammal times=50
+reptiles,Cold blood,Photograph eight kinds of reptile,species group=Reptile times=8
+amphibians,Pond life,Photograph four kinds of amphibian,species group=Amphibian times=4
+birds-10,Beginner birder,Photograph ten kinds of bird,species group=Bird times=10
+birds-50,Birder,Photograph 50 kinds of bird,species group=Bird times=50
+birds-150,Twitcher,Photograph 150 kinds of bird,species group=Bird times=150
+owls,Who goes there,Photograph five kinds of owl,species word=owl times=5
+spots-stripes,Big cats,"Photograph a lion, a leopard and a cheetah",each lion leopard cheetah
+big-five,The five,"Photograph an elephant, a lion, a leopard, a buffalo and a black rhinoceros",each african-elephant-savanna lion leopard african-buffalo black-rhinoceros
+symbols,Four nations,"Photograph a robin, a red deer, a red kite and a red squirrel",each european-robin red-deer red-kite red-squirrel
+first-fish,First catch,Catch a fish,species group=Fish times=1
+fish-20,Angler,Catch 20 kinds of fish,species group=Fish times=20
+giant,The one that didn't get away,Catch a giant,photo group=Fish stars=3 times=1
+big-catch,Bigger than you,Catch a fish over two metres long,photo cm=200 times=1
+sea,All at sea,Photograph an animal from a boat,photo home=sea times=1
+whales,There she blows,Photograph four kinds of whale or dolphin,species word=whale|dolphin|orca|porpoise times=4
+species-25,Field notes,Photograph 25 species,species times=25
+species-100,Hundred up,Photograph 100 species,species times=100
+species-300,Naturalist,Photograph 300 species,species times=300
+maps-10,Off the beaten track,Explore ten maps,maps times=10
+maps-all,Every corner,Explore all 42 maps in the UK and Kenya,maps times=42
+towns-all,Know your way about,Visit all seven towns,towns times=7
+nations,Home nations,"Explore a map in England, Scotland, Wales and Northern Ireland",nations times=4
+kenya,Karibu,Land in Kenya,stamps of=KE times=1
+flights,Frequent flyer,Take ten flights,flights times=10
+patience,Patience,Wait for 48 hours in all,hours times=48
+jobs,Reliable,Finish ten jobs,jobs times=10
+earned,Turning professional,"Earn 10,000 coins in all",earned times=10000
+film,Darkroom,Develop five rolls of film,rolls times=5

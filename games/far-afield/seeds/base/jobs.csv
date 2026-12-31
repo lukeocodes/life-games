@@ -1,0 +1,19 @@
+id,text,rule,pay
+two-kinds,Get two species in one photo,photo many=2 times=1,60
+three-kinds,Get three species in one photo,photo many=3 times=1,150
+sharp-bird,Take a three-star photo of a bird,photo group=Bird stars=3 times=1,90
+sharp-mammal,Take a three-star photo of a mammal,photo group=Mammal stars=3 times=1,60
+five-birds,Photograph birds five times,photo group=Bird times=5,80
+five-mammals,Photograph mammals five times,photo group=Mammal times=5,60
+night,Photograph an animal at night,photo when=night times=2,70
+dawn,Photograph an animal at dawn or dusk,photo when=dusk times=2,60
+insect,Photograph an insect,photo group=Insect times=2,60
+reptile,Photograph a reptile,photo group=Reptile times=1,60
+uncommon,Photograph something uncommon,photo rarity=Uncommon times=2,90
+rare,Photograph something rare,photo rarity=Rare times=1,250
+town,Photograph an animal in a town,photo home=town times=2,30
+water,Photograph an animal at the water's edge,photo home=water times=3,70
+fish,Catch three fish,photo group=Fish times=3,70
+big-fish,Catch a large or giant fish,photo group=Fish stars=2 times=1,120
+film,Take five photos of animals on film,photo film=1 times=5,120
+new-species,Photograph a species you've never photographed,photo new=1 times=3,90

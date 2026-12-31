@@ -11,7 +11,8 @@ export const TILE = 32
 const EDGE = 2
 
 export type Thing = {
-  kind: 'tree' | 'bush' | 'rock' | 'sign'
+  /** `tree`, `bush`, `rock` or `sign`, or in a town, a building or something in the street */
+  kind: string
   /** Which drawing of it to use */
   look: number
   /** Where its foot is, in units */
@@ -34,6 +35,10 @@ export type Land = {
   path: Uint8Array
   /** The tiles of the path to each way out, from the middle or from another path */
   trails: number[][]
+  /** Which tiles are paved, in a town */
+  paved?: Uint8Array
+  /** The way into each building */
+  doors?: { id: string; x: number; y: number }[]
   /** Which tiles nobody can walk on */
   solid: Uint8Array
   /** From the top of the map to the bottom */
@@ -53,6 +58,14 @@ export function grow(map: Pick<MapSeed, 'id' | 'biome' | 'size' | 'sea' | 'nextT
 
   // Water
   const wet = new Int16Array(corners * corners)
+  // One lake that every map has, a little way from the middle
+  const angle = roll(seed + 11, 0, 0, 4)
+  const lakeX = Math.trunc(
+    (size >> 1) + ((angle & 1 ? 1 : -1) * (size >> 2) * (70 + roll(seed + 11, 1, 0, 30))) / 100,
+  )
+  const lakeY = Math.trunc(
+    (size >> 1) + ((angle & 2 ? 1 : -1) * (size >> 2) * (70 + roll(seed + 11, 2, 0, 30))) / 100,
+  )
   const patches: Land['patches'] = [
     new Uint8Array(corners * corners),
     new Uint8Array(corners * corners),
@@ -61,6 +74,9 @@ export function grow(map: Pick<MapSeed, 'id' | 'biome' | 'size' | 'sea' | 'nextT
     for (let x = 0; x < corners; x++) {
       const i = y * corners + x
       let depth = (growth.lakes - noise(seed + 10, x, y, 5)) * 3
+      const fromLake = Math.max(Math.abs(x - lakeX), Math.abs(y - lakeY)) * 3
+      const ragged = (noise(seed + 12, x, y, 3) - 128) >> 4
+      depth = Math.max(depth, ((size >> 4) * 3 + ragged - fromLake) * 6)
       if (growth.river) {
         const bend = noise(seed + 20, x, y, 6) - 128
         depth = Math.max(depth, (growth.river - Math.abs(bend)) * 4)

@@ -1,0 +1,14 @@
+id,town,name,reach,sea,lon,lat,boat
+SEA-01,GB-ENG-T1,Thames Estuary,inshore,Thames Estuary,0.95,51.55,1
+SEA-02,GB-ENG-T1,Southern North Sea,offshore,North Sea,2.4,52.2,2
+SEA-03,GB-SCT-T1,Firth of Forth,inshore,Firth of Forth,-2.9,56.05,1
+SEA-04,GB-SCT-T1,Northern North Sea,offshore,North Sea,0.6,56.9,2
+SEA-05,GB-WLS-T1,Bristol Channel,inshore,Bristol Channel,-3.9,51.35,1
+SEA-06,GB-WLS-T1,Celtic Sea,offshore,Celtic Sea,-7.3,50.6,2
+SEA-07,GB-NIR-T1,Belfast Lough and North Channel,inshore,North Channel,-5.6,54.75,1
+SEA-08,GB-NIR-T1,Irish Sea,offshore,Irish Sea,-5,54,2
+SEA-09,GB-SCT-T2,Shetland Sounds,inshore,Atlantic Ocean,-1.05,60.3,1
+SEA-10,GB-SCT-T2,Atlantic Frontier,offshore,Atlantic Ocean,-4.6,60.7,3
+SEA-11,KE-T2,Mombasa Reefs,inshore,Indian Ocean,39.8,-4.05,1
+SEA-12,KE-T2,Kenyan Bank,offshore,Indian Ocean,40.4,-3.6,2
+SEA-13,KE-T2,Western Indian Ocean,offshore,Indian Ocean,42.8,-4.2,3

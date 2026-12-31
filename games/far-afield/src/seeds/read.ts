@@ -1,5 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import type { MapSeed, PlaceFile, RouteSeed, Side, Topology, TownSeed, WorldFile } from './types.ts'
+import type { GameData } from '../play/data.ts'
+import type {
+  AnimalSeed,
+  MapSeed,
+  PlaceFile,
+  Rarity,
+  RouteSeed,
+  SeaSeed,
+  Side,
+  Topology,
+  TownSeed,
+  WorldFile,
+} from './types.ts'
 
 /** The seeds as written, one list of rows for each file. */
 export type Seeds = ReturnType<typeof readSeeds>
@@ -30,6 +42,12 @@ export function readSeeds(folder = BASE) {
     towns: csv('towns'),
     routes: csv('routes'),
     animals: csv('animals'),
+    wild: csv('wild'),
+    kit: csv('kit'),
+    prices: csv('prices'),
+    jobs: csv('jobs'),
+    achievements: csv('achievements'),
+    sea: csv('sea'),
     settings: json('settings') as { minutesPerGameDay: number },
     world: json('world') as Topology,
     outlines: Object.fromEntries(
@@ -68,6 +86,40 @@ export function worldFile(seeds: Seeds): WorldFile {
     routes: seeds.routes
       .filter((route) => open.has(placeOf(route.from)) && open.has(placeOf(route.to)))
       .map(({ from = '', to = '', kind }) => ({ from, to, kind: kind as RouteSeed['kind'] })),
+    seas: seeds.sea
+      .filter((sea) => open.has(placeOf(sea.town)))
+      .map((sea) => ({
+        id: sea.id ?? '',
+        town: sea.town ?? '',
+        name: sea.name ?? '',
+        reach: sea.reach as SeaSeed['reach'],
+        sea: sea.sea ?? '',
+        at: [Number(sea.lon), Number(sea.lat)],
+        boat: Number(sea.boat),
+      })),
+    kit: seeds.kit.map((row) => ({
+      id: row.id ?? '',
+      shop: row.shop ?? '',
+      kind: row.kind ?? '',
+      name: row.name ?? '',
+      price: Number(row.price),
+      about: row.about ?? '',
+      mm: [Number(row.from_mm), Number(row.to_mm)],
+      strength: Number(row.strength),
+    })),
+    prices: Object.fromEntries(seeds.prices.map((row) => [row.id, Number(row.coins)])),
+    jobs: seeds.jobs.map(({ id = '', text = '', rule = '', pay }) => ({
+      id,
+      text,
+      rule,
+      pay: Number(pay),
+    })),
+    achievements: seeds.achievements.map(({ id = '', name = '', about = '', rule = '' }) => ({
+      id,
+      name,
+      about,
+      rule,
+    })),
     outline: seeds.world,
     minutesPerGameDay: seeds.settings.minutesPerGameDay,
   }
@@ -88,7 +140,52 @@ export function placeFile(seeds: Seeds, id: string): PlaceFile {
       .filter((nation) => nation.place === id)
       .map(({ id = '', name = '' }) => ({ id, name })),
     maps: seeds.maps.filter((map) => map.place === id).map(mapOf),
+    animals: animalsOf(seeds, id),
   }
+}
+
+/** Everything the rules need, without the outlines. */
+export function gameData(seeds: Seeds): GameData {
+  const { outline: _, ...world } = worldFile(seeds)
+  const places: GameData['places'] = {}
+  for (const id of released(seeds)) {
+    const file = placeFile(seeds, id ?? '')
+    if (file.open) places[id ?? ''] = { maps: file.maps, animals: file.animals }
+  }
+  return { world, places }
+}
+
+/** The wild animals of one place, with what the big list says about each. */
+function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {
+  const all = new Map(seeds.animals.map((animal) => [animal.id, animal]))
+  const words = (text = '') => text.split(' ').filter(Boolean)
+  return seeds.wild
+    .filter((row) => row.place === place)
+    .map((row) => {
+      const animal = all.get(row.id)
+      if (!animal) throw new Error(`${row.id} isn't in animals.csv`)
+      return {
+        id: row.id ?? '',
+        place,
+        name: animal.name ?? '',
+        scientific: animal.scientific_name ?? '',
+        group: animal.group ?? '',
+        rarity: animal.rarity as Rarity,
+        points: Number(animal.points),
+        seen: row.seen ?? '',
+        land: words(row.land),
+        home: words(row.home),
+        active: words(row.active),
+        season: words(row.season),
+        herd: Number(row.herd) || 1,
+        fight: Number(row.fight),
+        shy: Number(row.shy),
+        cm: Number(row.cm),
+        look: row.look ?? '',
+        colours: words(row.colours),
+        maps: words(row.maps),
+      }
+    })
 }
 
 const townOf = (row: Record<string, string>): TownSeed => ({

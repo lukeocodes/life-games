@@ -2,10 +2,24 @@ import { at } from '../world/random.ts'
 
 /** A drawing is a list of strokes and fills in named colours, so a palette can recolour it. */
 export type Mark =
-  | { fill: string; d: string }
-  | { stroke: string; d: string; width: number }
-  /** A flat shape with one shadow along its lower right */
-  | { fill: string; shade: string; body: string[]; dx: number; dy: number }
+  | { fill: string; d: string; alpha?: number }
+  | { stroke: string; d: string; width: number; alpha?: number }
+  /** A flat shape with one shadow along its lower right, and anything on it kept inside its edge */
+  | {
+      fill: string
+      shade: string
+      body: string[]
+      dx: number
+      dy: number
+      /** Moves with the lit part */
+      inner?: Mark[]
+      over?: Mark[]
+    }
+  | { clip: string[]; marks: Mark[] }
+  /** A canvas transform, and what it moves */
+  | { move: [number, number, number, number, number, number]; marks: Mark[] }
+  /** Words on a sign, centred on a point */
+  | { text: string; x: number; y: number; size: number; fill: string }
 export type Palette = Record<string, string>
 
 /** `'c'` makes a point a corner. */
@@ -97,16 +111,28 @@ export const body = (
   shade: string,
   dx: number,
   dy: number,
-): Mark => ({ fill: colour, shade, body: [shapes].flat(), dx, dy })
+  over?: Mark[],
+): Mark => ({ fill: colour, shade, body: [shapes].flat(), dx, dy, ...(over ? { over } : {}) })
 export const dot = (x: number, y: number, r: number, colour: string, ry = r): Mark =>
   fill(`M${x - r} ${y}a${r} ${ry} 0 1 0 ${2 * r} 0a${r} ${ry} 0 1 0 ${-2 * r} 0z`, colour)
 
+/** Another shade of a colour. Below 0 is darker, and above 0 is lighter. */
+export function shade(colour: string, by: number): string {
+  const long = /^#...$/.test(colour) ? colour.replace(/[^#]/g, '$&$&') : colour
+  const n = Number.parseInt(long.slice(1), 16)
+  const parts = [n >> 16, (n >> 8) & 255, n & 255].map((part) =>
+    Math.round(by < 0 ? part * (1 + by) : part + (255 - part) * by),
+  )
+  return `#${parts.map((part) => part.toString(16).padStart(2, '0')).join('')}`
+}
+
+/** Colours are names from the palette, or are written out, as in `#a0522d`. */
 export function paint(
   context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   marks: Mark[],
   palette: Palette,
 ) {
-  const colour = (name: string) => palette[name] ?? '#f0f'
+  const colour = (name: string) => palette[name] ?? (name.startsWith('#') ? name : '#f0f')
   context.lineCap = 'round'
   context.lineJoin = 'round'
   for (const mark of marks) {
@@ -116,17 +142,41 @@ export function paint(
       context.clip(shape)
       context.fillStyle = colour(mark.shade)
       context.fill(shape)
+      context.save()
       context.translate(mark.dx, mark.dy)
       context.fillStyle = colour(mark.fill)
       context.fill(shape)
+      if (mark.inner) paint(context, mark.inner, palette)
       context.restore()
-    } else if ('fill' in mark) {
+      if (mark.over) paint(context, mark.over, palette)
+      context.restore()
+    } else if ('clip' in mark) {
+      context.save()
+      context.clip(new Path2D(mark.clip.join('')))
+      paint(context, mark.marks, palette)
+      context.restore()
+    } else if ('move' in mark) {
+      context.save()
+      context.transform(...mark.move)
+      paint(context, mark.marks, palette)
+      context.restore()
+    } else if ('text' in mark) {
       context.fillStyle = colour(mark.fill)
-      context.fill(new Path2D(mark.d))
+      context.font = `800 ${mark.size}px ui-serif, Georgia, serif`
+      context.textAlign = 'center'
+      context.fillText(mark.text, mark.x, mark.y)
     } else {
-      context.strokeStyle = colour(mark.stroke)
-      context.lineWidth = mark.width
-      context.stroke(new Path2D(mark.d))
+      context.save()
+      if (mark.alpha !== undefined) context.globalAlpha *= mark.alpha
+      if ('fill' in mark) {
+        context.fillStyle = colour(mark.fill)
+        context.fill(new Path2D(mark.d))
+      } else {
+        context.strokeStyle = colour(mark.stroke)
+        context.lineWidth = mark.width
+        context.stroke(new Path2D(mark.d))
+      }
+      context.restore()
     }
   }
 }

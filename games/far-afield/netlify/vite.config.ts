@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
+import { seedData } from '../src/seeds/plugin.ts'
 
 /**
  * Netlify leaves other packages in the workspace out of a function, and they're TypeScript
@@ -7,9 +8,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   root: `${import.meta.dirname}/..`,
   publicDir: false,
+  plugins: [seedData()],
   ssr: { noExternal: true },
   build: {
-    ssr: 'src/server/app.ts',
+    ssr: 'src/server/netlify.ts',
     outDir: 'dist/server',
     rolldownOptions: { output: { entryFileNames: 'app.js' } },
   },

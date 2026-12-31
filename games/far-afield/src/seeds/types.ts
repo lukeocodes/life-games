@@ -37,6 +37,64 @@ export type MapSeed = {
   nextTo: { to: string; side: Side; along: number }[]
 }
 
+/** An animal in one place: what it is, and how to find it there */
+export type AnimalSeed = {
+  id: string
+  place: string
+  name: string
+  scientific: string
+  group: string
+  rarity: Rarity
+  points: number
+  /** `walk`, `binoculars`, `rod` or `boat` */
+  seen: string
+  /** Landscapes, and `coast` or `town` */
+  land: string[]
+  /** The kinds of spot it's found in */
+  home: string[]
+  /** `any`, `day`, `night` or `dusk`, which is dawn as well */
+  active: string[]
+  season: string[]
+  /** How many keep together */
+  herd: number
+  /** How strong a rod it takes to land it */
+  fight: number
+  /** How easily it's frightened. 1 is ordinary */
+  shy: number
+  /** Its length or its height, whichever is more */
+  cm: number
+  look: string
+  colours: string[]
+  /** The starts of ids of maps it's on, or with a `-`, that it isn't */
+  maps: string[]
+}
+export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Very rare' | 'Once in a lifetime'
+
+export type KitSeed = {
+  id: string
+  shop: string
+  kind: string
+  name: string
+  price: number
+  about: string
+  /** A camera's or a lens's shortest and longest zoom */
+  mm: [number, number]
+  /** A rod's or a boat's strength, or the photos on a roll */
+  strength: number
+}
+export type JobSeed = { id: string; text: string; rule: string; pay: number }
+export type AchievementSeed = { id: string; name: string; about: string; rule: string }
+/** A sea you can reach from a town, and the size of boat it needs */
+export type SeaSeed = {
+  id: string
+  town: string
+  name: string
+  reach: 'inshore' | 'offshore'
+  sea: string
+  at: LonLat
+  boat: number
+}
+
 export type WorldFile = {
   places: PlaceSeed[]
   /** Areas whose status isn't settled. They belong to no place. */
@@ -44,6 +102,11 @@ export type WorldFile = {
   biomes: BiomeSeed[]
   towns: TownSeed[]
   routes: RouteSeed[]
+  seas: SeaSeed[]
+  kit: KitSeed[]
+  prices: Record<string, number>
+  jobs: JobSeed[]
+  achievements: AchievementSeed[]
   outline: Topology
   /** Real minutes for each day in the game */
   minutesPerGameDay: number
@@ -54,5 +117,6 @@ export type OpenPlace = {
   outline: Topology
   nations: { id: string; name: string }[]
   maps: MapSeed[]
+  animals: AnimalSeed[]
 }
 export type PlaceFile = OpenPlace | { open: false; outline: Topology }

@@ -44,7 +44,7 @@ it('grows the same map every time', () => {
   if (!one) throw new Error('No maps')
   expect(print(grow(one))).toBe(print(landOf(one)))
   // If this changes, old photos would too. Raise VERSION in land.ts, then update it.
-  expect(hashOf(maps.map((map) => print(landOf(map))).join())).toMatchInlineSnapshot(`3495212622`)
+  expect(hashOf(maps.map((map) => print(landOf(map))).join())).toMatchInlineSnapshot(`4270227988`)
 })
 
 describe('every open map', () => {

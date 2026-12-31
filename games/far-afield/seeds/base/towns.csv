@@ -141,6 +141,7 @@ GA-T2,GA-01,Oyem,11.583,1.617,town,,yes
 GB-ENG-T1,GB-ENG-07,London,-0.119,51.502,town,LHR,no
 GB-NIR-T1,GB-NIR-03,Belfast,-5.928,54.594,town,BFS,no
 GB-SCT-T1,GB-SCT-06,Edinburgh,-3.219,55.948,town,EDI,no
+GB-SCT-T2,GB-SCT-01,Lerwick,-1.145,60.155,town,LSI,no
 GB-WLS-T1,GB-WLS-04,Cardiff,-3.168,51.483,town,CWL,no
 GD-T1,GD-02,Saint George's,-61.742,12.053,town,GND,yes
 GE-T1,GE-07,Tbilisi,44.789,41.727,town,TBS,yes

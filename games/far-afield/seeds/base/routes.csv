@@ -8,3 +8,4 @@ fly-nairobi-mombasa,KE-T1,KE-T2,flight,,no
 rail-london-cardiff,GB-ENG-T1,GB-WLS-T1,train,,no
 rail-london-edinburgh,GB-ENG-T1,GB-SCT-T1,train,,no
 rail-nairobi-mombasa,KE-T1,KE-T2,train,https://krc.co.ke/madaraka-express-passenger-service/,no
+fly-edinburgh-lerwick,GB-SCT-T1,GB-SCT-T2,flight,https://www.loganair.co.uk,no

@@ -1,6 +1,7 @@
 import { gameApi, pretendLifePlugin } from '@life-games/dev/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
-import { seedFiles } from './src/seeds/plugin.ts'
+import { seedData, seedFiles } from './src/seeds/plugin.ts'
+import { gameData, readSeeds } from './src/seeds/read.ts'
 import { headersFor } from './src/server/headers.ts'
 
 const PRETEND_PORT = 4402
@@ -29,11 +30,20 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       netlifyHeaders(lifeOrigin),
       seedFiles(),
+      seedData(),
       gameApi(async (load) => {
         const { createApp } = (await load(
           '/src/server/app.ts',
         )) as typeof import('./src/server/app.ts')
-        return createApp(settings as Parameters<typeof createApp>[0])
+        const { createMemoryStore } = (await load(
+          '/src/server/store.ts',
+        )) as typeof import('./src/server/store.ts')
+        // Kept in a file, so that saves last from one day to the next
+        const store = createMemoryStore(`${import.meta.dirname}/.saves/players.json`)
+        return createApp(settings as Parameters<typeof createApp>[0], {
+          data: gameData(readSeeds()),
+          store,
+        })
       }),
       settings.LIFE_ORIGIN === PRETEND.LIFE_ORIGIN &&
         pretendLifePlugin(PRETEND_PORT, {

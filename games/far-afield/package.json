@@ -9,7 +9,8 @@
     "test:browser": "node browser/play.ts"
   },
   "dependencies": {
-    "@life-games/life": "workspace:*"
+    "@life-games/life": "workspace:*",
+    "@netlify/blobs": "^11.1.15"
   },
   "devDependencies": {
     "@life-games/dev": "workspace:*",

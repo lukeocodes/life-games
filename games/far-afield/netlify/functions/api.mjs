@@ -1,10 +1,10 @@
 // The build makes this file. See netlify/vite.config.ts.
-import { createApp } from '../../dist/server/app.js'
+import { createNetlifyApp } from '../../dist/server/app.js'
 
 const { LIFE_API, LIFE_CLIENT_ID, LIFE_CLIENT_SECRET, LIFE_TOKEN_URL, SESSION_SECRET } = process.env
 
 /** The whole server. Netlify calls it with a web Request, which is all it needs. */
-export default createApp({
+export default createNetlifyApp({
   LIFE_API,
   LIFE_CLIENT_ID,
   LIFE_CLIENT_SECRET,
