@@ -1,6 +1,6 @@
 import type { MapSeed, PlantSeed, Side } from '../seeds/types.ts'
 import { GROWTH } from './biomes.ts'
-import { growingOn } from './plants.ts'
+import { growingOn, type Low, lowOn } from './plants.ts'
 import { hashOf, noise, roll } from './random.ts'
 
 /** Raise this when a change here would move anything, so that old photos keep their landscape. */
@@ -49,6 +49,8 @@ export type Land = {
   /** From the top of the map to the bottom */
   things: Thing[]
   ways: Way[]
+  /** Which grasses and flowers grow on each tile */
+  low?: Low
   /** Where someone stands if they didn't walk in */
   start: { x: number; y: number }
 }
@@ -193,7 +195,7 @@ export function grow(
     x: (middle % size) * TILE + TILE / 2,
     y: Math.trunc(middle / size) * TILE + TILE / 2,
   }
-  return { size, wet, patches, path, trails, solid, things, ways, start }
+  return { size, wet, patches, path, trails, solid, things, ways, start, low: lowOn(plants, map) }
 }
 
 /** The tile for a way out's sign: a little way in, and off the path. */
@@ -358,4 +360,31 @@ export function blocked(land: Land, x: number, y: number): boolean {
     if (land.solid[ty * land.size + tx]) return true
   }
   return false
+}
+
+/** 1 for each tile of water that joins the edge of the map. */
+export function seaTiles({ size, wet }: Pick<Land, 'size' | 'wet'>): Uint8Array {
+  const sea = new Uint8Array(size * size)
+  const queue: number[] = []
+  const add = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= size || y >= size) return
+    const tile = y * size + x
+    if (sea[tile] || (wet[y * (size + 1) + x] ?? 0) <= 0) return
+    sea[tile] = 1
+    queue.push(tile)
+  }
+  for (let i = 0; i < size; i++) {
+    add(i, 0)
+    add(i, size - 1)
+    add(0, i)
+    add(size - 1, i)
+  }
+  for (const tile of queue) {
+    const [x, y] = [tile % size, Math.floor(tile / size)]
+    add(x + 1, y)
+    add(x - 1, y)
+    add(x, y + 1)
+    add(x, y - 1)
+  }
+  return sea
 }

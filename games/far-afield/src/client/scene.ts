@@ -207,7 +207,7 @@ export class Scene {
         const brush = piece.getContext('2d') as CanvasRenderingContext2D
         const scale = piece.width / long
         brush.setTransform(scale, 0, 0, scale, -px * long * scale, -py * long * scale)
-        drawGround(brush, this.land, seed, this.palette, px, py)
+        drawGround(brush, this.land, seed, this.palette, this.season, px, py)
       }
       // Keep the ones used last
       this.pieces.delete(key)
@@ -530,21 +530,30 @@ export function catchItems(
 }
 
 /** A clump of long grass, or of flowers, that an animal could be in */
-export function clumpItem(
+export function clumpItems(
   scene: Scene,
   kind: 'grass' | 'flowers',
+  spot: { x: number; y: number },
   look: number,
   x: number,
   y: number,
   sway: number,
-): Item {
-  return {
-    key: `${kind}${look}`,
-    drawing: () => ({ marks: townThing(kind, look) ?? [], palette: scene.palette }),
-    reach: TOWN_REACH[kind] ?? [60, 60, 60, 6],
-    x,
-    y,
-    scale: 0.9,
-    sway,
-  }
+): Item[] {
+  const { season } = scene
+  // All one kind, whichever grows where the animal is
+  const [tx, ty] = [Math.floor(spot.x / TILE), Math.floor(spot.y / TILE)]
+  const name = kind === 'grass' ? 'grass' : 'flower'
+  const plant = scene.land.low?.(name, 'clump', tx, ty, season)
+  if (!plant) return []
+  return [
+    {
+      key: `clump ${plant.id}${look}`,
+      drawing: () => drawLiving(plant.look, plant.colours, { season, seed: look }),
+      reach: plantReach(plant.look, look),
+      x,
+      y,
+      scale: 0.9,
+      sway,
+    },
+  ]
 }

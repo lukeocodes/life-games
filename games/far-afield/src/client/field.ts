@@ -6,7 +6,7 @@ import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spot
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Land } from '../world/land.ts'
 import type { Context } from './context.ts'
-import { animalItem, clumpItem, type Item, type Scene, type View } from './scene.ts'
+import { animalItem, clumpItems, type Item, type Scene, type View } from './scene.ts'
 import { isCalm } from './settings.ts'
 import { play } from './sound.ts'
 
@@ -262,11 +262,12 @@ export class Field {
       const sway = rustle + this.wind()[0] * 0.09 * gust
       if (spot.kind === 'grass') {
         list.push(
-          clumpItem(scene, 'grass', spot.i % 3, spot.x - 26, spot.y - 10, sway),
-          clumpItem(scene, 'grass', (spot.i + 1) % 3, spot.x + 28, spot.y - 6, -sway),
+          ...clumpItems(scene, 'grass', spot, spot.i % 3, spot.x - 26, spot.y - 10, sway),
+          ...clumpItems(scene, 'grass', spot, (spot.i + 1) % 3, spot.x + 28, spot.y - 6, -sway),
         )
-        if (busy) list.push(clumpItem(scene, 'grass', (spot.i + 2) % 3, spot.x, spot.y + 4, sway))
-      } else list.push(clumpItem(scene, 'flowers', spot.i % 3, spot.x, spot.y - 6, sway))
+        if (busy)
+          list.push(...clumpItems(scene, 'grass', spot, (spot.i + 2) % 3, spot.x, spot.y + 4, sway))
+      } else list.push(...clumpItems(scene, 'flowers', spot, spot.i % 3, spot.x, spot.y - 6, sway))
     }
     for (const group of this.groups) list.push(...this.itemsOf(group, now))
     return list

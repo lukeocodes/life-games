@@ -147,6 +147,11 @@ const WINGS = 'ragged eyes spots bands tips tails'
 const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
 const TRUNKS = 'straight leaning forked spreading many buttress bottle stilts twisted'
 const TIMES = 'always spring summer autumn winter dry rains'
+const SIZES: Part[] = [
+  { word: 'tall', name: 'Height', range: [0.3, 1.8, 1] },
+  { word: 'wide', name: 'Width', range: [0.4, 1.4, 1] },
+  { word: 'full', name: 'How many', range: [0.2, 1.6, 1] },
+]
 /** A tree or a bush. What time of year it is isn't here, because the same one stands all year. */
 const plant = (name: string, usual: string) =>
   shape(
@@ -367,6 +372,29 @@ export const SHAPES: Record<string, Shape> = {
 
   tree: plant('Tree', 'straight'),
   bush: plant('Bush', 'many'),
+  grass: shape(
+    'plant',
+    'Plants',
+    'Grass or reed',
+    'Stalks #8a9a4a, Blades #5f9a3f, Heads #d9c08a',
+    '',
+    choice('blades', 'Blades', 'fine broad arching stiff'),
+    choice('head', 'Head', 'none plume spike oats seeds tufts bulrush mop'),
+    choice('blooms', 'In flower', TIMES),
+    ...SIZES,
+  ),
+  flower: shape(
+    'plant',
+    'Plants',
+    'Flower or fern',
+    'Stems #5f8038, Leaves #5f9a3f, Petals #fbf4e4, Middle #f3c145, Autumn leaves #b08d45',
+    '',
+    choice('stem', 'Stem', 'straight arching branched none'),
+    choice('leaves', 'Leaves', 'blade broad fern rosette pads none'),
+    choice('head', 'Flower', 'daisy cup trumpet bell spike umbel ball star none'),
+    choice('blooms', 'In flower', TIMES),
+    ...SIZES,
+  ),
 
   person: shape(
     'person',

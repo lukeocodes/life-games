@@ -31,7 +31,7 @@ describe('every plant', () => {
           expect(Number(value), `${id} ${each}`).toBeLessThanOrEqual(part.range[1])
         }
       }
-      expect(colours.length, id).toBeGreaterThanOrEqual(4)
+      expect(colours.length, id).toBeGreaterThanOrEqual(3)
       for (const colour of colours) expect(colour, id).toMatch(/^#[0-9a-f]{6}$/)
     }
   })
@@ -44,7 +44,9 @@ describe('every plant', () => {
         expect(draw(), id).toEqual({ marks, box, palette })
         expect(box.every(Number.isFinite), id).toBe(true)
         expect(JSON.stringify(marks), id).not.toMatch(/NaN|undefined|null/)
-        expect(box[1], id).toBeLessThan(-20)
+        // One that isn't out may have nothing to show
+        if (!marks.length) continue
+        expect(box[1], id).toBeLessThan(-5)
         expect(Math.abs(box[3]), id).toBeLessThan(16)
       }
   })
@@ -64,6 +66,24 @@ it('gives every map and town plants that grow there', () => {
     const kinds = new Set(grown.map(({ plant }) => plant?.id))
     // Hardly any trees grow in Shetland or the Hebrides
     expect(kinds.size, id).toBeGreaterThanOrEqual(where.kind === 'town' ? 3 : 5)
-    for (const { plant } of grown) expect(plant?.biomes, id).toContain(where.grows)
+    for (const { kind, plant } of grown) {
+      expect(plant?.look.split(' ')[0], id).toBe(kind)
+      expect(plant?.biomes, id).toContain(where.grows)
+    }
+  }
+})
+
+it('has something to hide in everywhere, whatever the time of year', () => {
+  for (const id of [...guide.maps.keys(), ...guide.towns.keys()]) {
+    const where = whereIs(guide, id)
+    if (!where || where.kind === 'sea') continue
+    const { low } = landAt(guide, where)
+    for (const season of ['spring', 'summer', 'autumn', 'winter', 'snow', 'dry', 'rains'] as const)
+      for (const kind of ['grass', 'flower'] as const) {
+        const plant = low?.(kind, 'clump', 9, 9, season)
+        expect(plant, `${id} ${kind} ${season}`).toBeDefined()
+        const { marks } = drawLiving(plant?.look ?? '', plant?.colours ?? [], { season })
+        expect(marks.length, `${id} ${plant?.id} ${season}`).toBeGreaterThan(0)
+      }
   }
 })

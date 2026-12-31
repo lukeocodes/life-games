@@ -6,7 +6,7 @@ import { membersOf } from '../play/meet.ts'
 import type { Photo } from '../play/save.ts'
 import type { SpotKind } from '../play/spots.ts'
 import type { Land } from '../world/land.ts'
-import { animalItem, catchItems, clumpItem, type Item, personItem, Scene } from './scene.ts'
+import { animalItem, catchItems, clumpItems, type Item, personItem, Scene } from './scene.ts'
 
 /** How faintly a photo shows whatever the person taking it was under or behind */
 export const FAINT = 0.16
@@ -74,10 +74,11 @@ export function drawPhoto(
         items.push(animalItem(member, animal.colours, drawings))
       if (kind === 'grass')
         items.push(
-          clumpItem(scene, 'grass', 0, sx - 26, sy - 10, 0),
-          clumpItem(scene, 'grass', 1, sx + 28, sy - 6, 0),
+          ...clumpItems(scene, 'grass', { x: sx, y: sy }, 0, sx - 26, sy - 10, 0),
+          ...clumpItems(scene, 'grass', { x: sx, y: sy }, 1, sx + 28, sy - 6, 0),
         )
-      if (kind === 'flowers') items.push(clumpItem(scene, 'flowers', 0, sx, sy - 6, 0))
+      if (kind === 'flowers')
+        items.push(...clumpItems(scene, 'flowers', { x: sx, y: sy }, 0, sx, sy - 6, 0))
     }
   const view = { x: x - w / 2, y: y - tall / 2, wide: w, tall }
   context.setTransform(dots, 0, 0, dots, -view.x * dots, -view.y * dots)

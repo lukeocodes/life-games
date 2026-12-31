@@ -46,7 +46,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
 
-**So are trees.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. The season changes them. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
+**So is everything that grows.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. Grasses and flowers have base blades, stems and heads. The season changes them all. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
 
 **Facts are looked up, not stored.** When someone presses “Learn more”, `src/client/library.ts` asks Wikipedia about the animal's scientific name or the habitat's article, and GBIF for its conservation status. The player's own browser asks, so each player has their own share of Wikipedia's limits, and Wikipedia and GBIF see their IP address. It keeps the plain text of the parts worth reading and drops the rest, links included.
 

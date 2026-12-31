@@ -480,45 +480,10 @@ const STREET: Record<string, (look: number) => Mark[]> = {
   ],
 }
 
-// What gives an animal away
-
-const SIGNS: Record<string, (look: number) => Mark[]> = {
-  /** Long grass, tall enough to hide a lion */
-  grass: (look) => {
-    const chance = dice(look + 300)
-    const blades = (colour: string, n: number, high: number, wide: number): Mark =>
-      line(
-        Array.from({ length: n }, () => {
-          const x = (chance() - 0.5) * wide
-          const tall = high * (0.65 + chance() * 0.45)
-          const lean = (chance() - 0.5) * 22 + x * 0.12
-          return `M${x.toFixed(1)} 0Q${(x + lean * 0.3).toFixed(1)} ${(-tall * 0.6).toFixed(1)} ${(x + lean).toFixed(1)} ${(-tall).toFixed(1)}`
-        }).join(''),
-        colour,
-        4,
-      )
-    return [blades('g4', 24, 50, 74), blades('g3', 26, 44, 80), blades('g1', 14, 38, 70)]
-  },
-  flowers: (look) => {
-    const chance = dice(look + 400)
-    const stems = Array.from({ length: 13 }, () => [
-      (chance() - 0.5) * 70,
-      -16 - chance() * 26,
-    ]) as [number, number][]
-    return [
-      line(stems.map(([x, y]) => `M${x * 0.8} 0Q${x} ${y / 2} ${x} ${y}`).join(''), 'leafS', 2.6),
-      ...stems.flatMap(([x, y], i) => [
-        oval(x, y, 6.5, 5.5, 'flower'),
-        oval(x, y, 2.4, 2.2, i % 2 ? '#f3c145' : '#fbf0d4'),
-      ]),
-    ]
-  },
-}
-
 export function townThing(kind: string, look: number): Mark[] | undefined {
   const front = FRONTS[kind]
   if (front) return [put(front(look), -(BUILDINGS[kind]?.wide ?? 0) / 2, 0)]
-  return (STREET[kind] ?? SIGNS[kind])?.(look)
+  return STREET[kind]?.(look)
 }
 
 const wide = (kind: string, up: number): [number, number, number, number] => {
@@ -543,6 +508,4 @@ export const TOWN_REACH: Record<string, [number, number, number, number]> = {
   board: [54, 134, 54, 4],
   planter: [44, 62, 44, 4],
   busstop: [90, 162, 90, 4],
-  grass: [64, 62, 64, 6],
-  flowers: [46, 52, 46, 6],
 }
