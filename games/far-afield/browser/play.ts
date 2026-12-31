@@ -261,14 +261,19 @@ try {
   })
 
   await step('finds an animal and photographs it', async () => {
-    const [spot] = mapOf('GB-ENG-07').spots
+    const { land, spots } = mapOf('GB-ENG-07')
+    const [spot] = spots
     assert(spot)
-    // Come at it from downwind, or it smells them coming
+    // Come at it from downwind and not past it, or it smells or hears them
     const wind = await game.locator('.log').getByText('Wind from the').last().innerText()
     const right = /west/.test(wind) ? 1 : /east/.test(wind) ? -1 : 0
     const down = /north/.test(wind) ? 1 : /south/.test(wind) ? -1 : 0
-    const far = 90 / Math.hypot(right, down)
-    await walkTo('GB-ENG-07', { x: spot.x + right * far, y: spot.y + down * far }, 50)
+    const from = [0, 0.4, -0.4, 0.8, -0.8]
+      .map((turn) => Math.atan2(down, right) + turn)
+      .map((turn) => ({ x: spot.x + Math.cos(turn) * 120, y: spot.y + Math.sin(turn) * 120 }))
+      .find(({ x, y }) => !land.solid[Math.floor(y / TILE) * land.size + Math.floor(x / TILE)])
+    assert(from, 'Somewhere downwind to stand')
+    await skip((save) => (save.spot = [Math.round(from.x), Math.round(from.y), 1]))
     await game.getByRole('button', { name: 'Raise your camera' }).waitFor()
     await page.waitForTimeout(600)
     await picture('7-found')
