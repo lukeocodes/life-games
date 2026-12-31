@@ -31,8 +31,20 @@ try {
   }
 
   await page.goto(MAKER)
-  await page.getByRole('heading', { name: 'Common kingfisher' }).waitFor()
+  await page.getByRole('heading', { name: 'Horse', exact: true }).waitFor()
   await page.screenshot({ path: `${pictures}/make-start.png`, fullPage: true })
+
+  // A horse with stripes is a zebra, and so is any other base with them
+  const stage = () => page.locator('.stage').innerHTML()
+  const horse = await stage()
+  await page.getByRole('combobox', { name: 'Pattern' }).selectOption('stripes')
+  await page.getByLabel('Pattern colour').fill('#4a90d9')
+  assert.ok((await stage()) !== horse && (await stage()).includes('#4a90d9'))
+  await page.screenshot({ path: `${pictures}/make-horse.png`, fullPage: true })
+  await page.getByRole('button', { name: 'Sea life' }).click()
+  await page.getByRole('button', { name: 'Shark', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Pattern' }).selectOption('rosettes')
+  assert.ok((await page.locator('#maker code').textContent())?.includes('shark pattern=rosettes'))
 
   await page.getByLabel('Search').fill('wildcat')
   await page.getByRole('button', { name: 'European wildcat' }).click()
@@ -75,7 +87,7 @@ try {
   // A person, a plant and a hand-drawn animal, with a surprise each
   for (const name of ['Person', 'English oak', 'Red fox']) {
     await page.getByLabel('Search').fill(name)
-    await page.getByRole('button', { name, exact: true }).click()
+    await page.locator('.found:not(.bases)').getByRole('button', { name }).first().click()
     const before = await page.locator('.stage').innerHTML()
     await page.getByRole('button', { name: 'Surprise me' }).click()
     assert.ok((await page.locator('.stage').innerHTML()) !== before, `${name} stayed the same`)

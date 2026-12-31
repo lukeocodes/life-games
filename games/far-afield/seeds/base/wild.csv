@@ -337,10 +337,10 @@ black-rhinoceros,KE,walk,savanna,grass,day dusk,,1,,.8,320,quad long=1.1 leg=.7 
 northern-giraffe,KE,walk,savanna,open,day,,2,,.5,480,giraffe,#ecd3a0 #a8652f,KE-08 KE-04 KE-10
 reticulated-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,,KE-02 KE-03 KE-05 KE-06 KE-07 KE-10 KE-13 KE-14
 masai-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,#e6cb93 #7d4a26,KE-15 KE-16 KE-17 KE-19 KE-12
-plains-zebra,KE,walk,savanna,open,day,,5,,.7,230,zebra,,
-grevy-s-zebra,KE,walk,savanna,open,day,,3,,.9,260,grevy,,KE-01 KE-02 KE-05 KE-10 KE-13 KE-17
+plains-zebra,KE,walk,savanna,open,day,,5,,.7,230,pony pattern=stripes dark-nose,#f4eee2 #f4eee2 #241f2b,
+grevy-s-zebra,KE,walk,savanna,open,day,,3,,.9,260,pony pattern=fine-stripes dark-nose,#f4eee2 #f4eee2 #241f2b,KE-01 KE-02 KE-05 KE-10 KE-13 KE-17
 lion,KE,walk,savanna,grass,any,,2,,.4,230,lion,,
-leopard,KE,walk,savanna rainforest,grass,night dusk,,1,,1.1,190,leopard,,
+leopard,KE,walk,savanna rainforest,grass,night dusk,,1,,1.1,190,lioness pattern=rosettes pattern-colour=#3a2a26,#e0ab5c #f5e2bb,
 cheetah,KE,walk,savanna,grass,day,,1,,1,190,cheetah,,
 serval,KE,walk,savanna,grass,dusk,,1,,1.1,100,quad cat long=1 leg=1.2 tail=.6 big-ears spots,#d9a55c #f5e6c8 #321,
 caracal,KE,walk,savanna,grass,dusk night,,1,,1.2,95,quad cat long=1 leg=1.1 tail=.6 tufts,#c07c4a #f0dcc0 #321,

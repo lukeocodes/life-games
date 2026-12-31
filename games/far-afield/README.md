@@ -44,7 +44,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look.
 
-**Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats.
+**Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats: `lioness pattern=rosettes` is a leopard, and `pony pattern=stripes` is a zebra. `src/art/patterns.ts` has the coats, and any of them goes on any animal.
 
 **So is everything that grows.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. Grasses and flowers have base blades, stems and heads. The season changes them all. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
 

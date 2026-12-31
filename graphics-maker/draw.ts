@@ -14,14 +14,14 @@ const HELP = `Draw anything alive in Far Afield, or something new, as an SVG or 
 
   pnpm draw red-fox                        Something from the game
   pnpm draw red-fox lion osprey --png      Several at once, as PNGs
-  pnpm draw "quad cat stripes #d9824a"     Something new, from a shape and some words
+  pnpm draw "pony pattern=stripes"         Something new, from a base and some words
   pnpm draw "english-oak season=autumn"    A plant in one season. It shows them all otherwise
   pnpm draw "red-fox #dd6a2a=#4a90d9"      Something from the game, with a colour swapped
   pnpm draw --all --out everything         Everything alive in the game
   pnpm draw --kept                         The ones in graphics-maker, and its README, again
 
   pnpm draw --list                         Everything in the game. Add words to search
-  pnpm draw --shapes                       Every shape. Add a shape to see what it can have
+  pnpm draw --shapes                       Every base. Add one to see what it can have
 
   --png            Make PNGs, not SVGs
   --size 1024      How many pixels a PNG's longest side is
@@ -157,10 +157,11 @@ function shapes() {
   }
   for (const id of positionals) {
     const shape = shapeOf(id) ?? stop(`There's no shape called “${id}”.`)
-    const flags = shape.parts.filter(({ choices, range }) => !choices && !range)
+    const flags = shape.parts.filter(({ choices, range, colour }) => !choices && !range && !colour)
     console.log(`${id}: ${shape.name}`)
     if (flags.length) console.log(`  ${flags.map(({ word }) => word).join(' ')}`)
-    for (const { word, range, choices, many } of shape.parts) {
+    for (const { word, range, choices, many, colour } of shape.parts) {
+      if (colour) console.log(`  ${word}=${colour}`)
       if (range) console.log(`  ${word}=${range[2]}  from ${range[0]} to ${range[1]}`)
       if (choices)
         console.log(

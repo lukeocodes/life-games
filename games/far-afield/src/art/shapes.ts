@@ -1,3 +1,4 @@
+import { HORNED, PATTERN_INK, PATTERNS } from './patterns.ts'
 import { CHOICES, type Facing } from './person.ts'
 
 /** One thing to choose about a drawing. With no `choices` and no `range`, it's either there or not. */
@@ -11,6 +12,8 @@ export type Part = {
   many?: true
   /** The least, the most and the usual */
   range?: [number, number, number]
+  /** It's a colour, and this is the usual one */
+  colour?: string
 }
 /** One base drawing, and everything that can be changed about it */
 export type Shape = {
@@ -71,6 +74,7 @@ const animal = (
       range,
     })),
     ...parts,
+    ...EXTRAS,
   )
 
 /** Some words mean a number for one shape, and yes or no for another */
@@ -112,6 +116,7 @@ const LABELS: Record<string, string> = {
   long: 'Long',
   low: 'Short legs, long body',
   mouse: 'Mouse build',
+  net: 'Giraffe patches',
   paddle: 'Flat tail',
   parrot: 'Parrot beak',
   pecker: 'Clings to trees',
@@ -122,6 +127,7 @@ const LABELS: Record<string, string> = {
   sail: 'Sail',
   sea: 'At home at sea',
   side: 'Dark side',
+  single: 'One, like a unicorn',
   slope: 'Sloping back',
   snout: 'Snout length',
   socks: 'Dark socks',
@@ -140,8 +146,26 @@ const LABELS: Record<string, string> = {
 export const labelFor = (id: string) =>
   LABELS[id] ?? (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll('-', ' ')
 
+/** What every animal can have, however it's drawn */
+export const EXTRAS: Part[] = [
+  {
+    word: 'pattern',
+    name: 'Pattern',
+    choices: [
+      { id: 'own', name: 'As it comes' },
+      { id: 'plain', name: 'Plain' },
+      ...PATTERNS.map((id) => ({ id, name: labelFor(id) })),
+    ],
+  },
+  { word: 'pattern-size', name: 'Pattern size', range: [0.4, 2.5, 1] },
+  { word: 'pattern-colour', name: 'Pattern colour', colour: PATTERN_INK },
+  { word: 'height', name: 'Height', range: [0.5, 1.6, 1] },
+  { word: 'width', name: 'Width', range: [0.5, 1.6, 1] },
+]
+
 const FEATHERS =
   'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333, Legs #665544'
+const HORNS = 'none short back ring lyre straight spiral bull single'
 const UP: [number, number, number] = [0.3, 2, 1]
 const WINGS = 'ragged eyes spots bands tips tails'
 const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
@@ -199,7 +223,7 @@ export const SHAPES: Record<string, Shape> = {
     'Coat #998877, Underside #ddccbb, Markings #241f2b',
     'mouse hare low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears rabbit-ears big-ears short tufts mask rhino tusk beard bib collar quills mane bristle',
     { long: UP, leg: UP, fat: [0.6, 2, 1], neck: [0.1, 3, 0.8], tail: [0.1, 2, 0.5], snout: UP },
-    choice('horns', 'Horns', 'none short back ring lyre straight spiral bull'),
+    choice('horns', 'Horns', HORNS),
   ),
   monkey: animal(
     'Mammals',
@@ -208,24 +232,29 @@ export const SHAPES: Record<string, Shape> = {
     'baboon big-eyes ears',
   ),
   bat: animal('Mammals', 'Bat', 'Body #664433, Wings #886644, Dark parts #332222', 'ears'),
-  elephant: animal('Mammals', 'Elephant'),
+  elephant: animal('Mammals', 'Elephant', 'Coat #8f8a86, Tusks #f6eedb'),
   giraffe: animal('Mammals', 'Giraffe', 'Coat #f0d9a8, Patches #b25f2c'),
-  buffalo: animal('Mammals', 'Buffalo'),
-  zebra: animal('Mammals', 'Zebra'),
-  grevy: animal('Mammals', 'Zebra with fine stripes'),
-  pony: animal('Mammals', 'Pony', 'Coat #c08a5c, Mane #ead2b4'),
+  buffalo: animal('Mammals', 'Buffalo', 'Coat #5b4a46, Horns #b3a08a'),
+  zebra: animal('Mammals', 'Zebra', 'Coat #f4eee2, Stripes and mane #241f2b'),
+  grevy: animal('Mammals', 'Zebra with fine stripes', 'Coat #f4eee2, Stripes and mane #241f2b'),
+  pony: animal(
+    'Mammals',
+    'Horse',
+    'Coat #c08a5c, Pale parts #ead2b4, Mane and hooves #241f2b',
+    'dark-nose',
+  ),
   deer: animal('Mammals', 'Deer with antlers', 'Coat #b8693a, Pale parts #e6bd8d', 'spots'),
   hind: animal('Mammals', 'Deer', 'Coat #b8693a, Pale parts #e6bd8d', 'spots'),
-  dikdik: animal('Mammals', 'Dik-dik'),
+  dikdik: animal('Mammals', 'Dik-dik', 'Coat #b58a63, Pale parts #f6eedb'),
   lion: animal('Mammals', 'Lion', 'Coat #d9a058, Mane #7e4526'),
-  lioness: animal('Mammals', 'Lioness'),
-  leopard: animal('Mammals', 'Leopard'),
-  cheetah: animal('Mammals', 'Cheetah'),
-  colobus: animal('Mammals', 'Colobus monkey'),
-  fox: animal('Mammals', 'Fox'),
-  badger: animal('Mammals', 'Badger'),
+  lioness: animal('Mammals', 'Lioness', 'Coat #d9a058, Pale parts #f0cf98'),
+  leopard: animal('Mammals', 'Leopard', 'Coat #e0ab5c, Pale parts #f5e2bb, Spots #3a2a26'),
+  cheetah: animal('Mammals', 'Cheetah', 'Coat #e8bd76, Pale parts #f8ead0, Spots #241f2b'),
+  colobus: animal('Mammals', 'Colobus monkey', 'Coat #37333f, Long hair #f7f2e8'),
+  fox: animal('Mammals', 'Fox', 'Coat #dd6a2a, Pale parts #f6eedb, Dark parts #241f2b'),
+  badger: animal('Mammals', 'Badger', 'Coat #8d8c93, Pale parts #f6eedb, Dark parts #241f2b'),
   squirrel: animal('Mammals', 'Squirrel', 'Tail #dc7436, Body #c75a2a'),
-  hedgehog: animal('Mammals', 'Hedgehog'),
+  hedgehog: animal('Mammals', 'Hedgehog', 'Spines #6e5444, Face #cba47b'),
   unicorn: animal('Mammals', 'Unicorn'),
 
   bird: animal(
@@ -264,12 +293,12 @@ export const SHAPES: Record<string, Shape> = {
     'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333',
   ),
   marabou: animal('Birds', 'Marabou stork'),
-  ostrich: animal('Birds', 'Ostrich'),
+  ostrich: animal('Birds', 'Ostrich', 'Feathers #3c3742, Skin #e5a18d'),
   flamingo: animal('Birds', 'Flamingo', 'Body #f49ba4, Wing #d8475f'),
-  starling: animal('Birds', 'Starling'),
-  robin: animal('Birds', 'Robin'),
-  owl: animal('Birds', 'Barn owl'),
-  puffin: animal('Birds', 'Puffin'),
+  starling: animal('Birds', 'Starling', 'Back #1f7f9e, Belly #d2672d'),
+  robin: animal('Birds', 'Robin', 'Back #8d7a58, Breast #e9642b'),
+  owl: animal('Birds', 'Barn owl', 'Back #e0a95c, Pale parts #f6eedb'),
+  puffin: animal('Birds', 'Puffin', 'Back #37333f, Bill and feet #ec6a2c'),
 
   snake: animal(
     'Reptiles and frogs',
@@ -307,7 +336,11 @@ export const SHAPES: Record<string, Shape> = {
     'Shell #667744, Skin #ccbb88, Markings #443322',
     'flat sea hook',
   ),
-  tortoise: animal('Reptiles and frogs', 'Tortoise'),
+  tortoise: animal(
+    'Reptiles and frogs',
+    'Tortoise',
+    'Shell #e7c77f, Markings #4a3526, Skin #c99f58',
+  ),
   chameleon: animal('Reptiles and frogs', 'Chameleon', 'Skin #77b043, Pale parts #c3d564'),
   dragon: animal('Reptiles and frogs', 'Dragon', 'Skin #cc2222, Belly #ee8855, Dark parts #882222'),
 
@@ -426,3 +459,5 @@ export const SHAPES: Record<string, Shape> = {
     ),
   ),
 }
+// Horns fit the hand-drawn heads too
+for (const id of HORNED) SHAPES[id]?.parts.push(choice('horns', 'Horns', HORNS))

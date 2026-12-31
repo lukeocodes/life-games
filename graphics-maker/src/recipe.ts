@@ -81,6 +81,11 @@ export function readRecipe(text: string): { recipe: Recipe; problems: string[] }
       continue
     }
     const part = shape.parts.find((each) => each.word === key)
+    if (part?.colour) {
+      if (value && HEX.test(value)) recipe.parts[key] = longHex(value)
+      else problems.push(`“${key}” is a colour, such as ${key}=#aa5533.`)
+      continue
+    }
     if (part?.range && value) {
       const [least, most] = part.range
       const n = Number(value)
@@ -154,7 +159,9 @@ export function draw(recipe: Recipe, drawings: Drawings): Drawn {
       ...('over' in mark && mark.over ? { over: inked(mark.over) } : {}),
     }))
   const done = inked(marks)
-  return { marks: done, box: picture.box ?? boxOf(done) }
+  // A flower with no stem, leaves or head is nothing at all, which still needs a box
+  const box: Box = done.length ? (picture.box ?? boxOf(done)) : [-50, -100, 50, 0]
+  return { marks: done, box }
 }
 
 /** Every colour in a drawing, in the order it's painted */

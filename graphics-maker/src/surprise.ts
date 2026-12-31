@@ -35,9 +35,18 @@ export function surprise(
 ): Recipe {
   const parts: Recipe['parts'] = {}
   const any = <T>(list: T[]) => list[Math.floor(roll() * list.length)] as T
+  const colour = () => {
+    const [hue, strength, light] = [roll() * 6, 0.2 + roll() * 0.6, 0.25 + roll() * 0.6]
+    const part = (from: number) => {
+      const at = (from + hue) % 6
+      return light * (1 - strength * Math.max(0, Math.min(1, at < 3 ? at - 1 : 5 - at)))
+    }
+    return hex([part(5), part(3), part(1)].map((share) => share * 255))
+  }
   const found = shapeOf(shape)
-  for (const { word, range, choices, many } of found?.parts ?? []) {
-    if (range) {
+  for (const { word, range, choices, many, colour: tint } of found?.parts ?? []) {
+    if (tint) parts[word] = colour()
+    else if (range) {
       const [least, most, usual] = range
       // Nearer to usual than not, so most of them still look like something
       const end = roll() < 0.5 ? least : most
@@ -46,14 +55,6 @@ export function surprise(
       if (roll() < 0.4) parts[word] = any(choices ?? []).id
     } else if (choices) parts[word] = any(choices).id
     else if (roll() < 0.12) parts[word] = ''
-  }
-  const colour = () => {
-    const [hue, strength, light] = [roll() * 6, 0.2 + roll() * 0.6, 0.25 + roll() * 0.6]
-    const part = (from: number) => {
-      const at = (from + hue) % 6
-      return light * (1 - strength * Math.max(0, Math.min(1, at < 3 ? at - 1 : 5 - at)))
-    }
-    return hex([part(5), part(3), part(1)].map((share) => share * 255))
   }
   const colours = (found?.colours ?? []).map(colour)
   const by = 0.1 + roll() * 0.8

@@ -2,7 +2,8 @@ import { bird, duck, fowl, marabou, owl, pelican, raptor, wader } from './birds.
 import { type Box, boxOf } from './box.ts'
 import { COATS } from './coats.ts'
 import { type Look, readLook } from './look.ts'
-import { bat, monkey, quad, seal, whale } from './mammals.ts'
+import { bat, horns, monkey, quad, seal, whale } from './mammals.ts'
+import { hornsOn, patterned } from './patterns.ts'
 import { type Mark, type Palette, shade } from './pen.ts'
 import {
   butterfly,
@@ -80,7 +81,12 @@ const DYES: Record<string, [string, number][][]> = {
     ],
     [
       ['hrsL', 0],
+      ['nose', 0],
       ['mane', 0.1],
+    ],
+    [
+      ['ink', 0],
+      ['ink2', 0.2],
     ],
   ],
   lion: [
@@ -129,6 +135,34 @@ const DYES: Record<string, [string, number][][]> = {
   ],
 }
 for (const id of ['hind', 'spotted']) DYES[id] = DYES.deer ?? []
+/** The rest, more briefly: each colour's coats, and how much lighter or darker they are */
+const MORE_DYES: Record<string, string> = {
+  elephant: 'ele eleL.25 eleM-.12 eleS-.3 eleD-.5, ivory ivoryS-.2',
+  zebra: 'zeb zebS-.2, ink ink2.15',
+  grevy: 'zeb zebS-.2, ink ink2.15',
+  lioness: 'lio lioS-.25, lioL',
+  leopard: 'lep lepS-.2, lepL, lepK lepR.35',
+  cheetah: 'che cheS-.2, cheL, ink',
+  dikdik: 'dik dikL.15 dikS-.25, ivory',
+  buffalo: 'buf bufL.15 bufS-.35, horn hornS-.3',
+  fox: 'fox foxS-.28, ivory, ink',
+  badger: 'bad badL.35 badS-.33, ivory ivoryS-.2, ink',
+  hedgehog: 'hed badS-.2, dikL dikS-.3',
+  ostrich: 'ostB, ost ostS-.18',
+  starling: 'sta staD-.4 staL.3, rufous rufousS-.25',
+  robin: 'rob robS-.25, robR',
+  colobus: 'blk blkL.25, fur furS-.2',
+  puffin: 'blk blkL.25, pufO',
+  owl: 'owl owlS-.2, ivory ivoryS-.2',
+  tortoise: 'torL, torB, tor torS-.35',
+}
+for (const [id, dyes] of Object.entries(MORE_DYES))
+  DYES[id] = dyes.split(', ').map((coats) =>
+    coats.split(' ').map((coat): [string, number] => {
+      const [, name = '', by = 0] = /^([a-zA-Z]+2?)(-?\.\d+)?$/.exec(coat) ?? []
+      return [name, Number(by)]
+    }),
+  )
 
 const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   quad,
@@ -190,25 +224,45 @@ const boxes = new Map<string, Box>()
 /** How much room an animal takes up in its drawing. */
 export function boxFor(text: string, colours: string[]): Box {
   const look = readLook(text)
-  const drawn = DRAWN[drawnAs(look)]
-  if (drawn) return drawn
-  if (look.shape === 'unicorn') return [10, -300, 245, 1]
+  const drawn = look.shape === 'unicorn' ? UNICORN : DRAWN[drawnAs(look)]
+  if (drawn && !CHANGED.some(look.has)) return drawn
   let box = boxes.get(text)
   if (!box) {
-    box = boxOf(SHAPES[look.shape]?.(look, colours) ?? [])
+    box = drawn ?? boxOf(SHAPES[look.shape]?.(look, colours) ?? [])
+    if (drawn && look.has('horns')) {
+      const more = boxOf(hornsOn(drawnAs(look), horns(look.kind('horns'), INK)))
+      box = [0, 1, 2, 3].map((i) =>
+        (i < 2 ? Math.min : Math.max)(box?.[i] ?? 0, more[i] ?? 0),
+      ) as Box
+    }
+    const [wide, high] = [look.size('width', 1), look.size('height', 1)]
+    box = [box[0] * wide, box[1] * high, box[2] * wide, box[3] * high]
     boxes.set(text, box)
   }
   return box
 }
+const UNICORN: Box = [10, -300, 245, 1]
+const INK = '#241f2b'
+/** Words that change how much room a hand-drawn animal takes up */
+const CHANGED = ['horns', 'width', 'height']
 
 /** Everything needed to draw one animal. */
-export function drawAnimal(
-  text: string,
+export function drawAnimal(text: string, colours: string[], all: Drawings): Picture {
+  const look = readLook(text)
+  const { marks, palette } = marksOf(look, colours, all)
+  const [wide, high] = [look.size('width', 1), look.size('height', 1)]
+  return {
+    marks: wide === 1 && high === 1 ? marks : [{ move: [wide, 0, 0, high, 0, 0], marks }],
+    box: boxFor(text, colours),
+    palette,
+  }
+}
+
+function marksOf(
+  look: Look,
   colours: string[],
   { parts, drawings }: Drawings,
-): Picture {
-  const look = readLook(text)
-  const box = boxFor(text, colours)
+): Omit<Picture, 'box'> {
   const whole = (marks: Mark[]): Mark[] =>
     marks.map((mark) => ({
       ...mark,
@@ -217,27 +271,33 @@ export function drawAnimal(
       ...('inner' in mark && mark.inner ? { inner: whole(mark.inner) } : {}),
       ...('over' in mark && mark.over ? { over: whole(mark.over) } : {}),
     }))
-  if (look.shape === 'unicorn')
-    return {
-      marks: unicorn(whole(drawings.pony ?? [])),
-      box,
-      palette: {
-        ...COATS,
-        hrs: '#fbf8f2',
-        hrsS: '#c9c4d6',
-        hrsL: '#ffffff',
-        mane: '#d9cbe8',
-        maneS: '#b3a3cc',
-      },
+  if (look.shape === 'unicorn') {
+    const palette = {
+      ...COATS,
+      hrs: '#fbf8f2',
+      hrsS: '#c9c4d6',
+      hrsL: '#ffffff',
+      nose: '#ffffff',
+      mane: '#d9cbe8',
+      maneS: '#b3a3cc',
     }
+    const horse = patterned(drawings.pony ?? [], 'pony', look, palette, drawings)
+    return { marks: unicorn(whole(horse)), palette }
+  }
   const name = drawnAs(look)
   const drawing = drawings[name]
-  if (!drawing) return { marks: SHAPES[look.shape]?.(look, colours) ?? [], box, palette: {} }
+  if (!drawing) {
+    const marks = SHAPES[look.shape]?.(look, colours) ?? []
+    return { marks: patterned(marks, look.shape, look, {}, drawings), palette: {} }
+  }
   const palette = { ...COATS }
   colours.forEach((colour, i) => {
     for (const [coat, by] of DYES[name]?.[i] ?? []) palette[coat] = shade(colour, by)
   })
-  return { marks: whole(drawing), box, palette }
+  // A pale nose is the only pale thing on a horse's head
+  if (name === 'pony' && look.has('dark-nose')) palette.nose = palette.ink ?? INK
+  const marks = patterned(drawing, name, look, palette, drawings)
+  return { marks: [...hornsOn(name, horns(look.kind('horns'), INK)), ...whole(marks)], palette }
 }
 
 /** How big an animal is on the map. Small ones are drawn bigger than life, so they can be seen. */

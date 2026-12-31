@@ -1,4 +1,5 @@
 import type { Look } from './look.ts'
+import { SINGLE } from './patterns.ts'
 import {
   body,
   curve,
@@ -289,7 +290,7 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   return all
 }
 
-function horns(kind: string, dark: string): Mark[] {
+export function horns(kind: string, dark: string): Mark[] {
   const horn = (joints: Joint[], colour = '#5a4c42') =>
     body(limb(joints), colour, shade(colour, -0.3), -1, -1)
   const pair = (joints: Joint[]) => [
@@ -327,6 +328,8 @@ function horns(kind: string, dark: string): Mark[] {
         [-8, -98, 5],
         [-14, -118, 2],
       ])
+    case 'single':
+      return [horn(SINGLE, '#d8c08a')]
     case 'straight':
       return pair([
         [-2, -16, 9],

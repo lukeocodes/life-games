@@ -4,11 +4,13 @@ import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
 import type { Look } from '../../games/far-afield/src/art/look'
 import { bat, monkey, quad, seal, whale } from '../../games/far-afield/src/art/mammals'
+import { PATTERNS } from '../../games/far-afield/src/art/patterns'
 import type { Mark } from '../../games/far-afield/src/art/pen'
-import { SHAPES } from '../../games/far-afield/src/art/shapes'
+import { EXTRAS, SHAPES } from '../../games/far-afield/src/art/shapes'
 import * as small from '../../games/far-afield/src/art/small'
 import { readSeeds } from '../../games/far-afield/src/seeds/read'
 import { everythingAlive } from './alive'
+import { BASES } from './bases'
 import { fileFor } from './files'
 import { FOLDERS, KEPT, keptIn, withPictures } from './kept'
 import { coloursIn, draw, readRecipe, writeRecipe } from './recipe'
@@ -50,7 +52,12 @@ describe('the list of shapes', () => {
     // Some words are only looked for once another's there
     for (let i = 0; i < 2; i++)
       for (const one of [...asked]) for (const two of [...asked]) ask([one, two])
-    expect(SHAPES[shape]?.parts.map(({ word }) => word).sort()).toEqual([...asked].sort())
+    const extra = EXTRAS.map(({ word }) => word)
+    const listed = SHAPES[shape]?.parts.map(({ word }) => word) ?? []
+    expect(listed.filter((word) => !extra.includes(word)).sort()).toEqual([...asked].sort())
+    // Every animal has the extras, and none of them means something else to it
+    expect(listed).toEqual(expect.arrayContaining(extra))
+    expect(extra.filter((word) => asked.has(word))).toEqual([])
   })
 
   it('knows the colours that each shape starts with', () => {
@@ -66,6 +73,43 @@ describe('the list of shapes', () => {
   it('has every hand-drawn animal', () => {
     const drawn = Object.keys(drawings.drawings).filter((id) => id !== 'spotted')
     expect(drawn.filter((id) => !(id in SHAPES))).toEqual([])
+  })
+})
+
+describe('building up from a base', () => {
+  it('offers every base, and none twice', () => {
+    for (const { recipe } of BASES) expect(readRecipe(recipe).problems, recipe).toEqual([])
+    expect(new Set(BASES.map(({ name }) => name)).size).toBe(BASES.length)
+  })
+
+  it('puts every pattern on every animal', () => {
+    for (const { recipe, group } of BASES) {
+      const [shape = ''] = recipe.split(' ')
+      if (SHAPES[shape]?.kind !== 'animal') continue
+      const plain = svgOf(`${shape} pattern=plain`)
+      for (const pattern of PATTERNS) {
+        const text = `${shape} pattern=${pattern} pattern-colour=#12ab34`
+        const svg = svgOf(text)
+        expect(svg, text).not.toBe(plain)
+        expect(svg, text).toContain('#12ab34')
+        expect(svg, `${text}, ${group}`).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
+      }
+    }
+  })
+
+  it('makes room for horns, and for a new height and width', () => {
+    const box = (text: string) => draw(readRecipe(text).recipe, drawings).box
+    const [left, top, right, bottom] = box('pony')
+    expect(box('pony height=1.5 width=0.5')).toEqual([left / 2, top * 1.5, right / 2, bottom * 1.5])
+    expect(box('pony horns=lyre')[1]).toBeLessThan(top)
+  })
+
+  it('changes the coat of every hand-drawn animal', () => {
+    for (const id of Object.keys(drawings.drawings).filter((id) => id !== 'spotted')) {
+      const colours = SHAPES[id]?.colours ?? []
+      expect(colours.length, id).toBeGreaterThan(0)
+      if (id !== 'tortoise') expect(svgOf(`${id} #12ab34`), id).toContain('#12ab34')
+    }
   })
 })
 
