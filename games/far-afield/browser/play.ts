@@ -306,20 +306,23 @@ try {
     const box = await view.boundingBox()
     assert(box)
     let found = false
-    // On some winds the animal smells them and runs before it's pointed at, so try again
+    // On some winds the animal smells them and runs, so point straight at where it lives, and try again
+    const zoom = box.width / Math.max(560, box.width * 0.86)
+    const from = [box.width / 2 + (spot.x - x) * zoom, box.height / 2 + (spot.y - y + 30) * zoom]
+    const near = [0, -25, 25, -50, 50, -80, 80]
+    const points = near
+      .flatMap((dy) => near.map((dx) => [dx, dy] as const))
+      .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
     search: for (let tries = 0; tries < 4; tries++) {
       await skip((save) => (save.spot = [Math.round(x), Math.round(y), 1]))
       await game.locator('.log', { hasText: 'Found: ' }).waitFor()
       await prompt.getByText('Go into London').waitFor()
       if (!tries) await picture('9-glow-near')
-      for (let py = 0.3; py < 0.75; py += 0.04) {
-        for (let px = 0.25; px < 0.8; px += 0.03) {
-          await page.mouse.move(box.x + box.width * px, box.y + box.height * py)
-          await page.waitForTimeout(25)
-          found = (await prompt.textContent())?.includes('Raise your camera') ?? false
-          if (found) break search
-        }
-        if (await game.locator('.log', { hasText: 'scared off' }).isVisible()) break
+      for (const [dx, dy] of points) {
+        await page.mouse.move(box.x + (from[0] ?? 0) + dx, box.y + (from[1] ?? 0) + dy)
+        await page.waitForTimeout(40)
+        found = (await prompt.textContent())?.includes('Raise your camera') ?? false
+        if (found) break search
       }
     }
     assert(found, 'Pointing at the animal chooses it')
