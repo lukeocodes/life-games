@@ -230,12 +230,37 @@ try {
   })
 
   await step('looks round the shops', async () => {
-    for (const id of ['camera', 'home', 'airport', 'station', 'harbour', 'passport']) {
+    for (const id of [
+      'camera',
+      'home',
+      'airport',
+      'station',
+      'harbour',
+      'passport',
+      'outdoor',
+      'picture',
+    ]) {
       await goIn('GB-ENG-T1', id)
+      await page.waitForTimeout(400)
       await picture(`5-${id}`)
       await tap('Escape')
       await sheet.waitFor({ state: 'hidden' })
     }
+    // The till's always in reach on a phone, and nothing's wider than the screen
+    await page.setViewportSize({ width: 390, height: 780 })
+    for (const id of ['outdoor', 'station', 'passport', 'harbour']) {
+      await goIn('GB-ENG-T1', id)
+      const [room, across] = await sheet
+        .locator('.floor')
+        .evaluate((floor) => [floor.scrollWidth, floor.clientWidth])
+      assert(room === across, `${id} is ${room} wide, in ${across}`)
+      if (id !== 'harbour') {
+        const till = await sheet.locator('.till button').last().boundingBox()
+        assert(till && till.y + till.height <= 780, `The till's off the screen in ${id}`)
+      }
+      await tap('Escape')
+    }
+    await page.setViewportSize({ width: 1200, height: 860 })
     // Walking up to a door and stopping doesn't go in, and tapping the building does
     const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'camera')
     assert(door)
@@ -386,15 +411,24 @@ try {
     await place.getByText('London').waitFor()
     await goIn('GB-ENG-T1', 'picture')
     await picture('10-desk')
-    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
+    await sheet.getByRole('button', { name: /^Sell (it|both|all \d+) for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
     assert((await saved()).coins > 100, 'Selling pays')
   })
 
   await step('buys binoculars and a rod', async () => {
     await goIn('GB-ENG-T1', 'outdoor', (save) => (save.coins = 5000))
-    for (const name of ['Binoculars', 'First rod', 'Better lures', 'Red torch', 'Quiet boots'])
-      await sheet.locator('li', { hasText: name }).getByRole('button', { name: /^Buy/ }).click()
+    for (const name of ['Binoculars', 'First rod', 'Better lures', 'Red torch', 'Quiet boots']) {
+      await sheet.locator('li', { hasText: name }).getByRole('button').click()
+      await sheet.getByRole('button', { name: `Buy ${name} for` }).click()
+      await sheet.locator('.till').getByText('Yours').waitFor()
+    }
+    // Anything can go back before they leave
+    const { coins } = await saved()
+    await sheet.getByRole('button', { name: 'Take it back' }).click()
+    await sheet.getByRole('button', { name: 'Buy Quiet boots for' }).click()
+    await sheet.locator('.till').getByText('Yours').waitFor()
+    assert.equal((await saved()).coins, coins)
     await sheet.locator('li', { hasText: 'First rod' }).getByText('Yours').waitFor()
     await picture('11-shop')
   })
@@ -521,7 +555,12 @@ try {
 
   await step('flies to Kenya, after dark', async () => {
     await goIn('GB-ENG-T1', 'airport', (save) => save.kit.push('passport'))
-    await sheet.locator('li', { hasText: 'Nairobi' }).getByRole('button').click()
+    await sheet
+      .locator('li', { hasText: 'Edinburgh' })
+      .getByRole('button', { name: /^See the way/ })
+      .click()
+    await sheet.getByRole('img', { name: /flight from London to Edinburgh/ }).waitFor()
+    await sheet.locator('li', { hasText: 'Nairobi' }).getByRole('button', { name: /^Fly/ }).click()
     await place.getByText('Nairobi').waitFor()
     await press('Menu')
     await sheet.getByRole('button', { name: /^Wait/ }).click()
@@ -536,7 +575,10 @@ try {
   await step('goes to sea', async () => {
     await goIn('KE-T2', 'harbour', (save) => (save.waited += 15))
     await picture('19-harbour')
-    await sheet.locator('li', { hasText: 'Mombasa Reefs' }).getByRole('button').click()
+    await sheet
+      .locator('li', { hasText: 'Mombasa Reefs' })
+      .getByRole('button', { name: /^Hire/ })
+      .click()
     await place.getByText('Mombasa Reefs').waitFor()
     await page.waitForTimeout(500)
     await picture('20-sea')
@@ -727,7 +769,7 @@ try {
       save.quest.offers = []
     })
     await goIn('KE-T2', 'picture')
-    await sheet.getByRole('button', { name: /^Sell (it|them all) for/ }).click()
+    await sheet.getByRole('button', { name: /^Sell (it|both|all \d+) for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
     await tap('Escape')
     await tap('q')

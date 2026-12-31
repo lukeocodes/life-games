@@ -145,3 +145,11 @@ export function between(from: LonLat, to: LonLat, steps = 48): LonLat[] {
     return [Math.atan2(y, x) / RAD, Math.atan2(z, Math.hypot(x, y)) / RAD]
   })
 }
+
+/** How far it is between two places, in kilometres */
+export function kmBetween([lon, lat]: LonLat, [toLon, toLat]: LonLat): number {
+  const across = Math.sin(((toLon - lon) * RAD) / 2) ** 2
+  const up = Math.sin(((toLat - lat) * RAD) / 2) ** 2
+  const h = up + Math.cos(lat * RAD) * Math.cos(toLat * RAD) * across
+  return 2 * 6371 * Math.asin(Math.sqrt(h))
+}

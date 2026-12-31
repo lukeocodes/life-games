@@ -18,7 +18,8 @@ export type Topology = {
 }
 
 export type PlaceSeed = { id: string; name: string; at: LonLat; maps: number; open: boolean }
-export type TownSeed = { id: string; map: string; name: string; at: LonLat }
+/** `nation` is the name of the part of its country it's in, such as Wales, if it has one */
+export type TownSeed = { id: string; map: string; name: string; nation: string; at: LonLat }
 export type RouteSeed = { from: string; to: string; kind: 'flight' | 'train' }
 export type BiomeSeed = { id: string; name: string; colour: string }
 /** Where to read about something: a Wikipedia title, and for a wild animal its scientific name */
@@ -113,6 +114,21 @@ export type SeaSeed = {
   boat: number
 }
 
+/** A picture of a town's countryside or of a sea, for anywhere that sells the way there */
+export type ViewSeed = {
+  id: string
+  map: string
+  day: number
+  hour: number
+  /** The least it has to show of the map */
+  wide: number
+  tall: number
+  /** What's in it, and how far from its middle. They face right unless they're turned round */
+  animals: { id: string; x: number; y: number; flip: boolean }[]
+  /** A line about a town */
+  about: string
+}
+
 export type WorldFile = {
   places: PlaceSeed[]
   /** Areas whose status isn't settled. They belong to no place. */
@@ -121,6 +137,7 @@ export type WorldFile = {
   towns: TownSeed[]
   routes: RouteSeed[]
   seas: SeaSeed[]
+  views: ViewSeed[]
   kit: KitSeed[]
   prices: Record<string, number>
   jobs: JobSeed[]

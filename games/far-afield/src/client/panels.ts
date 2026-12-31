@@ -1,16 +1,15 @@
 import type { Leaderboard } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
 import { habitatOf, whereIs } from '../play/data.ts'
-import { GROUP_TIMES, SPECIES_TIMES, timesFor, wantsAt } from '../play/desk.ts'
-import { jobsOn, type Photo, progressOf, ruleFrom, worthOf } from '../play/save.ts'
+import { jobsOn, type Photo, progressOf, progressOfJob } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
-import type { AnimalSeed, KitSeed } from '../seeds/types.ts'
+import type { AnimalSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
 import { createGuidebook } from './guidebook.ts'
-import { type IconName, icon, thingIcon } from './icons.ts'
+import { type IconName, icon } from './icons.ts'
 import { createKit } from './kit.ts'
 import { learnMore } from './learn.ts'
 import { createOptions } from './options.ts'
@@ -18,7 +17,8 @@ import { drawPhoto } from './photo.ts'
 import { dressing } from './portrait.ts'
 import { createQuests } from './quests.ts'
 import type { Sheet } from './sheet.ts'
-import { play } from './sound.ts'
+import { indoors, play } from './sound.ts'
+import { storesFor } from './stores/index.ts'
 import { whenSeen } from './when-seen.ts'
 
 /** What a panel can ask the game to do */
@@ -37,7 +37,6 @@ const text = (words: string, className = '') => el('p', { textContent: words, cl
 export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   const { guide, api } = context
   const { world } = guide
-  const itemOf = (id: string) => guide.kit.get(id) as KitSeed
   const nameOfPlace = (id: string) => whereIs(guide, id)?.name ?? id
 
   // Pictures
@@ -81,8 +80,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     return list(
       'jobs',
       ...jobsOn(today.day, world.jobs, kit).map(({ id, text: words, rule, pay }) => {
-        const { times } = ruleFrom(rule)
-        const done = Math.min(times, today.jobs[id] ?? 0)
+        const [done, times] = progressOfJob({ id, rule }, today)
         return row(
           el('strong', { textContent: words }),
           el('span', {
@@ -103,262 +101,15 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
 
   // Shops
 
-  const SHOPS: Record<string, [string, string]> = {
-    camera: ['Camera shop', 'You can take anything back before you leave.'],
-    outdoor: ['Outdoor shop', 'You can take anything back before you leave.'],
-    passport: ['Passport office', 'You need a passport to fly to another country.'],
-    harbour: ['Harbour', ''],
-  }
-
-  function itemRow(item: KitSeed, again: () => void): HTMLElement {
-    const { me } = context
-    const film = item.kind === 'film'
-    const own = !film && me.kit.includes(item.id)
-    const back = me.receipt.includes(item.id)
-    const facts = [
-      item.kind === 'camera' || item.kind === 'lens' ? `${item.mm[0]}–${item.mm[1]} mm` : '',
-      film ? `You have ${count(me.film.rolls, 'roll')}` : '',
-    ].filter(Boolean)
-    const act = async (name: 'buy' | 'refund') => {
-      if (await context.act(name, { id: item.id })) play('coins')
-      again()
-    }
-    const buy = button(`Buy for ${coins(item.price)}`, () => void act('buy'), 'main')
-    buy.disabled = me.coins < item.price
-    return row(
-      thingIcon(item.id),
-      el(
-        'div',
-        {},
-        el('strong', { textContent: item.name }),
-        text([item.about, ...facts].join('. '), 'soft'),
-      ),
-      el(
-        'div',
-        { className: 'links' },
-        own ? el('span', { className: 'tag', textContent: 'Yours' }) : buy,
-        back && button('Take it back', () => void act('refund')),
-      ),
+  const developed = (photos: Photo[], back: () => void) =>
+    sheet.open(
+      'Your film',
+      [el('div', { className: 'album' }, ...photos.map((photo) => albumPhoto(photo, back)))],
+      { back },
     )
-  }
-
-  const purse = () => text(`You have ${coins(context.me.coins)}`, 'purse')
-
-  function openShop(id: string) {
-    const [title, words] = SHOPS[id] ?? ['Shop', '']
-    const again = () => openShop(id)
-    const items = world.kit.filter(({ shop, price }) => shop === id && price > 0)
-    sheet.open(title, [
-      purse(),
-      id === 'harbour' && seas(),
-      id === 'harbour' && el('h3', { textContent: 'Buy a boat' }),
-      words && text(words, 'soft'),
-      list('shop', ...items.map((item) => itemRow(item, again))),
-      id === 'passport' && el('h3', { textContent: 'Your stamps' }),
-      id === 'passport' &&
-        list(
-          'stamps',
-          ...context.me.stamps.map((stamp) =>
-            row(world.places.find((place) => place.id === stamp)?.name ?? stamp),
-          ),
-        ),
-    ])
-  }
-
-  function seas(): HTMLElement {
-    const own = Math.max(
-      0,
-      ...context.me.kit.map((id) => (itemOf(id)?.kind === 'boat' ? itemOf(id).strength : 0)),
-    )
-    const sizes = ['', 'small boat', 'harbour boat', 'ocean boat']
-    return list(
-      'routes',
-      ...guide.seasFrom(context.me.place).map((sea) => {
-        const paid = context.me.quest.tickets.includes(`${context.me.place}>${sea.id}`)
-        const hire = own >= sea.boat || paid ? 0 : (world.prices[`hire-${sea.boat}`] ?? 0)
-        const sail = button(
-          hire
-            ? `Hire ${/^[aeiou]/.test(sizes[sea.boat] ?? '') ? 'an' : 'a'} ${sizes[sea.boat]} for ${coins(hire)}`
-            : 'Set sail',
-          () => void doing.go(sea.id, 'boat').then((went) => went && sheet.close()),
-          'main',
-        )
-        sail.disabled = context.me.coins < hire
-        return row(
-          el(
-            'div',
-            {},
-            el('strong', { textContent: sea.name }),
-            text(sea.reach === 'inshore' ? 'Near port' : 'Out at sea', 'soft'),
-          ),
-          sail,
-        )
-      }),
-    )
-  }
-
-  // The picture desk
-
-  function openDesk() {
-    const { me } = context
-    const { shots } = me.film
-    const { minutesPerGameDay } = guide.world
-    const place = guide.placeOf(me.place)
-    const wants = wantsAt(context.now(), minutesPerGameDay, place, guide.animalsIn(place))
-    const times = (id: string) => timesFor(wants, guide.animals.get(id))
-    const sell = async (n?: number) => {
-      const sold = await context.act('sell', { n, list: wants.list })
-      if (sold) {
-        const words = `Sold ${count(sold.photos, 'photo')} for ${coins(sold.total)}`
-        context.tell(words)
-        context.log.add(words, 'good')
-        play('coins')
-      }
-      openDesk()
-    }
-    const left = Math.max(1, Math.ceil((wants.until - context.now()) / 60_000))
-    const wanted = (name: string, n: number) =>
-      row(
-        el('strong', { textContent: name }),
-        el('span', { className: 'times', textContent: `×${n}` }),
-      )
-    // Each is priced as if it's the only one they sell
-    const photos = me.unsold
-      .map((photo) => ({
-        photo,
-        price: worthOf({ unsold: [photo], today: me.today }, times).prices[0],
-      }))
-      .sort((a, b) => (b.price?.coins ?? 0) - (a.price?.coins ?? 0))
-    const SHOWN = 24
-    sheet.open('Picture desk', [
-      purse(),
-      el(
-        'section',
-        { className: 'card' },
-        el('h3', { textContent: 'Wanted today' }),
-        text(
-          `These pay extra. There’s a new list in ${count(left, 'minute')}, so you can sell now or hold on to a photo until it’s wanted.`,
-        ),
-        list(
-          'shop wanted',
-          ...wants.species.map((id) => wanted(guide.animals.get(id)?.name ?? '', SPECIES_TIMES)),
-          wanted(`Any ${wants.group.toLowerCase()}`, GROUP_TIMES),
-        ),
-      ),
-      el(
-        'section',
-        { className: 'card' },
-        el('h3', {
-          textContent: photos.length
-            ? `${count(photos.length, 'photo')} to sell`
-            : 'Nothing to sell yet',
-        }),
-        text(
-          'The first photo of a species pays a bonus. After that, each new animal and each new group pays a little, and the very same ones pay nothing twice. Everything stays in your album.',
-          'soft',
-        ),
-        photos.length > 0 &&
-          button(
-            `Sell ${photos.length > 1 ? 'them all' : 'it'} for ${coins(worthOf(me, times).total)}`,
-            () => void sell(),
-            'main',
-          ),
-        photos.length > 1 &&
-          list(
-            'shop',
-            ...photos.slice(0, SHOWN).map(({ photo, price }) => {
-              const names = photo.seen.map(([id]) => {
-                const n = times(id)
-                return `${guide.animals.get(id)?.name}${n > 1 ? ` ×${n}` : ''}`
-              })
-              return row(
-                el(
-                  'div',
-                  {},
-                  el('strong', { textContent: names.join(', ') }),
-                  text(
-                    `Usually ${coins(price?.base ?? 0)}${price?.first ? `, and ${price.first} more for a first photo` : ''}`,
-                    'soft',
-                  ),
-                ),
-                button(`Sell for ${coins(price?.coins ?? 0)}`, () => void sell(photo.n)),
-              )
-            }),
-          ),
-        photos.length > SHOWN && text(`And ${count(photos.length - SHOWN, 'more photo')}.`, 'soft'),
-      ),
-      shots > 0 &&
-        el(
-          'section',
-          { className: 'card' },
-          el('h3', { textContent: `${count(shots, 'photo')} on film` }),
-          text('Developing is free, and it finishes the roll.'),
-          button(
-            'Develop them',
-            async () => {
-              const done = await context.act('develop')
-              if (!done) return openDesk()
-              sheet.open(
-                'Your film',
-                [
-                  el(
-                    'div',
-                    { className: 'album' },
-                    ...done.developed.map((photo) => albumPhoto(photo, openDesk)),
-                  ),
-                ],
-                { back: openDesk },
-              )
-            },
-            'main',
-          ),
-        ),
-      el('h3', { textContent: 'Today’s jobs' }),
-      jobs(),
-    ])
-  }
+  const stores = storesFor({ context, sheet, go: doing.go }, developed)
 
   // Getting about
-
-  function openTravel(kind: 'flight' | 'train') {
-    const routes = guide.routesFrom(context.me.place).filter((route) => route.kind === kind)
-    const abroad = (id: string) => guide.placeOf(id) !== guide.placeOf(context.me.place)
-    sheet.open(kind === 'flight' ? 'Airport' : 'Station', [
-      purse(),
-      list(
-        'routes',
-        ...routes.map(({ to, price: full }) => {
-          const paid = context.me.quest.tickets.includes(`${context.me.place}>${to.id}`)
-          const price = paid ? 0 : full
-          const passport = abroad(to.id) && !context.me.kit.includes('passport')
-          const go = button(
-            paid ? 'Use your ticket' : `Go for ${coins(price)}`,
-            () => void doing.go(to.id, kind).then((went) => went && sheet.close()),
-            'main',
-          )
-          go.disabled = passport || context.me.coins < price
-          return row(
-            el(
-              'div',
-              {},
-              el('strong', { textContent: to.name }),
-              text(
-                [
-                  world.places.find((place) => place.id === guide.placeOf(to.id))?.name,
-                  passport && 'you need a passport',
-                ]
-                  .filter(Boolean)
-                  .join(', '),
-                'soft',
-              ),
-            ),
-            go,
-          )
-        }),
-      ),
-      text('Buses are free, from any bus stop.', 'soft'),
-    ])
-  }
 
   function openBus() {
     const { me } = context
@@ -644,11 +395,9 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   /** Go in at a door. */
   function enter(id: string) {
     play('door')
-    if (id === 'picture') openDesk()
-    else if (id === 'home') openHome()
-    else if (id === 'airport') openTravel('flight')
-    else if (id === 'station') openTravel('train')
-    else openShop(id)
+    indoors(true)
+    if (id === 'home') openHome()
+    else stores[id]?.()
   }
 
   return {
