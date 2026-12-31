@@ -3,15 +3,15 @@ import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
 import { poseOf } from '../play/catch.ts'
 import { type Where, whereIs } from '../play/data.ts'
-import { boxAt } from '../play/meet.ts'
+import { boxAt, whenAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
 import { isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE } from '../world/land.ts'
-import { type Place, routeTo } from '../world/route.ts'
 import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
 import type { Answer } from './api.ts'
+import { callers } from './calls.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
@@ -28,6 +28,7 @@ import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
 import type { Taken } from './shots.ts'
 import { around, play } from './sound.ts'
+import { Stick } from './stick.ts'
 
 const WALK = 160
 const RUN = 300
@@ -68,7 +69,7 @@ const SCREENS: [action: string, picture: IconName, name: string][] = [
 /** Which door they come out of after each kind of journey */
 const ARRIVALS: Record<string, string> = { flight: 'airport', train: 'station', port: 'harbour' }
 
-type Box = [left: number, top: number, right: number, bottom: number]
+type Box = readonly [left: number, top: number, right: number, bottom: number]
 type Use = {
   /** How close they have to be */
   reach: number
@@ -78,14 +79,14 @@ type Use = {
   words?: string
   note?: string
   away?: number
-  /** Whether pressing it does it, when it's in reach. Pressing an animal walks towards it instead */
-  tap?: boolean
   act: () => void
 }
 /** Something on the map that can be used */
 type Target = Use & {
   away: number
   box: Box
+  /** Each animal in a group, so that the ground between them isn't one */
+  boxes?: Box[]
   /** Whether something drawn is a part of it */
   lit?: (item: Item) => boolean
   group?: Group
@@ -125,11 +126,7 @@ export class Game {
   private readonly held = new Map<string, string>()
   /** How long they've leaned on a door */
   private pushed = 0
-  /** The door they tapped, to go in once they're there */
-  private bound: string | undefined
-  private route: Place[] = []
-  private finger: Point | undefined
-  private fingerSince = 0
+  private stick!: Stick
   private last = performance.now()
   /** When the last picture was due, and when they last did anything that needs smooth drawing */
   private drawn = 0
@@ -163,6 +160,8 @@ export class Game {
   private windFrom = ''
   private readonly slots = el('div', { className: 'slot-bar' })
   private readonly screens = el('div', { className: 'screens' })
+  /** On a phone, the screens are behind one button */
+  private readonly more = button('', () => this.unfold(), 'more')
   private readonly prompt = button('', () => this.press(this.pressed), 'main prompt')
   /** What the button offered when they put their finger on it */
   private pressed: Target | undefined
@@ -210,6 +209,9 @@ export class Game {
     this.small.onclick = () => {
       this.spread()
     }
+    this.more.append(icon('more'))
+    this.more.setAttribute('aria-label', 'Screens')
+    this.unfold(false)
     this.tracker.onclick = () => this.panels.openQuests()
     this.wind.append(vane())
     this.wind.setAttribute('role', 'img')
@@ -219,14 +221,36 @@ export class Game {
     this.hud = el(
       'div',
       { className: 'hud' },
-      el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky),
-      this.tracker,
+      el(
+        'div',
+        { className: 'side' },
+        el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky),
+        this.tracker,
+        context.log.view,
+      ),
       this.small,
+      this.more,
       this.wind,
       this.shown,
-      context.log.view,
       el('div', { className: 'middle' }, this.note, this.prompt, this.port),
       el('div', { className: 'dock' }, this.slots, this.screens),
+    )
+    let clicked = -Infinity
+    // A second finger doesn't click, so with a thumb on the joystick, buttons need this to work
+    this.hud.addEventListener('pointerup', (event) => {
+      const on = event.target instanceof Element && event.target.closest('button')
+      if (event.isPrimary || event.pointerType !== 'touch' || !on) return
+      on.click()
+      clicked = performance.now()
+    })
+    // Some browsers do click for one, and it shouldn't count twice
+    this.hud.addEventListener(
+      'click',
+      (event) => {
+        const again = event.isTrusted && (event as PointerEvent).pointerType === 'touch'
+        if (again && performance.now() - clicked < 400) event.stopImmediatePropagation()
+      },
+      { capture: true },
     )
     // After a click, keys go back to the game rather than to the button
     this.hud.addEventListener('click', (event) => {
@@ -247,6 +271,7 @@ export class Game {
   pause() {
     this.paused = true
     this.held.clear()
+    this.stick.drop()
     this.hud.hidden = true
     this.finder?.stop()
     this.fishing?.stop()
@@ -300,9 +325,6 @@ export class Game {
     } else if (door) Object.assign(this.me, { x: door.x, y: door.y + 10, facing: 'S' })
     else if (!from && at && !blocked(land, x, y)) Object.assign(this.me, { x, y })
     else Object.assign(this.me, land.start)
-    this.route = []
-    this.bound = undefined
-    this.finger = undefined
     this.name.textContent = where.name
     this.scene.dress(this.moment().day)
     this.drawSmall()
@@ -437,6 +459,7 @@ export class Game {
         open.append(icon(picture), el('kbd', { textContent: key, ariaHidden: 'true' }))
         open.title = `${name} (${key})`
         open.setAttribute('aria-label', name)
+        open.append(el('span', { textContent: name, ariaHidden: 'true' }))
         return open
       }),
     )
@@ -467,10 +490,17 @@ export class Game {
     }
     const screen = screens[action]
     if (!screen) return false
+    this.unfold(false)
     this.held.clear()
     if (screen[0].includes(sheet.title ?? '')) sheet.close()
     else screen[1]()
     return true
+  }
+
+  /** Show the buttons for each screen, on a phone, or put them away. */
+  private unfold(open = !this.screens.classList.contains('open')) {
+    this.screens.classList.toggle('open', open)
+    this.more.setAttribute('aria-expanded', String(open))
   }
 
   /** Make the little map bigger, or small again. They can walk about with it open. */
@@ -532,7 +562,7 @@ export class Game {
     }
     if (this.finder) return this.finder.stop(this.finder.tool === tool ? undefined : tool)
     this.held.clear()
-    this.route = []
+    this.stick.drop()
     this.hud.classList.add('looking')
     this.finder = new Finder(tool, {
       context: this.context,
@@ -586,7 +616,7 @@ export class Game {
     }
     this.finder?.stop()
     this.held.clear()
-    this.route = []
+    this.stick.drop()
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
     this.fishing = new Fishing(this.context, this.me, near.spot, (caught) => {
       this.fishing = undefined
@@ -717,7 +747,6 @@ export class Game {
             reach: 80,
             rank: 1,
             words: 'Look at today’s jobs',
-            tap: true,
             act: () => this.panels.openJobs(),
           })
         else if (thing.kind === 'busstop')
@@ -725,7 +754,6 @@ export class Game {
             reach: 90,
             rank: 1,
             words: 'Take the bus',
-            tap: true,
             act: () => this.panels.openBus(),
           })
       }
@@ -737,8 +765,6 @@ export class Game {
         reach: 95,
         rank: 1,
         words: town ? `Go into ${town.name}` : 'Take the bus',
-        // Walking past it with the mouse shouldn't take them to town
-        tap: !town,
         act: () => (town ? void this.go(town.id, 'walk') : this.panels.openBus()),
       })
     }
@@ -750,6 +776,7 @@ export class Game {
       list.push({
         away: group.away,
         box: [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)],
+        boxes,
         reach: 420,
         rank: 2,
         words: 'Raise your camera',
@@ -768,7 +795,6 @@ export class Game {
         reach: 430,
         rank: 3,
         words: 'Look for the bird',
-        tap: true,
         act: () => this.raise('binoculars'),
       })
     }
@@ -796,7 +822,12 @@ export class Game {
     const [px, py] = [x + point[0] / zoom, y + point[1] / zoom]
     const size = ({ box }: Target) => (box[2] - box[0]) * (box[3] - box[1])
     return targets
-      .filter(({ box }) => px > box[0] - 6 && px < box[2] + 6 && py > box[1] - 6 && py < box[3] + 6)
+      .filter(({ box, boxes = [box] }) =>
+        boxes.some(
+          ([left, top, right, bottom]) =>
+            px > left - 6 && px < right + 6 && py > top - 6 && py < bottom + 6,
+        ),
+      )
       .sort((a, b) => size(a) - size(b))[0]
   }
 
@@ -822,7 +853,7 @@ export class Game {
       this.over && reached.includes(this.over)
         ? this.over
         : reached.sort((a, b) => a.rank - b.rank || a.away - b.away)[0]
-    const cursor = this.over ? 'pointer' : ''
+    const cursor = this.over && reached.includes(this.over) ? 'pointer' : ''
     if (this.view.style.cursor !== cursor) this.view.style.cursor = cursor
   }
 
@@ -889,10 +920,6 @@ export class Game {
           // Walking off, or Escape, puts the rod away
           if (MOVES[action]) this.fishing?.stop()
           this.held.set(event.code, action)
-          if (MOVES[action]) {
-            this.route = []
-            this.bound = undefined
-          }
           if (action === 'up') this.pushIn()
         } else if (event.repeat) return
         else if (action === 'menu' && this.fishing) this.fishing.stop()
@@ -909,53 +936,31 @@ export class Game {
       const box = canvas.getBoundingClientRect()
       return [event.clientX - box.left, event.clientY - box.top]
     }
-    canvas.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (!event.isPrimary || busy()) return
-        this.fishing?.stop()
-        canvas.setPointerCapture(event.pointerId)
-        this.finger = at(event)
-        this.fingerSince = 0
+    this.stick = new Stick(
+      canvas,
+      {
+        busy,
+        // Walking off puts the rod away
+        began: () => {
+          this.fishing?.stop()
+          this.unfold(false)
+        },
+        pressed: (event) => {
+          const target = this.under(at(event), this.targets())
+          if (target && target.away < target.reach) this.press(target)
+        },
       },
-      { signal },
+      signal,
     )
+    this.hud.append(this.stick.view)
     canvas.addEventListener(
       'pointermove',
       (event) => {
-        if (this.finger && event.isPrimary) this.finger = at(event)
         if (event.pointerType === 'mouse') this.mouse = at(event)
       },
       { signal },
     )
     canvas.addEventListener('pointerleave', () => (this.mouse = undefined), { signal })
-    const lift = () => {
-      if (!this.finger) return
-      const pressed = this.under(this.finger, this.targets())
-      if (pressed?.tap && pressed.away < pressed.reach) {
-        this.finger = undefined
-        this.route = []
-        return pressed.act()
-      }
-      this.aim(true)
-      this.finger = undefined
-    }
-    canvas.addEventListener('pointerup', lift, { signal })
-    canvas.addEventListener('pointercancel', () => (this.finger = undefined), { signal })
-  }
-
-  /** Walk to wherever the finger is, and go in if they let go over a building. */
-  private aim(lifted = false) {
-    if (!this.finger) return
-    const { x, y, zoom } = this.frame()
-    const to = { x: x + this.finger[0] / zoom, y: y + this.finger[1] / zoom }
-    // Tapping a building goes to its door
-    const door = this.land.doors?.find(
-      (each) => Math.abs(each.x - to.x) < 120 && to.y < each.y && to.y > each.y - 200,
-    )
-    this.route = routeTo(this.land, this.me, door ?? to)
-    this.bound = lifted ? door?.id : undefined
-    if (this.bound && this.atDoor()?.id === this.bound) this.goIn(this.bound)
   }
 
   // Doors
@@ -994,8 +999,7 @@ export class Game {
 
   private goIn(id: string) {
     this.held.clear()
-    this.route = []
-    this.bound = undefined
+    this.stick.drop()
     this.pushed = 0
     // They'll be facing the street when they come out
     this.me.facing = 'S'
@@ -1007,27 +1011,15 @@ export class Game {
     this.context.me.kit.includes(id) && !this.context.me.off.includes(id)
 
   private move(seconds: number) {
-    if (this.finger) {
-      // A held finger leads them, so look for a way there a few times a second
-      if (this.fingerSince <= 0) {
-        this.aim()
-        this.fingerSince = 0.2
-      }
-      this.fingerSince -= seconds
-    }
     const { me, land } = this
     const cycling = this.where.kind === 'map' && this.uses('bicycle')
-    const far = this.route.length
-      ? Math.hypot((this.route.at(-1)?.x ?? me.x) - me.x, (this.route.at(-1)?.y ?? me.y) - me.y)
-      : 0
-    // A long way off, they jog there
     const actions = [...this.held.values()]
-    const running =
-      actions.includes('run') !== settings.run || (far > 420 && !this.field.groups.length)
-    let left = (running ? RUN * (cycling ? CYCLE : 1) : WALK) * seconds
+    const { push } = this.stick
+    const running = push ? push.run : actions.includes('run') !== settings.run
+    let left = (running ? RUN * (cycling ? CYCLE : 1) : WALK * (push?.share ?? 1)) * seconds
     if (this.where.kind === 'sea') left *= 1.35
-    let [dx, dy] = [0, 0]
-    for (const action of new Set(actions)) {
+    let [dx, dy] = push ? [push.x, push.y] : [0, 0]
+    for (const action of push ? [] : new Set(actions)) {
       const move = MOVES[action]
       if (move) [dx, dy] = [dx + move[0], dy + move[1]]
     }
@@ -1045,40 +1037,16 @@ export class Game {
       if (door && this.pushed > 0.45) return this.goIn(door.id)
       me.facing = facingOf(dx, dy)
     }
-    while (left > 0 && this.route[0]) {
-      const [next] = this.route
-      const far = Math.hypot(next.x - me.x, next.y - me.y)
-      const share = far > left ? left / far : 1
-      me.x += (next.x - me.x) * share
-      me.y += (next.y - me.y) * share
-      left -= far
-      if (share === 1) this.route.shift()
-      // Tapping a way out goes through it
-      if (!this.route.length && !this.finger) {
-        if (this.bound) return this.goIn(this.bound)
-        if (this.atWayOut()) return
-      }
-    }
     const gone = Math.hypot(me.x - before.x, me.y - before.y)
     this.speed = gone / Math.max(0.001, seconds)
     if (gone > 0.05) me.stride += gone
     else me.stride = 0
-    if (gone > 0.3 && !dx && !dy) me.facing = facingOf(me.x - before.x, me.y - before.y)
     if (this.where.kind === 'sea') return
     this.strode += gone
     if (this.strode > (cycling ? 150 : 54)) {
       this.strode = 0
       play('step')
     }
-  }
-
-  private atWayOut(): boolean {
-    const x = Math.floor(this.me.x / TILE)
-    const y = Math.floor(this.me.y / TILE)
-    const way = this.land.ways.find((each) => each.x === x && each.y === y)
-    if (!way) return false
-    const out = { N: [0, -TILE], S: [0, TILE], W: [-TILE, 0], E: [TILE, 0] }[way.side] as Point
-    return this.crossing(this.me.x + out[0], this.me.y + out[1])
   }
 
   /** Go over the edge into the next map, if there's a way out there and it's open. */
@@ -1159,9 +1127,8 @@ export class Game {
       return false
     }
     if (
-      this.finger ||
+      this.stick.push ||
       this.held.size ||
-      this.route.length ||
       waiting ||
       fishing ||
       finder?.moving ||
@@ -1186,6 +1153,7 @@ export class Game {
       if (t === 1) this.waiting = undefined
     }
     const still = this.finder || this.fishing || this.sheet.isOpen || this.going
+    if (this.finder || this.sheet.isOpen) this.stick.drop()
     if (!still) this.move(seconds)
     else this.speed = 0
     // Animals hold still while a panel's open, so nobody loses one to a menu
@@ -1319,6 +1287,18 @@ export class Game {
     )
   }
 
+  /** What could be heard from far away, here and now */
+  private callers(): string[] {
+    const { where, scene } = this
+    const { guide } = this.context
+    const moment = this.moment()
+    return callers(guide.animalsIn(guide.placeOf(where.id)), where, {
+      when: whenAt(moment, where.at),
+      day: moment.day,
+      season: scene.season,
+    })
+  }
+
   /** Keep the words on screen right, touching the page only when they change. */
   private tell() {
     const set = (element: HTMLElement, text: string) => {
@@ -1351,6 +1331,10 @@ export class Game {
       wind: weather.strong,
       rain: weather.rain,
       flash: flashAt(weather),
+      heat: weather.heat,
+      home: this.context.guide.seas.get(this.where.id)?.town ?? this.where.id,
+      biome: this.where.biome,
+      callers: () => this.callers(),
       song:
         bird && bird.away < 900
           ? {

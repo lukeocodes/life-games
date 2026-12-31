@@ -21,3 +21,9 @@ it('keeps what was set, and ignores what makes no sense', () => {
   expect(kept.keys).not.toHaveProperty('fly')
   expect(settingsFrom('not json').volume).toBe(60)
 })
+
+it('sounds that used to be on or off keep how they were', () => {
+  const kept = settingsFrom('{"effects":false,"ambience":true}')
+  expect([kept.effects, kept.ambience]).toEqual([0, 100])
+  expect(settingsFrom('{"music":0,"ambience":35}')).toMatchObject({ music: 0, ambience: 35 })
+})

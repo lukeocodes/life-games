@@ -14,7 +14,7 @@ import { type SpotKind, spotsOn } from '../src/play/spots.ts'
 import { newTrips, travelled } from '../src/play/trips.ts'
 import { gameData, readSeeds } from '../src/seeds/read.ts'
 import { TILE } from '../src/world/land.ts'
-import { routeTo } from '../src/world/route.ts'
+import { routeTo } from './route.ts'
 import { serveOutput } from './serve.ts'
 
 const LIFE = 'http://localhost:4412'
@@ -115,32 +115,26 @@ async function standing(size: number) {
   return { x: (x / 100) * size * TILE, y: (y / 100) * size * TILE }
 }
 
-/** Walk to a point by tapping the ground, as someone playing would. */
+/** Walk to a point with the joystick, as someone playing would: hold, drag, and turn as they go. */
 async function walkTo(id: string, to: { x: number; y: number }, close = 40) {
   const { land } = mapOf(id)
-  const long = land.size * TILE
-  for (let tries = 0; tries < 60; tries++) {
-    const me = await standing(land.size)
-    if (Math.hypot(me.x - to.x, me.y - to.y) < close) return
-    const box = await view.boundingBox()
-    assert(box)
-    const wide = Math.min(
-      1080,
-      Math.max(560, box.width * 0.86),
-      long,
-      (long * box.width) / box.height,
-    )
-    const zoom = box.width / wide
-    const tall = box.height / zoom
-    const keep = (middle: number, seen: number) =>
-      Math.max(0, Math.min(long - seen, middle - seen / 2))
-    const [left, top] = [keep(me.x, wide), keep(me.y - 30, tall)]
-    const next = routeTo(land, me, to).find(({ x, y }) => Math.hypot(x - me.x, y - me.y) > 20) ?? to
-    const far = Math.hypot(next.x - me.x, next.y - me.y)
-    const share = Math.min(1, 230 / far)
-    const [x, y] = [me.x + (next.x - me.x) * share, me.y + (next.y - me.y) * share]
-    await view.click({ position: { x: (x - left) * zoom, y: (y - top) * zoom }, force: true })
-    await page.waitForTimeout(Math.max(120, (far * share * 1000) / 165))
+  const box = await view.boundingBox()
+  assert(box)
+  const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.7]
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  try {
+    for (let tries = 0; tries < 900; tries++) {
+      const me = await standing(land.size)
+      if (Math.hypot(me.x - to.x, me.y - to.y) < close) return
+      const next =
+        routeTo(land, me, to).find((each) => Math.hypot(each.x - me.x, each.y - me.y) > 14) ?? to
+      const far = Math.hypot(next.x - me.x, next.y - me.y)
+      await page.mouse.move(x + ((next.x - me.x) / far) * 60, y + ((next.y - me.y) / far) * 60)
+      await page.waitForTimeout(40)
+    }
+  } finally {
+    await page.mouse.up()
   }
   throw new Error(`Couldn't walk to ${JSON.stringify(to)} on ${id}`)
 }
@@ -773,6 +767,9 @@ try {
       await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
       if (name !== 'Settings') await sheet.getByRole('button', { name: 'Close' }).click()
     }
+    // Turn the music off
+    await sheet.getByRole('slider', { name: 'Music' }).fill('0')
+    await sheet.locator('.volume output', { hasText: 'Off' }).waitFor()
     // Give the kit another key, and use it
     await sheet.getByRole('button', { name: /^Kit: I/ }).click()
     await page.keyboard.press('j')
@@ -909,10 +906,72 @@ try {
     await page.waitForTimeout(400)
     await picture('25-phone-camera')
     await press('Put away')
+    await press('Screens')
+    await picture('26-phone-screens')
     await press('Menu')
     await picture('26-phone-menu')
     const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)
     assert(wide <= 0, `The page is ${wide}px too wide`)
+  })
+
+  await step('walks with a thumb on a phone, and uses buttons with the other', async () => {
+    if (await sheet.isVisible()) await tap('Escape')
+    const { land } = mapOf('KE-15')
+    const wire = await page.context().newCDPSession(page)
+    await wire.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+    /** Move the fingers that are down */
+    const fingers = async (...at: [x: number, y: number][]) => {
+      const touchPoints = at.map(([x, y], id) => ({ x, y, id }))
+      await wire.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints })
+    }
+    const down = (...at: [x: number, y: number][]) =>
+      wire.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: at.map(([x, y], id) => ({ x, y, id })),
+      })
+    const up = () => wire.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    /** How far they go with the thumb pushed this far, there and back so that they end up near the start */
+    const goes = async (push: number) => {
+      const from = await standing(land.size)
+      await down([200, 480])
+      await fingers([200, 480 + push / 2])
+      await fingers([200, 480 + push])
+      await page.waitForTimeout(500)
+      const to = await standing(land.size)
+      await fingers([200, 480 - push])
+      await page.waitForTimeout(500)
+      await up()
+      return Math.hypot(to.x - from.x, to.y - from.y)
+    }
+    const [creep, walk, run] = [await goes(14), await goes(55), await goes(90)]
+    assert(creep > 4 && creep < walk * 0.75, `Creeping went ${creep} and walking ${walk}`)
+    assert(run > walk * 1.25, `Walking went ${walk} and running ${run}`)
+
+    // A press on the ground doesn't take them anywhere
+    const still = await standing(land.size)
+    await down([120, 420])
+    await up()
+    await page.waitForTimeout(400)
+    assert.deepEqual(await standing(land.size), still, 'A press walks nowhere')
+    // Though it raises their camera, if there was an animal under it
+    if (await game.locator('.finder').isVisible()) await press('Put away')
+
+    // The feed and where they are let a thumb through
+    await down([60, 110])
+    await fingers([60, 170])
+    await game.locator('.stick span').waitFor()
+    // The other thumb still works the buttons
+    const box = await game.locator('.more').boundingBox()
+    assert(box)
+    await down([60, 170], [box.x + 20, box.y + 20])
+    const other = { x: box.x + 20, y: box.y + 20, id: 1 }
+    await wire.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [other] })
+    await game.locator('.screens').waitFor()
+    await up()
+    await game.locator('.stick span').waitFor({ state: 'hidden' })
+    await press('Screens')
+    await game.locator('.screens').waitFor({ state: 'hidden' })
+    await wire.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   })
 
   await step('holds still under a finger, whichever way up the phone is', async () => {
@@ -939,19 +998,22 @@ try {
       const size = `${width} by ${height}`
       const over = await game.locator('body').evaluate(() => {
         const { scrollWidth, scrollHeight } = document.documentElement
-        const out = [...document.querySelectorAll('.where, .tracker, .small, .log, .dock')].filter(
-          (each) => {
-            const { left, top, right, bottom } = each.getBoundingClientRect()
-            return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight
-          },
-        )
+        const out = [
+          ...document.querySelectorAll(
+            '.where, .tracker, .small, .log, .more, .slot-bar, .hud .middle',
+          ),
+        ].filter((each) => {
+          const { left, top, right, bottom } = each.getBoundingClientRect()
+          return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight
+        })
         const scrolls = scrollWidth > innerWidth || scrollHeight > innerHeight
         return [...out.map(({ className }) => className), ...(scrolls ? ['the page'] : [])]
       })
       assert.deepEqual(over, [], `Off the screen at ${size}`)
-      for (const each of ['#view canvas', '.dock', '.where'])
+      for (const each of ['#view canvas', '.slot-bar', '.where'])
         assert(!(await moves(each)), `A swipe on ${each} moves the page at ${size}`)
     }
+    await press('Screens')
     await game.locator('.dock').getByRole('button', { name: 'Menu' }).click()
     await sheet.locator('.menu').getByRole('button', { name: 'How to play' }).click()
     await sheet.locator('h3').first().waitFor()
