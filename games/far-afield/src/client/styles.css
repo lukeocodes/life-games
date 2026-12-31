@@ -2412,6 +2412,22 @@ legend {
   min-height: 2.4rem;
 }
 
+.volume {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.6rem;
+}
+.volume input {
+  width: 100%;
+  min-width: 0;
+}
+.volume output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .keys ul {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 0.35rem;

@@ -15,14 +15,14 @@ import {
   settings,
 } from './settings.ts'
 import type { Sheet } from './sheet.ts'
-import { play } from './sound.ts'
+import { sample } from './sound.ts'
 
 const text = (words: string, className = '') => el('p', { textContent: words, className })
 const heading = (words: string) => el('h3', { textContent: words })
 
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
-  type Switch = 'effects' | 'ambience' | 'run' | 'arrow'
+  type Switch = 'run' | 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -44,15 +44,24 @@ export function createOptions(context: Context, sheet: Sheet) {
 
   function openSettings(back?: () => void) {
     const again = () => openSettings(back)
-    const volume = el('input', {
-      type: 'range',
-      min: '0',
-      max: '100',
-      value: String(settings.volume),
-    })
-    volume.setAttribute('aria-label', 'Volume')
-    volume.oninput = () => change({ volume: Number(volume.value) })
-    volume.onchange = () => play('coins')
+    const slider = (name: 'volume' | 'music' | 'ambience' | 'effects', words: string) => {
+      const shown = () => (settings[name] ? `${settings[name]}%` : 'Off')
+      const input = el('input', { type: 'range', min: '0', max: '100', step: '5' })
+      input.value = String(settings[name])
+      const value = el('output', { textContent: shown() })
+      const tell = () => {
+        value.textContent = shown()
+        input.setAttribute('aria-valuetext', shown())
+      }
+      tell()
+      input.oninput = () => {
+        change({ [name]: Number(input.value) })
+        tell()
+      }
+      // Let go of it to hear what it does
+      input.onchange = () => sample(name === 'volume' ? 'effects' : name)
+      return el('label', { className: 'volume' }, el('span', { textContent: words }), input, value)
+    }
 
     const keyRow = (id: string, name: string) => {
       const set = el('button', { type: 'button', className: 'key-button', textContent: keyFor(id) })
@@ -91,9 +100,11 @@ export function createOptions(context: Context, sheet: Sheet) {
       'Settings',
       [
         heading('Sound'),
-        el('label', { className: 'check' }, 'Volume ', volume),
-        toggle('effects', 'Sounds when things happen'),
-        toggle('ambience', 'Wind, waves and birds in the background'),
+        slider('volume', 'Everything'),
+        slider('music', 'Music'),
+        slider('ambience', 'Nature and weather'),
+        slider('effects', 'Footsteps, coins and kit'),
+        text('Birds you can find sing louder as you get closer, so nature helps you look.', 'soft'),
         heading('Playing'),
         toggle('run', `Always run, and hold ${keyFor('run')} to walk`),
         toggle('arrow', 'Point an arrow at the nearest thing to find'),

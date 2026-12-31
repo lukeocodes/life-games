@@ -29,10 +29,11 @@ export const ACTIONS: Action[] = [
 
 export type Settings = {
   keys: Record<string, string>
-  /** Out of 100 */
+  /** Out of 100. The first is everything, and the rest are parts of it */
   volume: number
-  effects: boolean
-  ambience: boolean
+  music: number
+  ambience: number
+  effects: number
   /** Running without holding a key */
   run: boolean
   arrow: boolean
@@ -44,8 +45,9 @@ const KEY = 'far-afield-settings'
 const starting = (): Settings => ({
   keys: Object.fromEntries(ACTIONS.map(({ id, key }) => [id, key])),
   volume: 60,
-  effects: true,
-  ambience: true,
+  music: 70,
+  ambience: 100,
+  effects: 100,
   run: false,
   arrow: true,
   motion: 'system',
@@ -77,6 +79,9 @@ export function settingsFrom(text: string | null): Settings {
   const fresh = starting()
   try {
     const kept = JSON.parse(text ?? '{}')
+    // These two were only on or off at first
+    for (const name of ['effects', 'ambience'])
+      if (typeof kept[name] === 'boolean') kept[name] = kept[name] ? 100 : 0
     for (const name of Object.keys(fresh) as (keyof Settings)[])
       if (name !== 'keys' && typeof kept[name] === typeof fresh[name])
         Object.assign(fresh, { [name]: kept[name] })
