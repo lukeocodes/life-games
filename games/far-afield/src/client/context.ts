@@ -6,6 +6,7 @@ import type { Me } from '../server/play.ts'
 import type { Action, Answer, Api } from './api.ts'
 import { button, el } from './dom.ts'
 import type { Log } from './log.ts'
+import type { Shots } from './shots.ts'
 
 /** What every part of the page shares */
 export type Context = {
@@ -25,6 +26,8 @@ export type Context = {
     body?: object,
     quiet?: string[],
   ) => Promise<Answer<Name> | undefined>
+  /** Takes photos, and holds on to the ones that can wait */
+  shots: Shots
   /** Read out to anyone using a screen reader */
   say: (text: string) => void
   /** Show a line of words for a few seconds */

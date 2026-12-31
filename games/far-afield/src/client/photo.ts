@@ -41,6 +41,9 @@ export function drawPhoto(
   width: number,
 ) {
   const scene = sceneOf(guide, photo.map)
+  const weather = photo.at >= WEATHER_BEGAN
+  // What grows round an animal depends on the season, so put the map in the photo's first
+  scene.dress(photo.day, weather)
   const animals = new Map(
     guide.animalsIn(guide.placeOf(photo.map)).map((animal) => [animal.id, animal]),
   )
@@ -88,7 +91,7 @@ export function drawPhoto(
   scene.draw(context, view, dots, photo, items, {
     ...(clear ? { clear } : from ? { me: from } : {}),
     faint: FAINT,
-    weather: photo.at >= WEATHER_BEGAN,
+    weather,
   })
   context.setTransform(1, 0, 0, 1, 0, 0)
   if (photo.film) warm(context, canvas.width, canvas.height)

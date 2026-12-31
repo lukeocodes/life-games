@@ -19,6 +19,7 @@ import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
+import { Shots } from './shots.ts'
 import { play as sound, wake } from './sound.ts'
 import { begin } from './start.ts'
 
@@ -157,14 +158,19 @@ async function run() {
       log,
     }
     const context = shared as unknown as Context
+    const shots = new Shots(context)
+    context.shots = shots
+    api.carry(shots)
     context.act = async (name, body, quiet = []) => {
       try {
         const answer = await api.act(name, body)
-        context.me = answer.me
+        context.me = shots.on(answer.me)
         ahead = answer.now - Date.now()
         if (answer.build !== BUILD) offerNew()
         for (const each of answer.news ?? []) announce(each)
+        if (answer.missed) tell('The last photo couldn’t be saved.')
         game?.refresh()
+        if (answer.refused) throw new ApiError(answer.refused)
         return answer as never
       } catch (error) {
         const code = error instanceof ApiError ? error.code : ''
