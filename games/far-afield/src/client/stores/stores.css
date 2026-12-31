@@ -1448,6 +1448,7 @@ footer.till .soft {
     width: 100vw;
     height: 100dvh;
     max-height: none;
+    padding: var(--clear-top) 0 env(safe-area-inset-bottom, 0px);
     border: 0;
     border-radius: 0;
   }

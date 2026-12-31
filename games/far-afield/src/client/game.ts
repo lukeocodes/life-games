@@ -99,6 +99,8 @@ type Target = Use & {
  */
 const BUSY = 1000 / 60 - 4
 const QUIET = 1000 / 30 - 4
+/** When they've asked for a cooler phone */
+const COOL = { busy: 1000 / 30 - 4, quiet: 1000 / 20 - 4, sharpest: 1.5 }
 /** The most dots for each pixel. On a phone's screen nobody can see the difference a third makes */
 const SHARPEST = 2
 /** How long it takes to read a change of words, in milliseconds */
@@ -230,7 +232,10 @@ export class Game {
     this.hud.addEventListener('click', (event) => {
       if (event.detail && !sheet.isOpen) view.focus()
     })
-    onSettings(() => this.drawBar())
+    onSettings(() => {
+      this.drawBar()
+      if (!this.paused) this.sharpen(settings.cool ? COOL.sharpest : SHARPEST)
+    })
     sheet.onAction = (action) => this.openScreen(action)
     view.after(this.hud)
     this.listen()
@@ -266,7 +271,7 @@ export class Game {
     )
     this.surface.draw = this.draw
     this.surface.due = this.due
-    this.sharpen(SHARPEST)
+    this.sharpen(settings.cool ? COOL.sharpest : SHARPEST)
     this.surface.redraw(true)
     this.refresh()
     this.view.focus()
@@ -1163,7 +1168,8 @@ export class Game {
       field.groups.some(({ fled }) => fled)
     )
       this.stirred = now
-    if (now - this.drawn < (now - this.stirred < 300 ? BUSY : QUIET)) return false
+    const [busy, quiet] = settings.cool ? [COOL.busy, COOL.quiet] : [BUSY, QUIET]
+    if (now - this.drawn < (now - this.stirred < 300 ? busy : quiet)) return false
     this.drawn = now
     return true
   }

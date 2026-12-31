@@ -52,7 +52,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The weather is worked out, never saved.** `src/world/weather.ts` turns a day, an hour and a place into wind, cloud, rain, snow, fog and storms, and how much snow is lying. Everyone somewhere shares it, and a photo is drawn again in the weather it was taken in, so changing those sums changes old photos.
 
-**Phones stay cool.** Every dot drawn is heat, so the game draws at most 60 pictures a second, 30 while only the wind moves, and none behind an open panel. It draws at most two dots for each pixel. In `src/client/scene.ts`, things are drawn once and kept, with their empty edges cut off, and anything out of view is left out. Blurs are slow, so never draw one every frame.
+**Phones stay cool.** Every dot drawn is heat, so the game draws at most 60 pictures a second, 30 while only the wind moves, and none behind an open panel. It draws at most two dots for each pixel. In `src/client/scene.ts`, things are drawn once and kept, with their empty edges cut off, and anything out of view is left out. Blurs are slow, so never draw one every frame. The shadows of what stands still are drawn about ten times a second and kept in between, and each call to the canvas is work for a phone's processor, so make as few as you can. A setting lowers the rates and the sharpness further.
+
+**Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
 
 **Facts are looked up, not stored.** When someone presses “Learn more”, `src/client/library.ts` asks Wikipedia about the animal's scientific name or the habitat's article, and GBIF for its conservation status. The player's own browser asks, so each player has their own share of Wikipedia's limits, and Wikipedia and GBIF see their IP address. It keeps the plain text of the parts worth reading and drops the rest, links included.
 

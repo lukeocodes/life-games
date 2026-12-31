@@ -74,6 +74,11 @@ type Sprite = {
   halos: Partial<Record<'faint' | 'bright', HTMLCanvasElement>>
 }
 
+type Kept = View & { canvas: HTMLCanvasElement; like: string; at: number }
+/** How long the shadows of what stands still are kept, in milliseconds, and how far past the view */
+const SHADOWS = 90
+const SPARE = 70
+
 /** Draws any part of one map, at any time and any size: for walking, for a camera, or for the album. */
 export class Scene {
   readonly where: Where
@@ -92,6 +97,9 @@ export class Scene {
   painted: Season = 'summer'
   /** How much snow is on the ground, and on things and their sides, in a few steps */
   private snow = { ground: 0, top: 0, side: 0 }
+  /** Whether someone's watching it move, and where its light comes from */
+  private live = false
+  private lean!: Light
   /** How many more pictures can be made before this one has to be on screen */
   private spare = Number.POSITIVE_INFINITY
   /** The last picture made of each piece of ground, too */
@@ -174,6 +182,8 @@ export class Scene {
     const sun = lightAt(moment, this.where.at[1])
     // Cloud hides the sun, and what little shadow's left is faint
     const light = { ...sun, dark: sun.dark * (1 - 0.86 * (weather?.cloud ?? 0)) }
+    this.live = options.live === true
+    this.lean = light
     this.drawPieces(context, view, dots)
     options.under?.()
     const items = this.inView(view, light, extra)
@@ -181,6 +191,7 @@ export class Scene {
     const dark = Math.max(0, Math.min(1, (3 - light.height) / 9))
     if (dark && this.lamps.length) this.drawLampShadows(context, view, dots, items, dark)
     const { me, clear, faint = 0.45 } = options
+    const at = context.getTransform()
     for (const each of items) {
       const { thing } = each
       // Nothing stands between the camera and someone posing for it
@@ -188,8 +199,10 @@ export class Scene {
       const hides = me && thing && isOver(thing, me, options.faint ? LEANING : undefined)
       const alpha = (each.alpha ?? 1) * (hides ? faint : 1)
       const glow = options.glow?.(each)
-      this.drawItem(context, view, each, dots, alpha, glow)
+      this.drawItem(context, view, each, dots, alpha, glow, at)
     }
+    context.setTransform(at)
+    context.globalAlpha = 1
     const tint = tintAt(light.height, weather, still)
     if (tint) this.drawTint(context, view, tint, dark, options.torch ? me : undefined)
     if (weather) drawWeather(context, view, weather, still)
@@ -365,6 +378,7 @@ export class Scene {
     dots: number,
     alpha: number,
     glow: Glow,
+    at: DOMMatrix,
   ) {
     const push = this.push(item)
     const upright = [-(item.sway ?? 0), -1] as const
@@ -373,18 +387,16 @@ export class Scene {
     if (!isIn(view, x, y, item, upright, push, glow ? MARGIN : 0)) return
     const sprite = this.sprite(item, this.sharpness(item, dots))
     const { picture, dots: sharp, left, top } = sprite
-    context.save()
     context.globalAlpha = alpha
-    context.translate(x, y)
+    const foot = [x * at.a + at.e, y * at.d + at.f, at.a] as const
     // How far its top moves, in dots, says how many pieces it takes to look like a curve
-    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, 8)
+    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, CUTS)
     if (glow) {
       const halo = haloOf(sprite, scale, glow)
       const margin = MARGIN / scale
-      bend(context, halo, sharp, left + margin, top + margin, item, upright, push, cuts)
+      bend(context, halo, sharp, left + margin, top + margin, item, upright, push, cuts, foot)
     }
-    bend(context, picture, sharp, left, top, item, upright, push, cuts)
-    context.restore()
+    bend(context, picture, sharp, left, top, item, upright, push, cuts, foot)
   }
 
   /** How far the wind pushes the top of a plant, for each unit of its height */
@@ -408,19 +420,76 @@ export class Scene {
     return list.sort((a, b) => a.y - b.y)
   }
 
-  private layer(context: CanvasRenderingContext2D, view: View) {
-    const { shadows } = this
+  /** The shadows of everything standing still, kept for a moment, over a bit more than what's in view */
+  private readonly kept = new Map<string, Kept>()
+
+  /**
+   * One flat layer for shadows, so that where two meet it's no darker. Most of them hardly move, so
+   * while someone watches, those are drawn a few times a second, and the rest every time.
+   */
+  private cast(
+    context: CanvasRenderingContext2D,
+    view: View,
+    name: string,
+    items: Item[],
+    light: string,
+    lay: (brush: CanvasRenderingContext2D, view: View, k: number, items: Item[]) => void,
+    strength: number,
+  ) {
     const width = Math.ceil(context.canvas.width / 2)
-    const height = Math.ceil((width * view.tall) / view.wide)
-    if (shadows.width !== width || shadows.height !== height) {
-      shadows.width = width
-      shadows.height = height
-    }
-    const brush = shadows.getContext('2d') as CanvasRenderingContext2D
-    brush.setTransform(1, 0, 0, 1, 0, 0)
-    brush.globalAlpha = 1
-    brush.clearRect(0, 0, width, height)
-    return { brush, k: width / view.wide }
+    const k = width / view.wide
+    const brush = clean(this.shadows, width, Math.ceil((width * view.tall) / view.wide))
+    if (this.live) {
+      const { x, y, wide, tall, canvas } = this.still(view, name, k, light, lay)
+      brush.drawImage(canvas, (x - view.x) * k, (y - view.y) * k, wide * k, tall * k)
+      lay(
+        brush,
+        view,
+        k,
+        items.filter(({ thing }) => !thing),
+      )
+    } else lay(brush, view, k, items)
+    context.save()
+    context.globalAlpha = strength
+    context.drawImage(this.shadows, view.x, view.y, view.wide, view.tall)
+    context.restore()
+  }
+
+  private still(
+    view: View,
+    name: string,
+    k: number,
+    light: string,
+    lay: (brush: CanvasRenderingContext2D, view: View, k: number, items: Item[]) => void,
+  ): Kept {
+    const now = performance.now()
+    const { painted, snow, kept } = this
+    const like = `${k},${light},${painted},${snow.top},${snow.side}`
+    const old = kept.get(name)
+    if (
+      old?.like === like &&
+      now - old.at < SHADOWS &&
+      view.x >= old.x &&
+      view.y >= old.y &&
+      view.x + view.wide <= old.x + old.wide &&
+      view.y + view.tall <= old.y + old.tall
+    )
+      return old
+    const wide = Math.ceil((view.wide + SPARE * 2) * k)
+    const tall = Math.ceil((view.tall + SPARE * 2) * k)
+    const canvas = old?.canvas ?? document.createElement('canvas')
+    // On whole dots, so that they don't shimmer each time
+    const [x, y] = [Math.floor((view.x - SPARE) * k) / k, Math.floor((view.y - SPARE) * k) / k]
+    const next = { canvas, like, at: now, x, y, wide: wide / k, tall: tall / k }
+    const lean = this.lean
+    lay(
+      clean(canvas, wide, tall),
+      next,
+      k,
+      this.inView(next, lean, []).filter(({ thing }) => thing),
+    )
+    kept.set(name, next)
+    return next
   }
 
   private lay(
@@ -437,9 +506,9 @@ export class Scene {
     const push = this.push(item)
     if (!isIn(view, x, y, item, lean, push, 0)) return
     const { shade, picture, dots: sharp, left, top } = this.sprite(item, this.sharpness(item, dots))
-    brush.setTransform(k, 0, 0, k, (x - view.x) * k, (y - view.y) * k)
+    const foot = [(x - view.x) * k, (y - view.y) * k, k] as const
     const less = (sharp * shade.width) / picture.width
-    bend(brush, shade, less, left, top, item, lean, push, push === NOWHERE ? 1 : cuts)
+    bend(brush, shade, less, left, top, item, lean, push, push === NOWHERE ? 1 : cuts, foot)
   }
 
   private drawShadows(
@@ -449,17 +518,16 @@ export class Scene {
     items: Item[],
     { lean, dark }: Light,
   ) {
-    const { brush, k } = this.layer(context, view)
     // One that lies flat across the screen is drawn twice, a little apart, so it's never a line
     const thin = 0.16 - Math.abs(lean[1])
-    for (const extra of thin > 0 ? [-thin, thin] : [0])
-      for (const each of items)
-        if (each.shadow !== false)
-          this.lay(brush, view, k, dots, each, [lean[0], lean[1] + extra], 4)
-    context.save()
-    context.globalAlpha = dark
-    context.drawImage(this.shadows, view.x, view.y, view.wide, view.tall)
-    context.restore()
+    const all = (brush: CanvasRenderingContext2D, view: View, k: number, items: Item[]) => {
+      for (const extra of thin > 0 ? [-thin, thin] : [0])
+        for (const each of items)
+          if (each.shadow !== false)
+            this.lay(brush, view, k, dots, each, [lean[0], lean[1] + extra], 4)
+    }
+    const sun = lean.map((n) => n.toFixed(2)).join()
+    this.cast(context, view, 'sun', items, sun, all, dark)
   }
 
   /** Each lamp throws its own shadow of whatever's near it, away from the lamp. */
@@ -470,26 +538,40 @@ export class Scene {
     items: Item[],
     dark: number,
   ) {
-    const { brush, k } = this.layer(context, view)
-    for (const each of items) {
-      if (each.shadow === false || each.scale * each.reach[1] > 170 || each.key.startsWith('lamp'))
-        continue
-      for (const lamp of this.lamps) {
-        const [dx, dy] = [each.x - lamp.x, each.y - lamp.y]
-        const far = Math.hypot(dx, dy)
-        if (far > GLOW || far < 4) continue
-        brush.globalAlpha = 0.55 * (1 - far / GLOW)
-        const long = Math.min(1.3, 0.25 + far / 130)
-        const lean = [(dx / far) * long, (dy / far) * long * 0.7 || 0.1] as const
-        // These are see-through, so they're drawn in one piece
-        this.lay(brush, view, k, dots, each, lean, 1)
+    const all = (brush: CanvasRenderingContext2D, view: View, k: number, items: Item[]) => {
+      for (const each of items) {
+        if (
+          each.shadow === false ||
+          each.scale * each.reach[1] > 170 ||
+          each.key.startsWith('lamp')
+        )
+          continue
+        for (const lamp of this.lamps) {
+          const [dx, dy] = [each.x - lamp.x, each.y - lamp.y]
+          const far = Math.hypot(dx, dy)
+          if (far > GLOW || far < 4) continue
+          brush.globalAlpha = 0.55 * (1 - far / GLOW)
+          const long = Math.min(1.3, 0.25 + far / 130)
+          const lean = [(dx / far) * long, (dy / far) * long * 0.7 || 0.1] as const
+          // These are see-through, so they're drawn in one piece
+          this.lay(brush, view, k, dots, each, lean, 1)
+        }
       }
+      brush.globalAlpha = 1
     }
-    context.save()
-    context.globalAlpha = 0.5 * dark
-    context.drawImage(this.shadows, view.x, view.y, view.wide, view.tall)
-    context.restore()
+    this.cast(context, view, 'lamps', items, '', all, 0.5 * dark)
   }
+}
+
+/** An empty canvas of a size. Making one again is slow, so it's only cleared if it's the right size. */
+function clean(canvas: HTMLCanvasElement, width: number, height: number) {
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
+  const brush = canvas.getContext('2d') as CanvasRenderingContext2D
+  brush.setTransform(1, 0, 0, 1, 0, 0)
+  brush.globalAlpha = 1
+  brush.clearRect(0, 0, width, height)
+  return brush
 }
 
 /** Let go of what was made longest ago. */
@@ -656,11 +738,13 @@ function layOn(
 }
 
 const NOWHERE: Vector = [0, 0]
+/** How many pieces at most a thing is bent in. More can't be told apart, and each is more to draw */
+const CUTS = 4
 const cutsFor = (far: number, most: number) =>
   Math.max(1, Math.min(most, Math.ceil(Math.sqrt(far))))
 
 /**
- * Draw something standing at the brush's middle. `rise` is where one unit of its height goes: straight
+ * Draw something standing on its foot, and leave the brush wherever that took it. `rise` is where one unit of its height goes: straight
  * up the screen for the thing itself, and along the ground for its shadow. The wind's `push` moves its
  * top and leaves its foot, so it's cut across into pieces that each lean a little more.
  */
@@ -675,8 +759,9 @@ function bend(
   rise: Vector,
   push: Vector,
   cuts: number,
+  /** Where its foot goes on the canvas, and how many dots there are for each unit of the map */
+  [e, f, d]: readonly [number, number, number],
 ) {
-  const { a, b, c, d, e, f } = context.getTransform()
   const [wide, tall] = [picture.width / sharp, picture.height / sharp]
   const over = (height: number) => (height > 0 ? height ** 2 / up : 0)
   /** The height that's drawn on the edge of a dot near this one, so that no line shows between pieces */
@@ -698,14 +783,15 @@ function bend(
     const slope = (over(to) - over(from)) / (to - from)
     const more = over(from) - slope * from
     const [vx, vy] = [rise[0] + push[0] * slope, rise[1] + push[1] * slope]
-    context.setTransform(a, b, c, d, e, f)
-    context.transform(
-      flip ? -size : size,
+    // Set in one go, because on a phone every call to a canvas is work for its processor
+    const z = d * size
+    context.setTransform(
+      flip ? -z : z,
       0,
-      -vx * size,
-      -vy * size,
-      push[0] * more * size,
-      push[1] * more * size,
+      -vx * z,
+      -vy * z,
+      e + push[0] * more * z,
+      f + push[1] * more * z,
     )
     context.drawImage(
       picture,
@@ -720,7 +806,6 @@ function bend(
     )
     low = high
   }
-  context.setTransform(a, b, c, d, e, f)
 }
 
 /** The colour of the light, with the grey of the clouds and any lightning */

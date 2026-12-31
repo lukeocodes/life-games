@@ -40,6 +40,8 @@ export class Surface {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas
     this.context = canvas.getContext('2d') as CanvasRenderingContext2D
+    // Safari takes touches for its own zooming, selecting and swiping back unless it's told not to
+    canvas.addEventListener('touchstart', (event) => event.preventDefault(), { passive: false })
     new ResizeObserver(() => this.fit()).observe(canvas.parentElement as HTMLElement)
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.fit())
     this.fit()

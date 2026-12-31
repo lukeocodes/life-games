@@ -22,7 +22,7 @@ const heading = (words: string) => el('h3', { textContent: words })
 
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
-  type Switch = 'effects' | 'ambience' | 'run' | 'arrow'
+  type Switch = 'effects' | 'ambience' | 'run' | 'arrow' | 'cool'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -108,6 +108,7 @@ export function createOptions(context: Context, sheet: Sheet) {
           ['less', 'Less'],
           ['full', 'All of it'],
         ]),
+        toggle('cool', 'Run cooler and save battery, with less smooth movement'),
         heading('Keys'),
         text(
           'Arrow keys always walk, and Escape opens this menu. If a key’s in use, the two swap.',

@@ -915,6 +915,52 @@ try {
     assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
+  await step('holds still under a finger, whichever way up the phone is', async () => {
+    // The last step left the menu open
+    if (await sheet.isVisible()) await tap('Escape')
+    /** Whether a swipe that starts on something could move the page */
+    const moves = (selector: string) =>
+      game
+        .locator(selector)
+        .first()
+        .evaluate((on) => {
+          const swipe = (type: string) => new Event(type, { bubbles: true, cancelable: true })
+          const at = (type: string) => Object.assign(swipe(type), { touches: [{}] })
+          on.dispatchEvent(at('touchstart'))
+          return on.dispatchEvent(at('touchmove'))
+        })
+    for (const [width, height] of [
+      [390, 780],
+      [375, 560],
+      [874, 402],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(300)
+      const size = `${width} by ${height}`
+      const over = await game.locator('body').evaluate(() => {
+        const { scrollWidth, scrollHeight } = document.documentElement
+        const out = [...document.querySelectorAll('.where, .tracker, .small, .log, .dock')].filter(
+          (each) => {
+            const { left, top, right, bottom } = each.getBoundingClientRect()
+            return left < 0 || top < 0 || right > innerWidth || bottom > innerHeight
+          },
+        )
+        const scrolls = scrollWidth > innerWidth || scrollHeight > innerHeight
+        return [...out.map(({ className }) => className), ...(scrolls ? ['the page'] : [])]
+      })
+      assert.deepEqual(over, [], `Off the screen at ${size}`)
+      for (const each of ['#view canvas', '.dock', '.where'])
+        assert(!(await moves(each)), `A swipe on ${each} moves the page at ${size}`)
+    }
+    await game.locator('.dock').getByRole('button', { name: 'Menu' }).click()
+    await sheet.locator('.menu').getByRole('button', { name: 'How to play' }).click()
+    await sheet.locator('h3').first().waitFor()
+    assert(await moves('.sheet .inside h3'), 'Help scrolls under a finger')
+    assert(!(await moves('.sheet header')), 'and its heading doesn’t')
+    await tap('Escape')
+    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
   await step('plays on its own away from Life, and comes back to the same game', async () => {
     await page.setViewportSize({ width: 1200, height: 860 })
     await page.goto(GAME)
