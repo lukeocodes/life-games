@@ -11,6 +11,9 @@ import { animalItem, catchItems, clumpItems, type Item, personItem, Scene } from
 /** How faintly a photo shows whatever the person taking it was under or behind */
 export const FAINT = 0.16
 
+/** Photos from before there was weather keep the fine day they had */
+const WEATHER_BEGAN = Date.UTC(2026, 11, 31, 19, 40)
+
 const scenes = new Map<string, Scene>()
 
 /** A map ready to draw. The last few are kept, because growing one takes a moment. */
@@ -85,6 +88,7 @@ export function drawPhoto(
   scene.draw(context, view, dots, photo, items, {
     ...(clear ? { clear } : from ? { me: from } : {}),
     faint: FAINT,
+    weather: photo.at >= WEATHER_BEGAN,
   })
   context.setTransform(1, 0, 0, 1, 0, 0)
   if (photo.film) warm(context, canvas.width, canvas.height)
@@ -134,5 +138,5 @@ export function drawPoster(canvas: HTMLCanvasElement, guide: Guide, drawings: Dr
   const context = canvas.getContext('2d') as CanvasRenderingContext2D
   const dots = canvas.width / wide
   context.setTransform(dots, 0, 0, dots, -view.x * dots, -view.y * dots)
-  scene.draw(context, view, dots, { day: 30, hour: 17.4 }, items)
+  scene.draw(context, view, dots, { day: 30, hour: 17.4 }, items, { weather: false })
 }

@@ -4,7 +4,7 @@ import { onSettings, settings } from './settings.ts'
 
 let audio: AudioContext | undefined
 let out: GainNode
-let air: { wind: GainNode; tone: BiquadFilterNode } | undefined
+let air: { wind: GainNode; tone: BiquadFilterNode; rain: GainNode } | undefined
 let noise: AudioBuffer
 
 /** Call it from a click, because browsers keep quiet until there's been one. */
@@ -34,7 +34,14 @@ export function wake() {
   wind.gain.value = 0
   source.connect(tone).connect(wind).connect(out)
   source.start()
-  air = { wind, tone }
+  // The same noise, higher and slower to turn, for rain
+  const rain = audio.createGain()
+  const thin = audio.createBiquadFilter()
+  thin.type = 'highpass'
+  thin.frequency.value = 1300
+  rain.gain.value = 0
+  source.connect(thin).connect(rain).connect(out)
+  air = { wind, tone, rain }
   level()
   onSettings(level)
   document.addEventListener('visibilitychange', () => {
@@ -132,16 +139,33 @@ export function play(name: keyof typeof EFFECTS) {
 let next = 0
 /** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
 type Singer = { i: number; near: number; side: number; loud: number }
-type Air = { sea: boolean; night: boolean; song: Singer | undefined }
+type Air = {
+  sea: boolean
+  night: boolean
+  song: Singer | undefined
+  /** How hard it's blowing and raining, from 0 to 1, and how bright the lightning is */
+  wind: number
+  rain: number
+  flash: number
+}
+let struck = 0
 /** The air around them: wind or waves, crickets by night, and the nearest bird that's singing. */
-export function around({ sea, night, song }: Air) {
+export function around({ sea, night, song, wind, rain, flash }: Air) {
   if (!audio || !air) return
   const { currentTime: now } = audio
   const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
-  const loud = settings.ambience ? (sea ? 0.5 : 0.2) * gust : 0
+  const loud = settings.ambience ? (sea ? 0.3 + 0.4 * wind : 0.07 + 0.6 * wind) * gust : 0
   air.wind.gain.setTargetAtTime(loud, now, 0.6)
-  air.tone.frequency.setTargetAtTime((sea ? 700 : 380) * (0.7 + 0.5 * gust), now, 0.6)
-  if (!settings.ambience || sea || now < next) return
+  air.tone.frequency.setTargetAtTime((sea ? 700 : 380) * (0.6 + 0.4 * gust + 0.8 * wind), now, 0.6)
+  air.rain.gain.setTargetAtTime(settings.ambience ? 0.9 * rain : 0, now, 0.8)
+  if (flash > 0.5 && now > struck && settings.ambience) {
+    // Thunder rolls in a moment after the light
+    struck = now + 5
+    const after = 0.7 + Math.random() * 1.8
+    for (let i = 0; i < 5; i++) puff(90 + Math.random() * 60, after + i * 0.32, 0.9, 1.5 / (i + 1))
+  }
+  // Birds and crickets keep quiet in the worst of it
+  if (!settings.ambience || sea || now < next || rain > 0.75) return
   if (song) {
     // Each has its own tune, so that following one doesn't lead to another
     next = now + 1.6 + Math.random() * 2

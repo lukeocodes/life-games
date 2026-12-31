@@ -7,6 +7,8 @@ const plain: Approach = {
   away: 0,
   speed: 0,
   downwind: 0,
+  strong: 0.3,
+  hidden: 0,
   boots: false,
   camouflage: false,
   hide: false,

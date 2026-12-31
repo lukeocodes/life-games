@@ -2,8 +2,8 @@ import { type Drawings, drawAnimal } from '../art/beasts.ts'
 import type { Box } from '../art/box.ts'
 import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import { drawGround, overhead, PIECE } from '../art/ground.ts'
-import { drawLiving, plantReach } from '../art/living.ts'
-import { paletteFor, type Season, seasonOf } from '../art/palette.ts'
+import { bendOf, drawLiving, plantReach } from '../art/living.ts'
+import { paletteFor, type Season, seasonOf, snowyFor } from '../art/palette.ts'
 import { type Mark, type Palette, paint } from '../art/pen.ts'
 import { boat, type Facing, PERSON_REACH, type Pose, person } from '../art/person.ts'
 import { REACH, thing } from '../art/scenery.ts'
@@ -15,6 +15,9 @@ import type { Looks } from '../play/save.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
 import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
+import { BUILDINGS } from '../world/town.ts'
+import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
+import { drawWeather } from './sky.ts'
 
 /** The colour of the light at each height of the sun */
 const TINT = [
@@ -42,8 +45,10 @@ export type Item = {
   flip?: boolean
   /** How far off the ground it is */
   up?: number
-  /** Leaning in the wind */
+  /** Leaning over, foot and all */
   sway?: number
+  /** How far it bends in the wind, if it's a plant */
+  bends?: number
   alpha?: number
   /** Trees and buildings let us see whoever's behind them */
   thing?: Pick<Thing, 'kind' | 'x' | 'y' | 'scale' | 'plant'>
@@ -56,6 +61,8 @@ export type Glow = 'faint' | 'bright' | undefined
 
 /** A part of the map: its top left corner, and how much is across and down */
 export type View = { x: number; y: number; wide: number; tall: number }
+type Four = [number, number, number, number]
+type Vector = readonly [number, number]
 type Sprite = { picture: HTMLCanvasElement; shade: HTMLCanvasElement; dots: number }
 
 /** Draws any part of one map, at any time and any size: for walking, for a camera, or for the album. */
@@ -68,8 +75,21 @@ export class Scene {
   private readonly sprites = new Map<string, Sprite>()
   private readonly shadows = document.createElement('canvas')
   private readonly glow = document.createElement('canvas')
+  private readonly shape = document.createElement('canvas')
   private readonly things: Item[]
   private readonly lamps: Item[]
+  /** The weather in the picture being drawn, if things in it can move */
+  private wind: Weather | undefined
+  /** How the trees and the ground are dressed, before any snow: the season, or its bare winter */
+  painted: Season = 'summer'
+  /** How much snow is on the ground, and on things and their sides, in a few steps */
+  private snow = { ground: 0, top: 0, side: 0 }
+  /** How many more pictures can be made before this one has to be on screen */
+  private spare = Number.POSITIVE_INFINITY
+  /** The last picture made of each piece of ground, too */
+  private readonly under = new Map<string, HTMLCanvasElement>()
+  /** The last picture made of each thing, to use until its next one's ready */
+  private readonly latest = new Map<string, Sprite>()
 
   constructor(where: Where, land: Land) {
     this.where = where
@@ -80,7 +100,7 @@ export class Scene {
         key: `${plant?.id ?? kind}${look}`,
         drawing: () =>
           plant
-            ? drawLiving(plant.look, plant.colours, { season: this.season, seed: look })
+            ? drawLiving(plant.look, plant.colours, { season: this.painted, seed: look })
             : {
                 marks: townThing(kind, look) ?? thing(kind, look),
                 palette: this.palette,
@@ -93,21 +113,25 @@ export class Scene {
         scale: each.scale / 100,
         flip: each.kind === 'sign' && each.look === 1,
         thing: each,
+        ...(plant ? { bends: bendOf(plant.look) } : {}),
       }
     })
     this.lamps = this.things.filter(({ key }) => key.startsWith('lamp'))
   }
 
-  /** Put the map in its colours for a day of the year. */
-  dress(day: number): boolean {
+  /** Put the map in its colours for a day of the year. Snow can be left to the weather. */
+  dress(day: number, weather = true): boolean {
     const season = seasonOf(day, this.where.at[1])
-    if (season === this.season && this.palette.g1) return false
+    const painted = season === 'snow' && weather ? 'winter' : season
+    if (season === this.season && painted === this.painted && this.palette.g1) return false
     this.season = season
-    this.palette = paletteFor(this.where.grows, season)
-    this.pieces.clear()
-    this.sprites.clear()
+    this.painted = painted
+    this.palette = paletteFor(this.where.grows, painted)
     return true
   }
+
+  /** The weather somewhere on the map at a moment */
+  weather = (moment: Moment): Weather => weatherAt(moment, this.where)
 
   overhead = () => overhead(this.land, this.palette)
 
@@ -125,10 +149,23 @@ export class Scene {
       torch?: boolean
       clear?: { x: number; y: number }
       glow?: (item: Item) => Glow
+      /** Without it, it's a fine, still day */
+      weather?: boolean
+      /** Leave out everything that moves */
+      still?: boolean
+      /** Draw it as fast as possible, even if some of it's a moment behind */
+      live?: boolean
     } = {},
   ) {
-    this.dress(moment.day)
-    const light = lightAt(moment, this.where.at[1])
+    const { weather: outside = true, still = false } = options
+    this.dress(moment.day, outside)
+    const weather = outside ? this.weather(moment) : undefined
+    this.wind = still ? undefined : weather
+    this.settle(outside ? lyingAt(moment, this.where) : { deep: 0, side: 0 }, options.live === true)
+    this.spare = options.live ? 4 : Number.POSITIVE_INFINITY
+    const sun = lightAt(moment, this.where.at[1])
+    // Cloud hides the sun, and what little shadow's left is faint
+    const light = { ...sun, dark: sun.dark * (1 - 0.86 * (weather?.cloud ?? 0)) }
     this.drawPieces(context, view, dots)
     options.under?.()
     const items = this.inView(view, light, extra)
@@ -146,8 +183,20 @@ export class Scene {
       if (glow) this.drawGlow(context, each, dots, alpha, glow)
       this.drawItem(context, each, dots, alpha)
     }
-    const tint = tintAt(light.height)
+    const tint = tintAt(light.height, weather, still)
     if (tint) this.drawTint(context, view, tint, dark, options.torch ? me : undefined)
+    if (weather) drawWeather(context, view, weather, still)
+  }
+
+  /** Snow deepens a step at a time, so that few pictures have to be made again. */
+  private settle({ deep, side }: Lying, live: boolean) {
+    const { snow } = this
+    // While someone watches, it only changes once it's well past a step, or it would go back and forth
+    const step = (now: number, wanted: number, steps: number) =>
+      !live || Math.abs(wanted * steps - now) > 0.7 ? Math.round(wanted * steps) : now
+    snow.ground = step(snow.ground, Math.min(1, deep * 1.5), 6)
+    snow.top = step(snow.top, deep, 5)
+    snow.side = step(snow.side, side, 3)
   }
 
   /** The lightest and darkest a scene gets, as colours to lay over it, with pools of lamplight */
@@ -197,9 +246,16 @@ export class Scene {
     const last = this.land.size / PIECE - 1
     const within = (n: number) => Math.max(0, Math.min(last, Math.floor(n / long)))
     const seed = hashOf(this.where.id)
+    const { painted, snow } = this
+    const ground = snow.ground / 6
+    const palette = ground ? snowyFor(this.where.grows, this.palette, ground) : this.palette
+    const keyOf = (px: number, py: number) => `${px},${py},${sharp},${painted}${snow.ground}`
     const get = (px: number, py: number) => {
-      const key = `${px},${py},${sharp}`
+      const key = keyOf(px, py)
       let piece = this.pieces.get(key)
+      const before = this.under.get(`${px},${py},${sharp}`)
+      // Snow doesn't come all at once, so most of it can wait a moment
+      if (!piece && before && !this.canMake(4)) return before
       if (!piece) {
         piece = document.createElement('canvas')
         // Whole dots, so that pieces meet exactly
@@ -207,11 +263,12 @@ export class Scene {
         const brush = piece.getContext('2d') as CanvasRenderingContext2D
         const scale = piece.width / long
         brush.setTransform(scale, 0, 0, scale, -px * long * scale, -py * long * scale)
-        drawGround(brush, this.land, seed, this.palette, this.season, px, py)
+        drawGround(brush, this.land, seed, palette, painted, px, py, ground)
       }
       // Keep the ones used last
       this.pieces.delete(key)
       this.pieces.set(key, piece)
+      this.under.set(`${px},${py},${sharp}`, piece)
       return piece
     }
     const over = 0.6 / dots
@@ -222,7 +279,7 @@ export class Scene {
     const near = 200
     ahead: for (let py = within(y - near); py <= within(y + tall + near); py++)
       for (let px = within(x - near); px <= within(x + wide + near); px++)
-        if (!this.pieces.has(`${px},${py},${sharp}`)) {
+        if (!this.pieces.has(keyOf(px, py))) {
           get(px, py)
           break ahead
         }
@@ -230,12 +287,26 @@ export class Scene {
       if (this.pieces.size <= 24) break
       this.pieces.delete(key)
     }
+    trim(this.under, 24)
+  }
+
+  /** Whether there's time to make a picture now. The first costs what it costs, so there's always one. */
+  private canMake(cost: number): boolean {
+    if (this.spare <= 0) return false
+    this.spare -= cost
+    return true
   }
 
   private sprite(item: Item, dots: number): Sprite {
-    const key = `${item.key}@${dots.toFixed(2)}`
+    const { top, side } = this.snow
+    // Snow lies on what stays put, not on animals or people
+    const snowy = (item.thing || item.bends) && (top || side)
+    const plain = `${item.key}@${dots.toFixed(2)}`
+    const key = `${plain}${this.painted}${snowy ? `*${top},${side}` : ''}`
     const already = this.sprites.get(key)
     if (already) return already
+    const before = this.latest.get(plain)
+    if (before && !this.canMake(1)) return before
     const [left, up, right, down] = item.reach
     const picture = document.createElement('canvas')
     picture.width = Math.max(1, Math.ceil((left + right) * dots))
@@ -244,6 +315,10 @@ export class Scene {
     brush.setTransform(dots, 0, 0, dots, left * dots, up * dots)
     const { marks, palette } = item.drawing()
     paint(brush, marks, palette)
+    // A roof slopes towards us, so more of it shows
+    const roof = BUILDINGS[item.thing?.kind ?? ''] ? 2.6 : 1
+    const unit = (dots / item.scale) * 1.7
+    if (snowy) layOn(brush, picture, unit, top, item.flip ? -side : side, roof)
     // Its outline in one colour, small, to lay down as a shadow
     const shade = document.createElement('canvas')
     const less = Math.max(1, Math.min(7, picture.width / 24))
@@ -257,10 +332,9 @@ export class Scene {
     dark.fillRect(0, 0, shade.width, shade.height)
     const sprite = { picture, shade, dots }
     this.sprites.set(key, sprite)
-    for (const old of this.sprites.keys()) {
-      if (this.sprites.size <= 160) break
-      this.sprites.delete(old)
-    }
+    this.latest.set(plain, sprite)
+    trim(this.sprites, 160)
+    trim(this.latest, 160)
     return sprite
   }
 
@@ -274,15 +348,23 @@ export class Scene {
 
   private drawItem(context: CanvasRenderingContext2D, item: Item, dots: number, alpha: number) {
     const { picture, dots: sharp } = this.sprite(item, this.sharpness(item, dots))
-    const [left, up] = item.reach
-    const size = item.scale
     context.save()
     context.globalAlpha = alpha
     context.translate(item.x, item.y - (item.up ?? 0))
-    if (item.sway) context.transform(1, 0, item.sway, 1, 0, 0)
-    context.scale(item.flip ? -size : size, size)
-    context.drawImage(picture, -left, -up, picture.width / sharp, picture.height / sharp)
+    const push = this.push(item)
+    const upright = [-(item.sway ?? 0), -1] as const
+    // How far its top moves, in dots, says how many pieces it takes to look like a curve
+    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * item.scale * dots, 8)
+    bend(context, picture, sharp, item, item.scale, upright, push, cuts)
     context.restore()
+  }
+
+  /** How far the wind pushes the top of a plant, for each unit of its height */
+  private push({ bends, x, y }: Item): Vector {
+    if (!bends || !this.wind) return NOWHERE
+    const far = 0.27 * bends * gustAt(this.wind, x, y)
+    // We look down at an angle, so leaning north or south looks shorter
+    return [far * this.wind.way[0], far * this.wind.way[1] * 0.55]
   }
 
   /** A thin bright edge, and a soft light round that */
@@ -293,18 +375,30 @@ export class Scene {
     alpha: number,
     glow: Glow,
   ) {
+    // A bent plant is drawn in pieces, and only the whole of it should glow
+    const { shape } = this
+    const margin = 60
+    const [left, up, right, down] = item.reach.map((far) => far * item.scale + margin) as Four
+    shape.width = Math.ceil((left + right) * dots)
+    shape.height = Math.ceil((up + down) * dots)
+    const brush = shape.getContext('2d') as CanvasRenderingContext2D
+    const [x, y] = [item.x - left, item.y - (item.up ?? 0) - up]
+    brush.setTransform(dots, 0, 0, dots, -x * dots, -y * dots)
+    this.drawItem(brush, item, dots, 1)
+    const put = () => context.drawImage(shape, x, y, shape.width / dots, shape.height / dots)
     context.save()
+    context.globalAlpha = alpha
     context.shadowColor = glow === 'bright' ? '#fff0b8' : 'rgb(255 240 184 / 0.7)'
     // Shadows are measured in dots, however the map's scaled
     context.shadowBlur = (glow === 'bright' ? 22 : 12) * dots
-    this.drawItem(context, item, dots, alpha)
-    if (glow === 'bright') this.drawItem(context, item, dots, alpha)
+    put()
+    if (glow === 'bright') put()
     context.shadowBlur = 0
     const edge = (glow === 'bright' ? 2.6 : 1.6) * dots
     for (let i = 0; i < 8; i++) {
       context.shadowOffsetX = Math.cos((i * Math.PI) / 4) * edge
       context.shadowOffsetY = Math.sin((i * Math.PI) / 4) * edge
-      this.drawItem(context, item, dots, alpha)
+      put()
     }
     context.restore()
   }
@@ -343,21 +437,16 @@ export class Scene {
     k: number,
     dots: number,
     item: Item,
-    lean: readonly [number, number],
+    lean: Vector,
+    cuts: number,
   ) {
     const { shade, picture, dots: sharp } = this.sprite(item, this.sharpness(item, dots))
-    const [left, up] = item.reach
-    const size = item.scale * k
     const high = item.up ?? 0
-    brush.setTransform(
-      item.flip ? -size : size,
-      0,
-      -lean[0] * size,
-      -lean[1] * size,
-      (item.x + lean[0] * high - view.x) * k,
-      (item.y + lean[1] * high - view.y) * k,
-    )
-    brush.drawImage(shade, -left, -up, picture.width / sharp, picture.height / sharp)
+    const [x, y] = [item.x + lean[0] * high - view.x, item.y + lean[1] * high - view.y]
+    brush.setTransform(k, 0, 0, k, x * k, y * k)
+    const push = this.push(item)
+    const less = (sharp * shade.width) / picture.width
+    bend(brush, shade, less, item, item.scale, lean, push, push === NOWHERE ? 1 : cuts)
   }
 
   private drawShadows(
@@ -372,7 +461,8 @@ export class Scene {
     const thin = 0.16 - Math.abs(lean[1])
     for (const extra of thin > 0 ? [-thin, thin] : [0])
       for (const each of items)
-        if (each.shadow !== false) this.lay(brush, view, k, dots, each, [lean[0], lean[1] + extra])
+        if (each.shadow !== false)
+          this.lay(brush, view, k, dots, each, [lean[0], lean[1] + extra], 4)
     context.save()
     context.globalAlpha = dark
     context.drawImage(this.shadows, view.x, view.y, view.wide, view.tall)
@@ -397,7 +487,9 @@ export class Scene {
         if (far > GLOW || far < 4) continue
         brush.globalAlpha = 0.55 * (1 - far / GLOW)
         const long = Math.min(1.3, 0.25 + far / 130)
-        this.lay(brush, view, k, dots, each, [(dx / far) * long, (dy / far) * long * 0.7 || 0.1])
+        const lean = [(dx / far) * long, (dy / far) * long * 0.7 || 0.1] as const
+        // These are see-through, so they're drawn in one piece
+        this.lay(brush, view, k, dots, each, lean, 1)
       }
     }
     context.save()
@@ -407,13 +499,146 @@ export class Scene {
   }
 }
 
-function tintAt(height: number): string | undefined {
+/** Let go of what was made longest ago. */
+function trim(made: Map<string, unknown>, most: number) {
+  for (const old of made.keys()) {
+    if (made.size <= most) break
+    made.delete(old)
+  }
+}
+
+/** A thing's own outline, for working out which of its edges snow lies on */
+let edges: HTMLCanvasElement | undefined
+/**
+ * Lay snow on a picture: along every edge that faces up, and down the side the wind drove it at.
+ * What's left of a shape after taking away the same shape moved a little is just that edge.
+ */
+function layOn(
+  context: CanvasRenderingContext2D,
+  picture: HTMLCanvasElement,
+  unit: number,
+  top: number,
+  side: number,
+  roof: number,
+) {
+  edges ??= document.createElement('canvas')
+  const { width, height } = picture
+  /** `thick` leaves out twigs, which can only hold a little */
+  const lay = (dx: number, dy: number, colour: string, thick = false) => {
+    if (!edges) return
+    edges.width = width
+    edges.height = height
+    const brush = edges.getContext('2d') as CanvasRenderingContext2D
+    brush.drawImage(picture, 0, 0)
+    brush.globalCompositeOperation = 'destination-out'
+    brush.drawImage(picture, dx, dy)
+    if (thick) {
+      brush.globalCompositeOperation = 'destination-in'
+      brush.drawImage(picture, -dx * 1.1, -dy * 1.1)
+    }
+    brush.globalCompositeOperation = 'source-in'
+    brush.fillStyle = colour
+    brush.fillRect(0, 0, width, height)
+    context.save()
+    context.setTransform(1, 0, 0, 1, 0, 0)
+    context.drawImage(edges, 0, 0)
+    context.restore()
+  }
+  const [down, along] = [(top ? 1 + top * 1.3 : 0) * unit * roof, -side * 3.4 * unit]
+  const little = Math.min(down, 1.5 * unit)
+  // Its shaded underside first, so that it looks thick
+  if (side) lay(along * 1.3, 0, '#c9d8e4', true)
+  if (top) lay(along * 0.25, down * 1.3, '#c9d8e4', true)
+  if (side) lay(Math.sign(along) * Math.min(Math.abs(along), 1.2 * unit), 0, '#f6fafc')
+  if (side) lay(along, 0, '#f6fafc', true)
+  if (top) lay(0, little, '#fbfdfe')
+  if (top) lay(along * 0.2, down, '#fbfdfe', true)
+}
+
+const NOWHERE: Vector = [0, 0]
+const cutsFor = (far: number, most: number) =>
+  Math.max(1, Math.min(most, Math.ceil(Math.sqrt(far))))
+
+/**
+ * Draw something standing at the brush's middle. `rise` is where one unit of its height goes: straight
+ * up the screen for the thing itself, and along the ground for its shadow. The wind's `push` moves its
+ * top and leaves its foot, so it's cut across into pieces that each lean a little more.
+ */
+function bend(
+  context: CanvasRenderingContext2D,
+  picture: HTMLCanvasElement,
+  sharp: number,
+  { reach: [left, up], flip }: Item,
+  size: number,
+  rise: Vector,
+  push: Vector,
+  cuts: number,
+) {
+  const { a, b, c, d, e, f } = context.getTransform()
+  const [wide, tall] = [picture.width / sharp, picture.height / sharp]
+  const over = (height: number) => (height > 0 ? height ** 2 / up : 0)
+  /** The height that's drawn on the edge of a dot near this one, so that no line shows between pieces */
+  const edge = (height: number) => {
+    const line = Math.round(d * size * (rise[1] * height + push[1] * over(height)) + f)
+    let h = height
+    for (let i = 0; i < 3; i++) h = ((line - f) / (d * size) - push[1] * over(h)) / rise[1]
+    return h
+  }
+  let low = up - tall
+  for (let i = 1; i <= cuts; i++) {
+    const last = i === cuts
+    // One piece leans all the way over. With more, the foot stays where it is
+    const high = last ? up : rise[1] === -1 ? edge((up * i) / cuts) : (up * i) / cuts
+    if (high <= low) continue
+    const [from, to] = [Math.max(0, low), high]
+    const slope = (over(to) - over(from)) / (to - from)
+    const more = over(from) - slope * from
+    const [vx, vy] = [rise[0] + push[0] * slope, rise[1] + push[1] * slope]
+    context.setTransform(a, b, c, d, e, f)
+    context.transform(
+      flip ? -size : size,
+      0,
+      -vx * size,
+      -vy * size,
+      push[0] * more * size,
+      push[1] * more * size,
+    )
+    context.drawImage(
+      picture,
+      0,
+      (up - high) * sharp,
+      picture.width,
+      (high - low) * sharp,
+      -left,
+      -high,
+      wide,
+      high - low,
+    )
+    low = high
+  }
+  context.setTransform(a, b, c, d, e, f)
+}
+
+/** The colour of the light, with the grey of the clouds and any lightning */
+function tintAt(height: number, weather?: Weather, still?: boolean): string | undefined {
   const after = TINT.findIndex(([from]) => height < from)
-  if (after < 0) return
-  const b = TINT[after] as (typeof TINT)[number]
-  const a = TINT[Math.max(0, after - 1)] as (typeof TINT)[number]
+  const cloud = weather
+    ? weather.cloud * (0.5 - 0.35 * weather.snow) + weather.rain * 0.3 + weather.storm * 0.2
+    : 0
+  if (after < 0 && cloud < 0.02) return
+  const b = TINT[after < 0 ? TINT.length - 1 : after] as (typeof TINT)[number]
+  const a = after < 0 ? b : (TINT[Math.max(0, after - 1)] as (typeof TINT)[number])
   const t = a === b ? 0 : (height - a[0]) / (b[0] - a[0])
-  const mix = (i: 1 | 2 | 3) => Math.round(a[i] + (b[i] - a[i]) * t)
+  const dull = height > -6 && weather ? 0.7 * Math.max(weather.cloud, weather.fog) : 0
+  const flash = weather && !still ? flashAt(weather) * 0.55 : 0
+  const mix = (i: 1 | 2 | 3) => {
+    const clear = a[i] + (b[i] - a[i]) * t
+    // A low sun can't colour much through cloud or fog
+    const even = (a[1] + a[2] + a[3] + (b[1] + b[2] + b[3] - a[1] - a[2] - a[3]) * t) / 3
+    const pale = clear + (even - clear) * dull
+    const grey = pale * (1 - cloud * ([0.42, 0.34, 0.24][i - 1] as number))
+    return Math.round(grey + (255 - grey) * flash)
+  }
   return `rgb(${mix(1)} ${mix(2)} ${mix(3)})`
 }
 
@@ -539,7 +764,7 @@ export function clumpItems(
   y: number,
   sway: number,
 ): Item[] {
-  const { season } = scene
+  const season = scene.painted
   // All one kind, whichever grows where the animal is
   const [tx, ty] = [Math.floor(spot.x / TILE), Math.floor(spot.y / TILE)]
   const name = kind === 'grass' ? 'grass' : 'flower'
@@ -554,6 +779,7 @@ export function clumpItems(
       y,
       scale: 0.9,
       sway,
+      bends: bendOf(plant.look),
     },
   ]
 }

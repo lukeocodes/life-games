@@ -12,7 +12,7 @@ import type { Field, Group } from './field.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
 import { FAINT, warm } from './photo.ts'
 import type { Item, Scene } from './scene.ts'
-import { actionFor, keyFor } from './settings.ts'
+import { actionFor, isCalm, keyFor } from './settings.ts'
 import { play } from './sound.ts'
 
 const AIMS: Record<string, [number, number]> = {
@@ -386,6 +386,8 @@ export class Finder {
     scene.draw(brush, view, dots, moment(), [...items(now), ...(held?.items ?? [])], {
       ...(held ? { clear: held.at } : { me }),
       faint: FAINT,
+      still: isCalm(),
+      live: true,
       under: () => field.drawFlat(brush, scene, now),
     })
     if (this.tool === 'binoculars') field.drawOver(brush, view, now)

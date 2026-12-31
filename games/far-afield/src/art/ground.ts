@@ -17,6 +17,8 @@ export function drawGround(
   season: Season,
   px: number,
   py: number,
+  /** How deep the snow is, from 0 to 1 */
+  deep = 0,
 ) {
   const colour = (name: string) => palette[name] ?? '#f0f'
   const long = PIECE * TILE
@@ -56,8 +58,10 @@ export function drawGround(
           context.fillRect(x * TILE, side === 'down' ? (y + 1) * TILE - 5 : y * TILE, TILE + 0.6, 5)
     }
 
+  // Deep snow buries most of what's small
+  const buried = (x: number, y: number) => roll(seed + 99, x, y, 100) < deep * 85
   for (const [x, y, tile] of tilesIn(land, px, py, 1)) {
-    if (land.path[tile] || paved?.[tile]) continue
+    if (land.path[tile] || paved?.[tile] || buried(x, y)) continue
     const kind = roll(seed + 90, x, y, 100)
     const tx = x * TILE + roll(seed + 91, x, y, TILE)
     const ty = y * TILE + roll(seed + 92, x, y, TILE)
@@ -79,7 +83,8 @@ export function drawGround(
     }
   }
 
-  drawLow(context, land, seed, season, tilesIn(land, px, py, 1), colour('g3'))
+  const open = [...tilesIn(land, px, py, 1)].filter(([x, y]) => !buried(x, y))
+  drawLow(context, land, seed, season, open, colour('g3'))
 
   const trails = trailsOf(land)
   context.lineCap = 'round'
