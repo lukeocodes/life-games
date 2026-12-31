@@ -5,6 +5,10 @@
 [build]
   command = "pnpm --filter @life-games/far-afield build"
   publish = "games/far-afield/dist/page"
+  # Each release costs credits, so skip one when nothing the game is made of has changed. It still
+  # builds the first time, and when someone asks for the same commit again
+  ignore = """[ -n "$CACHED_COMMIT_REF" ] && [ "$CACHED_COMMIT_REF" != "$COMMIT_REF" ] && \
+    git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- games/far-afield packages package.json pnpm-lock.yaml pnpm-workspace.yaml .nvmrc || exit 1"""
 
 [functions]
   directory = "games/far-afield/netlify/functions"
