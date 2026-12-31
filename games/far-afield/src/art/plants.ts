@@ -152,7 +152,7 @@ export function crownOf(look: Look): [number, number, number] {
 }
 
 /** Two colours mixed: 0 is the first and 1 is the second. */
-function mix(a: string, b: string, much: number): string {
+export function mix(a: string, b: string, much: number): string {
   const [one, two] = [a, b].map((colour) => Number.parseInt(shade(colour, 0).slice(1), 16))
   return `#${[16, 8, 0]
     .map((by) => {
@@ -164,9 +164,9 @@ function mix(a: string, b: string, much: number): string {
     .join('')}`
 }
 
-const isWinter = (season?: Season) => season === 'winter' || season === 'snow'
+export const isWinter = (season?: Season) => season === 'winter' || season === 'snow'
 /** Whether it's the time of year for something. With no season, everything's shown at once. */
-const isTime = (when: string, season?: Season) =>
+export const isTime = (when: string, season?: Season) =>
   !when ||
   when === 'always' ||
   !season ||

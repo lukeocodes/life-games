@@ -1,5 +1,7 @@
 import { type Land, TILE } from '../world/land.ts'
 import { at, roll } from '../world/random.ts'
+import { drawLow, drawWaterside } from './low.ts'
+import type { Season } from './palette.ts'
 import type { Palette } from './pen.ts'
 
 /** Tiles across each piece of ground that's drawn in one go */
@@ -12,6 +14,7 @@ export function drawGround(
   land: Land,
   seed: number,
   palette: Palette,
+  season: Season,
   px: number,
   py: number,
 ) {
@@ -58,8 +61,8 @@ export function drawGround(
     const kind = roll(seed + 90, x, y, 100)
     const tx = x * TILE + roll(seed + 91, x, y, TILE)
     const ty = y * TILE + roll(seed + 92, x, y, TILE)
-    if (kind < 16) tuft(context, tx, ty, at(seed + 93, x, y), colour(kind < 6 ? 'g4' : 'g3'))
-    else if (kind < 20) {
+    if (kind < 12) tuft(context, tx, ty, at(seed + 93, x, y), colour(kind < 6 ? 'g4' : 'g3'))
+    else if (kind < 14) {
       context.fillStyle = colour('flower')
       for (let i = 0; i < 5; i++) {
         const spin = roll(seed + 94, tx + i, ty, 628) / 100
@@ -68,13 +71,15 @@ export function drawGround(
         context.arc(tx + Math.cos(spin) * far, ty + Math.sin(spin) * far * 0.7, 2, 0, 7)
         context.fill()
       }
-    } else if (kind < 23) {
+    } else if (kind < 17) {
       context.fillStyle = colour('rock')
       context.beginPath()
       context.ellipse(tx, ty, 5, 3.4, 0, 0, 7)
       context.fill()
     }
   }
+
+  drawLow(context, land, seed, season, tilesIn(land, px, py, 1), colour('g3'))
 
   const trails = trailsOf(land)
   context.lineCap = 'round'
@@ -96,6 +101,7 @@ export function drawGround(
     layer(land.wet, 40, 'deep')
     ripples(context, land, seed, px, py, colour('waterL'))
   }
+  drawWaterside(context, land, seed, season, tilesIn(land, px, py, 2))
 
   // Boards wherever a path crosses water
   for (const [name, width] of [

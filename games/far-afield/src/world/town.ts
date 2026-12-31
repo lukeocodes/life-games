@@ -1,6 +1,6 @@
 import type { PlantSeed, TownSeed } from '../seeds/types.ts'
 import { type Land, type Thing, TILE } from './land.ts'
-import { growingOn } from './plants.ts'
+import { growingOn, lowOn } from './plants.ts'
 import { hashOf, noise, roll } from './random.ts'
 
 /** Tiles along each side of a town */
@@ -173,6 +173,7 @@ export function growTown(
   things.sort((a, b) => a.y - b.y || a.x - b.x)
 
   return {
+    low: lowOn(plants, { id: wild, biome }, town.id),
     size,
     wet,
     patches,

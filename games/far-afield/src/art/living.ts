@@ -1,5 +1,6 @@
 import { type Drawings, drawAnimal, type Picture } from './beasts.ts'
 import { type Box, boxOf } from './box.ts'
+import { drawHerb } from './herbs.ts'
 import { readLook } from './look.ts'
 import type { Season } from './palette.ts'
 import { crownOf, drawPlant } from './plants.ts'
@@ -13,7 +14,13 @@ export type Living = {
   seed?: number
 }
 
-const PLANTS = ['tree', 'bush']
+const PLANTS = ['tree', 'bush', 'grass', 'flower']
+function plantFrom(text: string, colours: string[], season?: Season, seed?: number) {
+  const look = readLook(text)
+  const isLow = look.shape === 'grass' || look.shape === 'flower'
+  return (isLow ? drawHerb : drawPlant)(look, colours, season, seed)
+}
+
 export const isPlant = (look: string) => PLANTS.includes(look.split(' ')[0] ?? '')
 
 /** Draw anything alive from its line of text, as it's written in the seeds. */
@@ -23,7 +30,7 @@ export function drawLiving(
   { drawings = { parts: {}, drawings: {} }, season, seed }: Living = {},
 ): Picture {
   if (!isPlant(look)) return drawAnimal(look, colours, drawings)
-  const { marks, palette } = drawPlant(readLook(look), colours, season, seed)
+  const { marks, palette } = plantFrom(look, colours, season, seed)
   return { marks, palette, box: boxOf(marks) }
 }
 
@@ -44,9 +51,7 @@ export function plantReach(look: string, seed: number): [number, number, number,
   const key = `${look}|${seed}`
   const already = reaches.get(key)
   if (already) return already
-  const [left, top, right, bottom]: Box = boxOf(
-    drawPlant(readLook(look), [], undefined, seed).marks,
-  )
+  const [left, top, right, bottom]: Box = boxOf(plantFrom(look, [], undefined, seed).marks)
   const spare = 4
   const reach: [number, number, number, number] = [
     spare - left,

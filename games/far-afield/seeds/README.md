@@ -2,29 +2,29 @@
 
 Everything Far Afield knows about the world, as plain text you can read and correct.
 
-| File                    | What's in it                                                                                                                                                 |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `base/places.csv`       | The 249 places on the ISO 3166-1 list. `released` says which ones are open                                                                                   |
-| `base/nations.csv`      | England, Scotland, Wales and Northern Ireland                                                                                                                |
-| `base/regions.csv`      | Regions that run some of their own affairs, and what they're made of                                                                                         |
-| `base/decisions.csv`    | Our own list of names and disputed places, with what we decided and why                                                                                      |
-| `base/biomes.csv`       | The 14 landscapes                                                                                                                                            |
-| `base/maps.csv`         | Every map: its landscape, its size, the sides that are sea, and the maps you can walk to. `KE-05@E38` means Samburu is on the east side, 38% of the way down |
-| `base/towns.csv`        | Towns, and camps where nobody lives                                                                                                                          |
-| `base/routes.csv`       | Flights and trains between open towns                                                                                                                        |
-| `base/animals.csv`      | Every animal, how rare it is and where it lives                                                                                                              |
-| `base/wild.csv`         | Each animal in an open place: when and where to find it, how shy it is, how long it is and how to draw it                                                    |
-| `base/plants.csv`       | Trees and bushes: how to draw each, the landscapes and maps it grows on, whether it likes water or towns, and how common it is                               |
-| `base/drawings.json`    | Animals drawn by hand. The rest are drawn from `wild.csv`                                                                                                    |
-| `base/kit.csv`          | Cameras, lenses, outdoor kit and boats                                                                                                                       |
-| `base/prices.csv`       | What travel costs                                                                                                                                            |
-| `base/jobs.csv`         | Jobs, which are three each day, and what they pay                                                                                                            |
-| `base/achievements.csv` | Achievements, and how to earn them                                                                                                                           |
-| `base/sea.csv`          | Areas of sea, the port each one is reached from, and the size of boat it needs                                                                               |
-| `base/settings.json`    | Numbers the whole game shares, such as the length of a day                                                                                                   |
-| `base/world.json`       | The outline of every place, for the globe                                                                                                                    |
-| `base/outlines/*.json`  | The outline of every map in one place                                                                                                                        |
-| `test`                  | Made-up data for development. Never used in production                                                                                                       |
+| File                    | What's in it                                                                                                                                                   |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base/places.csv`       | The 249 places on the ISO 3166-1 list. `released` says which ones are open                                                                                     |
+| `base/nations.csv`      | England, Scotland, Wales and Northern Ireland                                                                                                                  |
+| `base/regions.csv`      | Regions that run some of their own affairs, and what they're made of                                                                                           |
+| `base/decisions.csv`    | Our own list of names and disputed places, with what we decided and why                                                                                        |
+| `base/biomes.csv`       | The 14 landscapes                                                                                                                                              |
+| `base/maps.csv`         | Every map: its landscape, its size, the sides that are sea, and the maps you can walk to. `KE-05@E38` means Samburu is on the east side, 38% of the way down   |
+| `base/towns.csv`        | Towns, and camps where nobody lives                                                                                                                            |
+| `base/routes.csv`       | Flights and trains between open towns                                                                                                                          |
+| `base/animals.csv`      | Every animal, how rare it is and where it lives                                                                                                                |
+| `base/wild.csv`         | Each animal in an open place: when and where to find it, how shy it is, how long it is and how to draw it                                                      |
+| `base/plants.csv`       | Trees, bushes, grasses, reeds, ferns and flowers: how to draw each, the landscapes and maps it grows on, whether it likes water or towns, and how common it is |
+| `base/drawings.json`    | Animals drawn by hand. The rest are drawn from `wild.csv`                                                                                                      |
+| `base/kit.csv`          | Cameras, lenses, outdoor kit and boats                                                                                                                         |
+| `base/prices.csv`       | What travel costs                                                                                                                                              |
+| `base/jobs.csv`         | Jobs, which are three each day, and what they pay                                                                                                              |
+| `base/achievements.csv` | Achievements, and how to earn them                                                                                                                             |
+| `base/sea.csv`          | Areas of sea, the port each one is reached from, and the size of boat it needs                                                                                 |
+| `base/settings.json`    | Numbers the whole game shares, such as the length of a day                                                                                                     |
+| `base/world.json`       | The outline of every place, for the globe                                                                                                                      |
+| `base/outlines/*.json`  | The outline of every map in one place                                                                                                                          |
+| `test`                  | Made-up data for development. Never used in production                                                                                                         |
 
 ## Drafts
 

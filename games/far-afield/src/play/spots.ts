@@ -1,5 +1,5 @@
 import type { MapSeed } from '../seeds/types.ts'
-import { type Land, type Thing, TILE } from '../world/land.ts'
+import { type Land, seaTiles, type Thing, TILE } from '../world/land.ts'
 import { hashOf, roll } from '../world/random.ts'
 import { hides, perchOf } from './cover.ts'
 
@@ -222,31 +222,4 @@ export function walkable({ size, solid, start }: Land): Uint8Array {
     step(tile + size)
   }
   return seen
-}
-
-/** 1 for each tile of water that joins the edge of the map. */
-function seaTiles({ size, wet }: Land): Uint8Array {
-  const sea = new Uint8Array(size * size)
-  const queue: number[] = []
-  const add = (x: number, y: number) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) return
-    const tile = y * size + x
-    if (sea[tile] || (wet[y * (size + 1) + x] ?? 0) <= 0) return
-    sea[tile] = 1
-    queue.push(tile)
-  }
-  for (let i = 0; i < size; i++) {
-    add(i, 0)
-    add(i, size - 1)
-    add(0, i)
-    add(size - 1, i)
-  }
-  for (const tile of queue) {
-    const [x, y] = [tile % size, Math.floor(tile / size)]
-    add(x + 1, y)
-    add(x - 1, y)
-    add(x, y + 1)
-    add(x, y - 1)
-  }
-  return sea
 }
