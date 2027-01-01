@@ -103,6 +103,14 @@ async function onboard(name: string, engine: BrowserType, device: string) {
     await press(button('Close'))
     await page.locator('.sheet').waitFor({ state: 'hidden' })
     await fits()
+    // Laid out as the installed app, which these browsers can't be
+    await page.evaluate(() => {
+      for (const sheet of document.styleSheets)
+        for (const rule of sheet.cssRules)
+          if (rule instanceof CSSMediaRule && rule.media.mediaText.includes('display-mode'))
+            rule.media.mediaText = 'all'
+    })
+    await fits()
     await page.screenshot({
       path: `${pictures}/onboard-${name.toLowerCase().replaceAll(' ', '-')}.png`,
     })

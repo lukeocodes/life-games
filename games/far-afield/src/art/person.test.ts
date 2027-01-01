@@ -43,10 +43,12 @@ const POSES: Pose[] = [
 ]
 
 describe('people', () => {
-  it('can be drawn in everything there is to choose, from every side', () => {
-    // Another colour's the same shape, so one pose will do for those
-    const wrong: string[] = []
-    for (const [part, { options }] of Object.entries(CHOICES))
+  // One test for each part, as all of them together take longer than a slow computer allows
+  it.each(Object.entries(CHOICES))(
+    'can be drawn in every %s, from every side',
+    (part, { options }) => {
+      // Another colour's the same shape, so one pose will do for those
+      const wrong: string[] = []
       for (const { id, colour } of options)
         for (const aid of ['', 'wheelchair'])
           for (const facing of FACINGS)
@@ -59,8 +61,9 @@ describe('people', () => {
                 )
                   wrong.push(`${part}=${id} ${aid} ${facing}: ${colour} ${d}`)
             }
-    expect(wrong).toEqual([])
-  })
+      expect(wrong).toEqual([])
+    },
+  )
 
   it('look the same from the left as from the right', () => {
     const mirrored: [Facing, Facing][] = [
