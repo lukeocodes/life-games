@@ -2427,54 +2427,17 @@ canvas.thing.ghost {
   pointer-events: none;
 }
 
-/* How they look */
+/* The picture on the welcome */
 .mirror {
-  position: sticky;
-  top: -1rem;
-  z-index: 1;
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 1rem;
-  padding: 0.4rem 1rem;
   border-radius: 0.8rem;
   background: linear-gradient(#cfe0c0 72%, #a9c283 72%);
-  color: #22332b;
-}
-
-.mirror button:not(.main) {
-  background: #fffaf0;
-  color: #22332b;
 }
 
 canvas.portrait {
   width: 12rem;
   height: 12rem;
-}
-
-.outfits {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-  gap: 0.5rem;
-}
-
-.outfits button {
-  display: grid;
-  justify-items: center;
-  padding: 0.3rem;
-  background: #dbe6cb;
-  color: #22332b;
-}
-
-.outfits canvas {
-  width: 6rem;
-  height: 6rem;
-}
-
-.wardrobe,
-.wardrobe section {
-  display: grid;
-  gap: 0.8rem;
 }
 
 fieldset {
@@ -2493,13 +2456,202 @@ legend {
   font-weight: 650;
 }
 
-.choice,
+/* Making a character: them on one side, and what to choose on the other */
+.sheet:has(.maker) {
+  height: min(50rem, 100dvh - 1.5rem - var(--clear-top) - env(safe-area-inset-bottom, 0px));
+}
+
+.inside:has(> .maker) {
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.maker {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: #b5cb92;
+}
+
+.stage .land,
+.stage .figure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stage .figure {
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage .figure:active {
+  cursor: grabbing;
+}
+
+/* The corners of a viewfinder */
+.corners {
+  --mark: linear-gradient(#fffaf0, #fffaf0);
+
+  position: absolute;
+  inset: 0.9rem;
+  background:
+    var(--mark) 0 0 / 1.5rem 3px,
+    var(--mark) 0 0 / 3px 1.5rem,
+    var(--mark) 100% 0 / 1.5rem 3px,
+    var(--mark) 100% 0 / 3px 1.5rem,
+    var(--mark) 0 100% / 1.5rem 3px,
+    var(--mark) 0 100% / 3px 1.5rem,
+    var(--mark) 100% 100% / 1.5rem 3px,
+    var(--mark) 100% 100% / 3px 1.5rem;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.stage .name {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  max-width: calc(100% - 3rem);
+  padding: 0.2rem 0.7rem;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: rgb(24 39 32 / 0.75);
+  color: var(--thread);
+  font-family: var(--display);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.stage .tools {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.tools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.8rem;
+  min-height: 2.8rem;
+  padding: 0 0.6rem;
+  border-color: var(--canvas-low);
+  background: var(--canvas-high);
+  color: var(--thread);
+  pointer-events: auto;
+}
+
+.tools .lucky {
+  margin-left: auto;
+  padding: 0 0.9rem 0 0.7rem;
+}
+
+.tools .icon {
+  color: var(--brass);
+}
+
+.choosing {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.maker-tabs {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0 0.6rem;
+  overflow-x: auto;
+  background: var(--canvas);
+  scrollbar-width: none;
+}
+
+.maker-tabs button {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  min-width: 2.7rem;
+  min-height: 3.7rem;
+  padding: 0.3rem 0.1rem;
+  border: 0;
+  border-radius: 0.6rem 0.6rem 0 0;
+  background: none;
+  color: var(--thread);
+  font-size: 0.85rem;
+  line-height: 1.1;
+}
+
+.maker-tabs button:active {
+  translate: none;
+}
+
+.maker-tabs button:focus-visible {
+  outline-color: var(--brass);
+  outline-offset: -4px;
+}
+
+.maker-tabs .icon {
+  color: var(--brass);
+}
+
+.maker-tabs [aria-selected="true"],
+.maker-tabs [aria-selected="true"] .icon {
+  background: var(--paper);
+  color: var(--accent);
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 1.1rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.panel .pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.1rem, 1fr));
+  gap: 0.5rem;
+}
+
+.panel .outfits {
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+}
+
+.pick,
 .dye {
   position: relative;
   cursor: pointer;
 }
 
-.choice input,
+button.pick {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  font-weight: inherit;
+}
+
+.pick input,
 .dye input {
   position: absolute;
   inset: 0;
@@ -2511,24 +2663,44 @@ legend {
   cursor: pointer;
 }
 
-.choice span {
-  display: block;
-  padding: 0.4rem 0.8rem;
+.pick span {
+  display: grid;
+  height: 100%;
+  overflow: hidden;
+  align-content: start;
   border: 2px solid var(--edge);
-  border-radius: 0.5rem;
+  border-radius: 0.6rem;
   background: var(--card);
+  font-family: var(--display);
+  font-size: 0.85rem;
+  font-weight: 650;
+  line-height: 1.15;
+  text-align: center;
+  padding-bottom: 0.35rem;
+}
+
+/* As light at night, or dark hair would be lost */
+.pick canvas {
+  width: 100%;
+  margin-bottom: 0.3rem;
+  background: #dbe6cb;
+}
+
+.pick:hover span {
+  border-color: var(--soft);
 }
 
 .dye span {
   display: block;
   width: 2.4rem;
   height: 2.4rem;
-  border: 3px solid var(--card);
+  border: 3px solid var(--paper);
   border-radius: 50%;
-  outline: 1px solid var(--edge);
+  outline: 1px solid var(--soft);
 }
 
-.choice :checked + span {
+.pick :checked + span,
+.pick[aria-pressed="true"] span {
   border-color: var(--main);
   background: var(--main);
   color: var(--main-words);
@@ -2538,9 +2710,125 @@ legend {
   outline: 3px solid var(--accent);
 }
 
-.choice :focus-visible + span,
+.pick :focus-visible + span,
 .dye :focus-visible + span {
   outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  padding: 0.7rem 1rem;
+  border-top: 1px solid var(--edge);
+  background: var(--card);
+}
+
+.foot .rest {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-right: auto;
+}
+
+/* Them above what there is to choose, across the whole of a phone */
+@media (max-width: 44rem) {
+  .sheet:has(.maker) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--clear-top) 0 env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-radius: 0;
+    background: var(--canvas);
+  }
+
+  .maker {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .corners {
+    inset: 0.6rem;
+  }
+
+  .stage .name {
+    top: 1.1rem;
+    left: 1.1rem;
+  }
+
+  .stage .tools {
+    right: 1.1rem;
+    bottom: 1.1rem;
+    left: 1.1rem;
+  }
+
+  .maker-tabs {
+    padding: 0 0.3rem;
+    gap: 0;
+  }
+
+  .maker-tabs button {
+    min-height: 3.3rem;
+    font-size: 0.78rem;
+  }
+
+  .panel {
+    padding: 0.8rem;
+    background: var(--paper);
+  }
+
+  .foot {
+    gap: 0.5rem;
+    padding-inline: 0.8rem;
+  }
+
+  .foot button:not(.main) {
+    padding-inline: 0.7rem;
+  }
+
+  .foot > .main:only-child {
+    flex: 1;
+  }
+}
+
+/* On its side, a phone has hardly any height to spare */
+@media (max-height: 30rem) {
+  .sheet:has(.maker) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: var(--clear-top) var(--clear-right) env(safe-area-inset-bottom, 0px) var(--clear-left);
+    border: 0;
+    border-radius: 0;
+    background: var(--canvas);
+  }
+
+  .sheet:has(.maker) header {
+    min-height: 2.9rem;
+    padding-block: 0.1rem;
+  }
+
+  .maker-tabs button {
+    min-height: 2.9rem;
+    padding: 0;
+    font-size: 0.78rem;
+  }
+
+  .panel {
+    background: var(--paper);
+  }
+
+  .foot {
+    padding: 0.3rem 1rem;
+  }
 }
 
 /* Settings and scores */
@@ -2651,20 +2939,6 @@ legend {
     font-size: 2.6rem;
   }
 
-  .mirror {
-    flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-
-  .mirror canvas.portrait {
-    width: 8.5rem;
-    height: 8.5rem;
-  }
-
-  .mirror .links {
-    justify-content: center;
-  }
-
   .slots {
     display: grid;
     grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -2685,11 +2959,6 @@ legend {
   .tabs button {
     padding: 0.35rem 0.6rem;
   }
-}
-
-/* Whatever's scrolled to stays clear of the mirror */
-.inside:has(.mirror) {
-  scroll-padding: 14rem 0 1rem;
 }
 
 /*
