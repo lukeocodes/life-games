@@ -833,14 +833,14 @@ try {
     assert(shown >= living.length, `${shown} of ${living.length} animals in the Weald`)
     await picture('20-book-scene')
     // Pressing one goes to its page, and there's a way back
-    await sheet.getByRole('button', { name: 'Eurasian badger' }).click()
-    await turnTo('Eurasian badger')
+    await sheet.getByRole('button', { name: 'European badger' }).click()
+    await turnTo('European badger')
     await sheet.getByRole('button', { name: 'Back to the Weald' }).click()
     await turnTo('The Weald')
     await tap('ArrowRight')
     await sheet.locator('.area-page').waitFor()
     await sheet.getByText('This is a pretend article about Weald').first().waitFor()
-    await sheet.getByText('As it is in the game').waitFor()
+    await sheet.getByText('In real life').waitFor()
     await picture('20-book-area')
     // Look one up, and there's their best photo, stuck in, beside something to read
     await look.fill('fox mammal')
