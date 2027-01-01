@@ -21,21 +21,21 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 ## How it's made
 
-| Path                | What                                                                                  |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| [`seeds`](seeds)    | The whole world as plain text: places, maps, towns, routes and animals                |
-| `tools/world`       | The Python that worked out the maps. You don't need it to run the game                |
-| `src/seeds`         | Turns the seeds into the files the page asks for                                      |
-| `src/world`         | Grows a map from its line in the seeds, and tells the time                            |
-| `src/art`           | Every drawing, and the colours for each season                                        |
-| `src/play`          | The rules, which run on the player's device                                           |
-| `src/device`        | Saves and the base data, as the device keeps them                                     |
-| `src/invite`        | The link and the picture for sharing what someone caught                              |
-| `src/offline`       | Keeps the page on the device, so it opens without a connection                        |
-| `src/client`        | Everything you see, on a canvas with no libraries                                     |
-| `src/server`        | Signing in, backups, the base data, and checking scores                               |
-| `netlify`, `*.toml` | What Netlify needs                                                                    |
-| `browser`           | Plays in real browsers: `onboard.ts` starts a game in each, `play.ts` plays all of it |
+| Path                | What                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| [`seeds`](seeds)    | The whole world as plain text: places, maps, towns, routes and animals                                                      |
+| `tools/world`       | The Python that worked out the maps. You don't need it to run the game                                                      |
+| `src/seeds`         | Turns the seeds into the files the page asks for                                                                            |
+| `src/world`         | Grows a map from its line in the seeds, and tells the time                                                                  |
+| `src/art`           | Every drawing, and the colours for each season                                                                              |
+| `src/play`          | The rules, which run on the player's device                                                                                 |
+| `src/device`        | Saves and the base data, as the device keeps them                                                                           |
+| `src/invite`        | The link and the picture for sharing what someone caught                                                                    |
+| `src/offline`       | Keeps the page on the device, so it opens without a connection                                                              |
+| `src/client`        | Everything you see, on a canvas with no libraries                                                                           |
+| `src/server`        | Signing in, backups, the base data, and checking scores                                                                     |
+| `netlify`, `*.toml` | What Netlify needs                                                                                                          |
+| `browser`           | Plays in real browsers: `onboard.ts` starts a game in each, `keys.ts` plays with only a keyboard, `play.ts` plays all of it |
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 
@@ -87,7 +87,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The icon, the manifest and the badges are pictures.** They're made in the Far Afield design system and copied here: `public` has the icons, the link preview and what `site.webmanifest` needs to install the game, and `src/client/badges` has one picture for each achievement. A new achievement needs one too, named after its id, and until it has one it gets a plain badge. Keep `display` in the manifest at `standalone`, because `full-screen.ts` looks for it. Netlify's `URL` fills in the address that a link preview needs.
 
-**Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). Everyone walks at one speed however they do it, and a bicycle is the only way to go faster on land: `WALK` and `CYCLE` in `src/client/game.ts`. Pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
+**Walking.** On a computer people walk with keys. On a touch screen they have a joystick that appears wherever a thumb is held down and dragged (`src/client/stick.ts`), and a mouse never starts it. Everyone walks at one speed however they do it, and a bicycle is the only way to go faster on land: `WALK` and `CYCLE` in `src/client/game.ts`. Pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
+
+**Everything has a key, and nothing needs a mouse.** `ACTIONS` in `src/client/settings.ts` lists what keys do, and people can change any of them, arrows, Enter and Escape included. So never look for a key by name: ask `actionFor` what it does, and write it with `keyFor`. In a panel, `src/client/reach.ts` moves between whatever can be pressed, and can show a key on each. It finds them for itself as long as they're real buttons, links or fields. For a button with its own key, add an action and wrap it in `keyed`. `pnpm --filter @life-games/far-afield test:keys` plays with only a keyboard, and fails if there's anything it can't reach.
 
 **Pinching.** `src/client/gestures.ts` turns fingers into drags, pinches, presses, double presses and flicks. Two fingers zoom the camera, the globe and a country's map, and whatever's under them stays under them. There's always a button or a slider that does the same.
 

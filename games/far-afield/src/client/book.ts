@@ -1,5 +1,6 @@
 import { button, el } from './dom.ts'
 import { icon } from './icons.ts'
+import { keyed } from './reach.ts'
 
 /** Two facing pages. A phone shows them one after the other */
 export type Spread = {
@@ -11,7 +12,7 @@ export type Spread = {
 
 const TURN = 520
 
-/** A book lying open. Its pages turn at the corners, with the arrow keys, or with a swipe. */
+/** A book lying open. Its pages turn at the corners, with the keys for left and right, or with a swipe. */
 export class Book {
   readonly view = el('div', { className: 'book', tabIndex: -1 })
   private spreads: Spread[] = []
@@ -36,6 +37,8 @@ export class Book {
     // At the corners there's only room for the arrow. A phone has the words as well
     this.before.append(icon('back'), el('span', { textContent: 'Back' }))
     this.after.append(el('span', { textContent: 'Next' }), icon('back'))
+    keyed(this.before, 'left')
+    keyed(this.after, 'right')
     this.view.append(this.left, this.right, this.before, this.number, this.after)
     this.narrow.addEventListener('change', () => {
       this.finish?.()
@@ -67,11 +70,10 @@ export class Book {
     await this.turning?.finished.catch(() => {})
   }
 
-  onKey = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent): boolean => {
-    const by = { ArrowLeft: -1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[key]
-    if (!by || ctrlKey || metaKey || altKey) return false
-    this.turn(by)
-    return true
+  onAction = (action: string): boolean => {
+    const by = { left: -1, right: 1, pageup: -1, pagedown: 1 }[action]
+    if (by) this.turn(by)
+    return Boolean(by)
   }
 
   /** Bind it with these pages, and open it at one of them without turning anything. */

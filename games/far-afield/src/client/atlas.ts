@@ -12,7 +12,8 @@ import { learnMore } from './learn.ts'
 import { getFile } from './loading.ts'
 import type { Point } from './projection.ts'
 import type { Provider } from './providers/provider.ts'
-import { actionFor, isCalm } from './settings.ts'
+import { label, labelsButton, meant, reach } from './reach.ts'
+import { isCalm, keyFor, onSettings } from './settings.ts'
 import { shapesOf } from './shapes.ts'
 
 const SIDES: Record<string, string> = { N: 'north', E: 'east', S: 'south', W: 'west' }
@@ -72,6 +73,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   const back = () => {
     still()
     open = false
+    label(undefined)
     zoom.hidden = true
     surface.covered = () => [0, 0]
     close()
@@ -109,6 +111,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     surface.redraw()
     panel.replaceChildren(
       ...backToGame(),
+      hint(),
       ...journeys(globe.travels),
       ...(place ? [placeCard(place)] : found && 'area' in found ? [areaCard(found.area)] : []),
       ...listOfPlaces(),
@@ -118,10 +121,22 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   }
 
   const heading = (name: string, ...way: Parameters<typeof tile>) =>
-    el('header', {}, tile(...way), el('h2', { textContent: name }))
+    el(
+      'header',
+      {},
+      tile(...way),
+      el('h2', { textContent: name }),
+      labelsButton(() => panel),
+    )
+  /** How to get from the map to the list and back. Hidden where there's no keyboard */
+  const hint = () =>
+    el('p', {
+      className: 'soft key-hint',
+      textContent: `${keyFor('after')} goes to this list, and ${keyFor('before')} back to the map.`,
+    })
   const backToGame = () =>
     been()
-      ? [heading('World map', 'Back', 'Esc', icon('close'), back)]
+      ? [heading('World map', 'Back', keyFor('menu'), icon('close'), back)]
       : [el('h2', { textContent: 'World map' })]
 
   function journeys(been: Travels | undefined) {
@@ -239,13 +254,20 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   }
 
   const backToGlobe = (place: PlaceSeed) =>
-    heading(place.name, 'Globe', 'Esc', icon('back'), () => showGlobe({ place }))
+    heading(place.name, 'Globe', keyFor('back'), icon('back'), () => showGlobe({ place }))
+
+  const leaveCountry = () => {
+    const was = country?.place
+    if (was) showGlobe({ place: was })
+    view.focus()
+  }
 
   function showMaps(place: PlaceSeed, file: OpenPlace, view: CountryView) {
     const parts = file.nations.length ? file.nations : [{ id: '', name: 'Maps' }]
     const used = [...new Set(file.maps.map((map) => map.biome))]
     panel.replaceChildren(
       backToGlobe(place),
+      hint(),
       el('div', { id: 'chosen' }, el('p', { textContent: 'Pick a map to see what it’s like.' })),
       el(
         'ul',
@@ -385,40 +407,48 @@ export function createAtlas({ provider, world, places, surface, say, been, close
 
   window.addEventListener('keydown', (event) => {
     if (!open || event.defaultPrevented) return
-    const typing = event.target instanceof HTMLInputElement
-    const leaving = event.key === 'Escape'
-    if (country && leaving) return panel.querySelector('button')?.click()
-    // The keys that open the menu and the map also close this
-    const action = typing ? '' : actionFor(event)
-    if (!country && been() && !event.repeat && (leaving || action === 'map' || action === 'menu')) {
-      event.stopImmediatePropagation()
-      return back()
-    }
-    if (typing) return
-    if (event.target instanceof HTMLElement && event.key === 'Enter' && event.target !== view)
-      return
-    // The list scrolls with the arrows
-    if (event.key.startsWith('Arrow') && panel.contains(document.activeElement)) return
+    const action = meant(event)
+    if (!action) return
+    const inList = panel.contains(document.activeElement)
+    const leaving = ['menu', 'back', 'map', 'world'].includes(action)
     const step = 40
-    const keys: Record<string, () => void> = {
-      ArrowLeft: () => shown().turn(step, 0),
-      ArrowRight: () => shown().turn(-step, 0),
-      ArrowUp: () => shown().turn(0, step),
-      ArrowDown: () => shown().turn(0, -step),
-      '+': () => shown().zoomBy(1.3),
-      '=': () => shown().zoomBy(1.3),
-      '-': () => shown().zoomBy(1 / 1.3),
-      Enter: () => pick([surface.width / 2, surface.height / 2]),
+    const look: Record<string, () => void> = {
+      left: () => shown().turn(step, 0),
+      right: () => shown().turn(-step, 0),
+      up: () => shown().turn(0, step),
+      down: () => shown().turn(0, -step),
+      use: () => pick([surface.width / 2, surface.height / 2]),
     }
-    const act = keys[event.key]
-    if (!act) return
+    const act: Record<string, () => void> = {
+      closer: () => shown().zoomBy(1.3),
+      wider: () => shown().zoomBy(1 / 1.3),
+      before: () => view.focus(),
+      after: () => toList(),
+      ...(inList ? {} : look),
+    }
+    if (leaving) {
+      if (event.repeat) return
+      // Back goes up one, and so does the key that closes things, from a country to the globe
+      if (country && (action === 'menu' || action === 'back')) leaveCountry()
+      else if (been()) back()
+      else return
+      event.stopImmediatePropagation()
+    } else if (act[action]) act[action]()
+    else if (!reach(panel, event)) return
     event.preventDefault()
-    act()
   })
-  zoom.replaceChildren(
-    tile('Zoom in', '+', icon('plus'), () => shown().zoomBy(1.4)),
-    tile('Zoom out', '−', icon('minus'), () => shown().zoomBy(1 / 1.4)),
-  )
+  /** Go from the map to what's beside it, where the walking keys move between things. */
+  const toList = () => {
+    const first = panel.querySelector<HTMLElement>('[aria-current], .card button.main, li button')
+    first?.focus()
+  }
+  const drawZoom = () =>
+    zoom.replaceChildren(
+      tile('Zoom in', keyFor('closer'), icon('plus'), () => shown().zoomBy(1.4)),
+      tile('Zoom out', keyFor('wider'), icon('minus'), () => shown().zoomBy(1 / 1.4)),
+    )
+  drawZoom()
+  onSettings(drawZoom)
 
   return () => {
     open = true
@@ -430,6 +460,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     if (place) globe.face(place)
     showGlobe(place && { place })
     view.focus()
+    label(panel)
   }
 }
 

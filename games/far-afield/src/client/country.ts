@@ -16,7 +16,7 @@ export class CountryView {
   private readonly surface: Surface
   private readonly world: WorldFile
   private readonly around: Shape[]
-  private readonly place: PlaceSeed
+  readonly place: PlaceSeed
   private readonly file: PlaceFile
   private readonly travels: Travels | undefined
   private readonly shapes: Shape[]

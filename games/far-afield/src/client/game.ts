@@ -25,6 +25,7 @@ import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
 import { Pace, quality, turnDown } from './quality.ts'
 import { wayTo } from './quests.ts'
+import { keyed, pressFor } from './reach.ts'
 import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
@@ -71,6 +72,10 @@ const SCREENS: [action: string, picture: IconName, name: string][] = [
   ['awards', 'awards', 'Achievements'],
   ['menu', 'cog', 'Menu'],
 ]
+/** The key that does the same as what it's on */
+const cap = (action: string) =>
+  el('kbd', { className: 'cap', textContent: keyFor(action), ariaHidden: 'true' })
+
 /** Which door they come out of after each kind of journey */
 const ARRIVALS: Record<string, string> = { flight: 'airport', train: 'station', port: 'harbour' }
 
@@ -169,7 +174,10 @@ export class Game {
   }
   private readonly offered = el('span')
   private readonly key = el('kbd')
-  private readonly port = button('Back to port', () => void this.goToPort(), 'port')
+  private readonly port = keyed(
+    button('Back to port', () => void this.goToPort(), 'port'),
+    'port',
+  )
   private readonly hud: HTMLElement
   private quest = ''
   private readonly shown = el('div', { className: 'shown' })
@@ -205,6 +213,7 @@ export class Game {
     this.prompt.addEventListener('keydown', () => (this.pressed = undefined))
     this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
+    this.small.setAttribute('aria-keyshortcuts', keyFor('map'))
     this.small.onclick = () => {
       this.spread()
     }
@@ -255,8 +264,14 @@ export class Game {
     this.hud.addEventListener('click', (event) => {
       if (event.detail && !sheet.isOpen) view.focus()
     })
+    let { keys } = settings
     onSettings(() => {
-      this.drawBar()
+      // Keys are written on all of these
+      if (keys !== settings.keys) {
+        keys = settings.keys
+        this.drawSmall()
+        this.refresh()
+      }
       if (!this.paused) this.sharpen(quality().dots)
     })
     sheet.onAction = (action) => this.openScreen(action)
@@ -301,7 +316,7 @@ export class Game {
     document.querySelector('#game')?.classList.add('walking')
     this.view.setAttribute(
       'aria-label',
-      `You, walking. Use the arrow keys. ${keyFor('bike')} gets on and off a bicycle, ${keyFor('camera')} raises your camera and Escape opens the menu`,
+      `You, walking. ${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} walk, ${keyFor('bike')} gets on and off a bicycle, ${keyFor('camera')} raises your camera and ${keyFor('menu')} opens the menu`,
     )
     this.surface.draw = this.draw
     this.surface.due = this.due
@@ -387,7 +402,7 @@ export class Game {
       label.style.top = `${(way.y / this.land.size) * 100}%`
       return label
     })
-    this.small.replaceChildren(this.scene.overhead(), ...signs, this.marker)
+    this.small.replaceChildren(this.scene.overhead(), ...signs, this.marker, cap('map'))
   }
 
   private nameOf(id: string): string {
@@ -417,6 +432,7 @@ export class Game {
     const step = now?.steps[now.step]
     this.tracker.replaceChildren(
       icon('quests'),
+      cap('quests'),
       el(
         'span',
         {},
@@ -463,7 +479,7 @@ export class Game {
     )
     this.screens.replaceChildren(
       ...SCREENS.map(([action, picture, name]) => {
-        const key = action === 'menu' ? 'Esc' : keyFor(action)
+        const key = keyFor(action)
         const open = button('', () => this.openScreen(action), 'screen')
         open.append(icon(picture), el('kbd', { textContent: key, ariaHidden: 'true' }))
         open.title = `${name} (${key})`
@@ -488,6 +504,13 @@ export class Game {
       awards: [['Achievements'], () => panels.openAchievements()],
       wait: [['Wait'], () => panels.openWait()],
       menu: [['Menu'], panels.openMenu],
+      world: [
+        [],
+        () => {
+          sheet.close()
+          this.atlas()
+        },
+      ],
       map: [
         [],
         () => {
@@ -559,6 +582,18 @@ export class Game {
     }
   }
 
+  /** Fit the next lens they own, or none after the last. */
+  private nextLens() {
+    const { me, guide } = this.context
+    const lenses = ['', ...me.kit.filter((id) => guide.kit.get(id)?.kind === 'lens')]
+    if (lenses.length < 2) return this.context.tell('You need a lens. The camera shop sells them')
+    const lens = lenses[(lenses.indexOf(me.lens) + 1) % lenses.length] ?? ''
+    play('put')
+    void this.context.act('use', { lens }).then((done) => {
+      if (done) this.context.tell(lens ? `${guide.kit.get(lens)?.name} on` : 'No lens')
+    })
+  }
+
   /** Get on a bicycle, or off it. */
   private ride() {
     const { context } = this
@@ -582,7 +617,8 @@ export class Game {
     else if (action === 'camera' || action === 'binoculars') this.raise(action)
     else if (action === 'fish') this.fish()
     else if (action === 'bike') this.ride()
-    else return this.openScreen(action)
+    else if (action === 'lens') this.nextLens()
+    else return this.openScreen(action) || pressFor(action)
     return true
   }
 
@@ -726,16 +762,19 @@ export class Game {
       const nameAt = (id: string) => guide.animals.get(id)?.name ?? ''
       const starred = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`
       this.shown.replaceChildren(
-        el(
-          'button',
-          {
-            type: 'button',
-            onclick: () => {
-              this.held.clear()
-              this.panels.openPageOf(photo)
+        keyed(
+          el(
+            'button',
+            {
+              type: 'button',
+              onclick: () => {
+                this.held.clear()
+                this.panels.openPageOf(photo)
+              },
             },
-          },
-          this.panels.print(photo, 560),
+            this.panels.print(photo, 560),
+          ),
+          'photo',
         ),
         ...photo.seen.map(({ id, stars }) =>
           el(
@@ -958,10 +997,10 @@ export class Game {
         if (on.closest?.('input, select')) return
         const press = event.key === 'Enter' || event.key === ' '
         if (press && on.closest?.('button')) return
-        const action = event.key === 'Enter' ? 'use' : actionFor(event)
+        const action = actionFor(event)
         if (MOVES[action]) {
           if (event.repeat) return event.preventDefault()
-          // Walking off, or Escape, puts the rod away
+          // Walking off puts the rod away, and so does the key for the menu
           this.fishing?.stop()
           this.held.set(event.code, action)
           if (action === 'up') this.pushIn()
