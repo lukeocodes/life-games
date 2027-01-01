@@ -17,6 +17,7 @@ import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
 import { BUILDINGS } from '../world/town.ts'
 import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
+import { FULL, type Quality } from './quality.ts'
 import { drawWeather } from './sky.ts'
 
 /** The colour of the light at each height of the sun */
@@ -75,8 +76,7 @@ type Sprite = {
 }
 
 type Kept = View & { canvas: HTMLCanvasElement; like: string; at: number }
-/** How long the shadows of what stands still are kept, in milliseconds, and how far past the view */
-const SHADOWS = 90
+/** How far past the view the shadows of what stands still are kept */
 const SPARE = 70
 
 /** Draws any part of one map, at any time and any size: for walking, for a camera, or for the album. */
@@ -99,6 +99,7 @@ export class Scene {
   private snow = { ground: 0, top: 0, side: 0 }
   /** Whether someone's watching it move, and where its light comes from */
   private live = false
+  private quality = FULL
   private lean!: Light
   /** How many more pictures can be made before this one has to be on screen */
   private spare = Number.POSITIVE_INFINITY
@@ -171,10 +172,13 @@ export class Scene {
       still?: boolean
       /** Draw it as fast as possible, even if some of it's a moment behind */
       live?: boolean
+      /** How much to draw. Anything that's kept is drawn in full */
+      quality?: Quality
     } = {},
   ) {
     const { weather: outside = true, still = false } = options
     this.dress(moment.day, outside)
+    this.quality = options.quality ?? FULL
     const weather = outside ? this.weather(moment) : undefined
     this.wind = still ? undefined : weather
     this.settle(outside ? lyingAt(moment, this.where) : { deep: 0, side: 0 }, options.live === true)
@@ -183,13 +187,14 @@ export class Scene {
     // Cloud hides the sun, and what little shadow's left is faint
     const light = { ...sun, dark: sun.dark * (1 - 0.86 * (weather?.cloud ?? 0)) }
     this.live = options.live === true
+    const { lamps, falling, banks } = this.quality
     this.lean = light
     this.drawPieces(context, view, dots)
     options.under?.()
     const items = this.inView(view, light, extra)
     if (light.dark > 0.01) this.drawShadows(context, view, dots, items, light)
     const dark = Math.max(0, Math.min(1, (3 - light.height) / 9))
-    if (dark && this.lamps.length) this.drawLampShadows(context, view, dots, items, dark)
+    if (lamps && dark && this.lamps.length) this.drawLampShadows(context, view, dots, items, dark)
     const { me, clear, faint = 0.45 } = options
     const at = context.getTransform()
     for (const each of items) {
@@ -205,7 +210,7 @@ export class Scene {
     context.globalAlpha = 1
     const tint = tintAt(light.height, weather, still)
     if (tint) this.drawTint(context, view, tint, dark, options.torch ? me : undefined)
-    if (weather) drawWeather(context, view, weather, still)
+    if (weather) drawWeather(context, view, weather, { still, falling, banks })
   }
 
   /** Snow deepens a step at a time, so that few pictures have to be made again. */
@@ -270,9 +275,11 @@ export class Scene {
     const within = (n: number) => Math.max(0, Math.min(last, Math.floor(n / long)))
     const seed = hashOf(this.where.id)
     const { painted, snow } = this
+    const { lush } = this.quality
     const ground = snow.ground / 6
     const palette = ground ? snowyFor(this.where.grows, this.palette, ground) : this.palette
-    const keyOf = (px: number, py: number) => `${px},${py},${sharp},${painted}${snow.ground}`
+    const keyOf = (px: number, py: number) =>
+      `${px},${py},${sharp},${painted}${snow.ground},${lush}`
     const get = (px: number, py: number) => {
       const key = keyOf(px, py)
       let piece = this.pieces.get(key)
@@ -286,7 +293,7 @@ export class Scene {
         const brush = piece.getContext('2d') as CanvasRenderingContext2D
         const scale = piece.width / long
         brush.setTransform(scale, 0, 0, scale, -px * long * scale, -py * long * scale)
-        drawGround(brush, this.land, seed, palette, painted, px, py, ground)
+        drawGround(brush, this.land, seed, palette, painted, px, py, ground, lush)
       }
       // Keep the ones used last
       this.pieces.delete(key)
@@ -390,7 +397,7 @@ export class Scene {
     context.globalAlpha = alpha
     const foot = [x * at.a + at.e, y * at.d + at.f, at.a] as const
     // How far its top moves, in dots, says how many pieces it takes to look like a curve
-    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, CUTS)
+    const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, this.quality.cuts)
     if (glow) {
       const halo = haloOf(sprite, scale, glow)
       const margin = MARGIN / scale
@@ -401,7 +408,7 @@ export class Scene {
 
   /** How far the wind pushes the top of a plant, for each unit of its height */
   private push({ bends, x, y }: Item): Vector {
-    if (!bends || !this.wind) return NOWHERE
+    if (!bends || !this.wind || !this.quality.cuts) return NOWHERE
     const far = 0.27 * bends * gustAt(this.wind, x, y)
     // We look down at an angle, so leaning north or south looks shorter
     return [far * this.wind.way[0], far * this.wind.way[1] * 0.55]
@@ -468,7 +475,7 @@ export class Scene {
     const old = kept.get(name)
     if (
       old?.like === like &&
-      now - old.at < SHADOWS &&
+      now - old.at < this.quality.shadows &&
       view.x >= old.x &&
       view.y >= old.y &&
       view.x + view.wide <= old.x + old.wide &&
@@ -738,8 +745,7 @@ function layOn(
 }
 
 const NOWHERE: Vector = [0, 0]
-/** How many pieces at most a thing is bent in. More can't be told apart, and each is more to draw */
-const CUTS = 4
+/** How many pieces to bend a thing in. Each is more to draw */
 const cutsFor = (far: number, most: number) =>
   Math.max(1, Math.min(most, Math.ceil(Math.sqrt(far))))
 

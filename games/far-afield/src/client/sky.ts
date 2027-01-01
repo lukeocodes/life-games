@@ -13,18 +13,27 @@ function squares(view: View, spare: number, each: (x: number, y: number) => void
     for (let x = from(view.x); x <= to(view.x + view.wide); x++) each(x, y)
 }
 
-/** Rain and snow in the air, and fog. `still` leaves out what moves. */
+type How = {
+  /** Leave out what moves */
+  still: boolean
+  /** How much falls, next to what's normal */
+  falling: number
+  /** Whether fog comes in banks, or as one even haze */
+  banks: boolean
+}
+
+/** Rain and snow in the air, and fog */
 export function drawWeather(
   context: CanvasRenderingContext2D,
   view: View,
   weather: Weather,
-  still = false,
+  how: How,
 ) {
   context.save()
   context.lineCap = 'round'
-  if (weather.rain > 0.02) drawRain(context, view, weather, still)
-  if (weather.snow > 0.02) drawSnow(context, view, weather, still)
-  if (weather.fog > 0.02 || weather.snow > 0.3) drawFog(context, view, weather, still)
+  if (weather.rain > 0.02) drawRain(context, view, weather, how)
+  if (weather.snow > 0.02) drawSnow(context, view, weather, how)
+  if (weather.fog > 0.02 || weather.snow > 0.3) drawFog(context, view, weather, how)
   context.restore()
 }
 
@@ -32,9 +41,9 @@ function drawRain(
   context: CanvasRenderingContext2D,
   view: View,
   { rain, strong, way, at }: Weather,
-  still: boolean,
+  { still, falling }: How,
 ) {
-  const many = 2 + Math.round(rain * 9)
+  const many = Math.round((2 + Math.round(rain * 9)) * falling)
   const lean = way[0] * strong * 0.8
   const [fall, long] = [260, 20 + 20 * rain]
   const drops = new Path2D()
@@ -71,9 +80,9 @@ function drawSnow(
   context: CanvasRenderingContext2D,
   view: View,
   { snow, strong, way, at }: Weather,
-  still: boolean,
+  { still, falling }: How,
 ) {
-  const many = 3 + Math.round(snow * (12 + 12 * strong))
+  const many = Math.round((3 + Math.round(snow * (12 + 12 * strong))) * falling)
   const flakes = new Path2D()
   squares(view, 200, (x, y) => {
     for (let i = 0; i < many; i++) {
@@ -116,11 +125,13 @@ function drawFog(
   context: CanvasRenderingContext2D,
   view: View,
   { fog, snow, strong, way, at }: Weather,
-  still: boolean,
+  { still, banks }: How,
 ) {
   const thick = Math.max(fog, (snow - 0.3) * 0.5)
-  context.fillStyle = `rgb(228 235 239 / ${0.38 * thick})`
+  // Without its banks it's a little thicker, so that it hides as much
+  context.fillStyle = `rgb(228 235 239 / ${(banks ? 0.38 : 0.6) * thick})`
   context.fillRect(view.x, view.y, view.wide, view.tall)
+  if (!banks) return
   const picture = bankOf()
   context.globalAlpha = 0.75 * thick
   const step = 460

@@ -27,3 +27,9 @@ it('sounds that used to be on or off keep how they were', () => {
   expect([kept.effects, kept.ambience]).toEqual([0, 100])
   expect(settingsFrom('{"music":0,"ambience":35}')).toMatchObject({ music: 0, ambience: 35 })
 })
+
+it('the switch to run cooler becomes the low graphics quality', () => {
+  expect(settingsFrom('{"cool":true}').quality).toBe(2)
+  expect(settingsFrom('{"cool":false}').quality).toBe(0)
+  expect(settingsFrom('{"cool":true,"quality":4}').quality).toBe(4)
+})
