@@ -37,6 +37,7 @@ const text = (words: string, className = '') => el('p', { textContent: words, cl
 export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   const { guide, api } = context
   const { world } = guide
+  const { scores } = context.provider
   const nameOfPlace = (id: string) => whereIs(guide, id)?.name ?? id
 
   // Pictures
@@ -198,7 +199,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       ['Wait', 'For an hour, or until dark', 'wait', () => openWait(openMenu)],
       ['World map', 'Where you’ve been', 'map', doing.atlas],
       ['Jobs', 'Three new ones each day', 'jobs', () => openJobs(openMenu)],
-      ...(context.life
+      ...(scores
         ? ([
             [
               'Leaderboard',
@@ -209,12 +210,18 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           ] as [string, string, IconName, () => void][])
         : []),
       ['How to play', 'Tips and keys', 'help', () => options.openHelp(openMenu)],
-      ['Settings', 'Keys, sound and your save', 'cog', () => options.openSettings(openMenu)],
+      [
+        'Settings',
+        context.who.own ? 'Your name, keys, sound and save' : 'Keys, sound and your save',
+        'cog',
+        () => options.openSettings(openMenu),
+      ],
       ['Credits', 'Who and what made this', 'credits', () => options.openCredits(openMenu)],
     ]
     sheet.open(
       'Menu',
       [
+        context.who.name && text(`Playing as ${context.who.name}`, 'soft'),
         list(
           'menu',
           ...open.map(([name, about, picture, act]) => {
@@ -352,7 +359,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   // Everyone else
 
   async function openBoard() {
-    const words = text('Asking Life for the scores…', 'soft')
+    const words = text(`Asking ${scores?.at} for the scores…`, 'soft')
     sheet.open('Leaderboard', [words], { back: openMenu, icon: 'cog' })
     try {
       const { board, scoreId } = await api.call<{ board: Leaderboard; scoreId?: string }>('board')
@@ -378,10 +385,10 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
               )
             : text('Nobody has a score yet.'),
           scoreId !== undefined &&
-            context.life &&
+            scores &&
             button(
-              'Share your score on Life',
-              () => void context.life?.share(scoreId).catch(() => {}),
+              `Share your score on ${scores.at}`,
+              () => void scores.share(scoreId).catch(() => {}),
               'main',
             ),
         ],

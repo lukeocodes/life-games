@@ -1,8 +1,10 @@
 import { SPECIES_TIMES } from '../play/desk.ts'
-import type { Guest } from '../server/app.ts'
-import { ApiError, guestKey, problemOf } from './api.ts'
+import type { SignedIn } from '../server/app.ts'
+import { ApiError, problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
+import { profile, profileForm } from './profile.ts'
+import { guestKey } from './providers/direct.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
 import {
   ACTIONS,
@@ -23,6 +25,9 @@ const heading = (words: string) => el('h3', { textContent: words })
 
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
+  const { provider } = context
+  /** With no account, so the key to their game is theirs to look after */
+  const alone = provider.id === 'direct'
   type Switch = 'run' | 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
@@ -130,6 +135,7 @@ export function createOptions(context: Context, sheet: Sheet) {
     sheet.open(
       'Settings',
       [
+        ...(context.who.own ? naming() : []),
         heading('Sound'),
         slider('volume', 'Everything'),
         slider('music', 'Music'),
@@ -175,11 +181,23 @@ export function createOptions(context: Context, sheet: Sheet) {
           again()
         }),
         heading('Your game'),
-        ...(context.life ? [] : saveKey()),
+        ...(alone ? saveKey() : []),
         ...deleting(),
       ],
       { back, icon: 'cog' },
     )
+  }
+
+  function naming(): HTMLElement[] {
+    const note = text('', 'soft')
+    note.setAttribute('role', 'status')
+    const form = profileForm(context.who, 'Save', () => {
+      note.textContent = 'Saved.'
+    })
+    form.oninput = () => {
+      note.textContent = ''
+    }
+    return [heading('Your profile'), form, note]
   }
 
   /** Someone playing without Life can take their game to another browser with this. */
@@ -202,9 +220,12 @@ export function createOptions(context: Context, sheet: Sheet) {
     field.setAttribute('aria-label', 'Save key')
     const use = button('Use it', async () => {
       try {
-        const { me } = await context.api.call<Guest>('guest', { key: field.value.trim() })
+        const { me, key = '' } = await context.api.call<SignedIn>('session', {
+          provider: 'direct',
+          key: field.value.trim(),
+        })
         if (!me) throw new ApiError('no_save')
-        guestKey.set(field.value.trim())
+        guestKey.set(key)
         location.reload()
       } catch (error) {
         note.textContent =
@@ -228,7 +249,8 @@ export function createOptions(context: Context, sheet: Sheet) {
       async () => {
         try {
           await context.api.call('delete', { sure: true })
-          if (!context.life) guestKey.forget()
+          if (alone) guestKey.forget()
+          if (context.who.own) profile.forget()
           location.reload()
         } catch (error) {
           context.tell(problemOf(error))
@@ -244,7 +266,7 @@ export function createOptions(context: Context, sheet: Sheet) {
     })
     return [
       text(
-        `We keep your game and its photos so that you can carry on. Deleting takes everything, and it can’t be undone.${context.life ? ' Scores you’ve sent stay on Life.' : ''}`,
+        `We keep your game and its photos so that you can carry on. Deleting takes everything, and it can’t be undone.${provider.scores ? ` Scores you’ve sent stay on ${provider.scores.at}.` : ''}`,
       ),
       el('div', { className: 'links' }, ask, sure),
     ]
@@ -310,7 +332,7 @@ export function createOptions(context: Context, sheet: Sheet) {
   }
 
   function openCredits(back?: () => void) {
-    const link = (name: string, url: string) => linkTo(context.life, name, url)
+    const link = (name: string, url: string) => linkTo(provider, name, url)
     sheet.open(
       'Credits',
       [

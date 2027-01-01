@@ -1,4 +1,3 @@
-import type { LifeFrame } from '@life-games/life/frame'
 import { drawnFrom } from '../play/trips.ts'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Me } from '../server/play.ts'
@@ -11,6 +10,7 @@ import { icon } from './icons.ts'
 import { learnMore } from './learn.ts'
 import { getFile } from './loading.ts'
 import type { Point } from './projection.ts'
+import type { Provider } from './providers/provider.ts'
 import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
 
@@ -22,7 +22,7 @@ const SOURCES = [
 ] as const
 
 type Atlas = {
-  life: LifeFrame | undefined
+  provider: Provider
   world: WorldFile
   surface: Surface
   say: (text: string) => void
@@ -32,7 +32,7 @@ type Atlas = {
 }
 
 /** The globe, and the page beside it. Call what it gives back to show it. */
-export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
+export function createAtlas({ provider, world, surface, say, been, close }: Atlas) {
   const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
   const { canvas } = surface
   const view = find('#view')
@@ -183,7 +183,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
         textContent:
           'Outlines come from Natural Earth. Landscapes come from Ecoregions2017 under CC BY 4.0, and we changed them to make our maps.',
       }),
-      el('p', { className: 'links' }, ...SOURCES.map(([name, url]) => linkTo(life, name, url))),
+      el('p', { className: 'links' }, ...SOURCES.map(([name, url]) => linkTo(provider, name, url))),
     )
 
   // One place
@@ -301,7 +301,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
             { className: 'links' },
             ...next.map((other) => button(other.name, () => chooseMap(file, view, other))),
           ),
-          learnMore({ life }, 'habitat', map.biome, biomes.get(map.biome)?.name ?? ''),
+          learnMore({ provider }, 'habitat', map.biome, biomes.get(map.biome)?.name ?? ''),
         ),
       )
     panel.scrollTo({ top: 0 })

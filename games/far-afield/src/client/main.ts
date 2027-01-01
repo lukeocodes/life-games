@@ -1,13 +1,12 @@
 // First, so that anything with styles of its own comes after them
 import '@fontsource-variable/national-park'
 import './styles.css'
-import { connectToLife, isFramed } from '@life-games/life/frame'
 import type { Drawings } from '../art/beasts.ts'
 import { BUILD } from '../build.ts'
 import { type GameData, type Guide, guideTo } from '../play/data.ts'
 import type { News } from '../play/save.ts'
 import type { PlaceFile, WorldFile } from '../seeds/types.ts'
-import type { Acted } from '../server/app.ts'
+import type { SignedIn } from '../server/app.ts'
 import { ApiError, createApi, problemOf } from './api.ts'
 import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
@@ -18,6 +17,8 @@ import { getFile, loadingBar, meter } from './loading.ts'
 import { Log } from './log.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
+import { profile, whoIs } from './profile.ts'
+import { providerHere } from './providers/here.ts'
 import { reloadInto, returning, type Standing } from './return.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
@@ -50,9 +51,8 @@ function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {
 }
 
 async function run() {
-  // In Life's frame, people play as themselves. Anywhere else it's a game of its own
-  const life = isFramed() ? connectToLife(__LIFE_ORIGIN__) : undefined
-  const api = createApi(life)
+  const provider = providerHere()
+  const api = createApi(provider)
   const view = find('#view')
   view.tabIndex = 0
   const sheet = new Sheet()
@@ -61,6 +61,10 @@ async function run() {
   const say = (text: string) => {
     status.textContent = text
   }
+
+  // Empty if someone else says who they are, such as Life
+  if (profile.name && provider.id === 'direct')
+    find('#title > p').textContent = `Welcome back, ${profile.name}.`
 
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
@@ -112,7 +116,7 @@ async function run() {
     play.disabled = true
     problem.textContent = ''
     if (pressed) wake()
-    play.textContent = life ? 'Signing in with Life…' : 'Loading…'
+    play.textContent = provider.signingIn
     try {
       const signedIn = await api.signIn()
       const [world, drawings, ...places] = files
@@ -120,9 +124,7 @@ async function run() {
       open(world, drawings, places, signedIn, back?.standing)
     } catch (error) {
       const denied = !(error instanceof ApiError) && (error as { code?: string }).code
-      problem.textContent = denied
-        ? 'Far Afield needs you to sign in with Life, so it can save your game.'
-        : problemOf(error)
+      problem.textContent = (denied && provider.denied) || problemOf(error)
       play.textContent = 'Play'
       play.disabled = false
       // Pressing Play from here still goes back to where they were
@@ -134,7 +136,7 @@ async function run() {
     world: WorldFile,
     drawings: Drawings,
     files: PlaceFile[],
-    first: { me: Acted['me'] | null; now: number },
+    first: SignedIn,
     standing?: Standing,
   ) {
     const guide = guideFrom(world, files)
@@ -184,8 +186,9 @@ async function run() {
 
     let game: Game | undefined
     const shared = {
-      life,
+      provider,
       api,
+      who: whoIs(first.player.displayName),
       guide,
       drawings,
       outlines: [world, ...files].map(({ outline }) => outline),
@@ -217,7 +220,7 @@ async function run() {
     }
 
     const showAtlas = createAtlas({
-      life,
+      provider,
       world,
       surface,
       say,

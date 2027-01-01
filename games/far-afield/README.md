@@ -15,7 +15,7 @@ pnpm --filter @life-games/far-afield dev
 
 Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in `.saves`, so delete that folder to start again.
 
-To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in, nothing links to Life, and there's no leaderboard. The browser keeps a sealed key to the save, and the settings can copy it to another browser.
+To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in, nothing links to Life, and there's no leaderboard. The first time, it asks for a name, which stays in the browser. The browser also keeps a sealed key to the save, and the settings can copy it to another browser.
 
 To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces your saved game with one from [`seeds/test`](seeds/test) that has coins, kit and a passport.
 
@@ -30,13 +30,17 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/art`           | Every drawing, and the colours for each season                         |
 | `src/play`          | The rules, which the page and the server share                         |
 | `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, guests, saves, and the last word on every rule             |
+| `src/server`        | Signing in, saves, and the last word on every rule                     |
 | `netlify`, `*.toml` | What Netlify needs                                                     |
 | `browser`           | Plays the whole game in a real browser                                 |
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 
 **Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
+
+**Whoever runs the game says who's playing.** Each way in is a provider, with a file in `src/client/providers` for the page and one in `src/server/providers` for the server. Life is one, and it also has the leaderboard. Direct is the other, for anyone who opens the game's own address. To add another service, write its two files, then add it to `here.ts`, to `createApp` and, if it puts the game in a frame, to `frame-ancestors` in `src/server/headers.ts`. Put its name in front of its players' ids, because a save belongs to an id.
+
+**Playing directly needs no account.** The page makes a save key such as `7KQ2M-XW4RT-9BHCE-0ZNVA`, and `src/play/key.ts` works out the player's id from it. Whoever has the key has the game, so the server never stores it. When a provider gives no name, the page asks for one (`src/client/profile.ts`) and keeps it in the browser.
 
 **The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
 

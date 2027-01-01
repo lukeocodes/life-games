@@ -276,6 +276,29 @@ kbd {
   font-weight: 700;
 }
 
+form.profile {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.profile label {
+  display: grid;
+  gap: 0.3rem;
+  width: min(100%, 20rem);
+  font-weight: 650;
+}
+
+/* A phone zooms in on anything smaller */
+.profile input {
+  width: 100%;
+  font-size: max(1rem, 16px);
+}
+
+.profile .problem:empty {
+  display: none;
+}
+
 .links {
   display: flex;
   flex-wrap: wrap;
