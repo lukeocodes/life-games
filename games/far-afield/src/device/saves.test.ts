@@ -259,6 +259,26 @@ describe('finding and photographing', () => {
     expect(all.near.some(isBird)).toBe(true)
   })
 
+  it('says which bird is singing, without changing the save', async () => {
+    const { spots } = spotsAt('GB-ENG-07')
+    const { spots: busy } = await post('signs')
+    const busyOne = (song: boolean) =>
+      spots.find(({ i, kind }) => busy.includes(i) && isSong(kind) === song) as Spot
+    const bird = busyOne(true)
+    const before = JSON.stringify(await kept())
+    const heard = await post('hear', { spot: bird.i })
+    expect(heard.me.met).toEqual([])
+    expect((await post('hear', { spot: busyOne(false).i })).error).toBe('nothing_there')
+    expect((await post('hear', { spot: 9999 })).error).toBe('nothing_there')
+    expect(JSON.stringify(await kept())).toBe(before)
+    await cheat((save) => {
+      save.kit.push('binoculars')
+    })
+    now += 60_000
+    const found = await post('find', { spot: bird.i, x: bird.x, y: bird.y })
+    expect(found.animal).toBe(heard.animal)
+  })
+
   it('needs binoculars for small birds', async () => {
     const { spots } = spotsAt('GB-ENG-07')
     const { spots: busy } = await post('signs')

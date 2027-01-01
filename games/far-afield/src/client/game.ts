@@ -11,7 +11,7 @@ import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE } from '../world/land.ts'
 import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
-import { callers } from './calls.ts'
+import { type Caller, callers } from './calls.ts'
 import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
@@ -1349,7 +1349,7 @@ export class Game {
   }
 
   /** What could be heard from far away, here and now */
-  private callers(): string[] {
+  private callers(near?: string): Caller[] {
     const { where, scene } = this
     const { guide } = this.context
     const moment = this.moment()
@@ -1357,6 +1357,7 @@ export class Game {
       when: whenAt(moment, where.at),
       day: moment.day,
       season: scene.season,
+      near,
     })
   }
 
@@ -1386,6 +1387,7 @@ export class Game {
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
     const bird = this.field.nearest(me, isSong, true)
+    const singer = bird && bird.away < 900 ? this.field.singerAt(bird.spot) : undefined
     around({
       sea: this.where.kind === 'sea',
       night,
@@ -1395,11 +1397,12 @@ export class Game {
       heat: weather.heat,
       home: this.context.guide.seas.get(this.where.id)?.town ?? this.where.id,
       biome: this.where.biome,
-      callers: () => this.callers(),
+      callers: () => this.callers(singer?.id),
       song:
-        bird && bird.away < 900
+        bird && singer
           ? {
               i: bird.spot.i,
+              animal: singer,
               near: 1 - bird.away / 900,
               // A bit quieter until they can look for it
               loud: this.context.me.kit.includes('binoculars') ? 1 : 0.65,

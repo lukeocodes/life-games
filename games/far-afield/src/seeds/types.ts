@@ -70,6 +70,26 @@ export type AnimalSeed = {
   colours: string[]
   /** The starts of ids of maps it's on, or with a `-`, that it isn't */
   maps: string[]
+  /** What it sounds like, unless it's silent */
+  sound?: SoundSeed
+}
+/** One animal's call, as `src/client/voices` plays it */
+export type SoundSeed = {
+  /** Each syllable's pitches, length, rest, repeats, loudness and flutter, such as `300-340:400+100x2*.5~25` */
+  notes: string
+  /** The space between its harmonics in hertz, or 0 if it's only a noise */
+  base: number
+  /** How often it all comes round, and the milliseconds between */
+  times: number
+  rest: number
+  /** From 0, a hiss, to 1, a clean whistle */
+  pure: number
+  /** From 0, smooth, to 1, a growl */
+  rough: number
+  /** It mixes up its notes as it goes */
+  varies?: true
+  /** How many metres away it can be heard. It's only known for low ones, which carry */
+  far?: number
 }
 /** A tree or a bush, and where in a place it really grows */
 export type PlantSeed = {

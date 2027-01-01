@@ -54,7 +54,15 @@ export type Group = {
   scentAt?: number
 }
 
-type Sign = { spot: Spot; asked?: boolean; tried?: number; noticed?: boolean }
+type Sign = {
+  spot: Spot
+  asked?: boolean
+  tried?: number
+  noticed?: boolean
+  /** Which bird is singing, once they're near enough to hear it */
+  singer?: AnimalSeed
+  listened?: number
+}
 /** Which spots are busy, as the server says it */
 export type Signs = Omit<Answer<'signs'>, 'me' | 'now' | 'build' | 'news'>
 type Told = Pick<Answer<'find'>, 'note' | 'spot' | 'animal' | 'seed'>
@@ -200,6 +208,26 @@ export class Field {
     return answer
   }
 
+  private animal = (id: string): AnimalSeed | undefined =>
+    this.context.guide
+      .animalsIn(this.context.guide.placeOf(this.where.id))
+      .find((each) => each.id === id)
+
+  /** Which bird is singing at a spot. It asks the first time, so it may not know yet. */
+  singerAt(spot: Spot): AnimalSeed | undefined {
+    const sign = this.signs.get(spot.i)
+    if (!sign) return
+    const now = performance.now()
+    if (!sign.singer && now - (sign.listened ?? -Infinity) > 4000) {
+      sign.listened = now
+      void this.context.act('hear', { spot: spot.i }, ['nothing_there']).then((answer) => {
+        const singer = answer && this.animal(answer.animal)
+        if (singer) sign.singer = singer
+      })
+    }
+    return sign.singer
+  }
+
   /** See what's at a spot. */
   async find(sign: Sign, me: { x: number; y: number }): Promise<Group | undefined> {
     if (sign.asked) return
@@ -214,9 +242,7 @@ export class Field {
       return
     }
     this.signs.delete(spot.i)
-    const animal = this.context.guide
-      .animalsIn(this.context.guide.placeOf(this.where.id))
-      .find(({ id }) => id === answer.animal)
+    const animal = this.animal(answer.animal)
     if (!animal) return
     const members = membersOf(animal, spot, answer.seed, this.land)
     const group: Group = {
