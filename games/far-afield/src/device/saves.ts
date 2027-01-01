@@ -162,6 +162,12 @@ export function createSaves(
       return { photos: found.slice(0, PAGE).map(([, photo]) => photo), more: found.length > PAGE }
     },
 
+    /** Every photo taken in one place */
+    async photosOn(player: string, map: string): Promise<Photo[]> {
+      const all = await disk.list<Photo>(photosOf(player), photosOf(player) + END)
+      return all.map(([, photo]) => photo).filter((photo) => photo.map === map)
+    },
+
     /** Everything that's new since the last backup, or nothing if nothing is */
     bundle: (player: string) =>
       inTurn(async (): Promise<Bundle | undefined> => {

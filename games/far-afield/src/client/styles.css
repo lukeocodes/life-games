@@ -1965,24 +1965,14 @@ canvas.animal {
   font-weight: 400;
 }
 
-/* An area across both pages, with everything that lives there */
+/* What an area's known for, across both pages */
 .page.scene {
   display: block;
   padding: 0;
-  overscroll-behavior: contain;
-}
-
-/* Both pages scroll as one, so the left has no bar of its own */
-.leaf.left .scene {
-  scrollbar-width: none;
-}
-
-.living {
-  position: relative;
   overflow: hidden;
 }
 
-.living .land {
+.scene .land {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -2035,26 +2025,82 @@ canvas.animal {
   scale: 1.25;
 }
 
-/* About a real place */
-.view {
-  position: relative;
+/* Every animal of a kind, in rows */
+.page.kinds {
+  gap: 0.6rem;
+  padding-right: 1.4rem;
+  padding-left: 1.4rem;
+}
+
+.kinds h3 {
+  font-size: 1.35rem;
+}
+
+.inside .kind {
   flex: none;
-  margin: 0;
-  padding: 0.7rem 0.7rem 0;
-  background: #fffdf6;
-  box-shadow: 0 0.4rem 1rem -0.3rem rgb(34 51 43 / 0.5);
-  color: #22332b;
+  grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr));
+  gap: 0.3rem 0.1rem;
 }
 
-.view canvas {
-  display: block;
+.inside .kind li {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.kind button {
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  align-content: start;
   width: 100%;
-  aspect-ratio: 1.75;
-  object-fit: cover;
+  height: 100%;
+  min-height: 0;
+  padding: 0.15rem;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
+  font-family: system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.15;
+  text-align: center;
 }
 
-.view figcaption {
-  padding: 0.5rem 0;
+.kind button.found {
+  color: inherit;
+  font-weight: 600;
+}
+
+.kind button:hover {
+  background: var(--well);
+}
+
+.kind canvas.animal {
+  width: 4rem;
+  height: 4rem;
+  /* Most animals are wider than they're tall, so the top and bottom are spare */
+  margin: -0.35rem 0;
+  background: none;
+  object-fit: contain;
+}
+
+/* About a real place */
+.area-page .polaroid canvas {
+  aspect-ratio: 1.33;
+}
+
+.area-page .polaroid {
+  margin: 0;
+}
+
+.area-page figure.polaroid {
+  width: min(100%, 21rem);
+}
+
+.area-page .holder {
+  min-height: 18rem;
 }
 
 .back-to {
