@@ -9,22 +9,12 @@ import { whenSeen } from './when-seen.ts'
 type Here = Pick<Context, 'provider'>
 type Kind = 'animal' | 'habitat'
 
-let articles: Promise<Record<string, Article>> | undefined
-/** What to look things up as. It's only fetched once someone wants to read something. */
-const about = createLibrary(
-  () => {
-    articles ??= fetch('/seeds/articles.json').then((answer) => {
-      if (!answer.ok) throw new Error('No articles')
-      return answer.json()
-    })
-    articles.catch(() => {
-      articles = undefined
-    })
-    return articles
-  },
-  undefined,
-  browserKeep(),
-)
+let articles: Record<string, Article> = {}
+/** Say what to look things up as, which comes with the base data. */
+export const readAbout = (found: typeof articles) => {
+  articles = found
+}
+const about = createLibrary(async () => articles, undefined, browserKeep())
 
 const paragraphs = (words: string[]) => words.map((each) => el('p', { textContent: each }))
 const statusLine = (status: string) =>

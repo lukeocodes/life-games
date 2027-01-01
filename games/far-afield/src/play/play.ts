@@ -1,9 +1,19 @@
-import type { Sealer } from '@life-games/life/seal'
 import { CHOICES, isMany } from '../art/person.ts'
-import { type GameData, guideTo, landAt, type Where, whereIs } from '../play/data.ts'
-import { timesFor, wantsAt } from '../play/desk.ts'
-import { isBusy, livesAt, pickOne, STAY, tierOf, whenAt } from '../play/meet.ts'
-import { advance, follow, type Happened, leadsFor, lureOf, opening } from '../play/quests.ts'
+import type { AnimalSeed } from '../seeds/types.ts'
+import type { GameData } from './data.ts'
+import { timesFor, wantsAt } from './desk.ts'
+import {
+  createNature,
+  type Found,
+  type Hooked,
+  type Landed,
+  NOTE_LASTS,
+  type Note,
+  type Where,
+} from './nature.ts'
+import type { Proof } from './proof.ts'
+import { advance, follow, type Happened, leadsFor, lureOf, opening } from './quests.ts'
+import { Refusal } from './refusal.ts'
 import {
   againOf,
   award,
@@ -21,15 +31,11 @@ import {
   SLOTS,
   SWITCHED,
   worthOf,
-} from '../play/save.ts'
-import { compose, factsOf } from '../play/shoot.ts'
-import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
-import { travelled } from '../play/trips.ts'
-import type { Leg } from '../play/ways.ts'
-import type { AnimalSeed } from '../seeds/types.ts'
-import { momentAt } from '../world/clock.ts'
-import type { Land } from '../world/land.ts'
-import { Refusal } from './refusal.ts'
+} from './save.ts'
+import { type Aim, compose, factsOf } from './shoot.ts'
+import { isSong, isWater, type Spot } from './spots.ts'
+import { travelled } from './trips.ts'
+import type { Leg } from './ways.ts'
 
 /** What one request can see and change. The save is only kept if nothing goes wrong. */
 export type Turn = {
@@ -39,6 +45,8 @@ export type Turn = {
   now: number
   /** Photos to put in the album once the save is kept */
   photos: Photo[]
+  /** What a photo that might be their best of something was made from, for the server to check */
+  proofs: Proof[]
 }
 
 /** What the page is told about a save. The points of photos on film stay secret. */
@@ -49,39 +57,20 @@ export type Me = Omit<Save, 'film'> & {
 /** How many photos the page is told about, so that it knows when one is of the same animals */
 const LATELY = 40
 /** The faster of running and cycling, in units a second, with some to spare */
-const FASTEST = 680
-/** How long they have for photos of something, once it's due to move on */
-const NOTE_LASTS = 5 * 60_000
+export const FASTEST = 680
 /** How close a spot has to be before they're told what's there */
 const REACH = 520
 /** How far round them they're told about at the same time. Running there takes a second or two */
 const AREA = 1000
-/** How long they can go on taking photos of one fish */
-const CATCH_LASTS = 30 * 60_000
-
-type Found = { spot: Pick<Spot, 'kind' | 'x' | 'y' | 'i'>; animal: string; seed: number }
 /** The hour a new player's first day begins */
 const MORNING = 9
-/** How long the animals nearest the start are, at least, in centimetres */
-const FIRST_FIND = 28
-
-type FoundNote = Found & { player: string; place: string }
-/** A fish that's been landed, and whoever's holding it */
-type CatchNote = Omit<FishNote, 'at'> & { at: [x: number, y: number] }
-type FishNote = {
-  player: string
-  place: string
-  animal: string
-  cm: number
-  cast: number
-  at: number
-}
 
 export type Playing = ReturnType<typeof createPlay>
 
-/** Every rule that the server has the last word on. */
-export function createPlay(data: GameData, sealer: Sealer, secret: string) {
-  const guide = guideTo(data)
+/** Every rule of the game. It runs on the player's own device, which is where their save is. */
+export function createPlay(data: GameData) {
+  const nature = createNature(data)
+  const { guide, placeOf, kindsOn, momentOf, movesOn } = nature
   const { world } = guide
   const rules: Rules = {
     jobs: world.jobs,
@@ -89,87 +78,19 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     animals: guide.animals,
   }
 
-  // Maps take a moment to grow, so keep the ones used last
-  const grown = new Map<string, { land: Land; spots: Spot[] }>()
-  function placeOf(id: string): { where: Where; land: Land; spots: Spot[] } {
-    const where = whereIs(guide, id)
-    if (!where) throw new Refusal(400, 'no_such_place')
-    let kept = grown.get(id)
-    if (!kept) {
-      const land = landAt(guide, where)
-      kept = { land, spots: spotsOn(where, land) }
-      grown.set(id, kept)
-      for (const old of grown.keys()) {
-        if (grown.size <= 8) break
-        grown.delete(old)
-      }
-    }
-    return { where, ...kept }
-  }
-
-  // Which kinds of spot each map has. It's little enough to keep them all
-  const kinds = new Map<string, Set<SpotKind>>()
-  function kindsOn(id: string): Set<SpotKind> {
-    let kept = kinds.get(id)
-    if (!kept) {
-      kept = new Set(placeOf(id).spots.map(({ kind }) => kind))
-      kinds.set(id, kept)
-    }
-    return kept
-  }
   const asking = (save: Save, player: string) => ({ guide, save, player, kindsOn })
   const happened = ({ save, player, now }: Turn, what: Happened = {}) =>
     advance(asking(save, player), what, now)
 
-  /** Chance that nobody outside the server can work out */
-  const key = crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(`animals\0${secret}`),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  async function chance(...parts: (string | number)[]): Promise<Uint32Array> {
-    const text = new TextEncoder().encode(parts.join('|'))
-    return new Uint32Array(await crypto.subtle.sign('HMAC', await key, text))
-  }
-
-  const momentOf = (now: number, { waited }: Save, { at }: Where) =>
-    momentAt(now, waited, world.minutesPerGameDay, at)
-
-  /** What changes the animals: this many real minutes, however long anyone waits */
-  const stay = (world.minutesPerGameDay * 60_000 * STAY) / 24
-
-  const movesOn = (now: number) => (Math.floor(now / stay) + 1) * stay
-
-  /** What's at a spot now, if there's anything */
-  async function whatsAt(turn: Turn, where: Where, spot: Spot): Promise<Found | undefined> {
-    const { save, now } = turn
-    const luck = await chance('spot', where.id, Math.floor(now / stay), spot.i)
-    const moment = momentOf(now, save, where)
+  /** What's at a spot for them now, if there's anything */
+  function whatsAt({ save, now, player }: Turn, where: Where, spot: Spot) {
     const lure = lureOf(guide, save, placeOf(where.id).spots)
-    if (lure?.spot === spot.i) {
-      // What they've been told about is there for them, whenever it's awake
-      const { active, id } = lure.animal
-      const when = whenAt(moment, where.at)
-      if (!active.length || active.some((each) => each === 'any' || each === when))
-        return { spot, animal: id, seed: (luck[3] ?? 0) >>> 1 }
-    }
-    // Something is always near where people arrive
-    if (spot.i > 0 && !isBusy(luck[0] ?? 0, spot.kind)) return
-    const animals = livesAt(
-      guide.animalsIn(guide.placeOf(where.id)),
-      where,
-      spot.kind,
-      whenAt(moment, where.at),
-      moment.day,
-    )
-    // And it needs nothing but a first camera, so nobody's first find is a snail or a warbler
-    const easy = spot.i === 0 ? animals.filter(({ seen }) => seen === 'walk') : []
-    const big = easy.filter(({ cm }) => cm >= FIRST_FIND)
-    const pick = big.length ? big : animals
-    const animal = pickOne(pick, tierOf((luck[1] ?? 0) % 10_000), luck[2] ?? 0)
-    return animal && { spot, animal: animal.id, seed: (luck[3] ?? 0) >>> 1 }
+    return nature.whatsAt(player, where, {
+      spot: spot.i,
+      at: now,
+      waited: save.waited,
+      ...(lure?.spot === spot.i ? { lure: lure.animal.id } : {}),
+    })
   }
 
   /** Where they say they are, if they could have got there since we last knew. */
@@ -191,12 +112,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     return { ...here, spot, me }
   }
 
-  const animalOf = (id: string): AnimalSeed => {
-    const animal = guide.animals.get(id)
-    if (!animal) throw new Refusal(400, 'bad_request')
-    return animal
-  }
-
+  const isPlace = (id: string) => guide.maps.has(id) || guide.towns.has(id)
   const inTown = ({ save }: Turn) => {
     if (!guide.towns.has(save.place)) throw new Refusal(400, 'not_in_town')
   }
@@ -230,16 +146,11 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     }
   }
 
-  /** What was found, with a note that only they can use to photograph it */
-  const tellOf = async ({ player, now }: Turn, place: string, found: Found) => ({
-    note: await sealer.seal(
-      'found',
-      { ...found, player, place } satisfies FoundNote,
-      movesOn(now) + NOTE_LASTS,
-    ),
-    spot: found.spot.i,
-    animal: found.animal,
-    seed: found.seed,
+  const tellOf = ({ note, spot, animal, seed }: Found) => ({
+    note,
+    spot: spot.i,
+    animal: animal.id,
+    seed,
   })
 
   const actions = {
@@ -256,8 +167,8 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         throw new Refusal(400, 'needs_binoculars')
       const found = await whatsAt(turn, where, spot)
       if (!found) throw new Refusal(404, 'nothing_there')
-      if (animalOf(found.animal).seen === 'rod') throw new Refusal(400, 'needs_rod')
-      meet(save, found.animal)
+      if (found.animal.seen === 'rod') throw new Refusal(400, 'needs_rod')
+      meet(save, found.animal.id)
       const birds = save.kit.includes('binoculars')
       const others = spots.filter(
         ({ i, kind, x, y }) =>
@@ -267,19 +178,20 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
           Math.hypot(x - me.x, y - me.y) <= AREA,
       )
       const near = (await Promise.all(others.map((each) => whatsAt(turn, where, each)))).filter(
-        (each): each is Found => !!each && animalOf(each.animal).seen !== 'rod',
+        (each): each is Found => !!each && each.animal.seen !== 'rod',
       )
       return {
-        ...(await tellOf(turn, where.id, found)),
-        near: await Promise.all(near.map((each) => tellOf(turn, where.id, each))),
+        ...tellOf(found),
+        near: near.map(tellOf),
       }
     },
 
     /** They've reached an animal that they already knew was there, and never saw before. */
     async meet({ save, body, now, player }: Turn) {
-      const note = await sealer.open<FoundNote>('found', String(body.note), now)
-      if (!note || note.player !== player) throw new Refusal(400, 'bad_request')
-      meet(save, note.animal)
+      const { where } = placeOf(save.place)
+      const found = await nature.stillAt(player, where, body.note as Note, now)
+      if (!found) throw new Refusal(400, 'bad_request')
+      meet(save, found.animal.id)
       return {}
     },
 
@@ -296,39 +208,38 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
         save.film.left = guide.kit.get('film-roll')?.strength ?? 24
       }
 
-      const held =
-        typeof body.catch === 'string' && (await sealer.open<CatchNote>('catch', body.catch, now))
-      if (body.catch && !(held && held.player === player && held.place === where.id))
-        throw new Refusal(400, 'got_away')
-      const notes = !held && Array.isArray(body.notes) ? body.notes.slice(0, 8) : []
+      const landed = body.catch as Landed | undefined
+      const held = landed && (await nature.landed(player, where, landed, now))
+      if (landed && !held) throw new Refusal(400, 'got_away')
+      const notes = !held && Array.isArray(body.notes) ? (body.notes.slice(0, 8) as Note[]) : []
       const found = new Map<number, Found>()
-      for (const sealed of notes) {
-        const note =
-          typeof sealed === 'string' && (await sealer.open<FoundNote>('found', sealed, now))
-        if (note && note.player === player && note.place === where.id) found.set(note.spot.i, note)
+      for (const note of notes) {
+        const each = await nature.stillAt(player, where, note, now)
+        if (each) found.set(each.spot.i, each)
       }
-      const aim = {
-        ...me,
-        cx: numberIn(body.cx, -500, 9000),
-        cy: numberIn(body.cy, -500, 9000),
-        away: held ? 0 : numberIn(body.away, 0, 1200),
-        mm: numberIn(body.mm, 0, 10_000),
-        portrait: body.portrait === true,
-      }
-      if (Math.hypot(aim.cx - me.x, aim.cy - me.y) > 900) throw new Refusal(400, 'too_far')
+      const aim = aimFrom({ ...body, ...me }, !!held)
 
       save.last = now
       if (film) save.film.left--
       const taken = compose(
         { guide, save, where, land, moment: momentOf(now, save, where), now },
         aim,
-        [...found.values()].map((each) => ({ ...each, animal: animalOf(each.animal) })),
-        held ? { ...held, animal: animalOf(held.animal) } : undefined,
+        [...found.values()],
+        held,
       )
       if (!taken) return { photo: null, film, left: save.film.left, news: [] }
       const again = againOf(save, taken.who, taken.points)
       if (again === 'same' && !film) return { photo: null, again, film, left: 0, news: [] }
       const photo: Photo = { n: ++save.counts.photos, ...taken }
+      turn.proofs.push({
+        at: now,
+        place: where.id,
+        camera: save.camera,
+        lens: save.lens,
+        aim,
+        ...(landed ? { landed } : { notes: [...found.values()].map(({ note }) => note) }),
+        points: photo.seen.map(({ id, points }) => [id, points]),
+      })
       if (film) {
         save.film.shots.push(photo)
         return { photo: null, caught: photo.seen.length, film, left: save.film.left, news: [] }
@@ -354,68 +265,41 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       if (!['river', 'surf', 'shoal'].includes(spot.kind)) throw new Refusal(400, 'bad_request')
       save.last = now
       save.counts.casts++
-      const luck = await chance('cast', player, save.counts.casts, Math.floor(now / 1000))
-      const moment = momentOf(now, save, where)
-      const any = pickOne(
-        livesAt(
-          guide.animalsIn(guide.placeOf(where.id)),
-          where,
-          spot.kind,
-          whenAt(moment, where.at),
-          moment.day,
-        ).filter(({ fight }) => fight <= rod),
-        tierOf((luck[1] ?? 0) % 10_000),
-        luck[2] ?? 0,
-      )
       // The one they're after takes the bait about half the time, wherever it lives on the map
-      const wanted = lureOf(guide, save, [spot])?.animal
-      const fish = wanted && wanted.fight <= rod && (luck[7] ?? 0) % 100 < 45 ? wanted : any
-      if (!fish) throw new Refusal(404, 'nothing_there')
-      // Most are ordinary, and a few are huge
-      const size = 55 + ((luck[3] ?? 0) % 46) + ((luck[4] ?? 0) % 7 ? 0 : (luck[5] ?? 0) % 35)
-      const cm = Math.max(3, Math.round((fish.cm * size) / 100))
-      const note: FishNote = {
-        player,
-        place: where.id,
-        animal: fish.id,
-        cm,
-        cast: save.counts.casts,
+      const wanted = lureOf(guide, save, [spot])?.animal.id
+      const note: Hooked = {
+        spot: spot.i,
         at: now,
+        waited: save.waited,
+        cast: save.counts.casts,
+        rod,
+        ...(wanted ? { lure: wanted } : {}),
       }
-      const wait = 1600 + ((luck[6] ?? 0) % 2800)
-      return {
-        note: await sealer.seal('fish', note, now + NOTE_LASTS),
-        bite: save.kit.includes('lures') ? wait / 2 : wait,
-      }
+      const bite = await nature.biting(player, where, note)
+      if (!bite) throw new Refusal(404, 'nothing_there')
+      return { note, bite: save.kit.includes('lures') ? bite.wait / 2 : bite.wait }
     },
 
     /** Lift the fish out. It's theirs to hold up, and what it earns depends on the photo. */
     async land(turn: Turn) {
       const { save, body, now, player } = turn
-      const note = await sealer.open<FishNote>('fish', String(body.note), now)
-      if (!note || note.player !== player || note.place !== save.place)
-        throw new Refusal(400, 'bad_request')
+      const { where } = placeOf(save.place)
+      const note = body.note as Hooked
+      const bite = await nature.biting(player, where, note)
+      if (!bite || now - note.at > NOTE_LASTS) throw new Refusal(400, 'bad_request')
       // Each cast lands one fish at most, and not before it could have been reeled in
       if (note.cast !== save.counts.casts) throw new Refusal(400, 'got_away')
       if (now - note.at < 700) throw new Refusal(429, 'too_soon')
-      const fish = animalOf(note.animal)
-      if (fish.fight > Math.max(0, ...save.kit.map((id) => rodOf(id))))
-        throw new Refusal(400, 'got_away')
       save.counts.casts++
-      const held: CatchNote = { ...note, at: [save.spot[0], save.spot[1]] }
-      meet(save, fish.id)
+      const held: Landed = { ...note, held: [save.spot[0], save.spot[1]] }
+      meet(save, bite.animal.id)
       return {
-        note: await sealer.seal('catch', held, now + CATCH_LASTS),
-        animal: fish.id,
-        cm: note.cm,
+        note: held,
+        animal: bite.animal.id,
+        cm: bite.cm,
         cast: note.cast,
-        at: held.at,
+        at: held.held,
       }
-    },
-
-    /** Nothing but what came with it: photos that the page has been holding on to */
-    async keep(_: Turn) {
-      return {}
     },
 
     async wait(turn: Turn) {
@@ -543,8 +427,7 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
       const { save, body, now } = turn
       const { place } = save
       const to = String(body.to)
-      const there = whereIs(guide, to)
-      if (!there || to === place) throw new Refusal(400, 'no_such_place')
+      if (!isPlace(to) || to === place) throw new Refusal(400, 'no_such_place')
       const here = guide.towns.get(place)
       const town = guide.towns.get(to)
       const sea = guide.seas.get(to)
@@ -652,6 +535,9 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
     /** Get a save ready for a request: a new day has new jobs. */
     ready(save: Save, player: string, now: number, action = '') {
       migrate(save)
+      // A device's clock can be put back, and nobody should have to wait for it to catch up
+      if (save.last > now) save.last = 0
+      if (save.spot[2] > now) save.spot[2] = 0
       save.looks = looksFrom(save.looks, save.kit)
       const { quest } = save
       if (!quest.now && !quest.offers.length) {
@@ -673,6 +559,21 @@ export function createPlay(data: GameData, sealer: Sealer, secret: string) {
 function numberIn(value: unknown, least: number, most: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) throw new Refusal(400, 'bad_request')
   return Math.max(least, Math.min(most, value))
+}
+
+/** Where the camera was, as far as it could have been. */
+export function aimFrom(asked: Record<string, unknown>, isHeld: boolean): Aim {
+  const aim = {
+    x: numberIn(asked.x, -50, 9000),
+    y: numberIn(asked.y, -50, 9000),
+    cx: numberIn(asked.cx, -500, 9000),
+    cy: numberIn(asked.cy, -500, 9000),
+    away: isHeld ? 0 : numberIn(asked.away, 0, 1200),
+    mm: numberIn(asked.mm, 0, 10_000),
+    portrait: asked.portrait === true,
+  }
+  if (Math.hypot(aim.cx - aim.x, aim.cy - aim.y) > 900) throw new Refusal(400, 'too_far')
+  return aim
 }
 
 /** Only choices that exist and that they have, with the first of each for anything missing. */

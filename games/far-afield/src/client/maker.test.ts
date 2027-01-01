@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { guideTo, landAt, type Where, whereIs } from '../play/data.ts'
+import { looksFrom } from '../play/play.ts'
 import { gameData, readSeeds } from '../seeds/read.ts'
-import { looksFrom } from '../server/play.ts'
 import { clearing, MAP } from './backdrop.ts'
 import { surprise } from './maker.ts'
 

@@ -41,7 +41,7 @@ const page = (className: string, ...children: (Node | string | false | undefined
  * a view of it, then two pages for every animal, and an index at the back.
  */
 export function createGuidebook(context: Context, sheet: Sheet, { picture, openPhoto }: With) {
-  const { guide, drawings, api } = context
+  const { guide, drawings, home } = context
   const { world } = guide
   let country = ''
   let looking = ''
@@ -361,9 +361,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   function photoOf(n: number): Promise<Photo | undefined> {
     const before = photos.get(n)
     if (before) return before
-    const asked = api
-      .call<{ photos: Photo[] }>('photos', { only: n })
-      .then((answer) => answer.photos[0])
+    const asked = home.photos({ only: [n] }).then(({ photos: [photo] }) => photo)
     photos.set(n, asked)
     asked.catch(() => photos.delete(n))
     return asked

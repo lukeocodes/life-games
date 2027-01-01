@@ -1,19 +1,21 @@
 import type { Drawings } from '../art/beasts.ts'
 import type { Guide } from '../play/data.ts'
+import type { Me } from '../play/play.ts'
 import type { Topology } from '../seeds/types.ts'
-import type { Me } from '../server/play.ts'
-import type { Action, Answer, Api } from './api.ts'
+import type { Api } from './api.ts'
 import { button, el } from './dom.ts'
+import type { Action, Answer, Home } from './home.ts'
 import type { Log } from './log.ts'
 import type { Who } from './profile.ts'
 import type { Provider } from './providers/provider.ts'
-import type { Shots } from './shots.ts'
 
 /** What every part of the page shares */
 export type Context = {
   /** Where they're playing, such as Life or on its own */
   provider: Provider
   api: Api
+  /** Their game on this device */
+  home: Home
   who: Who
   guide: Guide
   drawings: Drawings
@@ -22,14 +24,12 @@ export type Context = {
   me: Me
   /** The server's clock */
   now: () => number
-  /** Ask the server to do something, then show what came of it. Undefined if it couldn't. */
+  /** Do something in the game, then show what came of it. Undefined if it couldn't happen. */
   act: <Name extends Action>(
     name: Name,
     body?: object,
     quiet?: string[],
   ) => Promise<Answer<Name> | undefined>
-  /** Takes photos, and holds on to the ones that can wait */
-  shots: Shots
   /** Read out to anyone using a screen reader */
   say: (text: string) => void
   /** Show a line of words for a few seconds */

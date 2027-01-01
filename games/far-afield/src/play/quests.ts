@@ -2,6 +2,7 @@ import type { AnimalSeed } from '../seeds/types.ts'
 import { at as chance, hashOf } from '../world/random.ts'
 import { type Guide, whereIs } from './data.ts'
 import { livesOn } from './meet.ts'
+import { isQuarry } from './nature.ts'
 import { counts, type Facts, type News, pay, ruleFrom, type Save } from './save.ts'
 import { isSong, type SpotKind } from './spots.ts'
 import { type Way, waysFrom } from './ways.ts'
@@ -76,9 +77,8 @@ function within(
   const kinds = [...kindsOn(place)]
   const rod = strength(guide, kit, 'rod')
   return livesOn(guide.animalsIn(guide.placeOf(place)), where, kinds).filter((animal) => {
-    const { seen, cm, season, fight, rarity } = animal
-    // Nothing that might have left for the season before they get there
-    if (season.length || rarity === 'Once in a lifetime' || rarity === 'Very rare') return false
+    const { seen, cm, fight } = animal
+    if (!isQuarry(animal)) return false
     if (seen === 'rod' ? fight > rod : cm < (kit.includes('close-lens') ? 2 : 28)) return false
     if (seen === 'binoculars' && !kit.includes('binoculars')) return false
     return test(animal)

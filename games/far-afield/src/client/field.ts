@@ -1,13 +1,14 @@
 import type { Where } from '../play/data.ts'
 import { fearAfter } from '../play/fear.ts'
 import { boxAt, type Member, membersOf } from '../play/meet.ts'
+import type { Note } from '../play/nature.ts'
 import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Land } from '../world/land.ts'
 import type { Weather } from '../world/weather.ts'
-import type { Answer } from './api.ts'
 import type { Context } from './context.ts'
+import type { Answer } from './home.ts'
 import { animalItem, clumpItems, type Item, type Scene, type View } from './scene.ts'
 import { isCalm } from './settings.ts'
 import { play } from './sound.ts'
@@ -40,7 +41,7 @@ const CLOSE_ENOUGH = 150
 export type Group = {
   spot: Spot
   seed: number
-  note: string
+  note: Note
   animal: AnimalSeed
   members: Member[]
   since: number
@@ -287,7 +288,7 @@ export class Field {
   }
 
   /** The animals near enough to be in a photo */
-  subjects(): (Subject & { note: string; spot: Spot; seed: number })[] {
+  subjects(): (Subject & { note: Note; spot: Spot; seed: number })[] {
     return this.groups
       .filter(({ fled }) => !fled)
       .map(({ animal, members, note, spot, seed }) => ({ animal, members, note, spot, seed }))
