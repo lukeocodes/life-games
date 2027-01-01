@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createAlbum, isPhoto, type Stuck, wordsIn } from './album'
+import { createAlbum, isPhoto, nameIn, type Stuck, wordsIn } from './album'
 import type { Facts } from './library'
 
 describe('telling photos from everything else', () => {
@@ -20,6 +20,13 @@ it('reads who took it as words alone', () => {
   expect(
     wordsIn('<a href="//x.org" title="User:Jo">Jo&nbsp;Bloggs</a> &amp; <b>Al&#039;s</b>'),
   ).toBe("Jo Bloggs & Al's")
+})
+
+it('keeps the name in a credit short', () => {
+  expect(nameIn('JJ Harrison ( https://www.jjharrison.com.au/)')).toBe('JJ Harrison')
+  expect(nameIn('Snowmanradio ( talk)')).toBe('Snowmanradio')
+  expect(nameIn('Mark (Jo) Paxton')).toBe('Mark (Jo) Paxton')
+  expect(nameIn(`Jo Bloggs ${'and another '.repeat(9)}`)).toMatch(/^Jo Bloggs .{30,50}…$/)
 })
 
 describe('getting a photo', () => {

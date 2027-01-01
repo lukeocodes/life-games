@@ -2042,6 +2042,11 @@ canvas.animal {
   z-index: 2;
 }
 
+/* The other end is behind their photo */
+.polaroid.real .caption {
+  justify-content: end;
+}
+
 .holder.swapped > .real {
   z-index: 3;
 }
@@ -2054,7 +2059,7 @@ canvas.animal {
   place-items: center;
   width: calc(var(--mine) + 1.6rem);
   min-height: calc(var(--mine) + 2.4rem);
-  border: 2px dashed var(--edge);
+  border: 2px dashed color-mix(in srgb, var(--soft) 55%, transparent);
   border-radius: 0.2rem;
   color: var(--soft);
 }
@@ -2132,6 +2137,8 @@ canvas.animal {
 .tape.side {
   top: 55%;
   right: -2.8rem;
+  /* The list beside the map is a side too */
+  left: auto;
 }
 
 .animal-page dl {
@@ -2190,6 +2197,7 @@ canvas.animal {
   color: var(--main-words);
 }
 
+.animal-page .credit,
 .reading .credit {
   flex: none;
   padding-right: 3rem;
@@ -2322,6 +2330,7 @@ canvas.animal {
     padding: 1rem;
   }
 
+  .animal-page .credit,
   .reading .credit {
     padding-right: 0;
   }

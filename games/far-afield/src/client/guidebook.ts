@@ -432,7 +432,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     if (!real) return
     holder.append(tuckedIn(name, real.picture, () => holder.classList.toggle('swapped')))
     holder.classList.add('both')
-    holder.after(real.credit)
+    holder.parentElement?.append(real.credit)
   }
 
   function livesIn(id: string): string {
