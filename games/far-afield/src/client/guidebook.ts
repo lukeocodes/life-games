@@ -1,3 +1,4 @@
+import { type Kind, kindsOf, pagesOf, specialsOf, viewOfArea } from '../play/area.ts'
 import { type Chapter, chaptersOf, livingAt, pageFor, placesIn } from '../play/chapters.ts'
 import { habitatOf, whereIs } from '../play/data.ts'
 import type { Photo } from '../play/save.ts'
@@ -5,7 +6,7 @@ import { type Way, waysFrom, wayWords } from '../play/ways.ts'
 import { placeName, whereWords } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
-import { areaScene, drawArea, type Left } from './area-scene.ts'
+import { areaScene, drawArea } from './area-scene.ts'
 import { Book, type Spread } from './book.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
@@ -40,8 +41,8 @@ const page = (className: string, ...children: (Node | string | false | undefined
 
 /**
  * A book for each country. It has a contents page, then a chapter for each habitat: where it is,
- * then every area of it, then every animal. An area has two pages with everything that lives there
- * and two about the real place, and an animal has two. There's an index at the back.
+ * then every area of it, then every animal. An area has a view of what it's known for, pages for
+ * each kind of animal, and two about the real place. An animal has two. There's an index at the back.
  */
 export function createGuidebook(context: Context, sheet: Sheet, { picture, openPhoto }: With) {
   const { guide, drawings, home } = context
@@ -57,8 +58,8 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   /** The photo they pressed to get here, whose page it's on, and the way back to it */
   let from: { photo: Photo; id: string; back: (() => void) | undefined } | undefined
 
-  /** The area they pressed an animal in, and how far down its pages they were */
-  let cameFrom: { area: string; left: Left } | undefined
+  /** The area's pages they pressed an animal on, which of the two, and how far down it */
+  let cameFrom: { area: string; spread: string; side: number; scroll: number } | undefined
 
   let animals: AnimalSeed[] = []
   let chapters: Chapter[] = []
@@ -368,32 +369,90 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   function areaPages(id: string): Spread[] {
     const name = nameOf(id)
     const here = living.get(id) ?? []
+    const everywhere = placesIn(guide, country).length
+    const specials = specialsOf(here, (each) => (homes.get(each)?.length ?? 0) / everywhere)
+    const isAll = specials.length === here.length
+    const kinds = isAll ? [] : pagesOf(kindsOf(here))
+    const leave = (spread: string, side: number, scroll: number) => (animal: AnimalSeed) => {
+      cameFrom = { area: id, spread, side, scroll }
+      openAnimal(animal.id)
+    }
     return [
       {
         id: `scene/${id}`,
         title: name,
         pages: () =>
-          areaScene(guide, drawings, id, here, {
+          areaScene(guide, drawings, id, specials, {
             plaque: el(
               'div',
               { className: 'plaque' },
               el('h3', { textContent: name }),
-              text(`${tally(here)}. Press an animal to read about it.`),
+              text(
+                isAll
+                  ? `${tally(here)}. Press an animal to read about it.`
+                  : `What it’s known for. Turn over for all ${here.length} animals.`,
+              ),
             ),
             isFound: (animal) => known(animal) === 2,
-            open(animal, left) {
-              cameFrom = { area: id, left }
-              openAnimal(animal.id)
-            },
-            left: cameFrom?.area === id ? cameFrom.left : undefined,
+            open: (animal, side) => leave(`scene/${id}`, side, 0)(animal),
           }),
       },
+      ...Array.from({ length: Math.ceil(kinds.length / 2) }, (_, i): Spread => {
+        const spread = `kinds/${id}/${i}`
+        const [left, right] = [kinds[i * 2], kinds[i * 2 + 1]]
+        return {
+          id: spread,
+          title: `${capital(placeName(name))}: ${[left, right].flatMap((each) => each?.map((kind) => kind.name) ?? []).join(', ')}`,
+          pages: () => [
+            kindPage(left ?? [], 0, (...at) => leave(spread, ...at), spread),
+            right && kindPage(right, 1, (...at) => leave(spread, ...at), spread),
+          ],
+        }
+      }),
       {
         id: `area/${id}`,
         title: `About ${placeName(name)}`,
         pages: () => [realPlace(id, name), readingPage(context, 'area', id, () => book.still())],
       },
     ]
+  }
+
+  /** Every animal of a kind or two, in rows, as a field guide has them */
+  function kindPage(
+    kinds: Kind[],
+    side: number,
+    leave: (side: number, scroll: number) => (animal: AnimalSeed) => void,
+    spread: string,
+  ): HTMLElement {
+    const its = page(
+      'kinds',
+      ...kinds.flatMap(({ name, animals: some }) => [
+        el('h3', { textContent: name }),
+        el(
+          'ul',
+          { className: 'kind' },
+          ...some.map((animal) => {
+            const found = known(animal.id) === 2
+            const press = el(
+              'button',
+              { type: 'button', onclick: () => leave(side, its.scrollTop)(animal) },
+              picture(animal, found),
+              el('span', { textContent: animal.name }),
+            )
+            press.classList.toggle('found', found)
+            return el('li', {}, press)
+          }),
+        ),
+      ]),
+    )
+    // Turning to a page puts it at its top, so go back down to where they were
+    const last = cameFrom
+    if (last?.spread === spread && last.side === side && last.scroll)
+      whenSeen(its, async () => {
+        await book.still()
+        its.scrollTop = last.scroll
+      })
+    return its
   }
 
   /** A photo of the real place, and how it fits into the game */
@@ -405,23 +464,11 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const seas = list(guide.seasFrom(id).map((sea) => sea.id))
     const next = list([...new Set(where?.nextTo.map(({ to }) => to))])
     const port = guide.seas.get(id)?.town
-    const view = el('canvas', { width: 800, height: 530 })
-    const caption = el('figcaption', { textContent: 'As it is in the game' })
-    const frame = el('figure', { className: 'view' }, view, caption)
-    view.role = 'img'
-    view.ariaLabel = `${name}, as it is in the game`
+    const holder = el('div', { className: 'holder' }, el('div', { className: 'space' }))
     whenStopped(
-      frame,
+      holder,
       () => book.still(),
-      async () => {
-        const real = await realPhoto(context, `area/${id}`)
-        if (!real) return drawArea(view, guide, id)
-        real.picture.role = 'img'
-        real.picture.ariaLabel = `${name} in real life`
-        view.replaceWith(real.picture)
-        caption.textContent = 'In real life'
-        frame.after(real.credit)
-      },
+      () => void stickIn(id, name, holder),
     )
     const facts: [string, string][] = [
       ['Habitat', habitatOf(guide, id)?.name ?? ''],
@@ -435,7 +482,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     return page(
       'area-page',
       el('h3', { textContent: name }),
-      frame,
+      holder,
       el(
         'dl',
         {},
@@ -445,6 +492,54 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
             el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: words })),
           ),
       ),
+    )
+  }
+
+  /** Their own best view of an area, and a real one if its article has one. Or else, the game's */
+  async function stickIn(id: string, name: string, holder: HTMLElement) {
+    const [mine, real] = await Promise.all([
+      home
+        .photosOn(id)
+        .then(viewOfArea)
+        .catch(() => undefined),
+      realPhoto(context, `area/${id}`),
+    ])
+    const canvas = el('canvas', { width: 600, height: 450 })
+    const stuck = () => {
+      if (mine) {
+        drawPhoto(canvas, mine, guide, drawings, 600)
+        const photo = stuckIn(id, canvas, 'Your best view', '', () => openPhoto(mine, () => show()))
+        photo.querySelector('button')?.setAttribute('aria-label', `Your best view of ${name}`)
+        return photo
+      }
+      if (real) return
+      drawArea(canvas, guide, id)
+      return plain(canvas, `${name}, as it is in the game`, 'As it is in the game')
+    }
+    const own = stuck()
+    const both = Boolean(own && real)
+    holder.replaceChildren(
+      ...(own ? [own] : []),
+      ...(real
+        ? [
+            both
+              ? tuckedIn(name, real.picture, () => holder.classList.toggle('swapped'))
+              : plain(real.picture, `${name} in real life`, 'In real life'),
+          ]
+        : []),
+    )
+    holder.classList.toggle('both', both)
+    if (real) holder.after(real.credit)
+  }
+  /** A photo that isn't for pressing */
+  function plain(view: HTMLCanvasElement, label: string, caption: string): HTMLElement {
+    view.role = 'img'
+    view.ariaLabel = label
+    return el(
+      'figure',
+      { className: 'stuck polaroid' },
+      view,
+      el('figcaption', { className: 'caption', textContent: caption }),
     )
   }
 
@@ -542,10 +637,10 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   /** The way back to the area they pressed it in, at the same spot */
   function backToArea() {
     if (!cameFrom) return
-    const { area, left } = cameFrom
+    const { area, spread, side } = cameFrom
     const back = button(
       `Back to ${placeName(nameOf(area))}`,
-      () => book.goTo(`scene/${area}`, left.side),
+      () => book.goTo(spread, side),
       'back-to',
     )
     back.prepend(icon('back'))
@@ -664,7 +759,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const [kind = '', of = ''] = id.split('/')
     if (kind === 'animal')
       return `about/${chapters.find((each) => each.animals.some((animal) => animal.id === of))?.id}`
-    if (['scene', 'area'].includes(kind)) return `about/${habitatOf(guide, of)?.id}`
+    if (['scene', 'kinds', 'area'].includes(kind)) return `about/${habitatOf(guide, of)?.id}`
     return ['about', 'list'].includes(kind) ? `about/${of}` : 'contents'
   }
   function markEdge(id: string) {

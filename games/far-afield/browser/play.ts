@@ -832,7 +832,7 @@ try {
     await turnTo('Broadleaf woodland')
     await sheet.locator('.reading .words p').first().waitFor()
     await picture('20-book-habitat')
-    // Every area has all of its animals on two pages, then two about the real place
+    // Every area has a view of what it's known for, pages for each kind, then the real place
     const areaOf = (name: string) => sheet.locator('.contents li button', { hasText: name }).first()
     const goToArea = async (name: string) => {
       await areaOf(name).click()
@@ -845,18 +845,35 @@ try {
       ({ rarity }) => rarity !== 'Once in a lifetime',
     )
     const shown = await sheet.locator('.lives').count()
-    assert(shown >= living.length, `${shown} of ${living.length} animals in the Weald`)
+    assert(shown > 9 && shown <= 16, `${shown} animals in the view of the Weald`)
     await picture('20-book-scene')
-    // Pressing one goes to its page, and there's a way back
-    await sheet.getByRole('button', { name: 'European badger' }).click()
+    // Every animal is on one of the pages after it
+    const listed = new Set<string>()
+    const place = sheet.locator('.area-page')
+    for (let turns = 0; turns < 12; turns++) {
+      await tap('ArrowRight')
+      await sheet.locator('.area-page, .page.kinds').first().waitFor()
+      await page.waitForTimeout(300)
+      if (await place.count()) break
+      if (!turns) await picture('20-book-kinds')
+      for (const name of await sheet.locator('.kind button').allInnerTexts())
+        listed.add(name.trim())
+    }
+    const missing = living.filter(({ name }) => !listed.has(name)).map(({ name }) => name)
+    assert.deepEqual(missing, [], 'Every animal has its place')
+    await sheet.getByText('This is a pretend article about Weald').first().waitFor()
+    // Their own best view is beside the real one
+    await place.getByText('Your best view').waitFor()
+    await place.getByText('In real life').waitFor()
+    await picture('20-book-area')
+    // Pressing an animal goes to its page, and there's a way back to the same place
+    await sheet.locator('.edges').getByText('Broadleaf woodland').click()
+    await goToArea('The Weald')
+    await tap('ArrowRight')
+    await sheet.locator('.kind').getByRole('button', { name: 'European badger' }).click()
     await turnTo('European badger')
     await sheet.getByRole('button', { name: 'Back to the Weald' }).click()
-    await turnTo('The Weald')
-    await tap('ArrowRight')
-    await sheet.locator('.area-page').waitFor()
-    await sheet.getByText('This is a pretend article about Weald').first().waitFor()
-    await sheet.getByText('In real life').waitFor()
-    await picture('20-book-area')
+    await turnTo('Mammals')
     // Look one up, and there's their best photo, stuck in, beside something to read
     await look.fill('fox mammal')
     await turnTo('Looking up “fox mammal”')

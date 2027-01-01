@@ -575,3 +575,15 @@ it('only puts things they own in slots', async () => {
     expect((await post('use', { slots })).status).toBe(400)
   expect((await post('use', { off: ['red-torch', 'x'] })).me.off).toEqual(['red-torch'])
 })
+
+it('finds the photos taken in one place', async () => {
+  const photo = (n: number, map: string) => ({ n, map })
+  const shelf = (n: number) => `photo/${YOU}/${String(n).padStart(9, '0')}`
+  await disk.write({
+    [shelf(1)]: photo(1, 'GB-ENG-07'),
+    [shelf(2)]: photo(2, 'GB-ENG-T1'),
+    [shelf(3)]: photo(3, 'GB-ENG-07'),
+    [`photo/someone-else/${'4'.padStart(9, '0')}`]: photo(4, 'GB-ENG-07'),
+  })
+  expect((await saves.photosOn(YOU, 'GB-ENG-07')).map(({ n }) => n)).toEqual([1, 3])
+})
