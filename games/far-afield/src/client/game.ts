@@ -679,7 +679,7 @@ export class Game {
     }
     const near = this.target?.spot
       ? { spot: this.target.spot, away: this.target.away }
-      : this.field.nearest(this.me, isWater, false)
+      : this.field.nearest(this.me, isWater, true)
     if (!near || near.away > 200) {
       this.context.tell('Stand by the water where rings show, then fish')
       return
@@ -888,7 +888,7 @@ export class Game {
     if (this.hasRod())
       for (const spot of field.spots) {
         const { x, y, kind } = spot
-        if (!isWater(kind)) continue
+        if (!isWater(kind) || !field.isLive(spot)) continue
         list.push({
           away: away(x, y),
           box: [x - 34, y - 20, x + 34, y + 20],
@@ -955,7 +955,7 @@ export class Game {
     // Not a word about it until they've found their feet
     if (song && song.away < 430 && context.me.quest.done)
       return 'A small bird is singing. Binoculars would help you find it'
-    const water = field.nearest(me, isWater, false)
+    const water = field.nearest(me, isWater, true)
     return water && water.away < 170 && !this.hasRod()
       ? 'Fish are rising here. You’d need a rod'
       : ''

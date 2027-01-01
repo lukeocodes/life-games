@@ -163,11 +163,7 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
   const first = sea ? map.biome : town ? 'town' : 'grass'
   const spots: Spot[] = []
   const share = Math.max(1, Math.round((size / 64) ** 1.6))
-  const kinds = sea
-    ? [...AT_SEA, ...MORE_SEA]
-    : town
-      ? IN_TOWN
-      : [...PLENTY, ...MORE_WATER]
+  const kinds = sea ? [...AT_SEA, ...MORE_SEA] : town ? IN_TOWN : [...PLENTY, ...MORE_WATER]
   for (const [kind, many, apart] of kinds) {
     let left = many * share
     const own: Spot[] = []

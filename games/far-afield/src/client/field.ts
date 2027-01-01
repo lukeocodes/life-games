@@ -137,6 +137,9 @@ export class Field {
     this.signs.delete(i)
   }
 
+  /** Whether there's anything at a spot now. Fish are only ever at some of the water. */
+  isLive = ({ i }: Spot) => this.signs.has(i)
+
   private recent = ({ since }: Group) => performance.now() - since < 60_000
 
   /** Move time on. `speed` is how fast they're moving, from 0. */
@@ -411,7 +414,7 @@ export class Field {
     for (const spot of this.spots) {
       const { kind, x, y } = spot
       const splash = (kind === 'inshore' || kind === 'offshore') && this.signs.has(spot.i)
-      if (!isWater(kind) && !splash) continue
+      if (!splash && !(isWater(kind) && this.isLive(spot))) continue
       for (const late of [0, 0.5]) {
         const ring = (t + late + spot.i * 0.13) % 1
         const [bold, wide] = rod || splash ? [0.9, 26] : [0.6, 20]

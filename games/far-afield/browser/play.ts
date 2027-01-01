@@ -12,6 +12,7 @@ import { chromium, type Locator, type Page } from 'playwright'
 import { dataOf, hashOf, openBase } from '../src/base.ts'
 import { livingAt } from '../src/play/chapters.ts'
 import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
+import { createNature } from '../src/play/nature.ts'
 import type { Save } from '../src/play/save.ts'
 import { type SpotKind, spotsOn } from '../src/play/spots.ts'
 import { newTrips, travelled } from '../src/play/trips.ts'
@@ -152,7 +153,9 @@ const step = async (name: string, run: () => Promise<void>) => {
   console.log(`✓ ${name}`)
 }
 
-const guide = guideTo(dataOf(openBase(baseFiles(readSeeds()))))
+const data = dataOf(openBase(baseFiles(readSeeds())))
+const guide = guideTo(data)
+const nature = createNature(data)
 const mapOf = (id: string) => {
   const where = whereIs(guide, id) as Where
   const land = landAt(guide, where)
@@ -672,7 +675,9 @@ try {
     // An animal in reach comes before the water, so fish where there isn't one
     let quiet = false
     let loud: [spot: number, away: number] | undefined
-    const rivers = mapOf('GB-ENG-07').spots.filter(({ kind }) => kind === 'river')
+    const { where, spots } = mapOf('GB-ENG-07')
+    const live = await nature.rising(YOU, where, Date.now())
+    const rivers = spots.filter(({ i, kind }) => kind === 'river' && live.has(i))
     for (const [each, away] of [110, 80, 140, 60, 165].flatMap((far) =>
       rivers.map((river) => [river, far] as const),
     )) {
@@ -687,9 +692,20 @@ try {
     assert(quiet, 'Nowhere quiet to fish')
     await press('Fish here')
     await game.getByText('Waiting for a bite').waitFor()
+    await game.locator('.log', { hasText: 'You cast your line' }).waitFor()
     await picture('16-fishing')
-    // It comes up by itself, and then taking the photo is up to them
-    await game.locator('.log', { hasText: 'Caught: ' }).waitFor({ timeout: 15000 })
+    // It comes up by itself if it does, and then taking the photo is up to them
+    const caught = game.locator('.log', { hasText: 'Caught: ' })
+    for (let casts = 1; casts < 12; casts++) {
+      await game.getByText('Waiting for a bite').waitFor({ state: 'hidden', timeout: 60_000 })
+      await page.waitForTimeout(1500)
+      if (await caught.count()) break
+      await game.locator('.log', { hasText: 'Nothing took the bait' }).waitFor()
+      await picture('16-no-bite')
+      await press('Fish here')
+      await game.getByText('Waiting for a bite').waitFor()
+    }
+    await caught.waitFor()
     await game.locator('.finder').waitFor()
     const { photos } = (await saved()).counts
     await page.waitForTimeout(400)
@@ -712,6 +728,19 @@ try {
     await game.getByText('Waiting for a bite').waitFor()
     await tap('d')
     await game.getByText('Waiting for a bite').waitFor({ state: 'hidden' })
+    await game.locator('.log', { hasText: 'You reeled your line in' }).waitFor()
+    // Once they've caught everything in one place, there's nowhere there to cast
+    const [river] = rivers
+    assert(river)
+    await standBy('GB-ENG-07', 'river', [river.i])
+    await skip((save) => {
+      for (const { i } of spots) save.fished[`GB-ENG-07:${i}`] = [9, Date.now()]
+    })
+    await page.waitForTimeout(900)
+    assert.equal(await game.locator('.prompt', { hasText: 'Fish here' }).isVisible(), false)
+    await skip((save) => {
+      save.fished = {}
+    })
     // A button does what it said when they pressed it, even if an animal turns up under their finger
     if (loud) {
       await aside.evaluate(() => localStorage.setItem('hold', 'yes'))

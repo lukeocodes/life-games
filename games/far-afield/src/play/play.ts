@@ -341,7 +341,8 @@ export function createPlay(data: GameData) {
       if (!bite) throw new Refusal(400, 'bad_request')
       // Each cast lands one fish at most, and not before it could have been reeled in
       const late = now - note.at > NOTE_LASTS
-      if (late || !bite.hooked || note.cast !== save.counts.casts) throw new Refusal(400, 'got_away')
+      if (late || !bite.hooked || note.cast !== save.counts.casts)
+        throw new Refusal(400, 'got_away')
       if (now - note.at < bite.lured) throw new Refusal(429, 'too_soon')
       save.counts.casts++
       const held: Landed = { ...note, held: [save.spot[0], save.spot[1]] }
