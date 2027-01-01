@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest'
 import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts'
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
 import type { Look } from '../../games/far-afield/src/art/look'
-import { bat, monkey, quad, seal, whale } from '../../games/far-afield/src/art/mammals'
+import {
+  bat,
+  hippo,
+  monkey,
+  quad,
+  rabbit,
+  seal,
+  whale,
+} from '../../games/far-afield/src/art/mammals'
 import { PATTERNS } from '../../games/far-afield/src/art/patterns'
 import type { Mark } from '../../games/far-afield/src/art/pen'
 import { EXTRAS, SHAPES } from '../../games/far-afield/src/art/shapes'
@@ -27,7 +35,7 @@ const svgOf = (text: string) => toSvg(draw(readRecipe(text).recipe, drawings))
 describe('the list of shapes', () => {
   const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
-    ...{ quad, monkey, bat, seal, whale, dolphin: whale },
+    ...{ quad, rabbit, hippo, monkey, bat, seal, whale, dolphin: whale },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
     ...{ snake, lizard, newt: lizard, croc: lizard, frog, turtle },
     ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },

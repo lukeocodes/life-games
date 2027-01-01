@@ -2,7 +2,7 @@ import { bird, duck, fowl, marabou, owl, pelican, raptor, wader } from './birds.
 import { type Box, boxOf } from './box.ts'
 import { COATS } from './coats.ts'
 import { type Look, readLook } from './look.ts'
-import { bat, horns, monkey, quad, seal, whale } from './mammals.ts'
+import { bat, hippo, horns, monkey, quad, rabbit, seal, whale } from './mammals.ts'
 import { hornsOn, patterned } from './patterns.ts'
 import { type Mark, type Palette, shade } from './pen.ts'
 import {
@@ -166,6 +166,8 @@ for (const [id, dyes] of Object.entries(MORE_DYES))
 
 const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   quad,
+  rabbit,
+  hippo,
   monkey,
   bat,
   seal,

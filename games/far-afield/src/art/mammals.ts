@@ -20,20 +20,19 @@ const GLINT = '#f6eedb'
 /** Any four-legged animal. It faces right with its feet at 0. */
 export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: string[]): Mark[] {
   const small = look.has('mouse')
-  const hare = look.has('hare')
   const low = look.has('low')
   const deer = look.has('deer')
   const cat = look.has('cat')
-  const long = 150 * look.size('long', hare ? 0.8 : small ? 0.9 : 1)
-  const leg = 78 * look.size('leg', hare ? 0.6 : small ? 0.3 : 1)
+  const long = 150 * look.size('long', small ? 0.9 : 1)
+  const leg = 78 * look.size('leg', small ? 0.3 : 1)
   const deep = (deer ? 48 : low ? 44 : 54) * look.size('fat', small ? 1.25 : 1)
-  const neck = look.size('neck', small || hare || low ? 0.25 : cat ? 0.5 : 0.8)
+  const neck = look.size('neck', small || low ? 0.25 : cat ? 0.5 : 0.8)
   const drop = look.has('slope') ? 16 : 0
   const under = shade(coat, -0.28)
   const back = -leg - deep
   const roll = dice(long * 7 + deep)
   const thin = (deer ? 9 : low || small ? 11 : 13) * (0.7 + 0.3 * look.size('fat', 1))
-  const thigh = deep * (hare ? 0.95 : 0.72)
+  const thigh = deep * 0.72
 
   const legAt = (x: number, front: boolean, colour: string, bend: number): Mark[] => {
     const top = back + deep * 0.6 + (front ? 0 : drop)
@@ -48,7 +47,7 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
           [x - 7, -leg * 0.52, thin * 1.35],
           [x + bend, -4, thin],
         ]
-    const foot: Mark[] = [line(`M${x + bend - 2} -4h${hare && !front ? 20 : 7}`, dark, thin * 0.85)]
+    const foot: Mark[] = [line(`M${x + bend - 2} -4h7`, dark, thin * 0.85)]
     if (look.has('socks')) foot.unshift(line(`M${x + bend} -${leg * 0.45}V-6`, dark, thin))
     return [body(limb(joints), colour, shade(colour, -0.2), -2, -2), ...foot]
   }
@@ -56,7 +55,7 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   // The torso, and whatever is on it
   const torso = curve([
     [-8, back + 16 + drop],
-    [14, back + drop - (hare ? 8 : 0)],
+    [14, back + drop],
     [long * 0.5, back + 4 + drop * 0.5],
     [long * 0.86, back - 3],
     [long + 8, back + 14],
@@ -120,7 +119,7 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
 
   // The tail
   const tail: Mark[] = []
-  const wag = look.has('no-tail') ? 0 : look.size('tail', deer || hare ? 0.2 : small ? 0.9 : 0.5)
+  const wag = look.has('no-tail') ? 0 : look.size('tail', deer ? 0.2 : small ? 0.9 : 0.5)
   if (wag) {
     const fat = look.has('bushy') ? 24 : look.has('thick') ? 20 : low || cat ? 12 : small ? 4 : 6
     const reach = 74 * wag
@@ -144,7 +143,7 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   // Neck and head. The head is drawn around where it joins the neck, then moved
   const [nx, ny] = [long + 4 + neck * 26, back + 10 - neck * 52]
   const heavy = look.has('blunt') && look.size('fat', 1) > 1.5
-  const size = heavy ? 1.45 : small ? 0.92 : hare || deer ? 0.72 : low ? 0.78 : cat ? 0.82 : 1
+  const size = heavy ? 1.45 : small ? 0.92 : deer ? 0.72 : low ? 0.78 : cat ? 0.82 : 1
   const nose = look.size('snout', cat || look.has('blunt') ? 0.62 : small ? 0.7 : 1)
   const thick = Math.min(1.3, look.size('fat', 1))
   const throat: Joint[] = [
@@ -192,7 +191,6 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   const ears = (behind: boolean): Mark[] => {
     if (look.has('no-ears')) return []
     const x = behind ? 4 : -5
-    if (hare) return [ear(x, look.has('short') ? 40 : 58, 7, -14)]
     if (look.has('rabbit-ears')) return [ear(x, 44, 8, -10)]
     if (small) return [ear(x, 11, 9, -2)]
     if (look.has('big-ears')) return [ear(x, 46, 17, -8)]
@@ -288,6 +286,362 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   }
   all.push({ move: [size, deer ? 0.12 : 0.06, deer ? -0.12 : -0.06, size, nx, ny], marks: head })
   return all
+}
+
+/** A rabbit, or a hare: taller, leaner and longer in the ear. It faces right with its feet at 0. */
+export function rabbit(
+  look: Look,
+  [coat = '#998877', pale = '#e8dfcc', dark = '#3a2e28']: string[],
+): Mark[] {
+  const hare = look.has('hare')
+  const under = shade(coat, -0.28)
+  // A hare stands with its body off the ground, and a rabbit sits on it
+  const up = hare ? 24 : 0
+  const [hx, hy] = hare ? [140, -120] : [124, -80]
+  const tall = (hare ? 72 : 50) * look.size('ears', 1)
+
+  const ear = (x: number, tilt: number, colour: string, inside: string): Mark => {
+    const [tx, ty] = [x - tall * tilt, -18 - tall]
+    return body(
+      curve([
+        [x - 7, -16],
+        [x - 11 - tall * tilt * 0.5, -18 - tall * 0.55],
+        [tx, ty],
+        [x + 9 - tall * tilt * 0.45, -16 - tall * 0.55],
+        [x + 7, -18],
+      ]),
+      colour,
+      shade(colour, -0.25),
+      -1,
+      -1,
+      [
+        fill(
+          curve([
+            [x - 1, -18],
+            [x - 3 - tall * tilt * 0.5, -18 - tall * 0.5],
+            [tx + 2, ty + 9],
+            [x + 5 - tall * tilt * 0.45, -16 - tall * 0.5],
+          ]),
+          inside,
+        ),
+        ...(look.has('tips') ? [dot(tx, ty, 12, dark, 15)] : []),
+      ],
+    )
+  }
+  const foreleg = (x: number, colour: string): Mark =>
+    body(
+      limb([
+        [x, -40 - up, hare ? 27 : 30],
+        [x + 3, -18 - up * 0.5, hare ? 13 : 16],
+        [x + 5, -6, 11],
+        [x + 15, -5, 10],
+      ]),
+      colour,
+      shade(colour, -0.22),
+      -2,
+      -1,
+    )
+  const hindFoot = (x: number, colour: string): Mark =>
+    body(
+      limb([
+        [x - 8, -28 - up * 0.5, hare ? 20 : 24],
+        [x - 15, -10 - up * 0.2, 14],
+        [x + 4, -6, 12],
+        [x + 36, -5, 10],
+      ]),
+      colour,
+      shade(colour, -0.22),
+      -1,
+      -2,
+    )
+
+  return [
+    // The scut: white below, and dark on top for most hares
+    body(
+      curve([
+        [12, -38 - up],
+        [-4, -34 - up],
+        [-15, -46 - up],
+        [-10, -60 - up],
+        [8, -58 - up],
+      ]),
+      '#fbf6ea',
+      '#d5cbb8',
+      -1,
+      -2,
+      hare && !look.has('white-tail')
+        ? [line(`M-16 ${-61 - up}Q0 ${-62 - up} 14 ${-54 - up}`, dark, 9)]
+        : [],
+    ),
+    hindFoot(42, under),
+    foreleg(hare ? 112 : 100, under),
+    body(
+      curve(
+        hare
+          ? [
+              [0, -62],
+              [8, -92],
+              [36, -110],
+              [72, -104],
+              [102, -108],
+              [126, -124],
+              [146, -112],
+              [140, -82],
+              [122, -54],
+              [84, -46],
+              [34, -40],
+            ]
+          : [
+              [-2, -32],
+              [6, -62],
+              [34, -84],
+              [70, -84],
+              [104, -84],
+              [132, -72],
+              [128, -42],
+              [112, -18],
+              [74, -8],
+              [20, -8],
+            ],
+      ),
+      coat,
+      under,
+      -3,
+      -6,
+      [
+        fill(
+          curve([
+            [40, -18 - up * 1.25],
+            [88, -20 - up * 1.3],
+            [112, -28 - up * 1.1],
+            [114, -10 - up],
+            [90, 6 - up],
+            [30, 4 - up],
+          ]),
+          pale,
+        ),
+      ],
+    ),
+    hindFoot(26, coat),
+    // The haunch, which is most of what makes it look like one
+    body(
+      curve([
+        [2, -36 - up * 0.9],
+        [12, -62 - up * 0.95],
+        [38, -68 - up],
+        [60, -50 - up],
+        [60, -28 - up],
+        [42, -14 - up * 0.7],
+        [14, -14 - up * 0.5],
+      ]),
+      coat,
+      under,
+      -3,
+      -4,
+    ),
+    foreleg(hare ? 124 : 108, coat),
+    {
+      move: [1, 0, 0, 1, hx, hy],
+      marks: [
+        ear(3, 0.28, under, shade(pale, -0.25)),
+        body(
+          curve([
+            [-22, -4],
+            [-14, -22],
+            [6, -27],
+            [24, -17],
+            [40, -3],
+            [41, 8],
+            [28, 16],
+            [6, 19],
+            [-14, 14],
+          ]),
+          coat,
+          under,
+          -2,
+          -4,
+          [
+            fill(
+              curve([
+                [16, 10],
+                [32, 4],
+                [46, 6],
+                [44, 24],
+                [4, 24],
+              ]),
+              pale,
+            ),
+            // Round the eye
+            dot(13, -7, 8.4, shade(coat, 0.35), 7.6),
+          ],
+        ),
+        ear(-6, 0.42, coat, shade(pale, -0.1)),
+        dot(13, -7, 5.8, INK),
+        dot(15, -9.4, 1.9, GLINT),
+        dot(40, 1, 3.6, dark, 3),
+        line('M39 5q-1 5 -8 6', dark, 1.7),
+        line('M31 8l17 5M30 11l14 9', shade(pale, -0.25), 1),
+      ],
+    },
+  ]
+}
+
+/** A hippopotamus: a barrel on short legs, with a head like a suitcase */
+export function hippo(
+  _: Look,
+  [coat = '#7a6468', pale = '#c4938c', dark = '#443333']: string[],
+): Mark[] {
+  const under = shade(coat, -0.28)
+  const fold = shade(coat, -0.18)
+  const leg = (x: number, wide: number, colour: string): Mark[] => [
+    body(
+      limb(
+        [
+          [x, -78, wide * 1.5],
+          [x + 1, -36, wide],
+          [x + 2, -12, wide * 0.88],
+          [x + 4, 0, wide * 1.02],
+        ],
+        true,
+      ),
+      colour,
+      shade(colour, -0.22),
+      -4,
+      0,
+      [-0.3, 0.04, 0.38].map((at) => dot(x + 4 + wide * at, 0, wide * 0.15, shade(pale, -0.1), 6)),
+    ),
+  ]
+  const ear = (x: number, y: number, colour: string): Mark =>
+    body(
+      curve([
+        [x - 5, y + 8],
+        [x - 11, y - 6],
+        [x - 2, y - 15],
+        [x + 8, y - 6],
+        [x + 7, y + 8],
+      ]),
+      colour,
+      under,
+      -1,
+      -1,
+      [dot(x, y - 3, 4, pale, 7)],
+    )
+  return [
+    body(
+      limb([
+        [8, -122, 12],
+        [-9, -106, 9],
+        [-12, -84, 10],
+      ]),
+      under,
+      shade(under, -0.2),
+      -1,
+      -1,
+    ),
+    ...leg(90, 40, under),
+    ...leg(160, 40, under),
+    body(
+      curve([
+        [-4, -86],
+        [10, -130],
+        [56, -156],
+        [116, -154],
+        [176, -158],
+        [226, -146],
+        [250, -106],
+        [236, -60],
+        [188, -30],
+        [116, -20],
+        [44, -28],
+        [6, -50],
+      ]),
+      coat,
+      under,
+      -4,
+      -12,
+      [
+        fill(
+          curve([
+            [20, -34],
+            [110, -38],
+            [200, -46],
+            [250, -70],
+            [250, 0],
+            [20, 0],
+          ]),
+          pale,
+        ),
+      ],
+    ),
+    ...leg(36, 46, coat),
+    ...leg(206, 44, coat),
+    line('M204 -140q-14 26 -4 56M190 -132q-10 20 -4 40', fold, 3),
+    ear(228, -160, under),
+    body(
+      curve([
+        [204, -120],
+        [214, -150],
+        [238, -164],
+        [258, -160],
+        [276, -142],
+        [302, -136],
+        [326, -142],
+        [346, -130],
+        [354, -104],
+        [348, -76],
+        [326, -60],
+        [290, -58],
+        [250, -62],
+        [216, -82],
+      ]),
+      coat,
+      under,
+      -3,
+      -7,
+      [
+        // Pink round the mouth and under the chin
+        fill(
+          curve([
+            [236, -84],
+            [272, -82],
+            [304, -96],
+            [336, -94],
+            [364, -102],
+            [364, -40],
+            [230, -40],
+          ]),
+          pale,
+        ),
+      ],
+    ),
+    ear(216, -150, coat),
+    line('M352 -94Q328 -82 304 -89T262 -86q-7 -2 -8 -9', dark, 3),
+    // Its eyes and nostrils are on top, to see and breathe with the rest of it under water
+    body(
+      curve([
+        [240, -146],
+        [244, -163],
+        [258, -167],
+        [270, -156],
+        [268, -142],
+        [254, -138],
+      ]),
+      coat,
+      under,
+      -1,
+      -2,
+    ),
+    dot(258, -152, 6.5, pale, 6),
+    dot(259, -152, 4.4, INK),
+    dot(260.6, -153.8, 1.5, GLINT),
+    dot(334, -131, 5.5, dark, 3.6),
+    ...[
+      [316, -108],
+      [327, -114],
+      [337, -108],
+      [325, -102],
+    ].map(([x = 0, y = 0]) => dot(x, y, 1.5, dark)),
+  ]
 }
 
 export function horns(kind: string, dark: string): Mark[] {

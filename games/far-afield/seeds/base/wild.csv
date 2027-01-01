@@ -11,8 +11,8 @@ roe-deer,GB,walk,broadleaf conifer,grass,dusk day,,2,,1.1,120,hind,#b75 #edb,-GB
 wild-boar,GB,walk,broadleaf,grass,dusk night,,3,,.8,150,quad long=1.15 leg=.7 fat=1.35 snout=1.5 bristle tusk,#554a44 #766 #322,GB-ENG-04 GB-WLS-04 GB-ENG-07
 sika-deer,GB,walk,broadleaf conifer,open,dusk day,,3,,1,140,hind spots,#865 #dcb,GB-SCT GB-ENG-05 GB-NIR -GB-SCT-01
 red-squirrel,GB,walk,conifer broadleaf,tree,day,,1,,.9,38,squirrel,,GB-SCT GB-NIR GB-ENG-01 GB-WLS-01 GB-WLS-03 -GB-SCT-01
-mountain-hare,GB,walk,conifer broadleaf,grass,day dusk,,1,,1.1,55,quad hare,#ddd8d0 #fff #333,GB-SCT GB-NIR GB-ENG-02
-brown-hare,GB,walk,broadleaf,grass,dusk day,,2,,1.2,60,quad hare,#a7804f #eed #332,-GB-SCT-01
+mountain-hare,GB,walk,conifer broadleaf,grass,day dusk,,1,,1.1,55,rabbit hare tips white-tail ears=.85,#ddd8d0 #fff #333,GB-SCT GB-NIR GB-ENG-02
+brown-hare,GB,walk,broadleaf,grass,dusk day,,2,,1.2,60,rabbit hare tips,#a7804f #eed #332,-GB-SCT-01
 eurasian-beaver,GB,walk,broadleaf,water,dusk night,,2,,.8,110,quad low long=1 leg=.4 tail=.9 paddle fat=1.4,#643 #864 #321,GB-SCT GB-ENG-09 GB-ENG-07 GB-WLS -GB-SCT-01 -GB-SCT-02
 grey-seal,GB,walk,coast,water,any,,4,,.5,200,seal,#778 #aab #334,
 common-dormouse,GB,walk,broadleaf,tree,night,summer,1,,.7,8,quad mouse bushy,#d94 #fdb #321,GB-ENG GB-WLS
@@ -62,7 +62,7 @@ domestic-dog,GB,walk,town,town,any,,1,,.1,80,quad long=1 leg=.9 tail=.8,#c95 #ed
 eurasian-oystercatcher,GB,walk,coast,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
 eurasian-skylark,GB,binoculars,broadleaf,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
 european-perch,GB,rod,,river,any,,,5,,40,fish deep bars spiny,#786a3a #cc8 #d52,
-european-rabbit,GB,walk,broadleaf coast,grass,dusk day,,4,,1,42,quad hare short,#987 #ccb #432,
+european-rabbit,GB,walk,broadleaf coast,grass,dusk day,,4,,1,42,rabbit,#987 #ccb #432,
 fallow-deer,GB,walk,broadleaf,grass,dusk day,,5,,.8,150,deer spots,#b74 #edb,GB-ENG GB-WLS
 goldcrest,GB,binoculars,broadleaf conifer,song,any,,2,,.8,9,bird small stripe,#7a7a4a #ddc #fc2 #665 #333 #865,
 harbour-seal,GB,walk,coast,water,any,,4,,.7,160,seal spots,#988 #cba #443,GB-SCT GB-NIR GB-ENG-06 GB-ENG-08 GB-ENG-07
@@ -331,7 +331,7 @@ atlantic-bluefin-tuna,GB,rod,,offshore,any,,,10,,260,fish slim tuna,#235 #ccd #d
 ling,GB,rod,,offshore,any,,,9,,150,eel fish-tail,#765 #cba #543,
 ocean-sunfish,GB,boat,,offshore,day,summer,1,,.1,200,sunfish,#899 #bcc #677,
 african-elephant-savanna,KE,walk,savanna rainforest,open,any,,3,,.25,450,elephant,,-KE-09
-hippopotamus,KE,walk,savanna,water,any,,3,,.3,330,quad long=1.3 leg=.4 fat=1.7 snout=1.1 blunt,#7a6468 #b98a84 #433,
+hippopotamus,KE,walk,savanna,water,any,,3,,.3,330,hippo,#7a6468 #c4938c #433,
 white-rhinoceros,KE,walk,savanna,open,day dusk,,2,,.4,360,quad long=1.2 leg=.65 fat=1.45 snout=1.4 rhino,#988 #aaa #655,KE-10 KE-08 KE-15
 black-rhinoceros,KE,walk,savanna,grass,day dusk,,1,,.8,320,quad long=1.1 leg=.7 fat=1.35 snout=1.2 rhino,#877 #998 #544,KE-10 KE-15 KE-16 KE-17 KE-19 KE-08
 northern-giraffe,KE,walk,savanna,open,day,,2,,.5,480,giraffe,#ecd3a0 #a8652f,KE-08 KE-04 KE-10
@@ -443,7 +443,7 @@ blue-monkey,KE,walk,rainforest,tree,day,,3,,.7,65,monkey,#5b6066 #a8a8a0 #222,
 angolan-colobus,KE,walk,rainforest,tree,day,,3,,.8,60,colobus,,KE-18
 red-tailed-monkey,KE,walk,rainforest,tree,day,,2,,.8,50,monkey,#6d5a3c #e8e2d6 #c05a26,KE-09
 greater-galago,KE,walk,rainforest,tree,night,,1,,.9,35,monkey big-eyes ears,#8a7c70 #cabfb2 #b5762a,KE-18 KE-11
-cape-hare,KE,walk,savanna,grass,night,,1,,1.2,50,quad hare,#a08a68 #f0e8d8 #332,
+cape-hare,KE,walk,savanna,grass,night,,1,,1.2,50,rabbit hare tips ears=1.15,#a08a68 #f0e8d8 #332,
 unstriped-ground-squirrel,KE,walk,savanna,open,day,,2,,.9,24,squirrel,#b5794a #96603a,
 striped-ground-squirrel,KE,walk,savanna,open,day,,2,,.9,26,squirrel,#a98656 #8a6a40,
 crested-porcupine,KE,walk,savanna,grass,night,,1,,.6,80,quad low long=1 leg=.4 fat=1.5 quills,#2e2723 #453a34 #f3ede0,
