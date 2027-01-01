@@ -111,7 +111,9 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       [el('div', { className: 'album' }, ...photos.map((photo) => albumPhoto(photo, back)))],
       { back },
     )
-  const stores = storesFor({ context, sheet, go: doing.go }, developed)
+  const stores = storesFor({ context, sheet, go: doing.go }, developed, (photo, back) =>
+    book.openAt(photo, back),
+  )
 
   // Getting about
 
@@ -238,7 +240,8 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     )
   }
 
-  function openAchievements() {
+  /** Everything there is to earn. Give it one to go straight to. */
+  function openAchievements(chosen?: string) {
     const { me } = context
     const all = world.achievements.map((each) => ({
       ...each,
@@ -246,13 +249,14 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       progress: progressOf(each, context.me as never, guide.animals),
     }))
     all.sort((a, b) => (b.when ?? 0) - (a.when ?? 0))
+    let found: HTMLElement | undefined
     sheet.open(
       'Achievements',
       [
         list(
           'shop',
-          ...all.map(({ name, about, when, progress: [n, times] }) =>
-            row(
+          ...all.map(({ id, name, about, when, progress: [n, times] }) => {
+            const item = row(
               el('div', {}, el('strong', { textContent: name }), text(about, 'soft')),
               when
                 ? el('span', { className: 'tag', textContent: 'Earned' })
@@ -260,12 +264,20 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
                     className: 'soft',
                     textContent: `${n.toLocaleString('en-GB')} of ${times.toLocaleString('en-GB')}`,
                   }),
-            ),
-          ),
+            )
+            if (id === chosen) found = item
+            return item
+          }),
         ),
       ],
       { icon: 'awards' },
     )
+    if (!found) return
+    found.tabIndex = -1
+    found.classList.add('sought')
+    found.setAttribute('aria-current', 'true')
+    found.scrollIntoView({ block: 'center' })
+    found.focus({ preventScroll: true })
   }
 
   // The album
@@ -273,7 +285,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   function albumPhoto(photo: Photo, back: () => void): HTMLElement {
     const open = el(
       'button',
-      { type: 'button', className: 'photo', onclick: () => openPhoto(photo, back) },
+      { type: 'button', className: 'photo', onclick: () => book.openAt(photo, back) },
       print(photo, 360),
       el('span', { textContent: captionOf(photo) }),
       el('span', {
@@ -284,7 +296,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     return open
   }
 
-  function openPhoto(photo: Photo, back: () => void) {
+  function openPhoto(photo: Photo, back?: () => void) {
     const camera = guide.kit.get(photo.camera)?.name ?? ''
     const facts = photo.seen.map(({ id, many, stars: n }) => {
       const animal = guide.animals.get(id)
@@ -350,7 +362,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     await load()
   }
 
-  const openGuide = createGuidebook(context, sheet, { picture: animalPicture, openPhoto })
+  const book = createGuidebook(context, sheet, { picture: animalPicture, openPhoto })
   const quests = createQuests(context, sheet)
   const openKit = createKit(context, sheet)
   const options = createOptions(context, sheet)
@@ -447,7 +459,8 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     openWait,
     openKit,
     openQuests: quests,
-    openGuide,
+    openGuide: book.open,
+    openPageOf: book.openAt,
     openAlbum: () => void openAlbum(),
     openAchievements,
     print,

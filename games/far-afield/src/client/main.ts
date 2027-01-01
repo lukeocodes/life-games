@@ -230,8 +230,8 @@ async function run() {
 
     const messages = find('#messages')
     const log = new Log()
-    const tell = (text: string, kind = '') => {
-      const line = el('p', { textContent: text, className: kind })
+    const tell = (text: string, kind = '', act?: () => void) => {
+      const line = el('p', { className: kind }, act ? button(text, act, 'words') : text)
       messages.append(line)
       for (const old of [...messages.querySelectorAll(':scope > p')].slice(0, -4)) old.remove()
       setTimeout(() => line.remove(), kind ? 7500 : 4600)
@@ -247,8 +247,9 @@ async function run() {
         step: `Next: ${id}`,
         tenth: `${id} species photographed. ${coins(pay)}`,
       }[kind]
-      tell(words, 'good')
-      log.add(words, 'good')
+      const act = achievement && kind === 'achievement' ? () => game?.showAward(id) : undefined
+      tell(words, 'good', act)
+      log.add(words, 'good', act)
       if (kind !== 'step') sound('good')
     }
 
