@@ -317,8 +317,8 @@ export function butterfly(
       top.push(line(`M${sign * 30} -92L${sign * 52} -52`, spot, 8))
       base.push(line(`M${sign * 12} -30Q${sign * 34} -26 ${sign * 50} -26`, spot, 7))
     }
-    if (look.has('tips'))
-      top.push(fill(`M${sign * 50} -104h${sign * 40}v60z`, edge === '#ddd' ? spot : edge))
+    if (look.has('tips')) top.push(fill(`M${sign * 50} -104h${sign * 40}v60z`, edge))
+    if (look.has('bright')) top.push(fill(`M${sign * 32} -104h${sign * 50}v56z`, spot))
     const marks: Mark[] = [trim(lower, base), trim(upper, top)]
     if (look.has('tails')) marks.unshift(line(`M${sign * 38} -10l${sign * 8} 16`, edge, 6))
     return marks
@@ -491,6 +491,7 @@ export function insect(look: Look, colours: string[]): Mark[] {
         on.push(
           line('M30 -48h.1M62 -48h.1M28 -26h.1M64 -26h.1M46 -56h.1M36 -12h.1M56 -12h.1', third, 9),
         )
+      if (look.has('pair')) on.push(line('M31 -32h.1M61 -32h.1', third, 13))
       if (look.has('stripes')) on.push(line('M34 -70v70M58 -70v70', second, 6))
       return [
         line('M22 -46l-14 -8M20 -28h-14M24 -12l-12 8M70 -46l14 -8M72 -28h14M68 -12l12 8', INK, 4),
@@ -1143,10 +1144,16 @@ export function shark(look: Look, [back = '#678', side = '#dde', fin = '#567']: 
     for (let i = 0; i < 60; i++)
       on.push(dot(20 + roll() * (long - 40), -28 + roll() * 34, 1.8 + roll() * 1.6, fin))
   const blade = (joints: Joint[]): Mark[] => {
-    const [tip] = joints.slice(-1)
+    const [[x, y] = [0, 0]] = joints.slice(-1)
     return [
-      body(limb(joints), tips ? back : fin === '#dde' ? back : fin, shade(back, -0.25), -1, -2),
-      ...(tips && tip ? [dot(tip[0], tip[1], 8, fin)] : []),
+      body(
+        limb(joints),
+        tips ? back : fin === '#dde' ? back : fin,
+        shade(back, -0.25),
+        -1,
+        -2,
+        tips ? [dot(x, y, 15, fin)] : [],
+      ),
     ]
   }
   return [

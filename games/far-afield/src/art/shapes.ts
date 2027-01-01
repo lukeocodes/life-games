@@ -89,13 +89,26 @@ const LENGTHS: Record<string, string> = {
 const LABELS: Record<string, string> = {
   agama: 'Bright head',
   baboon: 'Heavy build',
+  bare: 'Bare face',
+  bright: 'Bright tips',
+  shoulders: 'White only on the shoulders',
+  flap: 'Neck flap, no horns',
+  post: 'On a post',
+  pair: 'Two big spots',
+  ladder: 'Barred back',
+  gems: 'Jewels on the wing',
+  plumes: 'Long neck plumes',
+  flash: 'White flash',
+  cheek: 'White cheek',
+  face: 'White face',
+  bustle: 'Black wing tips',
+  beard: 'Beard',
   bars: 'Barred',
-  bib: 'Pale throat',
+  bib: 'Bib',
   bill: 'Bill length',
   blunt: 'Blunt nose',
   bristle: 'Bristly back',
   bushy: 'Bushy tail',
-  cape: 'Pale back',
   chin: 'Chin patch',
   cocked: 'Tail held up',
   coot: 'White forehead',
@@ -162,6 +175,8 @@ export const EXTRAS: Part[] = [
 
 const FEATHERS =
   'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333, Legs #665544'
+/** The same, for a bird whose legs don't show */
+const WEBLESS = FEATHERS.replace(', Legs #665544', '')
 const HORNS = 'none short back ring lyre straight spiral bull single'
 /** The same, for an animal that has some horns already */
 const hornsFrom = (usual: string) => [usual, ...words(HORNS).filter((id) => id !== usual)].join(' ')
@@ -169,7 +184,7 @@ const UP: [number, number, number] = [0.3, 2, 1]
 const SLINKY_DYES = 'Coat #775544, Pale parts #e6d2b0, Dark parts #33261f'
 const SLINKY = 'thick bushy tip rings bib mask cape bands spots'
 const SLINKY_SIZES = { long: UP, leg: UP, tail: UP, fat: UP }
-const WINGS = 'ragged eyes spots bands tips tails'
+const WINGS = 'ragged eyes spots bands tips bright tails'
 const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
 const TRUNKS = 'straight leaning forked spreading many buttress bottle stilts twisted'
 const TIMES = 'always spring summer autumn winter dry rains'
@@ -340,7 +355,7 @@ export const SHAPES: Record<string, Shape> = {
   lioness: animal('Mammals', 'Lioness', 'Coat #d9a058, Pale parts #f0cf98'),
   leopard: animal('Mammals', 'Leopard', 'Coat #e0ab5c, Pale parts #f5e2bb, Spots #3a2a26'),
   cheetah: animal('Mammals', 'Cheetah', 'Coat #e8bd76, Pale parts #f8ead0, Spots #241f2b'),
-  colobus: animal('Mammals', 'Colobus monkey', 'Coat #37333f, Long hair #f7f2e8'),
+  colobus: animal('Mammals', 'Colobus monkey', 'Coat #37333f, Long hair #f7f2e8', 'shoulders'),
   fox: animal('Mammals', 'Fox', 'Coat #dd6a2a, Pale parts #f6eedb, Dark parts #241f2b'),
   badger: animal('Mammals', 'Badger', 'Coat #8d8c93, Pale parts #f6eedb, Dark parts #241f2b'),
   squirrel: animal('Mammals', 'Squirrel', 'Tail #dc7436, Body #c75a2a'),
@@ -349,34 +364,116 @@ export const SHAPES: Record<string, Shape> = {
 
   bird: animal(
     'Birds',
-    'Perching bird',
+    'Songbird',
     FEATHERS,
-    'small plump stout upright sea parrot pecker neck long-wing long-tail fork cocked crest crow big-bill horn-bill down hook spots bars bib collar mask stripe',
+    'small plump stout long-tail fork cocked crest big-bill hook spots bars bib white-bib mask stripe',
     { leg: UP, bill: UP },
+  ),
+  gull: animal('Birds', 'Gull or skua', FEATHERS, 'tips spot flash', { bill: UP }),
+  tern: animal('Birds', 'Tern', FEATHERS, 'crest', { bill: UP }),
+  petrel: animal('Birds', 'Petrel or shearwater', FEATHERS, 'rump', { bill: UP }),
+  auk: animal('Birds', 'Auk', FEATHERS, 'deep stubby flash', { bill: UP }),
+  gannet: animal('Birds', 'Gannet', FEATHERS),
+  cormorant: animal('Birds', 'Cormorant', FEATHERS, 'crest cheek'),
+  pigeon: animal('Birds', 'Pigeon or dove', FEATHERS, 'long-tail collar flash bars spots gems'),
+  kingfisher: animal(
+    'Birds',
+    'Kingfisher',
+    FEATHERS,
+    'crest flash stripe speckled spots bars post',
+    {
+      bill: UP,
+    },
+  ),
+  'bee-eater': animal('Birds', 'Bee-eater', `${FEATHERS}, Throat #776655`, 'streamers'),
+  roller: animal('Birds', 'Roller', `${FEATHERS}, Breast #776655`, 'streamers streaks stripe'),
+  parrot: animal('Birds', 'Parrot', `${FEATHERS}, Tail #776655`, 'long-tail face ring'),
+  hornbill: animal('Birds', 'Hornbill', FEATHERS, 'casque spots stripe post'),
+  hoopoe: animal('Birds', 'Hoopoe', FEATHERS, 'crest bars long-tail'),
+  turaco: animal('Birds', 'Turaco', `${FEATHERS}, Crest #776655`, 'shaggy mask post'),
+  mousebird: animal('Birds', 'Mousebird', `${FEATHERS}, Nape #776655`),
+  trogon: animal('Birds', 'Trogon', FEATHERS),
+  cuckoo: animal(
+    'Birds',
+    'Cuckoo',
+    `${FEATHERS}, Throat #776655`,
+    'heavy short-tail stripe spots bars',
+  ),
+  woodpecker: animal(
+    'Birds',
+    'Woodpecker',
+    `${FEATHERS}, Under the tail #776655`,
+    'cap nape cheek flash ladder speckled spots bars vent',
+  ),
+  barbet: animal('Birds', 'Barbet', FEATHERS, 'collar stripe spots bars'),
+  swallow: animal(
+    'Birds',
+    'Swallow or martin',
+    `${FEATHERS}, Throat #776655`,
+    'streamers bib rump',
+  ),
+  swift: animal('Birds', 'Swift', `${FEATHERS}, Throat #776655`, 'rump'),
+  sunbird: animal('Birds', 'Sunbird', `${FEATHERS}, Breast band #776655`, 'streamers'),
+  crow: animal(
+    'Birds',
+    'Crow, magpie or jay',
+    FEATHERS,
+    'long-tail fine bare nape collar moustache flash patch',
+    { bill: UP },
   ),
   wader: animal(
     'Birds',
-    'Wading bird',
+    'Sandpiper, curlew or stilt',
     FEATHERS,
-    'small down up hook spoon crest back-crest plume crown stripe collar spots bars',
-    { leg: UP, neck: [0.1, 2, 0.42], bill: [0.2, 2.5, 0.8] },
+    'small down up stripe spots bars',
+    { leg: UP, bill: [0.2, 2.5, 0.8] },
   ),
-  duck: animal('Birds', 'Duck', FEATHERS, 'tall neck long-tail coot sail crest big-bill chin'),
-  swan: animal('Birds', 'Swan', FEATHERS, 'tall long-tail coot sail crest big-bill chin'),
+  duck: animal('Birds', 'Duck', WEBLESS, 'neck long-tail plain-wing sail crest big-bill'),
+  swan: animal('Birds', 'Swan', WEBLESS, 'long-tail sail crest big-bill'),
   fowl: animal(
     'Birds',
-    'Ground bird',
+    'Pheasant, grouse or partridge',
     FEATHERS,
-    'tall fat fan long-tail crest big-bill spots bars stripe',
+    'fan long-tail crest spots bars stripe',
     { leg: UP, bill: UP },
   ),
   raptor: animal(
     'Birds',
-    'Bird of prey',
+    'Eagle, hawk or kite',
     FEATHERS,
-    'small bald crest white-tail short-tail fork spots bars stripe bib',
+    'small crest white-tail short-tail fork spots bars stripe',
   ),
   'perched-owl': animal('Birds', 'Owl', FEATHERS.replace('#333333', '#555555'), 'ears'),
+  vulture: animal('Birds', 'Vulture', FEATHERS, 'beard folds spots bars'),
+  falcon: animal('Birds', 'Falcon', FEATHERS, 'moustache trousers band speckled spots bars'),
+  'ground-hornbill': animal('Birds', 'Ground hornbill', FEATHERS),
+  sandgrouse: animal('Birds', 'Sandgrouse', `${FEATHERS}, Breast band #776655`, 'long-tail'),
+  guineafowl: animal('Birds', 'Guineafowl', `${FEATHERS}, Nape #776655`, 'plumes'),
+  stork: animal('Birds', 'Stork', FEATHERS, 'open saddle face', { bill: UP }),
+  heron: animal('Birds', 'Heron or egret', FEATHERS, 'hunched plume cap streaks', {
+    leg: UP,
+    bill: UP,
+  }),
+  crane: animal('Birds', 'Crane', FEATHERS, 'crown'),
+  ibis: animal('Birds', 'Ibis or spoonbill', FEATHERS, 'spoon crest sheen bustle', { leg: UP }),
+  bustard: animal('Birds', 'Bustard', FEATHERS, 'crest stripe flash', { neck: UP }),
+  secretarybird: animal('Birds', 'Secretarybird', FEATHERS),
+  hamerkop: animal('Birds', 'Hamerkop', FEATHERS),
+  jacana: animal('Birds', 'Jacana', FEATHERS),
+  plover: animal(
+    'Birds',
+    'Plover or lapwing',
+    `${FEATHERS}, Breast #776655`,
+    'crest collar bib face mask ring white-head streaks speckled big-eye',
+    { leg: UP, bill: UP },
+  ),
+  goose: animal('Birds', 'Goose', FEATHERS, 'barred chin face mask flash', { neck: UP }),
+  coot: animal('Birds', 'Coot', FEATHERS, 'knobs'),
+  grebe: animal('Birds', 'Grebe', `${FEATHERS}, Cheek #776655`, 'ruff', { neck: UP }),
+  diver: animal('Birds', 'Diver', `${FEATHERS}, Throat #776655`, 'checks speckled tilted'),
+  rail: animal('Birds', 'Rail, crake or moorhen', FEATHERS, 'shield stripe streaks bars', {
+    bill: UP,
+  }),
   pelican: animal(
     'Birds',
     'Pelican',
@@ -431,7 +528,7 @@ export const SHAPES: Record<string, Shape> = {
     'Tortoise',
     'Shell #e7c77f, Markings #4a3526, Skin #c99f58',
   ),
-  chameleon: animal('Reptiles and frogs', 'Chameleon', 'Skin #77b043, Pale parts #c3d564'),
+  chameleon: animal('Reptiles and frogs', 'Chameleon', 'Skin #77b043, Pale parts #c3d564', 'flap'),
   dragon: animal('Reptiles and frogs', 'Dragon', 'Skin #cc2222, Belly #ee8855, Dark parts #882222'),
 
   butterfly: animal(
@@ -446,7 +543,7 @@ export const SHAPES: Record<string, Shape> = {
   hopper: animal('Small things', 'Grasshopper', INSECT),
   ant: animal('Small things', 'Ant', INSECT),
   mantis: animal('Small things', 'Mantis', INSECT),
-  beetle: animal('Small things', 'Beetle', INSECT, 'round spots stripes jaws'),
+  beetle: animal('Small things', 'Beetle', INSECT, 'round spots pair stripes jaws'),
   spider: animal(
     'Small things',
     'Spider',

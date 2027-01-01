@@ -40,6 +40,8 @@ try {
   await page.getByRole('combobox', { name: 'Pattern' }).selectOption('stripes')
   await page.getByLabel('Pattern colour').fill('#4a90d9')
   assert.ok((await stage()) !== horse && (await stage()).includes('#4a90d9'))
+  await page.getByRole('combobox', { name: 'Horns' }).selectOption('lyre')
+  assert.ok((await page.locator('#maker code').textContent())?.includes('horns=lyre'))
   await page.screenshot({ path: `${pictures}/make-horse.png`, fullPage: true })
   await page.getByRole('button', { name: 'Sea life' }).click()
   await page.getByRole('button', { name: 'Shark', exact: true }).click()
@@ -48,8 +50,7 @@ try {
 
   await page.getByLabel('Search').fill('wildcat')
   await page.getByRole('button', { name: 'European wildcat' }).click()
-  await page.getByLabel('Big ears').check()
-  await page.getByRole('combobox', { name: 'Horns' }).selectOption('lyre')
+  await page.getByLabel('Ear tufts').check()
   await page.getByLabel('Tail length').fill('1.8')
   await page.getByLabel('Coat', { exact: true }).fill('#d9824a')
   await page.getByText('Every colour in it').click()
@@ -58,7 +59,7 @@ try {
   const svg = await save('Save SVG')
   assert.equal(svg.name, 'european-wildcat.svg')
   const text = svg.bytes.toString()
-  for (const part of ['<svg', 'big-ears', 'horns=lyre', 'tail=1.8', '#d9824a', '#4a90d9'])
+  for (const part of ['<svg', 'tufts', 'tail=1.8', '#d9824a', '#4a90d9'])
     assert.ok(text.includes(part), `The SVG has no ${part}`)
 
   await page.getByLabel('PNG size').selectOption('512')

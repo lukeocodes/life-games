@@ -15,10 +15,12 @@ import {
   slinky,
 } from './furry.ts'
 import { antelope, cow, goat, pig, wildebeest } from './hoofed.ts'
+import { falcon, groundHornbill, guineafowl, sandgrouse, vulture } from './landbirds.ts'
 import { type Look, readLook } from './look.ts'
 import { aardvark, bat, hippo, horns, monkey, rabbit, rhino, seal, whale } from './mammals.ts'
 import { hornsOn, patterned } from './patterns.ts'
-import { line, type Mark, type Palette, shade } from './pen.ts'
+import { fill, line, type Mark, type Palette, shade } from './pen.ts'
+import * as seabirds from './seabirds.ts'
 import {
   butterfly,
   crab,
@@ -40,6 +42,8 @@ import {
   turtle,
   unicorn,
 } from './small.ts'
+import * as treebirds from './treebirds.ts'
+import * as waterbirds from './waterbirds.ts'
 
 /** Hand-drawn animals, which load as a file. Long paths used more than once are in `parts`. */
 export type Drawings = { parts: Record<string, string>; drawings: Record<string, Mark[]> }
@@ -178,6 +182,7 @@ for (const [id, dyes] of Object.entries(MORE_DYES))
     }),
   )
 
+const { beeEater, ...trees } = treebirds
 const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   antelope,
   cow,
@@ -213,6 +218,15 @@ const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   fowl,
   raptor,
   'perched-owl': owl,
+  ...seabirds,
+  ...trees,
+  'bee-eater': beeEater,
+  ...waterbirds,
+  'ground-hornbill': groundHornbill,
+  sandgrouse,
+  guineafowl,
+  vulture,
+  falcon,
   pelican,
   marabou,
   snake,
@@ -320,11 +334,12 @@ function marksOf(
     return { marks: unicorn(whole(horse)), palette }
   }
   const name = drawnAs(look)
-  const drawing = drawings[name]
-  if (!drawing) {
+  const drawn = drawings[name]
+  if (!drawn) {
     const marks = SHAPES[look.shape]?.(look, colours) ?? []
     return { marks: patterned(marks, look.shape, look, {}, drawings), palette: {} }
   }
+  const drawing = special(look, drawn)
   const palette = { ...COATS }
   colours.forEach((colour, i) => {
     for (const [coat, by] of DYES[name]?.[i] ?? []) palette[coat] = shade(colour, by)
@@ -339,6 +354,27 @@ function marksOf(
     marks: [...hornsOn(name, horns(look.kind('horns'), INK)), ...whole(marks), ...tusks],
     palette,
   }
+}
+
+/** A few hand-drawn animals have a near relation that only differs in one or two places. */
+function special({ shape, has }: Look, marks: Mark[]): Mark[] {
+  // A flap-necked chameleon has no horns, and a flap of skin at the back of its head
+  if (shape === 'chameleon' && has('flap'))
+    return [
+      ...marks.filter((mark) => !('fill' in mark) || !['horn', 'hornS'].includes(mark.fill)),
+      line('M96 -60Q104 -70 112 -66', 'chaS', 7),
+    ]
+  // An Angolan colobus is white on its cheeks and shoulders, and at the tip of a black tail
+  if (shape === 'colobus' && has('shoulders'))
+    return marks.map((mark, i) => {
+      if (i === 0 && 'd' in mark)
+        return {
+          clip: [mark.d],
+          marks: [fill('M-40 -40h120v180h-120z', 'blkL'), fill('M-40 92h120v60h-120z', 'fur')],
+        }
+      return i === 2 ? { move: [0.75, 0, 0, 0.5, 11, -46], marks: [mark] } : mark
+    })
+  return marks
 }
 
 /** How big an animal is on the map. Small ones are drawn bigger than life, so they can be seen. */
