@@ -12,10 +12,9 @@ import { sceneOf } from './photo.ts'
 /** Noon on a day when the trees are out, wherever it is */
 const FINE = { day: 150, hour: 12 }
 /** How big an animal's space is, in pixels, and how big that is on the map */
-const SPACE = [56, 112] as const
+const SPACE = [44, 112] as const
 const LAND_EACH = 92
-/** What the name of the place and a corner of the page cover, in rems */
-const PLAQUE = [18, 8] as const
+/** What a corner of the page covers, in rems */
 const CORNER = 3.6
 
 const WET = ['river', 'surf', 'shoal', 'inshore', 'offshore']
@@ -31,7 +30,15 @@ const depthAt = ({ wet, size }: Land, x: number, y: number) =>
   wet[Math.floor(y / TILE) * (size + 1) + Math.floor(x / TILE)] ?? 0
 
 /** The best view of a map: plenty of kinds of places to live, and about as much water as they need */
-function viewOf(spots: Spot[], land: Land, wide: number, tall: number, water: number) {
+function viewOf(
+  spots: Spot[],
+  land: Land,
+  wide: number,
+  tall: number,
+  water: number,
+  /** How much of its top has words over it */
+  hidden: number,
+) {
   const across = land.size * TILE
   const trees = land.things.filter(({ kind }) => kind === 'tree')
   const keep = (at: number, size: number) => Math.min(across - size / 2, Math.max(size / 2, at))
@@ -40,7 +47,10 @@ function viewOf(spots: Spot[], land: Land, wide: number, tall: number, water: nu
     const [x, y] = [keep(spot.x, wide), keep(spot.y, tall)]
     let wet = 0
     for (let i = 0; i < 120; i++) {
-      const [right, down] = [(i % 12) / 11 - 0.5, Math.floor(i / 12) / 9 - 0.5]
+      const [right, down] = [
+        (i % 12) / 11 - 0.5,
+        hidden + (Math.floor(i / 12) / 9) * (1 - hidden) - 0.5,
+      ]
       if (depthAt(land, x + right * wide, y + down * tall) > 0) wet++
     }
     const near = (each: { x: number; y: number }) =>
@@ -69,14 +79,15 @@ function suits(animal: AnimalSeed, land: Land, trees: Land['things'], x: number,
   const need = thirst(animal)
   if (need === 2) return wet * 9 + round * 6 - Number(crown < 110) * 6
   if (need === 1) return 5 - wet * 3 - Math.abs(round - 0.4) * 14 - Number(crown < 110) * 4
-  const dry = -wet * 9 - round * 5
+  const dry = -wet * 20 - round * 5
   return isIn(animal, IN_TREES)
     ? dry + 4 - Math.min(crown, 400) / 50
     : dry - Number(crown < 130) * 5
 }
 
 /**
- * What an area's known for, across two pages, each somewhere it could really be. Each is only a
+ * What an area's known for, each somewhere it could really be. It's across two pages, or all on
+ * one where that's all there's room to see. Each is only a
  * shape until they've a photo of it, and opens its own page.
  */
 export function areaScene(
@@ -85,20 +96,23 @@ export function areaScene(
   id: string,
   animals: AnimalSeed[],
   {
+    pages,
     plaque,
     isFound,
     open,
   }: {
+    pages: 1 | 2
     plaque: HTMLElement
     isFound: (id: string) => boolean
     open: (animal: AnimalSeed, side: number) => void
   },
-): [HTMLElement, HTMLElement] {
+): [HTMLElement, HTMLElement | undefined] {
   const scene = sceneOf(guide, id)
   const { land } = scene
   const spots = spotsOn(whereIs(guide, id) as Where, land)
   const trees = land.things.filter(({ kind }) => kind === 'tree')
   const thirsty = animals.filter(thirst).length / Math.max(1, animals.length)
+  const sides = pages > 1 ? ([0, 1] as const) : ([0] as const)
   const layouts = new Map<string, Layout>()
 
   function layout(width: number, height: number): Layout {
@@ -106,21 +120,33 @@ export function areaScene(
     const before = layouts.get(key)
     if (before) return before
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    const fair = Math.sqrt((width * height * 2) / Math.max(1, animals.length)) * 0.62
+    const name = [plaque.offsetLeft + plaque.offsetWidth, plaque.offsetTop + plaque.offsetHeight]
+    const [named = 0, under = 0] = name
+    // Beside the name there's only room for animals when there are two pages
+    const hidden = pages > 1 ? 0 : under / height
+    const room = width * height * pages * (1 - hidden)
+    const fair = Math.sqrt(room / Math.max(1, animals.length)) * (pages > 1 ? 0.62 : 0.72)
     const each = Math.min(SPACE[1], Math.max(SPACE[0], fair))
     // Never past the edge of the map
-    const k = Math.max(each / LAND_EACH, (width * 2) / (land.size * TILE))
-    const view = viewOf(spots, land, (width * 2) / k, height / k, Math.min(0.5, thirsty * 0.7))
-    const [left, top] = [view.x - width / k, view.y - height / k / 2]
+    const k = Math.max(each / LAND_EACH, (width * pages) / (land.size * TILE))
+    const view = viewOf(
+      spots,
+      land,
+      (width * pages) / k,
+      height / k,
+      Math.min(0.5, thirsty * 0.7),
+      hidden,
+    )
+    const [left, top] = [view.x - (width * pages) / k / 2, view.y - height / k / 2]
     const roll = dice(hashOf(id))
     const spare: { side: 0 | 1; x: number; y: number; luck: number }[] = []
     const edge = each * 0.55
-    for (const side of [0, 1] as const)
+    for (const side of sides)
       for (let y = edge; y <= height - edge; y += 18)
         for (let x = edge; x <= width - edge; x += 18) {
-          const named = !side && x - edge < PLAQUE[0] * rem && y - edge < PLAQUE[1] * rem
-          const folded = (side ? width - x : x) + height - y < CORNER * rem + edge
-          if (!named && !folded) spare.push({ side, x, y, luck: roll() * 1.5 })
+          const covered = !side && x - edge < named && y - edge < under
+          const folded = pages > 1 && (side ? width - x : x) + height - y < CORNER * rem + edge
+          if (!covered && !folded) spare.push({ side, x, y, luck: roll() * 1.5 })
         }
     const placed: Placed[] = []
     // Whoever's fussiest first
@@ -200,7 +226,7 @@ export function areaScene(
     new ResizeObserver(draw).observe(page)
     return page
   }
-  return [half(0), half(1)]
+  return [half(0), pages > 1 ? half(1) : undefined]
 }
 
 /** A pale edge, so that it shows up against dark leaves. A filter would be drawn again at each turn */
