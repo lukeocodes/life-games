@@ -25,7 +25,13 @@ test('animals only call where they live, when they’re about', () => {
   expect(heard('KE-15', 'night', 200, 'dry')).toContain('lion')
   expect(heard('KE-15', 'day', 200, 'dry')).not.toContain('lion')
   expect(heard('KE-09', 'night', 200, 'dry')).not.toContain('lion')
-  expect(heard('GB-ENG-04', 'night', 200, 'summer')).toEqual(['tawny-owl'])
+  expect(heard('GB-ENG-04', 'night', 200, 'summer')).toEqual([
+    'tawny-owl',
+    'long-eared-owl',
+    'red-fox',
+  ])
+  // Even the quietest night has somebody
+  expect(heard('GB-NIR-02', 'night', 200, 'summer')).toContain('red-fox')
   // There are no tawny owls in Northern Ireland, and cuckoos have gone by winter
   expect(heard('GB-NIR-01', 'night', 200, 'summer')).not.toContain('tawny-owl')
   expect(heard('GB-ENG-04', 'day', 130, 'spring')).toContain('common-cuckoo')

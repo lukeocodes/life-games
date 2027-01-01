@@ -5,7 +5,7 @@ import { onSettings, settings } from './settings.ts'
 /** Every sound is made here as it's needed, so there are no files to load and nothing to license. */
 
 /** How loud each thing is next to the others, before the player's own sliders */
-export const BASE = { music: 1, wind: 1, waves: 1, rain: 1, insects: 1, animals: 1 }
+export const BASE = { music: 2.4, wind: 0.4, waves: 0.3, rain: 0.2, insects: 1, animals: 1 }
 
 let audio: AudioContext | undefined
 let out: GainNode
@@ -271,13 +271,16 @@ export function play(name: keyof typeof EFFECTS) {
 export function sample(what: 'effects' | 'ambience' | 'music') {
   if (what === 'effects') play('coins')
   if (what === 'music') band?.soon()
-  if (what === 'ambience' && audio) callAt = Math.min(callAt, audio.currentTime + 0.2)
+  // Whoever's about, even if they've just called or it's pouring
+  if (what === 'ambience') asked = true
 }
 
 let next = 0
 /** When the levels were last set. A few times a second is plenty */
 let setAt = -1
 let callAt = 0
+/** Whether they've asked to hear an animal now */
+let asked = false
 const called = new Map<string, number>()
 /** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
 type Singer = { i: number; near: number; side: number; loud: number }
@@ -315,22 +318,25 @@ export function around(here: Air) {
       0.6,
     )
     air.rain.gain.setTargetAtTime(BASE.rain * 0.9 * rain, now, 0.8)
-    const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 11) / 11))
-    const loudest = here.biome === 'town' ? 0.06 : 0.16
+    const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 9) / 9))
+    const loudest = here.biome === 'town' ? 0.2 : 0.5
     const chirping =
-      BASE.insects * warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
+      BASE.insects * warm * loudest * (night ? 1 : 0.4) * (1 - rain) * (1 - 0.7 * wind)
     air.insects.gain.setTargetAtTime(chirping, now, 2)
     hush.gain.setTargetAtTime(1 - 0.6 * (song?.near ?? 0), now, 0.8)
   }
-  if (now > callAt && settings.ambience && settings.volume) {
-    if (callAt && rain < 0.6 && wind < 0.75) {
+  if (!callAt) callAt = now + 5 + Math.random() * 5
+  if ((now > callAt || asked) && settings.ambience && settings.volume) {
+    if (asked || (rain < 0.6 && wind < 0.75)) {
+      if (asked) called.clear()
       const id = nextCaller(here.callers(), now, called, Math.random)
       if (id) {
         called.set(id, now)
         call(audio, CALLS[id] as Call, noise, air.far, now + 0.1)
       }
     }
-    callAt = now + 16 + Math.random() * 26
+    asked = false
+    callAt = now + 14 + Math.random() * 20
   }
   if (flash > 0.5 && now > struck && settings.ambience) {
     // Thunder rolls in a moment after the light
