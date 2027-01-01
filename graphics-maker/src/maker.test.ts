@@ -2,13 +2,16 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts'
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
+import * as furry from '../../games/far-afield/src/art/furry'
+import * as hoofed from '../../games/far-afield/src/art/hoofed'
 import type { Look } from '../../games/far-afield/src/art/look'
 import {
+  aardvark,
   bat,
   hippo,
   monkey,
-  quad,
   rabbit,
+  rhino,
   seal,
   whale,
 } from '../../games/far-afield/src/art/mammals'
@@ -34,8 +37,12 @@ const svgOf = (text: string) => toSvg(draw(readRecipe(text).recipe, drawings))
 
 describe('the list of shapes', () => {
   const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
+  const { slinky, ...furryShapes } = furry
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
-    ...{ quad, rabbit, hippo, monkey, bat, seal, whale, dolphin: whale },
+    ...hoofed,
+    ...furryShapes,
+    ...{ weasel: slinky, mongoose: slinky, genet: slinky },
+    ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal, whale, dolphin: whale },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
     ...{ snake, lizard, newt: lizard, croc: lizard, frog, turtle },
     ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },
@@ -124,7 +131,7 @@ describe('building up from a base', () => {
 describe('a recipe', () => {
   it('comes back as it was written', () => {
     for (const text of [
-      'quad cat stripes tail=1.2 horns=lyre #998877 #ddccbb #241f2b=#000000',
+      'antelope small stripes leg=1.2 horns=lyre #998877 #ddccbb #241f2b=#000000',
       'person hair=afro face=freckles+beard facing=NW',
       'tree trunk=forked tall=1.2 season=autumn variety=2',
     ]) {
@@ -135,9 +142,9 @@ describe('a recipe', () => {
   })
 
   it('leaves out what it can’t use, and says so', () => {
-    const text = 'quad wings stripes=2 long=999 leg= horns=none+back #zzz #111 #222 #333 #444'
+    const text = 'antelope wings stripes=2 neck=999 leg= horns=none+back #zzz #111 #222 #333 #444'
     const { recipe, problems } = readRecipe(text)
-    expect(writeRecipe(recipe)).toBe('quad #111111 #222222 #333333')
+    expect(writeRecipe(recipe)).toBe('antelope #111111 #222222 #333333')
     expect(problems).toHaveLength(7)
     expect(readRecipe('constructor').problems).toHaveLength(1)
   })
@@ -145,7 +152,7 @@ describe('a recipe', () => {
   it('swaps one colour and leaves the others', () => {
     const before = coloursIn(draw(readRecipe('red-fox').recipe, drawings).marks)
     const [first = '', ...rest] = before
-    const { recipe } = readRecipe(`quad ${first}=#123456`)
+    const { recipe } = readRecipe(`fox ${first}=#123456`)
     const after = coloursIn(draw(recipe, drawings).marks)
     expect(after).toEqual(['#123456', ...rest])
   })

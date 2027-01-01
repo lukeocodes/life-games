@@ -13,7 +13,6 @@ import { surprise } from './surprise.ts'
 import { toSvg } from './svg.ts'
 
 const PAGE = 36
-const OLD = ['stripes', 'few-stripes', 'bands', 'spots', 'patches', 'scales']
 
 async function start() {
   const get = async <T>(name: string): Promise<T> => {
@@ -198,15 +197,9 @@ async function start() {
   function change(next: Recipe) {
     recipe = next
     const shape = shapeOf(recipe.shape)
-    // The coat goes first. Four-legged animals have older words for some patterns, so leave those
-    // out unless this one has them already
+    // The coat goes first
     const coat = shape?.parts.filter(({ word }) => word.startsWith('pattern')) ?? []
-    const rest =
-      shape?.parts.filter(
-        (part) =>
-          !coat.includes(part) &&
-          (recipe.shape !== 'quad' || !OLD.includes(part.word) || part.word in recipe.parts),
-      ) ?? []
+    const rest = shape?.parts.filter((part) => !coat.includes(part)) ?? []
     const ticks = rest.filter(({ range, choices, colour }) => !range && !choices && !colour)
     base.textContent = baseName(recipe.shape)
     const set = (title: string, list: Part[], className = '') =>
