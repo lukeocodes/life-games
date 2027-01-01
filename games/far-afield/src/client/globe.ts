@@ -169,13 +169,27 @@ export class GlobeView {
     cancelAnimationFrame(this.turning)
     const degrees = 180 / Math.PI / this.globe.radius
     const [lon, lat] = this.globe.centre
-    this.globe.centre = [wrap(lon - dx * degrees), Math.max(-90, Math.min(90, lat + dy * degrees))]
+    // Near the poles it has to turn further to move as far
+    const across = degrees / Math.max(0.25, Math.cos((lat * Math.PI) / 180))
+    this.globe.centre = [wrap(lon - dx * across), Math.max(-90, Math.min(90, lat + dy * degrees))]
     this.surface.redraw()
   }
 
-  zoomBy(times: number) {
-    this.zoom = Math.max(1, Math.min(CLOSEST, this.zoom * times))
-    this.surface.redraw()
+  /** Closer or further, keeping what's at a point on the screen where it is. */
+  zoomBy(times: number, at?: Point) {
+    const { globe, surface } = this
+    const before = this.zoom
+    this.zoom = Math.max(1, Math.min(CLOSEST, before * times))
+    surface.redraw()
+    if (!at || this.zoom === before) return
+    const [x, y] = [at[0] - globe.middle[0], at[1] - globe.middle[1]]
+    const far = Math.hypot(x, y)
+    const old = globe.radius
+    globe.radius *= this.zoom / before
+    if (!far) return
+    const angle = (radius: number) => Math.asin(Math.min(1, far / radius))
+    const back = ((angle(globe.radius) - angle(old)) * globe.radius) / far
+    this.turn(x * back, y * back)
   }
 
   /** Turn to face a place, or jump there if the player's device asks for less movement. */

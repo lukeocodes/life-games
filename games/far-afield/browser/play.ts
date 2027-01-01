@@ -1005,6 +1005,107 @@ try {
     await wire.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   })
 
+  await step('pinches the camera and the maps, and keeps clear of the notch', async () => {
+    const wire = await page.context().newCDPSession(page)
+    await wire.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', at: [number, number][]) =>
+      wire.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: at.map(([x, y], id) => ({ x, y, id })),
+      })
+    /** What Life says when a phone's notch is over the frame */
+    const covered = (area: Record<string, number>) =>
+      page.evaluate((area) => {
+        const to = document.querySelector('iframe')
+        const message = { life: 1, type: 'safe-area', ...area }
+        to?.contentWindow?.postMessage(message, new URL(to.src).origin)
+      }, area)
+    /** Two fingers either side of a point, from this far apart to that */
+    const pinch = async (x: number, y: number, from: number, to: number) => {
+      const at = (apart: number): [number, number][] => [
+        [x - apart / 2, y],
+        [x + apart / 2, y],
+      ]
+      await send('touchStart', at(from))
+      for (let i = 1; i <= 8; i++) await send('touchMove', at(from + ((to - from) * i) / 8))
+      await send('touchEnd', [])
+      await page.waitForTimeout(150)
+    }
+    await page.setViewportSize({ width: 390, height: 780 })
+    await skip((save) => {
+      save.camera = 'everyday-camera'
+      save.lens = ''
+    })
+    await tap('1')
+    const zoom = game.getByRole('slider', { name: 'Zoom' })
+    await zoom.waitFor()
+    const at = async () => Number(await zoom.inputValue())
+    assert.equal(await at(), 50)
+    await picture('28-before-pinch')
+    await pinch(200, 380, 100, 130)
+    const closer = await at()
+    assert(closer > 60, `Spreading two fingers zooms in, and it went to ${closer}`)
+    await picture('28-pinched')
+    await pinch(200, 380, 130, 100)
+    assert(Math.abs((await at()) - 50) < 1, 'And back again')
+    await press('Put away')
+
+    // On its side, with the notch on the left
+    await page.setViewportSize({ width: 844, height: 390 })
+    await covered({ top: 0, right: 59, bottom: 21, left: 59 })
+    await page.waitForTimeout(300)
+    const clear = async (what: string) => {
+      for (const each of await game.locator(what).all()) {
+        const box = (await each.isVisible()) && (await each.boundingBox())
+        if (box) assert(box.x >= 59 && box.x + box.width <= 785, `${what} is under the notch`)
+      }
+    }
+    const map = await view.boundingBox()
+    assert(map?.x === 0 && map.width === 844, 'The map runs under the notch')
+    await clear('.hud button')
+    await picture('28-notch')
+    await tap('1')
+    await clear('.finder')
+    await picture('28-notch-camera')
+    await press('Put away')
+    await press('Screens')
+    await clear('.screens')
+    await press('Kit')
+    await game.getByRole('dialog', { name: 'Kit' }).waitFor()
+    await clear('.sheet')
+    await picture('28-notch-kit')
+    await tap('Escape')
+
+    // The world, then one country
+    await page.setViewportSize({ width: 390, height: 780 })
+    await covered({ top: 0, right: 0, bottom: 0, left: 0 })
+    await press('Screens')
+    await press('Menu')
+    await press('World map')
+    await page.waitForTimeout(300)
+    await picture('28-globe')
+    await pinch(200, 250, 80, 240)
+    await picture('28-globe-pinched')
+    await game
+      .locator('#panel')
+      .getByRole('button', { name: /^Open / })
+      .click()
+    await game.locator('[data-map]').first().waitFor()
+    await page.waitForTimeout(200)
+    await picture('28-country')
+    await pinch(200, 250, 80, 240)
+    await picture('28-country-pinched')
+    // A press still finds the map under it
+    await send('touchStart', [[200, 250]])
+    await send('touchEnd', [])
+    await game.locator('#chosen h3').waitFor()
+    await picture('28-country-pressed')
+    await press('Globe')
+    await tap('Escape')
+    await wire.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
   await step('holds still under a finger, whichever way up the phone is', async () => {
     // The last step left the menu open
     if (await sheet.isVisible()) await tap('Escape')
@@ -1079,7 +1180,7 @@ try {
     await picture('26-new-version')
     await reload.click()
     // No title to press Play on, and they haven't moved
-    await game.getByText('Going back to your game').waitFor()
+    await game.getByText('Going back to your game').waitFor({ state: 'attached' })
     await place.getByText('The Weald').waitFor()
     await page.waitForTimeout(300)
     await picture('26-reloaded')

@@ -62,9 +62,11 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Loading.** The title's bar counts the bytes of the files needed before anyone can play, listed as `FIRST` in `src/seeds/plugin.ts`, so add to both that and `load` in `src/client/main.ts`. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
 
-**Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
+**Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Inside Life, the browser's own measure of the notch can be wrong, so Life sends it. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
 
 **Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, so keep it that way when adding anything over the map.
+
+**Pinching.** `src/client/gestures.ts` turns fingers into drags, pinches, presses, double presses and flicks. Two fingers zoom the camera, the globe and a country's map, and whatever's under them stays under them. There's always a button or a slider that does the same.
 
 **There are no sound files.** The page makes every sound with the browser's own Web Audio. `src/client/music` writes a new tune each time from a few ingredients: each part of a country has a scale, a rhythm and instruments in `traditions.ts`, and each landscape makes it fuller, slower or further away. Far-off animals are short recipes in `src/client/calls.ts`, and one is only heard on maps where it lives, when it's about. They stay below 1,300 Hz, so nobody mistakes them for a bird they can find. Opening a new country means [describing its music in words](src/client/music/README.md) and turning that into a recipe, which the tests hold to the description.
 

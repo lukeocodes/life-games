@@ -9,6 +9,7 @@ import type { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el, tile } from './dom.ts'
 import type { Field, Group } from './field.ts'
+import { listenForHands, type Move, wheelTimes } from './gestures.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
 import { FAINT, warm } from './photo.ts'
 import { quality } from './quality.ts'
@@ -69,7 +70,14 @@ export class Finder {
   private readonly held = new Map<string, string>()
   private readonly bar: HTMLElement
   private readonly words = el('p', { className: 'found' })
-  private readonly zoomer = el('input', { type: 'range', min: '0', max: '100', value: '0' })
+  private readonly zoomer = el('input', {
+    type: 'range',
+    min: '0',
+    max: '100',
+    // Whole steps would stutter under a pinch
+    step: 'any',
+    value: '0',
+  })
   private aim: { x: number; y: number }
   /** How far off the subject was when the camera went up. It stays the same until it's down. */
   private readonly away: number
@@ -111,7 +119,7 @@ export class Finder {
     const other: Tool = tool === 'camera' ? 'binoculars' : 'camera'
     const canSwap = !to.held && (other === 'camera' || context.me.kit.includes('binoculars'))
     this.zoomer.setAttribute('aria-label', 'Zoom')
-    const canZoom = tool === 'camera' && this.range[1] > this.range[0]
+    const { canZoom } = this
     const lenses = context.guide.world.kit.filter(
       ({ kind, id }) => kind === 'lens' && context.me.kit.includes(id),
     )
@@ -230,34 +238,13 @@ export class Finder {
       },
       { signal },
     )
-    let last: [number, number] | undefined
-    canvas.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (!event.isPrimary) return
-        canvas.setPointerCapture(event.pointerId)
-        last = [event.clientX, event.clientY]
-      },
-      { signal },
-    )
-    canvas.addEventListener(
-      'pointermove',
-      (event) => {
-        if (!last || !event.isPrimary) return
-        const k = 1 / this.scale()
-        this.point((last[0] - event.clientX) * k, (last[1] - event.clientY) * k)
-        last = [event.clientX, event.clientY]
-      },
-      { signal },
-    )
-    const lift = () => (last = undefined)
-    canvas.addEventListener('pointerup', lift, { signal })
-    canvas.addEventListener('pointercancel', lift, { signal })
+    listenForHands(canvas, { move: (move) => this.follow(move) }, signal)
     canvas.addEventListener(
       'wheel',
       (event) => {
         event.preventDefault()
-        this.zoomBy(-event.deltaY * 0.06)
+        if (event.ctrlKey) this.zoomTimes(wheelTimes(event))
+        else this.zoomBy(-event.deltaY * 0.06)
       },
       { passive: false, signal },
     )
@@ -265,6 +252,24 @@ export class Finder {
 
   private zoomBy(by: number) {
     this.zoomer.value = String(Number(this.zoomer.value) + by)
+  }
+
+  private get canZoom() {
+    return this.tool === 'camera' && this.range[1] > this.range[0]
+  }
+
+  private zoomTimes(times: number) {
+    const [short, long] = this.range
+    if (this.canZoom) this.zoomBy((100 * Math.log(times)) / Math.log(long / short))
+  }
+
+  /** Whatever's under their fingers stays there, as they drag it and as they pinch. */
+  private follow({ dx, dy, times, at }: Move) {
+    const [x, y] = [at[0] - this.middle[0], at[1] - this.middle[1]]
+    const before = this.scale()
+    this.zoomTimes(times)
+    const after = this.scale()
+    this.point((x - dx) / before - x / after, (y - dy) / before - y / after)
   }
 
   private point(dx: number, dy: number) {
@@ -301,6 +306,10 @@ export class Finder {
     return this.tool === 'camera'
       ? Math.max(90, Math.min(width / 2 - 14, (height - this.low) / 2 - 10))
       : Math.max(80, Math.min(width / 3.4, (height - this.low) / 2 - 10))
+  }
+  /** The middle of the view, on the screen */
+  private get middle(): [number, number] {
+    return [this.to.surface.width / 2, (this.to.surface.height - this.low) / 2]
   }
   /** Pixels for each unit of the map */
   private scale() {
@@ -376,7 +385,7 @@ export class Finder {
     const scale = this.scale()
     const dots = scale * sharp
     const r = this.radius()
-    const [cx, cy] = [width / 2, (height - this.low) / 2]
+    const [cx, cy] = this.middle
 
     brush.save()
     brush.fillStyle = '#0a0b0c'
