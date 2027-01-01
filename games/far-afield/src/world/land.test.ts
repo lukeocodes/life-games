@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { placeFile, readSeeds } from '../seeds/read'
 import type { MapSeed } from '../seeds/types'
 import { GROWTH } from './biomes'
-import { blocked, CLIFF, DEEP, depthAt, grow, type Land, seaTiles, TILE, underfoot } from './land'
+import {
+  blocked,
+  CLIFF,
+  DEEP,
+  depthAt,
+  grow,
+  type Land,
+  seaTiles,
+  TILE,
+  underfoot,
+  wetPast,
+} from './land'
 import { hashOf } from './random'
 
 const seeds = readSeeds()
@@ -179,4 +190,16 @@ describe('every open map', () => {
           expect(soft?.[tile], `${map.id} ${tile}`).toBe(0)
     }
   })
+})
+
+it('past the edge, sea goes on and everything else is the map again', () => {
+  const size = 4
+  const wet = new Int16Array(25).fill(-50)
+  // Sea down the left, and a pond one corner in from the right
+  for (let y = 0; y <= size; y++) wet[y * 5] = 80
+  wet[2 * 5 + 3] = 20
+  const at = (x: number, y: number) => wetPast({ size, wet }, x, y)
+  expect([at(-1, 2), at(-3, 2)]).toEqual([80, 80])
+  expect([at(5, 2), at(6, 2)]).toEqual([20, -50])
+  expect(at(3, 2)).toBe(20)
 })

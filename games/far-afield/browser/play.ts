@@ -1198,6 +1198,23 @@ try {
     await place.getByText('Mombasa', { exact: true }).waitFor()
   })
 
+  await step('fades a panel when they walk up to it, and not before', async () => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    for (const [name, x, y] of [
+      ['beside', 72, 72],
+      ['clear', 1272, 1272],
+    ] as const) {
+      await skip((save) => {
+        save.place = 'GB-ENG-T1'
+        save.spot = [x, y, 1]
+      })
+      await game.locator(name === 'beside' ? '.side.faint' : '.side:not(.faint)').waitFor()
+      await page.waitForTimeout(400)
+      await picture(`19-panels-${name}`)
+      assert.equal(await game.locator('.small.faint').count(), 0)
+    }
+  })
+
   await step('fits a phone', async () => {
     await page.setViewportSize({ width: 390, height: 780 })
     await standBy('KE-15', 'open', undefined, 170)

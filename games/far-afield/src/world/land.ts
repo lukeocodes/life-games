@@ -529,6 +529,21 @@ export function blocked(land: Land, x: number, y: number): boolean {
   return false
 }
 
+/** Which row or column of tiles is seen past the edge of the map, where it's the map again as in a mirror. */
+export const foldedTile = (n: number, size: number) =>
+  n < 0 ? -1 - n : n >= size ? 2 * size - 1 - n : n
+
+/** The same for the corners of tiles */
+export const foldedCorner = (n: number, size: number) => (n < 0 ? -n : n > size ? 2 * size - n : n)
+
+/** How wet a corner is, even past the edge. Sea goes on out from the edge, or there'd be a far shore. */
+export function wetPast({ size, wet }: Pick<Land, 'size' | 'wet'>, x: number, y: number): number {
+  const corner = (x: number, y: number) => wet[y * (size + 1) + x] as number
+  const keep = (n: number) => Math.max(0, Math.min(size, n))
+  const mirrored = corner(foldedCorner(x, size), foldedCorner(y, size))
+  return Math.max(mirrored, corner(keep(x), keep(y)))
+}
+
 /** 1 for each tile of water that joins the edge of the map. */
 export function seaTiles({ size, wet }: Pick<Land, 'size' | 'wet'>): Uint8Array {
   const sea = new Uint8Array(size * size)

@@ -19,6 +19,7 @@ import { button, count, el } from './dom.ts'
 import { Field, type Group, nameOf, type Signs, wayOf } from './field.ts'
 import { Finder, type Held, type Taken, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
+import { follow } from './follow.ts'
 import type { Answer } from './home.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
 import { coins, createPanels, type Panels } from './panels.ts'
@@ -118,6 +119,8 @@ type Target = Use & {
 
 /** The least time between pictures, in milliseconds. It's a little short, because frames never come exactly on time. */
 const every = (pictures: number) => 1000 / pictures - 4
+/** How close to them a panel can be before it fades, in pixels */
+const CLEAR = 20
 /** How long it takes to read a change of words, in milliseconds */
 const READING = 350
 
@@ -198,6 +201,13 @@ export class Game {
     'port',
   )
   private readonly hud: HTMLElement
+  /** The panels that could be over them, and where each part of one is on the screen */
+  private readonly covers: {
+    fades: HTMLElement[]
+    parts: HTMLElement[]
+    boxes: Box[]
+    faint: boolean
+  }[]
   private quest = ''
   private readonly shown = el('div', { className: 'shown' })
   private shownUntil = 0
@@ -245,16 +255,20 @@ export class Game {
     context.log.clock = () => this.hourNow()
     this.slots.setAttribute('role', 'group')
     this.slots.setAttribute('aria-label', 'Slots')
+    const where = el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky)
+    const side = el('div', { className: 'side' }, where, this.tracker, context.log.view)
+    const cover = (fades: HTMLElement[], parts = fades) => ({
+      ...{ fades, parts, boxes: [], faint: false },
+    })
+    this.covers = [
+      cover([side], [where, this.tracker, context.log.view]),
+      cover([this.small, this.wind], [this.small]),
+      cover([this.more]),
+    ]
     this.hud = el(
       'div',
       { className: 'hud' },
-      el(
-        'div',
-        { className: 'side' },
-        el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky),
-        this.tracker,
-        context.log.view,
-      ),
+      side,
       this.small,
       this.more,
       this.wind,
@@ -295,6 +309,8 @@ export class Game {
     })
     sheet.onAction = (action) => this.openScreen(action)
     view.after(this.hud)
+    const sizes = new ResizeObserver(() => this.measure())
+    for (const each of [this.hud, ...this.covers.flatMap(({ parts }) => parts)]) sizes.observe(each)
     this.listen()
     this.enter(context.me.place)
     if (standing?.place === this.where.id && !blocked(this.land, standing.x, standing.y)) {
@@ -1210,9 +1226,39 @@ export class Game {
     const wide = Math.min(1080, Math.max(560, width * 0.86), long, (long * width) / height)
     const zoom = width / wide
     const tall = height / zoom
-    const keep = (middle: number, seen: number) =>
-      Math.max(0, Math.min(long - seen, middle - seen / 2))
-    return { x: keep(this.me.x, wide), y: keep(this.me.y - 30, tall), wide, tall, zoom }
+    return {
+      x: follow(this.me.x, wide, long),
+      y: follow(this.me.y - 30, tall, long),
+      wide,
+      tall,
+      zoom,
+    }
+  }
+
+  /** Measure the panels over the map. That's slow, so it's only when one changes size. */
+  private measure() {
+    const { left, top } = this.surface.canvas.getBoundingClientRect()
+    for (const panel of this.covers) {
+      const boxes = panel.parts.map((part) => part.getBoundingClientRect())
+      panel.boxes = boxes
+        .filter(({ width, height }) => width && height)
+        .map((box) => [box.left - left, box.top - top, box.right - left, box.bottom - top])
+    }
+  }
+
+  /** Fade any panel that they're behind or right beside, so they can see what's round them. */
+  private uncover({ x, y, zoom }: ReturnType<Game['frame']>) {
+    const [mx, my] = [(this.me.x - x) * zoom, (this.me.y - y) * zoom]
+    const [side, high] = [CLEAR + 20 * zoom, CLEAR + 70 * zoom]
+    for (const panel of this.covers) {
+      const faint = panel.boxes.some(
+        ([left, top, right, bottom]) =>
+          mx > left - side && mx < right + side && my > top - CLEAR && my < bottom + high,
+      )
+      if (faint === panel.faint) continue
+      panel.faint = faint
+      for (const each of panel.fades) each.classList.toggle('faint', faint)
+    }
   }
 
   /** The bus stop where people arrive on a map */
@@ -1345,6 +1391,7 @@ export class Game {
         torch: this.uses('red-torch'),
         still: isCalm(),
         live: true,
+        beyond: true,
         shakes: field.shakes(now),
         quality: quality(),
         under: () => {
@@ -1369,6 +1416,7 @@ export class Game {
     context.restore()
     this.drawNames(frame)
     this.drawHint(frame)
+    this.uncover(frame)
     this.tell()
   }
 
