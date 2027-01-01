@@ -95,6 +95,8 @@ export type Save = {
   /** The photos taken lately: who was in each, its number, and its points */
   taken: [who: string, n: number, points: number][]
   quest: Quests
+  /** How many fish they've caught at each spot lately, such as `GB-ENG-07:58`, and when the last was */
+  fished: Record<string, [many: number, at: number]>
   /** When their last photo was taken */
   last: number
 }
@@ -162,6 +164,7 @@ export function newSave(looks: Looks, town: string, now: number): Save {
     off: [],
     taken: [],
     quest: { done: 0, tries: 0, offers: [], log: [], tickets: [] },
+    fished: {},
     last: 0,
   }
 }
@@ -179,6 +182,7 @@ export function migrate(save: Save): Save {
   save.off ??= []
   save.taken ??= []
   save.met ??= []
+  save.fished ??= {}
   save.quest ??= { done: 0, tries: 0, offers: [], log: [], tickets: [] }
   // Earlier journeys weren't kept, so their lines start from the town they're in now, if they're in one
   save.trips ??= newTrips(save.towns.includes(save.place) ? save.place : '')

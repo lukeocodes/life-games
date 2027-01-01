@@ -68,6 +68,15 @@ const AT_SEA: [SpotKind, number, number][] = [
   ['offshore', 9, 10],
   ['shoal', 9, 9],
 ]
+/**
+ * More water, because fish are only ever at some of it. These are found last, so that every other
+ * spot keeps the number it has always had.
+ */
+const MORE_WATER: [SpotKind, number, number][] = [
+  ['river', 8, 5],
+  ['surf', 8, 5],
+]
+const MORE_SEA: [SpotKind, number, number][] = [['shoal', 18, 6]]
 const IN_TOWN: [SpotKind, number, number][] = [
   ['town', 4, 4],
   ['song', 5, 5],
@@ -154,12 +163,19 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
   const first = sea ? map.biome : town ? 'town' : 'grass'
   const spots: Spot[] = []
   const share = Math.max(1, Math.round((size / 64) ** 1.6))
-  for (const [kind, many, apart] of sea ? AT_SEA : town ? IN_TOWN : PLENTY) {
+  const kinds = sea
+    ? [...AT_SEA, ...MORE_SEA]
+    : town
+      ? IN_TOWN
+      : [...PLENTY, ...MORE_WATER]
+  for (const [kind, many, apart] of kinds) {
     let left = many * share
     const own: Spot[] = []
+    const again = spots.some((each) => each.kind === kind)
+    const luck = seed + hashOf(again ? `more ${kind}` : kind)
     for (let n = 0; n < 2600 * share && left > 0; n++) {
-      let x = roll(seed + hashOf(kind), n, 1, size)
-      let y = roll(seed + hashOf(kind), n, 2, size)
+      let x = roll(luck, n, 1, size)
+      let y = roll(luck, n, 2, size)
       // The first is near where people arrive, so there's always something to find
       if (kind === first && !own.length) {
         x = Math.floor(land.start.x / TILE) - 9 + (x % 19)
@@ -192,8 +208,8 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
       // Spread out from its own kind, and a little from the rest
       const clear = (each: Spot, tiles: number) =>
         Math.abs(each.x / TILE - x) >= tiles || Math.abs(each.y / TILE - y) >= tiles
-      if (!own.every((each) => clear(each, apart)) || !spots.every((each) => clear(each, 3)))
-        continue
+      if (!own.every((each) => clear(each, apart))) continue
+      if (!spots.every((each) => clear(each, each.kind === kind ? apart : 3))) continue
       const spot = { i: spots.length + own.length, kind, x: x * TILE + 16, y: y * TILE + 18 }
       own.push(spot)
       left--
