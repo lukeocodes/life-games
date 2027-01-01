@@ -1,11 +1,8 @@
-import type { Facts } from './library.ts'
-
-/** Somewhere to keep what's been read, so that going back a page doesn't ask for it again */
-export type Keep = {
+/** Somewhere to keep what's been looked up, so that going back a page doesn't ask for it again */
+export type Keep<Kept> = {
   get: (id: string) => Promise<Kept | undefined>
   set: (id: string, kept: Kept) => Promise<void>
 }
-export type Kept = { at: number; facts: Facts }
 
 const SHELF = 'facts'
 
@@ -16,7 +13,7 @@ const done = <T>(request: IDBRequest<T>) =>
   })
 
 /** The browser's own database. In a private window it might not be there, so nothing relies on it. */
-export function browserKeep(): Keep {
+export function browserKeep<Kept>(): Keep<Kept> {
   let opened: Promise<IDBDatabase> | undefined
   const shelf = async (mode: IDBTransactionMode) => {
     opened ??= Promise.resolve().then(() => {

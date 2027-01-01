@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { guideTo, habitatOf } from '../play/data'
 import { articlesFile, gameData, readSeeds } from '../seeds/read'
-import type { Kept } from './keep'
-import { createLibrary, readArticle, tidy } from './library'
+import { createLibrary, type Kept, readArticle, tidy } from './library'
 
 const seeds = readSeeds()
 const articles = articlesFile(seeds)
@@ -129,6 +128,44 @@ describe('asking about something', () => {
     expect(asked).toEqual([])
     await about('animal/red-fox')
     expect((await about('animal/red-fox', false)).title).toBe('Red fox')
+  })
+
+  it('knows the picture at the top, or that there isn’t one', async () => {
+    expect((await about('animal/red-fox')).picture).toBeNull()
+    answers = () =>
+      Response.json({
+        query: {
+          pages: [
+            {
+              title: 'Savanna',
+              extract: TEXT,
+              pageimage: 'Savanna.jpg',
+              thumbnail: { source: 'https://thumb.wikimedia.org/savanna.jpg' },
+            },
+          ],
+        },
+      })
+    expect((await about('habitat/savanna')).picture).toEqual({
+      file: 'Savanna.jpg',
+      url: 'https://thumb.wikimedia.org/savanna.jpg',
+    })
+  })
+
+  it('asks again about words kept before there were pictures, but not without a connection', async () => {
+    const old = { title: 'Fox', intro: ['Old words.'], parts: [], source: 'x' }
+    const keep = { get: async () => ({ at: 0, facts: old }), set: async () => {} }
+    const visit = () =>
+      createLibrary(
+        async () => articles,
+        async (input) => answers(new URL(String(input))),
+        keep,
+        () => 1,
+      )('animal/red-fox')
+    expect((await visit()).title).toBe('Red fox')
+    answers = () => {
+      throw new TypeError('Failed to fetch')
+    }
+    expect(await visit()).toEqual(old)
   })
 
   it('only asks about things in the game', async () => {
