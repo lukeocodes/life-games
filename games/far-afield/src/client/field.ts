@@ -142,9 +142,14 @@ export class Field {
     return sign.sight ?? FURTHEST
   }
 
-  /** Whether there's anything to find at a spot now */
-  isLive({ i, kind }: Spot): boolean {
-    return isWater(kind) || this.signs.has(i)
+  /** Whether there's anything to find at a spot now. Fish are only ever at some of the water */
+  isLive({ i }: Spot): boolean {
+    return this.signs.has(i)
+  }
+
+  /** They've caught everything at a spot, so there's nothing to show for it. */
+  fishedOut({ i }: Spot) {
+    this.signs.delete(i)
   }
 
   /** Whether they own what it takes to find what's at a kind of spot */

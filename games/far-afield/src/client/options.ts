@@ -294,7 +294,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Birds and fish',
           'Bigger birds are easy to see on the ground. Small ones sing from the treetops and the water’s edge, where you’ll see a bird’s badge. Go nearer, raise your binoculars and hold the bird in the ring. Then switch to your camera without moving.',
-          'With a rod, you can fish wherever there are rings on the water. Cast, and in a few seconds a fish comes up. Then take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
+          'With a rod, you can fish wherever there are rings on the water. Cast, and wait. It can take a while, and rarer fish take longer. Sometimes nothing bites, so cast again. You can catch all the fish in one place, and it’s a couple of days before there are more, so move along and look for other rings. When you catch one, take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
         ),
         ...part(
           'Towns',
