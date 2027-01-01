@@ -5,6 +5,7 @@ import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
 import { guestKey } from './providers/direct.ts'
+import { chooseForMe, level, levelOf, MOST } from './quality.ts'
 import {
   ACTIONS,
   change,
@@ -27,7 +28,7 @@ export function createOptions(context: Context, sheet: Sheet) {
   const { provider } = context
   /** With no account, so the key to their game is theirs to look after */
   const alone = provider.id === 'direct'
-  type Switch = 'run' | 'arrow' | 'cool'
+  type Switch = 'run' | 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -66,6 +67,36 @@ export function createOptions(context: Context, sheet: Sheet) {
       // Let go of it to hear what it does
       input.onchange = () => sample(name === 'volume' ? 'effects' : name)
       return el('label', { className: 'volume' }, el('span', { textContent: words }), input, value)
+    }
+
+    const graphics = () => {
+      const input = el('input', { type: 'range', min: '1', max: String(MOST), step: '1' })
+      const value = el('output')
+      const words = text('', 'soft')
+      const who = text('', 'soft')
+      const choose = button('Choose for me', () => {
+        chooseForMe()
+        tell()
+        input.focus()
+      })
+      const tell = () => {
+        const { name, words: about } = levelOf(level())
+        input.value = String(level())
+        input.setAttribute('aria-valuetext', name)
+        value.textContent = name
+        words.textContent = about
+        who.textContent = settings.quality
+          ? 'You chose this. Photos always come out the same.'
+          : 'Chosen for your device. It goes down a step if the game can’t keep up. Photos always come out the same.'
+        choose.hidden = !settings.quality
+      }
+      tell()
+      input.oninput = () => {
+        change({ quality: Number(input.value) })
+        tell()
+      }
+      const label = el('span', { textContent: 'Graphics quality' })
+      return [el('label', { className: 'volume quality' }, label, input, value), words, who, choose]
     }
 
     const keyRow = (id: string, name: string) => {
@@ -115,6 +146,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         toggle('run', `Always run, and hold ${keyFor('run')} to walk`),
         toggle('arrow', 'Point an arrow at the nearest thing to find'),
         heading('Screen'),
+        ...graphics(),
         choice('text', 'Text size', [
           ['normal', 'Normal'],
           ['large', 'Large'],
@@ -125,7 +157,6 @@ export function createOptions(context: Context, sheet: Sheet) {
           ['less', 'Less'],
           ['full', 'All of it'],
         ]),
-        toggle('cool', 'Run cooler and save battery, with less smooth movement'),
         heading('Keys'),
         text(
           'Arrow keys always walk, and Escape opens this menu. If a key’s in use, the two swap.',

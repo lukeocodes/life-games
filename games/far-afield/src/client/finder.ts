@@ -11,6 +11,7 @@ import { button, el, tile } from './dom.ts'
 import type { Field, Group } from './field.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
 import { FAINT, warm } from './photo.ts'
+import { quality } from './quality.ts'
 import type { Item, Scene } from './scene.ts'
 import { actionFor, isCalm, keyFor } from './settings.ts'
 import type { Taken } from './shots.ts'
@@ -409,6 +410,7 @@ export class Finder {
       faint: FAINT,
       still: isCalm(),
       live: true,
+      quality: quality(),
       under: () => field.drawFlat(brush, scene, now),
     })
     if (this.tool === 'binoculars') field.drawOver(brush, view, now)

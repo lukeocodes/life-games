@@ -783,6 +783,21 @@ try {
       await picture(`21-${name.toLowerCase().replaceAll(' ', '-')}`)
       if (name !== 'Settings') await sheet.getByRole('button', { name: 'Close' }).click()
     }
+    // Graphics, which the game chooses until they do
+    const graphics = sheet.getByRole('slider', { name: 'Graphics quality' })
+    await sheet.getByText('Chosen for your device').waitFor()
+    const dotsAt = async (level: string) => {
+      await graphics.fill(level)
+      await page.waitForTimeout(200)
+      return game
+        .locator('#view canvas')
+        .evaluate((canvas) => (canvas as HTMLCanvasElement).width / canvas.clientWidth)
+    }
+    assert((await dotsAt('1')) <= 1.01, 'The lowest graphics draw one dot for each pixel')
+    await sheet.locator('.quality output', { hasText: 'Lowest' }).waitFor()
+    await picture('21-graphics')
+    await sheet.getByRole('button', { name: 'Choose for me' }).click()
+    await sheet.getByText('Chosen for your device').waitFor()
     // Turn the music off
     await sheet.getByRole('slider', { name: 'Music' }).fill('0')
     await sheet.locator('.volume output', { hasText: 'Off' }).waitFor()

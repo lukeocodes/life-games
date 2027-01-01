@@ -22,6 +22,7 @@ import { type IconName, icon, thingIcon, vane } from './icons.ts'
 import { coins, createPanels, type Panels } from './panels.ts'
 import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
+import { Pace, quality, turnDown } from './quality.ts'
 import { wayTo } from './quests.ts'
 import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
@@ -94,17 +95,8 @@ type Target = Use & {
   spot?: Spot
 }
 
-/**
- * The least time between pictures, in milliseconds: while they're doing something, and while there's
- * only the wind to watch. Phones get hot drawing more than anyone can see. Each is a little short,
- * because frames never come exactly on time.
- */
-const BUSY = 1000 / 60 - 4
-const QUIET = 1000 / 30 - 4
-/** When they've asked for a cooler phone */
-const COOL = { busy: 1000 / 30 - 4, quiet: 1000 / 20 - 4, sharpest: 1.5 }
-/** The most dots for each pixel. On a phone's screen nobody can see the difference a third makes */
-const SHARPEST = 2
+/** The least time between pictures, in milliseconds. It's a little short, because frames never come exactly on time. */
+const every = (pictures: number) => 1000 / pictures - 4
 /** How long it takes to read a change of words, in milliseconds */
 const READING = 350
 
@@ -131,6 +123,8 @@ export class Game {
   private last = performance.now()
   /** When the last picture was due, and when they last did anything that needs smooth drawing */
   private drawn = 0
+  private smooth = false
+  private readonly pace = new Pace()
   private stirred = 0
   /** Whether a panel was open in the last picture, and when the sounds behind it were last heard to */
   private behind = false
@@ -260,7 +254,7 @@ export class Game {
     })
     onSettings(() => {
       this.drawBar()
-      if (!this.paused) this.sharpen(settings.cool ? COOL.sharpest : SHARPEST)
+      if (!this.paused) this.sharpen(quality().dots)
     })
     sheet.onAction = (action) => this.openScreen(action)
     view.after(this.hud)
@@ -308,7 +302,7 @@ export class Game {
     )
     this.surface.draw = this.draw
     this.surface.due = this.due
-    this.sharpen(settings.cool ? COOL.sharpest : SHARPEST)
+    this.sharpen(quality().dots)
     this.surface.redraw(true)
     this.refresh()
     this.view.focus()
@@ -1147,9 +1141,18 @@ export class Game {
       field.groups.some(({ fled }) => fled)
     )
       this.stirred = now
-    const [busy, quiet] = settings.cool ? [COOL.busy, COOL.quiet] : [BUSY, QUIET]
-    if (now - this.drawn < (now - this.stirred < 300 ? busy : quiet)) return false
+    const { busy, quiet } = quality()
+    const stirring = now - this.stirred < 300
+    const gap = now - this.drawn
+    if (gap < every(stirring ? busy : quiet)) return false
     this.drawn = now
+    if (!stirring || sheet.isOpen) this.smooth = false
+    // The first picture after standing still comes late anyway
+    else if (!this.smooth) this.smooth = true
+    else if (this.pace.isStruggling(gap, busy) && turnDown())
+      this.context.log.add(
+        `Graphics turned down to ${quality().name}, to keep up. Settings can change it back`,
+      )
     return true
   }
 
@@ -1204,6 +1207,7 @@ export class Game {
         torch: this.uses('red-torch'),
         still: isCalm(),
         live: true,
+        quality: quality(),
         under: () => {
           field.drawFlat(context, scene, now)
           if (!busy && target?.spot) lightWater(context, target.spot, 'bright')
