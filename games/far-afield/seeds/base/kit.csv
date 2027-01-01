@@ -14,7 +14,7 @@ rainy-day,outdoor,wear,Rainy day,320,"A whole outfit for bad weather, with a rai
 waders,outdoor,wear,Waders,350,"Walk in shallow water without getting wet, and less slowly",,,,feet=waders
 hide,outdoor,tool,Folding hide,900,"Stand still and you vanish. Nothing takes fright",,,
 red-torch,outdoor,tool,Red torch,300,Lights the way at night without scaring anything,,,
-bicycle,outdoor,tool,Bicycle,450,"Twice as fast as walking, outside towns. Animals take fright sooner",,,
+bicycle,outdoor,tool,Bicycle,450,"Twice as fast as walking, outside towns and cities. Animals take fright sooner",,,
 first-rod,outdoor,rod,First rod,150,"For rivers, lakes and the beach",,,6
 strong-rod,outdoor,rod,Strong sea rod,900,Lands the biggest fish in the sea,,,10
 lures,outdoor,tool,Better lures,120,Fish bite sooner,,,

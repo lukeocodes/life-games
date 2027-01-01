@@ -1,5 +1,6 @@
 import type { Me } from '../play/play.ts'
 import { drawnFrom } from '../play/trips.ts'
+import { sortsOf } from '../play/words.ts'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import { type Surface, WAYS, wayColour } from './canvas.ts'
 import { linkTo } from './context.ts'
@@ -328,7 +329,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
         ? 'You are here'
         : here && (here.maps.includes(map.id) ? 'You’ve been here' : 'You haven’t been here yet'),
       biomes.get(map.biome)?.name,
-      towns.length > 0 && `Town: ${listed(towns.map((town) => town.name))}`,
+      towns.length > 0 && `${sortsOf(towns)}: ${listed(towns.map((town) => town.name))}`,
       sea.length === 4 ? 'Sea all round' : sea.length > 0 && `Sea to the ${listed(sea)}`,
       abroad.length > 0 && `Borders ${listed(abroad)}`,
     ].filter(Boolean)

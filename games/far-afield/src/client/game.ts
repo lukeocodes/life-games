@@ -11,6 +11,7 @@ import { keepsOff, levelOf, paceOf, type Underfoot, wetAfter, wetWords } from '.
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE, underfoot } from '../world/land.ts'
+import { BUILDINGS, landmarkSize } from '../world/town.ts'
 import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
 import { type Caller, callers } from './calls.ts'
 import type { Surface } from './canvas.ts'
@@ -639,7 +640,9 @@ export class Game {
     if (!kit.includes('bicycle'))
       return context.tell('You need a bicycle. The outdoor shop sells them')
     if (this.where.kind !== 'map')
-      return context.tell(`You can’t cycle ${this.where.kind === 'sea' ? 'at sea' : 'in town'}`)
+      return context.tell(
+        `You can’t cycle ${this.where.kind === 'sea' ? 'at sea' : `in the ${context.guide.towns.get(this.where.id)?.kind ?? 'town'}`}`,
+      )
     play('put')
     const on = off.includes('bicycle')
     const next = on ? off.filter((id) => id !== 'bicycle') : [...off, 'bicycle']
@@ -882,6 +885,15 @@ export class Game {
             words: 'Take the bus',
             act: () => this.panels.openBus(),
           })
+        else if (BUILDINGS[thing.kind]?.high) {
+          const { landmark = 'this place' } = context.guide.towns.get(where.id) ?? {}
+          add(thing, thing.kind, size, {
+            reach: landmarkSize(thing)[1] + 110,
+            rank: 5,
+            words: `Read about ${landmark}`,
+            act: () => this.panels.openLandmark(),
+          })
+        }
       }
     const [stop] = this.stops()
     if (stop) {
@@ -1444,6 +1456,9 @@ export class Game {
     }
     const [town] = where.kind === 'map' ? context.guide.townsOn(where.id) : []
     if (town) label(town.name, land.start.x + 76, land.start.y - 128)
+    const famous = land.things.find(({ kind }) => BUILDINGS[kind]?.high)
+    const landmark = context.guide.towns.get(where.id)?.landmark
+    if (famous && landmark) label(landmark, famous.x, famous.y - landmarkSize(famous)[0] * 0.55)
     // Shops have signs, and a home looks like any other house
     const home = land.doors?.find(({ id }) => id === 'home')
     if (home) label('Your home', home.x, home.y - 150)

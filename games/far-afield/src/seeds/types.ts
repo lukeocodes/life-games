@@ -24,7 +24,13 @@ export type TownSeed = {
   map: string
   name: string
   nation: string
+  /** What to call it. A camp is somewhere nobody lives */
+  kind: 'city' | 'town' | 'village' | 'camp'
   at: LonLat
+  /** Its streets and its looks, from `src/world/plans.ts`. Without one it's as every town was at first */
+  plan?: string
+  /** What it's famous for, which its plan has a drawing of */
+  landmark?: string
   /** Its own sea and landscape, if they aren't its map's */
   sea?: string
   grows?: string

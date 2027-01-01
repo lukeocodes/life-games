@@ -14,7 +14,7 @@ export const placesIn = (guide: Guide, country: string): string[] =>
   )
 
 const ON_LAND: SpotKind[] = ['grass', 'open', 'water', 'tree', 'flowers', 'song', 'shore', 'river']
-const IN_TOWN: SpotKind[] = ['town', 'song', 'tree', 'flowers']
+const IN_TOWN: SpotKind[] = ['town', 'pet', 'pen', 'song', 'tree', 'flowers']
 
 /** Which of these animals are ever in one place */
 export function livingAt(guide: Guide, id: string, animals: AnimalSeed[]): AnimalSeed[] {

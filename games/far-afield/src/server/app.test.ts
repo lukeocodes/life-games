@@ -696,7 +696,7 @@ describe('in Postgres', () => {
 })
 
 it('hands out base data that can be kept, and only in a layout the page can read', async () => {
-  const latest = await send('/api/base?format=3')
+  const latest = await send('/api/base?format=4')
   expect(latest.headers.get('netlify-cdn-cache-control')).toContain('durable')
   const release = await latest.json()
   const file = await send(`/api/base/${release.files.world.hash}`)

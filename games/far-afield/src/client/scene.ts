@@ -15,7 +15,7 @@ import type { Looks } from '../play/save.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
 import { DEEP, depthAt, type Land, type Thing, TILE, underfoot, wetPast } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
-import { BUILDINGS } from '../world/town.ts'
+import { BUILDINGS, landmarkSize } from '../world/town.ts'
 import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
 import { FULL, type Quality } from './quality.ts'
 import { drawWeather } from './sky.ts'
@@ -101,6 +101,8 @@ export class Scene {
   private beyond = false
   private readonly lamps: Item[]
   /** The weather in the picture being drawn, if things in it can move */
+  /** How high the highest thing here is */
+  private readonly highest: number
   private wind: Weather | undefined
   private shakes: Map<object, number> | undefined
   /** How the trees and the ground are dressed, before any snow: the season, or its bare winter */
@@ -129,7 +131,7 @@ export class Scene {
           plant
             ? drawLiving(plant.look, plant.colours, { season: this.painted, seed: look })
             : {
-                marks: townThing(kind, look) ?? thing(kind, look),
+                marks: townThing(kind, look, where.plan) ?? thing(kind, look),
                 palette: this.palette,
               },
         reach: plant
@@ -143,6 +145,7 @@ export class Scene {
         ...(plant ? { bends: bendOf(plant.look) } : {}),
       }
     })
+    this.highest = Math.max(270, ...land.things.map((each) => landmarkSize(each)[0]))
     this.lamps = this.things.filter(({ key }) => key.startsWith('lamp'))
   }
 
@@ -483,8 +486,11 @@ export class Scene {
     if (this.beyond) this.wider ??= [...this.things, ...this.past()].sort((a, b) => a.y - b.y)
     for (const each of (this.beyond && this.wider) || this.things) {
       if (each.y < view.y - deep) continue
-      if (each.y > view.y + view.tall + Math.max(deep, 270)) break
-      if (each.x < view.x - far || each.x > view.x + view.wide + far) continue
+      if (each.y > view.y + view.tall + Math.max(deep, this.highest)) break
+      // A landmark shows over the edge from further off than anything else
+      const [high, wide] = landmarkSize(each.thing)
+      if (each.y > view.y + view.tall + Math.max(deep, high)) continue
+      if (each.x < view.x - far - wide || each.x > view.x + view.wide + far + wide) continue
       list.push(each)
     }
     return list.sort((a, b) => a.y - b.y)

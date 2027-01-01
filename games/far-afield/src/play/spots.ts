@@ -24,6 +24,10 @@ export type SpotKind =
   | 'offshore'
   | 'shoal'
   | 'town'
+  /** A fenced field, with farm animals in it */
+  | 'pen'
+  /** A street where a cat or a dog might be */
+  | 'pet'
 
 export type Spot = { i: number; kind: SpotKind; x: number; y: number }
 
@@ -83,6 +87,14 @@ const IN_TOWN: [SpotKind, number, number][] = [
   ['tree', 2, 5],
   ['flowers', 2, 5],
 ]
+/** A town that's been planned is bigger, and has fields. One without them keeps its spots, for old photos */
+const WITH_FIELDS: typeof IN_TOWN = [
+  ['town', 5, 5],
+  ['pet', 4, 7],
+  ['song', 7, 5],
+  ['tree', 3, 5],
+  ['flowers', 3, 5],
+]
 
 /**
  * Every place on a map where an animal could be. They come from the map's own number, so they're
@@ -100,6 +112,9 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
     test(x + 1, y) || test(x - 1, y) || test(x, y + 1) || test(x, y - 1)
   const isWet = (x: number, y: number) =>
     x >= 0 && y >= 0 && x < size && y < size && depth(x, y) > 0
+  const pens = land.pens ?? []
+  const inPen = (x: number, y: number) =>
+    pens.some(([x0, y0, x1, y1]) => x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1)
   const reached = walkable(land)
   const sea = map.biome === 'inshore' || map.biome === 'offshore'
   const town = map.biome === 'town'
@@ -112,8 +127,10 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
   /** Whether anything in front would hide whatever was there */
   const hidden = (x: number, y: number, right: number, down: number, up = 0) => {
     const [px, foot] = [x * TILE + right, y * TILE + down]
-    for (let j = 0; j < 11; j++)
-      for (let i = -6; i <= 6; i++) {
+    // Landmarks are taller and wider than anything else
+    const [rows, sides] = pens.length ? [22, 12] : [11, 6]
+    for (let j = 0; j < rows; j++)
+      for (let i = -sides; i <= sides; i++) {
         const thing = things.get((y + j) * size + x + i)
         if (thing)
           for (const [dx, high] of map.biome === 'town' ? [...AROUND, ...ABOUT] : AROUND)
@@ -134,9 +151,13 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
       case 'grass':
       case 'open':
       case 'flowers':
-        return near && free(x, y) && !path[tile] && depth(x, y) < -26
+        return near && free(x, y) && !path[tile] && depth(x, y) < -26 && !inPen(x, y)
       case 'town':
-        return near && free(x, y)
+      case 'pet':
+        return near && free(x, y) && !inPen(x, y)
+      // Each field has its own, in the middle of it
+      case 'pen':
+        return false
       case 'water':
       case 'shore':
         return near && free(x, y) && !path[tile] && beside2(x, y, isWet)
@@ -163,7 +184,8 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
   const first = sea ? map.biome : town ? 'town' : 'grass'
   const spots: Spot[] = []
   const share = Math.max(1, Math.round((size / 64) ** 1.6))
-  const kinds = sea ? [...AT_SEA, ...MORE_SEA] : town ? IN_TOWN : [...PLENTY, ...MORE_WATER]
+  const inTown = pens.length ? WITH_FIELDS : IN_TOWN
+  const kinds = sea ? [...AT_SEA, ...MORE_SEA] : town ? inTown : [...PLENTY, ...MORE_WATER]
   for (const [kind, many, apart] of kinds) {
     let left = many * share
     const own: Spot[] = []
@@ -212,6 +234,13 @@ export function spotsOn(map: Pick<MapSeed, 'id' | 'biome'>, land: Land): Spot[] 
     }
     spots.push(...own)
   }
+  for (const [x0, y0, x1, y1] of pens)
+    spots.push({
+      i: spots.length,
+      kind: 'pen',
+      x: ((x0 + x1 + 1) / 2) * TILE,
+      y: Math.floor((y0 + y1) / 2) * TILE + 18,
+    })
   return spots
 }
 

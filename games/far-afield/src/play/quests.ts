@@ -386,7 +386,10 @@ export function opening({ guide, save }: Asking): Quest {
         place: town?.id ?? map,
       },
       { rule: 'sell', words: 'Sell your photo at the picture desk', place: town?.id ?? map },
-      { ...go(guide, map), words: `Walk west out of town, into ${nameOf(guide, map)}` },
+      {
+        ...go(guide, map),
+        words: `Walk west out of the ${town?.kind ?? 'town'}, into ${nameOf(guide, map)}`,
+      },
       {
         rule: `photo new=1 at=${map}`,
         words: 'Photograph something wild',

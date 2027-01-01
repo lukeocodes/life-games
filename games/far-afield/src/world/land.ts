@@ -54,6 +54,8 @@ export type Land = {
   paved?: Uint8Array
   /** The way into each building */
   doors?: { id: string; x: number; y: number }[]
+  /** Fields with animals in, in a town, by the tiles inside their fences */
+  pens?: [x0: number, y0: number, x1: number, y1: number][]
   /** What's growing in the field on each tile, from 1, or 0 where there's no field */
   fields?: Uint8Array
   /** How near the foot of a sea cliff each corner is. Above -38 it's the cliff's face */

@@ -1,6 +1,6 @@
 import type { Where } from '../play/data.ts'
 import { fearAfter } from '../play/fear.ts'
-import { boxAt, FURTHEST, type Member, membersOf, sightOf } from '../play/meet.ts'
+import { boxAt, FURTHEST, isTame, type Member, membersOf, sightOf } from '../play/meet.ts'
 import type { Note } from '../play/nature.ts'
 import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
@@ -29,6 +29,8 @@ const HINTS: Record<SpotKind, string> = {
   offshore: 'Something at the surface',
   shoal: 'A shoal of fish',
   town: 'Something in the street',
+  pen: 'Something in a field',
+  pet: 'Something in the street',
 }
 
 export type Group = {
@@ -186,7 +188,8 @@ export class Field {
 
   /** Say so when an animal begins to smell them, or when the wind starts to hide them. */
   private smell(group: Group, me: { x: number; y: number }, now: number) {
-    if (group.fled || group.away > 420 || this.where.kind === 'sea') return
+    if (group.fled || isTame(group.spot.kind) || group.away > 420 || this.where.kind === 'sea')
+      return
     const down = this.downwind(group.spot, me)
     const scent = down > 0.3 ? 'blown' : down < -0.3 ? 'hidden' : undefined
     if (!scent || scent === group.scent || now - (group.scentAt ?? 0) < 8000) return
@@ -318,6 +321,8 @@ export class Field {
   ) {
     if (group.fled) return
     group.away = Math.min(...group.members.map((each) => Math.hypot(each.x - me.x, each.y - me.y)))
+    // Farm animals and pets know people, and a fence keeps them in
+    if (isTame(group.spot.kind)) return
     const { kit, looks, off } = this.context.me
     const has = (id: string) => kit.includes(id) && !off.includes(id)
     const { animal } = group
@@ -424,7 +429,7 @@ export class Field {
   drawFlat(context: CanvasRenderingContext2D, scene: Scene, now: number) {
     for (const { spot } of this.signs.values()) {
       const { kind, x, y } = spot
-      if (kind === 'open' || kind === 'water' || kind === 'town') {
+      if (kind === 'open' || kind === 'water' || kind === 'town' || kind === 'pet') {
         context.fillStyle = scene.palette.barkS ?? '#4a3a38'
         context.globalAlpha = 0.55
         for (let i = 0; i < 9; i++) {

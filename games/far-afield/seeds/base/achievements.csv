@@ -12,7 +12,7 @@ night,Night shift,Photograph ten animals at night,photo when=night times=10
 dusk,Golden hour,Photograph ten animals at dawn or dusk,photo when=dusk times=10
 snow,Cold fingers,Photograph an animal in the snow,photo season=snow times=1
 rains,Weathering it,Photograph ten animals in the rains,photo season=rains times=10
-town,Street wildlife,Photograph ten animals in towns,photo home=town times=10
+town,Street wildlife,Photograph ten animals in towns and cities,photo home=town times=10
 insects,Look closer,Photograph ten kinds of insect,species group=Insect times=10
 mammals-10,Fur and four feet,Photograph ten kinds of mammal,species group=Mammal times=10
 mammals-50,Big game,Photograph 50 kinds of mammal,species group=Mammal times=50
@@ -36,7 +36,7 @@ species-100,Hundred up,Photograph 100 species,species times=100
 species-300,Naturalist,Photograph 300 species,species times=300
 maps-10,Off the beaten track,Explore ten maps,maps times=10,gold-boots
 maps-all,Every corner,Explore all 72 maps in the UK and Kenya,maps times=72
-towns-all,Know your way about,Visit all seven towns,towns times=7
+towns-all,Know your way about,Visit all seven towns and cities,towns times=7
 nations,Home nations,"Explore a map in England, Scotland, Wales and Northern Ireland",nations times=4
 kenya,Karibu,Land in Kenya,stamps of=KE times=1
 flights,Frequent flyer,Take ten flights,flights times=10,gold-satchel

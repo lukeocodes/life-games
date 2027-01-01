@@ -8,7 +8,7 @@ import type { Article, PlaceFile, WorldFile } from './seeds/types.ts'
  */
 
 /** How the files are laid out. Raise it if older code couldn't read them, and it keeps the last it can. */
-export const FORMAT = 3
+export const FORMAT = 4
 
 /** What's in each file */
 export type Base = {

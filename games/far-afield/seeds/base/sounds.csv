@@ -604,6 +604,7 @@ helmeted-hornbill,accelerating hoots ending in maniacal laughter,520-600-560:130
 hen-harrier,chattering chek-ek-ek over the nest,2500-3100-2400:55+65x12*0.8,1500,3,1200,0.4,0.45,,,described
 hercules-beetle,huffing squeak of abdomen against wing cases,2200-2900-2600:320+110*0.9~60 2700-2100:240+330*0.7~60,0,6,500,0.05,0.8,,,described
 hermann-s-tortoise,mating male's short squeaky yelps,850-1150-800:170+900*0.5,550,6,150,0.6,0.3,,40,described
+highland-cattle,"deep moo, rising then falling away",180-340-520-360:1900+1300x2*0.9,105,1,800,0.35,0.5,,1200,described
 hildebrandt-s-starling,"slow low chuckling song, ch-rak rak",1900-1700:60+50*0.6 1600-2100-1700:170+130*0.9~45 1800-1500-2500:240+120,1200,6,500,0.45,0.5,yes,,described
 himalayan-bulbul,"cheerful liquid whistle, tea-for-two",2300-2900:90+40*0.8 2500-2100:80+40*0.7 2000-2900-2100:190+200,2400,6,1000,0.8,0.15,,,described
 himalayan-giant-honey-bee,colony roar with shimmering hiss on a cliff comb,340-370-350-380-350:2000+30*0.8 2600-3400-2800:380+60*0.5,175,4,80,0.25,0.7,,,described
@@ -1073,6 +1074,7 @@ senegal-bushbaby,repeated woody bark,850-1100-800:140+760x8*0.8,560,1,1500,0.45,
 serval,"high repeated cry, how-how-how",950-1350-1000:330+270x5*0.8,620,2,1200,0.5,0.35,,500,described
 seychelles-black-parrot,clear high piping whistle,2300-2900-2700:300+140x2*0.8 2900-2100:230+0*0.7,2600,4,1300,0.88,0.1,,,described
 sharp-nosed-frog,loud high bleating trill,2600-2800-2750:260+330x8*0.8~65,0,1,0,0.45,0.55,,,check
+shetland-pony,"high whinny, squealing then shaking downward",2400-3700-3500-3050:480+0*0.9 2900-2500-1950-1450:820+30*0.8~12 920-760-600:320+0*0.4~16,1150,2,1600,0.55,0.35,,,described
 shingleback,blue-tongued gaping hiss,2000-2800-2200:550+700*0.45,0,4,500,0,0.3,,,described
 shoebill,hollow machine-gun bill clatter,900-750:25+75x16,0,2,1800,0.15,0.3,,300,described
 short-beaked-common-dolphin,quick squealing whistles from a pod,9000-14000-11000:480+110x2*0.7 8000-11000-14000:380+140x2*0.7,11500,4,250,0.9,0.1,yes,,described

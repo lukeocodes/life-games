@@ -143,6 +143,13 @@ export function createNature(data: GameData) {
     // Something is always near where people arrive
     if (spot.i > 0 && !isBusy(luck[0] ?? 0, spot.kind)) return
     const animals = livesAt(nativesOf(where), where, spot.kind, when, moment.day)
+    // The fields have different animals from each other, for a day at a time
+    if (spot.kind === 'pen') {
+      const pens = placeOf(where.id).spots.filter(({ kind }) => kind === 'pen')
+      const [first = 0] = await chance(player, 'pens', where.id, Math.floor(note.at / (stay * 4)))
+      const animal = animals[(first + pens.indexOf(spot)) % Math.max(1, animals.length)]
+      return animal && { note, spot, animal, seed }
+    }
     // And it needs nothing but a first camera, so nobody's first find is a snail or a warbler
     const easy = spot.i === 0 ? animals.filter(({ seen }) => seen === 'walk') : []
     const big = easy.filter(({ cm }) => cm >= FIRST_FIND)

@@ -721,6 +721,28 @@ export function horns(kind: string, dark: string): Mark[] {
         [-26, -92, 7],
         [-12, -124, 3],
       ])
+    // Out to the side and then up, as on Highland cattle
+    case 'long':
+      return [
+        horn(
+          [
+            [0, -18, 11],
+            [-28, -20, 10],
+            [-50, -36, 8],
+            [-58, -66, 2],
+          ],
+          dark,
+        ),
+        horn(
+          [
+            [6, -18, 11],
+            [36, -22, 10],
+            [56, -40, 8],
+            [60, -70, 2],
+          ],
+          shade(dark, 0.15),
+        ),
+      ]
     case 'bull':
       return [
         horn(

@@ -265,7 +265,7 @@ export function createOptions(context: Context, sheet: Sheet) {
           'On a phone, put your thumb anywhere on the map and drag. Everyone walks at the same speed.',
           `On a computer, walk with ${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or whichever keys you choose in the settings. You never need a mouse.`,
           `Press an animal, a sign or the water when you’re near it to use it, or press ${keyFor('use')}.`,
-          `A bicycle goes twice as fast, on any map outside a town. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
+          `A bicycle goes twice as fast, anywhere but in a town or city. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
         ),
         ...part(
           'Finding animals',
@@ -297,7 +297,8 @@ export function createOptions(context: Context, sheet: Sheet) {
           'With a rod, you can fish wherever there are rings on the water. Cast, and wait. It can take a while, and rarer fish take longer. Sometimes nothing bites, so cast again. You can catch all the fish in one place, and it’s a couple of days before there are more, so move along and look for other rings. When you catch one, take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
         ),
         ...part(
-          'Towns',
+          'Towns and cities',
+          'Each one has a famous landmark, and you can press it to read about it. Farm animals live in the fields round the edge, and cats and dogs are in the streets. None of them minds you coming close.',
           'To go into a shop, walk up to its door, then push up again.',
           'Clothes only work while you’re wearing them, such as quiet boots or a rain jacket. Change in your kit, or at home.',
           'The clothes shop sells outfits and single pieces. Some clothes aren’t for sale, and come with an achievement.',

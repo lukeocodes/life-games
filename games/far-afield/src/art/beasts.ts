@@ -17,7 +17,7 @@ import {
   slinky,
 } from './furry.ts'
 import * as giants from './giants.ts'
-import { antelope, cow, goat, pig, wildebeest } from './hoofed.ts'
+import { antelope, cow, goat, pig, sheep, wildebeest } from './hoofed.ts'
 import { INSECTS } from './insects.ts'
 import { falcon, groundHornbill, guineafowl, sandgrouse, vulture } from './landbirds.ts'
 import { type Look, readLook } from './look.ts'
@@ -191,6 +191,7 @@ const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   cow,
   wildebeest,
   goat,
+  sheep,
   pig,
   cat,
   dog,

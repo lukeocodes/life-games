@@ -20,6 +20,7 @@ import { baseFiles } from '../src/seeds/plugin.ts'
 import { readSeeds } from '../src/seeds/read.ts'
 import { momentAt } from '../src/world/clock.ts'
 import { blocked, type Land, TILE, underfoot } from '../src/world/land.ts'
+import { BUILDINGS } from '../src/world/town.ts'
 import { weatherAt } from '../src/world/weather.ts'
 import { routeTo } from './route.ts'
 import { serveOutput } from './serve.ts'
@@ -284,7 +285,7 @@ try {
   await step('starts with a title, and signs in with Life', async () => {
     // Hold one file back to see the bar part full, then lose it, and try again
     let lost = false
-    const { files } = await (await fetch(`${GAME}/api/base?format=3`)).json()
+    const { files } = await (await fetch(`${GAME}/api/base?format=4`)).json()
     await page.route(`**/api/base/${files['place-KE'].hash}`, async (route) => {
       if (lost) return route.continue()
       lost = true
@@ -411,8 +412,9 @@ try {
 
   await step('walks out of town and into the country', async () => {
     const { land } = mapOf('GB-ENG-T1')
-    await skip((save) => (save.spot = [400, 27 * TILE + 16, 1]))
-    await walkTo('GB-ENG-T1', { x: 20, y: 27 * TILE + 16 }, 30).catch(() => {})
+    const out = (land.ways[0]?.y ?? 0) * TILE + 16
+    await skip((save) => (save.spot = [400, out, 1]))
+    await walkTo('GB-ENG-T1', { x: 20, y: out }, 30).catch(() => {})
     await page.keyboard.down('ArrowLeft')
     await place.getByText('The Weald').waitFor()
     await page.keyboard.up('ArrowLeft')
@@ -447,14 +449,17 @@ try {
     await picture('8-portrait')
     await tap('r')
     await game.getByRole('button', { name: 'Take photo' }).click()
-    await game.locator('.shown strong').waitFor()
+    await game.locator('.shown strong').first().waitFor()
     await page.waitForTimeout(400)
     await picture('9-photo')
-    assert.equal(Object.keys((await saved()).best).length, 1)
+    // There can be another that happened to be beside it
+    const inPhoto = await game.locator('.shown strong').count()
+    assert.equal(Object.keys((await saved()).best).length, inPhoto)
     // The log says what was found and what's in the photo, and nothing says what it's worth yet
     const log = game.locator('.log')
+    // Older lines fold away when there's more to say
     for (const words of ['Found: ', 'Photo taken: ', 'Wind from the'])
-      await log.getByText(words).first().waitFor()
+      await log.getByText(words).first().waitFor({ state: 'attached' })
     assert.doesNotMatch(await game.locator('.shown').innerText(), /point|coin/)
     // The photo leads to its page, and what they've earned leads to where it's listed
     const name = await game.locator('.shown strong').first().innerText()
@@ -702,7 +707,7 @@ try {
     await page.waitForTimeout(400)
     await picture('15-long-lens')
     await game.getByRole('button', { name: 'Take photo' }).click()
-    await game.locator('.shown strong').waitFor()
+    await game.locator('.shown strong').first().waitFor()
     await tap('Escape')
   })
 
@@ -721,8 +726,9 @@ try {
       await page.waitForTimeout(900)
       quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
       if (quiet) break
-      // A bird that's singing is there from the start, so nothing turns up under their finger
-      if (!(await game.locator('.prompt', { hasText: 'Look for the bird' }).isVisible()))
+      // It has to be an animal that turned up. A bird that's singing is there from the start, and so
+      // is the bus, where they're put when they couldn't stand here
+      if (await game.locator('.prompt', { hasText: 'Raise your camera' }).isVisible())
         loud ??= [each.i, away]
     }
     if (!quiet) await picture('16-no-water')
@@ -752,7 +758,7 @@ try {
     await page.waitForTimeout(200)
     await picture('17-pose-portrait')
     await tap(' ')
-    await game.locator('.shown strong').waitFor()
+    await game.locator('.shown strong').first().waitFor()
     assert.equal((await saved()).counts.photos, photos + 1)
     await page.waitForTimeout(500)
     await picture('17-catch')
@@ -1176,6 +1182,52 @@ try {
     await tap('q')
   })
 
+  await step('sees farm animals in a field, and reads about a landmark', async () => {
+    for (const [id, name] of [
+      ['GB-ENG-T1', 'Big Ben'],
+      ['GB-SCT-T1', 'Edinburgh Castle'],
+      ['KE-T2', 'Mombasa Tusks'],
+    ] as const) {
+      const { land, spots } = mapOf(id)
+      const field = spots.find(({ kind }) => kind === 'pen')
+      const [x0 = 0, y0 = 0, x1 = 0] = land.pens?.[0] ?? []
+      assert(field)
+      // By the gate, on the outside of the fence
+      await skip((save) => {
+        save.place = id
+        save.spot = [((x0 + x1 + 1) / 2) * TILE, (y0 - 2) * TILE + 16, 1]
+      })
+      await game.getByRole('button', { name: 'Raise your camera' }).waitFor()
+      await page.waitForTimeout(700)
+      await picture(`21-field-${id}`)
+      // Walking right up to them doesn't scare them
+      await walkTo(id, { x: field.x, y: field.y }, 60)
+      await page.waitForTimeout(600)
+      assert.equal(await game.locator('.log').getByText('scared off').count(), 0)
+      const famous = land.things.find(({ kind }) => BUILDINGS[kind]?.high)
+      assert(famous)
+      await skip((save) => (save.spot = [famous.x, famous.y + 40, 1]))
+      await page.waitForTimeout(500)
+      await picture(`21-landmark-${id}`)
+      await page.setViewportSize({ width: 390, height: 780 })
+      await page.waitForTimeout(400)
+      await picture(`21-landmark-${id}-phone`)
+      await page.setViewportSize({ width: 1200, height: 860 })
+      const read = game.getByRole('button', { name: `Read about ${name}` })
+      if (await read.isVisible()) await read.click()
+      // Something nearer can be what the button's for, so it can be pressed on the map too
+      else continue
+      await game.getByRole('dialog', { name }).waitFor()
+      await picture(`21-about-${id}`)
+      await tap('Escape')
+    }
+    // Leave things as they were
+    await skip((save) => {
+      save.place = 'KE-T2'
+      save.spot = [0, 0, 0]
+    })
+  })
+
   await step('looks at the world, where only the UK and Kenya open', async () => {
     const panel = game.locator('#panel')
     // Sailing from London, back and forth to Nairobi, and through Belfast without stopping
@@ -1233,10 +1285,11 @@ try {
     await page.setViewportSize({ width: 640, height: 360 })
     for (const [name, x, y] of [
       ['beside', 72, 72],
-      ['clear', 1272, 1272],
+      // By the edge, where the map stops and they're nearer that side of the screen
+      ['clear', 1872, 1272],
     ] as const) {
       await skip((save) => {
-        save.place = 'GB-ENG-T1'
+        save.place = 'GB-SCT-T1'
         save.spot = [x, y, 1]
       })
       await game.locator(name === 'beside' ? '.side.faint' : '.side:not(.faint)').waitFor()
@@ -1852,7 +1905,7 @@ try {
   })
 
   await step('gets new base data while it loads, and plays without a connection', async () => {
-    const release = await (await fetch(`${GAME}/api/base?format=3`)).json()
+    const release = await (await fetch(`${GAME}/api/base?format=4`)).json()
     const world = JSON.parse(
       await (await fetch(`${GAME}/api/base/${release.files.world.hash}`)).text(),
     )

@@ -105,9 +105,14 @@ export type Where = MapSeed & {
   kind: 'map' | 'town' | 'sea'
   /** The landscape its ground and trees come from */
   grows: string
+  /** A town's own streets and looks, if it has them */
+  plan?: string
 }
 
-/** Somewhere as it is now, or as it was in an older edition of its map. */
+/** Every town began the same, and the ones with a plan of their own are in their second edition */
+const PLANNED = 2
+
+/** Somewhere as it is now, or as it was in an older edition of its map or its streets. */
 export function whereIs(guide: Guide, id: string, edition?: number): Where | undefined {
   const map = (edition && guide.mapBefore(id, edition)) || guide.maps.get(id)
   if (map) return { ...map, kind: guide.seas.has(id) ? 'sea' : 'map', grows: map.biome }
@@ -115,6 +120,7 @@ export function whereIs(guide: Guide, id: string, edition?: number): Where | und
   const wild = guide.maps.get(town?.map ?? '')
   if (!town || !wild) return
   const { part } = wild
+  const plan = edition && edition < PLANNED ? undefined : town.plan
   return {
     id,
     part,
@@ -126,13 +132,14 @@ export function whereIs(guide: Guide, id: string, edition?: number): Where | und
     nextTo: [{ to: wild.id, side: 'W', along: 57 }],
     kind: 'town',
     grows: town.grows ?? wild.biome,
+    ...(plan && { plan, edition: PLANNED }),
   }
 }
 
 const ELSEWHERE: Record<string, string> = {
   inshore: 'Inshore sea',
   offshore: 'Open sea',
-  town: 'Town',
+  town: 'Towns and cities',
 }
 
 /** The habitat somewhere is, and what to call it */
@@ -155,5 +162,6 @@ export function landAt(guide: Guide, where: Where): Land {
     wild: where.nextTo[0]?.to ?? '',
     biome: where.grows,
     plants,
+    ...(where.plan && { plan: where.plan }),
   })
 }

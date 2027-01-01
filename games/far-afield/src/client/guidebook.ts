@@ -3,7 +3,7 @@ import { type Chapter, chaptersOf, livingAt, pageFor, placesIn } from '../play/c
 import { habitatOf, whereIs } from '../play/data.ts'
 import type { Photo } from '../play/save.ts'
 import { type Way, waysFrom, wayWords } from '../play/ways.ts'
-import { placeName, whereWords } from '../play/words.ts'
+import { placeName, sortsOf, whereWords } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
 import { areaScene, drawArea } from './area-scene.ts'
@@ -378,6 +378,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const name = nameOf(id)
     const here = living.get(id) ?? []
     const everywhere = placesIn(guide, country).length
+    const { landmark } = guide.towns.get(id) ?? {}
     const specials = specialsOf(id, here, (each) => (homes.get(each)?.length ?? 0) / everywhere)
     const isAll = specials.length === here.length
     const kinds = isAll ? [] : pagesOf(kindsOf(here))
@@ -423,6 +424,18 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
         title: `About ${placeName(name)}`,
         pages: () => [realPlace(id, name), readingPage(context, 'area', id, () => book.still())],
       },
+      ...(landmark
+        ? [
+            {
+              id: `landmark/${id}`,
+              title: landmark,
+              pages: (): [HTMLElement, HTMLElement] => [
+                landmarkPage(id, name, landmark),
+                readingPage(context, 'landmark', id, () => book.still()),
+              ],
+            },
+          ]
+        : []),
     ]
   }
 
@@ -469,7 +482,8 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const where = whereIs(guide, id)
     const list = (ids: string[]) =>
       new Intl.ListFormat('en-GB').format(ids.filter((each) => whereIs(guide, each)).map(nameOf))
-    const towns = list(guide.townsOn(id).map((town) => town.id))
+    const towns = guide.townsOn(id)
+    const { kind, landmark } = guide.towns.get(id) ?? {}
     const seas = list(guide.seasFrom(id).map((sea) => sea.id))
     const next = list([...new Set(where?.nextTo.map(({ to }) => to))])
     const port = guide.seas.get(id)?.town
@@ -480,8 +494,12 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       () => void stickIn(id, name, holder),
     )
     const facts: [string, string][] = [
-      ['Habitat', habitatOf(guide, id)?.name ?? ''],
-      ['Town', towns],
+      [
+        kind ? 'Kind of place' : 'Habitat',
+        kind ? sortsOf([{ kind }]) : (habitatOf(guide, id)?.name ?? ''),
+      ],
+      ['Famous for', landmark ?? ''],
+      [sortsOf(towns), list(towns.map((town) => town.id))],
       [where?.kind === 'town' ? 'Round it' : 'Next to', next],
       ['Out to sea', seas],
       ['Sail from', port ? nameOf(port) : ''],
@@ -501,6 +519,31 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
             el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: words })),
           ),
       ),
+    )
+  }
+
+  /** A town's landmark, in the game and in real life */
+  function landmarkPage(id: string, town: string, landmark: string): HTMLElement {
+    const canvas = el('canvas', { width: 600, height: 450 })
+    const own = plain(canvas, `${landmark}, as it is in the game`, 'As it is in the game')
+    const holder = el('div', { className: 'holder' }, own)
+    whenSeen(canvas, () => drawArea(canvas, guide, id, true))
+    whenStopped(
+      holder,
+      () => book.still(),
+      async () => {
+        const real = await realPhoto(context, `landmark/${id}`)
+        if (!real) return
+        holder.append(tuckedIn(landmark, real.picture, () => holder.classList.toggle('swapped')))
+        holder.classList.add('both')
+        holder.after(real.credit)
+      },
+    )
+    return page(
+      'area-page',
+      el('h3', { textContent: landmark }),
+      holder,
+      el('p', { textContent: `The famous landmark of ${town}. You can walk right up to it.` }),
     )
   }
 

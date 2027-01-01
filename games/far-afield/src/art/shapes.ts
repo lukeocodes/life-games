@@ -110,6 +110,7 @@ const LABELS: Record<string, string> = {
   bristle: 'Bristly back',
   bushy: 'Bushy tail',
   chin: 'Chin patch',
+  comb: 'Comb and wattle',
   cocked: 'Tail held up',
   coot: 'White forehead',
   crow: 'Heavy bill',
@@ -123,6 +124,8 @@ const LABELS: Record<string, string> = {
   fork: 'Forked tail',
   'low-blow': 'Small blow, white band',
   broad: 'Sword, not a spear',
+  shaggy: 'Long shaggy coat',
+  smooth: 'Hair instead of wool',
   sickles: 'Long curved fins',
   blotch: 'Thumbprint',
   hare: 'Hare build',
@@ -180,7 +183,7 @@ const FEATHERS =
   'Back #776655, Belly #ddccbb, Head #776655, Wing #776655, Bill #333333, Legs #665544'
 /** The same, for a bird whose legs don't show */
 const WEBLESS = FEATHERS.replace(', Legs #665544', '')
-const HORNS = 'none short back ring lyre straight spiral bull single'
+const HORNS = 'none short long back ring lyre straight spiral bull single'
 /** The same, for an animal that has some horns already */
 const hornsFrom = (usual: string) => [usual, ...words(HORNS).filter((id) => id !== usual)].join(' ')
 const UP: [number, number, number] = [0.3, 2, 1]
@@ -252,7 +255,7 @@ export const SHAPES: Record<string, Shape> = {
     'Mammals',
     'Cattle',
     'Coat #995533, Muzzle #d9a78f, Dark parts #3a2c28',
-    '',
+    'shaggy hump',
     {},
     choice('horns', 'Horns', HORNS),
   ),
@@ -271,6 +274,14 @@ export const SHAPES: Record<string, Shape> = {
     'beard',
     {},
     choice('horns', 'Horns', hornsFrom('back')),
+  ),
+  sheep: animal(
+    'Mammals',
+    'Sheep',
+    'Wool #eee6d6, Face #dccdb8, Dark parts #3a3230',
+    'smooth dark-face',
+    {},
+    choice('horns', 'Horns', HORNS),
   ),
   pig: animal(
     'Mammals',
@@ -442,9 +453,9 @@ export const SHAPES: Record<string, Shape> = {
   swan: animal('Birds', 'Swan', WEBLESS, 'long-tail sail crest big-bill'),
   fowl: animal(
     'Birds',
-    'Pheasant, grouse or partridge',
+    'Pheasant, grouse or chicken',
     FEATHERS,
-    'fan long-tail crest spots bars stripe',
+    'fan long-tail crest comb spots bars stripe',
     { leg: UP, bill: UP },
   ),
   raptor: animal(

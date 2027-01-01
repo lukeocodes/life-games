@@ -57,8 +57,14 @@ common-blackbird,GB,walk,broadleaf conifer farmland grassland heath temperate-ra
 common-bottlenose-dolphin,GB,boat,,inshore,any,,4,,.3,300,dolphin,#678 #bcc #456,
 common-kestrel,GB,binoculars,farmland grassland downland heath moorland sea-cliff town mountain,song,day,,1,,1.1,34,falcon speckled band spots moustache,#b63 #ec9 #79a #543 #333 #dc4,
 common-nightingale,GB,binoculars,broadleaf farmland heath,song,night,summer,1,,1.1,16,bird small,#a64 #dcb #a64 #a53 #654 #a87,GB-ENG-07 GB-ENG-08 GB-ENG-11 GB-ENG-20
-domestic-cattle,GB,walk,farmland grassland fen moorland,open,day,,4,,.1,250,cow horns=short,#995533 #e0b49c #4a342c,
-domestic-dog,GB,walk,town,town,any,,1,,.1,80,dog floppy,#cc9955 #eeddbb #443322,
+domestic-cattle,GB,walk,farmland grassland fen moorland town,open pen,any,,4,,.1,250,cow horns=short,#995533 #e0b49c #4a342c,
+domestic-dog,GB,walk,town,town pet,any,,1,,.1,80,dog floppy,#cc9955 #eeddbb #443322,
+domestic-cat,GB,walk,town farmland,pet,any,,1,,.3,46,cat rings tip,#8a7d72 #e9dfcf #3f3833,
+domestic-sheep,GB,walk,farmland grassland downland moorland mountain town,open pen,any,,5,,.3,120,sheep dark-face,#f0e9da #e4d6c2 #3a3230,
+domestic-horse,GB,walk,farmland town,open pen,any,,3,,.1,220,pony,#7a4326 #2f211b,-GB-SCT-T2
+domestic-chicken,GB,walk,farmland town,pen,any,,5,,.3,38,fowl comb,#b5602c #c9762f #d08a3e #6d3a22 #e0a030 #d9a441,
+highland-cattle,GB,walk,grassland moorland mountain town,open pen,any,,3,,.1,220,cow shaggy horns=long,#b5622c #d99a6a #4a3a30,GB-SCT -GB-SCT-T2 -GB-SCT-01
+shetland-pony,GB,walk,sea-cliff town,open pen,any,,4,,.1,125,pony height=.8,#4a3226 #2a1d18,GB-SCT-01 GB-SCT-T2
 eurasian-oystercatcher,GB,walk,coast grassland farmland,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
 eurasian-skylark,GB,binoculars,farmland grassland downland moorland heath fen mountain,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
 european-perch,GB,rod,,river,any,,,5,,40,perch deep bars,#786a3a #cc8 #d52,
@@ -625,6 +631,13 @@ baboon-spider,KE,walk,savanna,grass,night,,1,,.4,12,tarantula,#d9882c #a85f1f #3
 giant-african-land-snail,KE,walk,rainforest town,grass,any,,1,,0,15,snail tall,#a87a4a #6a5a4c #5f3d22,KE-18 KE-11
 ghost-crab,KE,walk,coast,water,night dusk,,3,,1.1,8,crab eyes,#d9cfa8 #efe8cc #8a8266,KE-18
 coconut-crab,KE,walk,coast,tree,night,,1,,.2,45,coconut-crab,#6a4a6a #a8603a #3a2a3c,KE-18
+domestic-cattle,KE,walk,savanna town,open pen,any,,4,,.1,230,cow hump horns=short,#b9814f #e3c3a0 #43332b,
+domestic-goat,KE,walk,savanna desert town,open pen pet,any,,4,,.2,110,goat,#e7ddcd #f6f0e4 #5a4638,
+domestic-sheep,KE,walk,savanna town,open pen,any,,5,,.3,115,sheep smooth,#a55f35 #b87748 #3a2a22,
+domestic-chicken,KE,walk,town,pen pet,any,,5,,.3,38,fowl comb,#8d4a26 #a85c2c #c77a35 #3d2c26 #dca13a #d9a441,
+domestic-dog,KE,walk,town,town pet,any,,1,,.1,75,dog,#c79a62 #ead6b4 #4a3626,
+domestic-cat,KE,walk,town,pet,any,,1,,.3,46,cat rings tip,#c08a50 #f0dcc0 #7a4f2a,
+domestic-horse,KE,walk,town,pen,any,,3,,.1,220,pony,#5d3826 #2a1d18,KE-T1
 nile-perch,KE,rod,,river,any,,,10,,180,perch fan,#9aa0a4 #dde0e2 #7d8488,KE-08 KE-01
 nile-tilapia,KE,rod,,river,any,,,5,,45,perch deep bars fan,#8a8c80 #c9c8b8 #c66,
 victoria-tilapia,KE,rod,,river,any,,,5,,35,perch deep fan,#7a7a6a #b9ac90 #a54,KE-08

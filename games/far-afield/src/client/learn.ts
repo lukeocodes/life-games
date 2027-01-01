@@ -8,7 +8,7 @@ import { createLibrary, type Facts, type Kept } from './library.ts'
 import { whenSeen } from './when-seen.ts'
 
 type Here = Pick<Context, 'provider'>
-type Kind = 'animal' | 'habitat' | 'area'
+type Kind = 'animal' | 'habitat' | 'area' | 'landmark'
 
 let articles: Record<string, Article> = {}
 /** Say what to look things up as, which comes with the base data. */
