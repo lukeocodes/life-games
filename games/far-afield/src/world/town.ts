@@ -1,5 +1,5 @@
 import type { PlantSeed, TownSeed } from '../seeds/types.ts'
-import { type Land, type Thing, TILE } from './land.ts'
+import { type Land, SHRUB, type Thing, TILE } from './land.ts'
 import { firstPlan, PLANS, type Plan } from './plans.ts'
 import { growingOn, lowOn } from './plants.ts'
 import { hashOf, noise, roll } from './random.ts'
@@ -87,6 +87,7 @@ export function growTown(
     }
 
   const solid = new Uint8Array(size * size)
+  const soft = new Uint8Array(size * size)
   const paved = new Uint8Array(size * size)
   const penned = new Uint8Array(size * size)
   /** Where a tree would hide something worth seeing */
@@ -185,7 +186,10 @@ export function growTown(
       const luck = roll(seed + 70, x, y, 100)
       if (luck < (plan.bare ? 2 : 9) && !seen[tile])
         stand('tree', x, y, 70 + roll(seed + 63, x, y, 30), luck % 4)
-      else if (luck < 14) stand('bush', x, y, 80, luck % 4)
+      else if (luck < 14) {
+        stand('bush', x, y, 80, luck % 4)
+        soft[tile] = SHRUB
+      }
     }
   // Nobody walks off the edge but by the road out
   const { out, start } = plan
@@ -205,6 +209,7 @@ export function growTown(
     doors,
     ...(plan.pens.length && { pens: plan.pens.map(([x0, y0, x1, y1]) => [x0, y0, x1, y1]) }),
     solid,
+    soft,
     things,
     ways: [{ to: wild, side: 'W', x: 0, y: out }],
     start: { x: start[0] * TILE, y: start[1] * TILE + 16 },

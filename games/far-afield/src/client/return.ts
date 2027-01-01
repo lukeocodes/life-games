@@ -1,7 +1,7 @@
 import type { Facing } from '../art/person.ts'
 
 /** Where someone was standing when they pressed Reload */
-export type Standing = { place: string; x: number; y: number; facing: Facing }
+export type Standing = { place: string; x: number; y: number; facing: Facing; wet?: number }
 
 /**
  * Load the page again and go straight back into the game. The note is kept in the page's own

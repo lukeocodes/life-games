@@ -19,7 +19,7 @@ import { newTrips, travelled } from '../src/play/trips.ts'
 import { baseFiles } from '../src/seeds/plugin.ts'
 import { readSeeds } from '../src/seeds/read.ts'
 import { momentAt } from '../src/world/clock.ts'
-import { TILE } from '../src/world/land.ts'
+import { blocked, type Land, TILE, underfoot } from '../src/world/land.ts'
 import { BUILDINGS } from '../src/world/town.ts'
 import { weatherAt } from '../src/world/weather.ts'
 import { routeTo } from './route.ts'
@@ -457,8 +457,8 @@ try {
     assert.equal(Object.keys((await saved()).best).length, inPhoto)
     // The log says what was found and what's in the photo, and nothing says what it's worth yet
     const log = game.locator('.log')
+    // Older lines fold away when there's more to say
     for (const words of ['Found: ', 'Photo taken: ', 'Wind from the'])
-      // Older lines fold away when there's more to say
       await log.getByText(words).first().waitFor({ state: 'attached' })
     assert.doesNotMatch(await game.locator('.shown').innerText(), /point|coin/)
     // The photo leads to its page, and what they've earned leads to where it's listed
@@ -1314,6 +1314,69 @@ try {
     await picture('26-phone-menu')
     const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)
     assert(wide <= 0, `The page is ${wide}px too wide`)
+  })
+
+  await step('pushes through a shrub, and wades until it’s too deep', async () => {
+    const before = await saved()
+    const middle = (x: number, y: number) => ({ x: (x + 0.5) * TILE, y: (y + 0.5) * TILE })
+    const soft = (land: Land, x: number, y: number) => {
+      const at = middle(x, y)
+      return blocked(land, at.x, at.y) ? 'no' : (underfoot(land, at.x, at.y) ?? 'open')
+    }
+    /** The first place where the tiles going right are like these, one letter for each */
+    const find = (like: RegExp, long: number) => {
+      for (const id of guide.maps.keys()) {
+        const { land } = mapOf(id)
+        const { size } = land
+        for (let y = 5; y < size - 5; y++)
+          for (let x = 5; x < size - 5 - long; x++) {
+            const row = Array.from({ length: long }, (_, i) => soft(land, x + i, y)[0]).join('')
+            if (like.test(row)) return { id, size, ...middle(x, y) }
+          }
+      }
+      throw new Error(`Nowhere like ${like}`)
+    }
+    const line = (words: string) => game.locator('.log').getByText(words).last().waitFor()
+    /** How far right they get in some time */
+    const goes = async (size: number, ms: number) => {
+      const from = await standing(size)
+      await page.keyboard.down('d')
+      await page.waitForTimeout(ms)
+      await page.keyboard.up('d')
+      return (await standing(size)).x - from.x
+    }
+    const stand = ({ id, x, y }: ReturnType<typeof find>) =>
+      skip((save) => {
+        save.place = id
+        save.spot = [Math.round(x), Math.round(y), 1]
+        save.looks = { ...save.looks, feet: 'shoes' }
+        save.off = ['bicycle']
+      })
+    const shrub = find(/^oosoo$/, 5)
+    await stand(shrub)
+    const walked = await goes(shrub.size, 900)
+    await picture('18-shrub')
+    assert(walked > 64 && walked < 135, `Through the shrub, and slower: ${walked}`)
+
+    const shore = find(/^oowwww?n/, 7)
+    await stand(shore)
+    await page.keyboard.down('d')
+    await line('You’re wading. It’s slow')
+    await picture('18-wading')
+    await line('You’re getting wet')
+    await line('It’s too deep to go any further')
+    const deepest = await standing(shore.size)
+    await page.waitForTimeout(400)
+    await page.keyboard.up('d')
+    assert((await standing(shore.size)).x - deepest.x < 4, 'Nobody walks into deep water')
+    await picture('18-too-deep')
+    await page.keyboard.down('a')
+    await line('You’re out of the water')
+    await page.keyboard.up('a')
+    await picture('18-out')
+    // The steps after this carry on from where they were
+    const { place: where, spot, looks, off } = before
+    await skip((save) => Object.assign(save, { place: where, spot, looks, off }))
   })
 
   await step('goes twice as fast on a bicycle', async () => {

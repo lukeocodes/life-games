@@ -225,6 +225,15 @@ function puff(
 
 const EFFECTS = {
   step: () => puff(420 + Math.random() * 260, 0, 0.09, 0.32),
+  /** Leaves and twigs, pushed aside */
+  brush() {
+    puff(2600 + Math.random() * 900, 0, 0.16, 0.22)
+    puff(1500 + Math.random() * 500, 0.08, 0.14, 0.16)
+  },
+  wade() {
+    puff(620 + Math.random() * 200, 0, 0.3, 0.4)
+    puff(1500, 0.1, 0.22, 0.14)
+  },
   /** A freewheel, ticking over */
   pedal() {
     for (const after of [0, 0.07, 0.14]) puff(3600, after, 0.02, 0.16)

@@ -7,9 +7,10 @@ import { type Where, whereIs } from '../play/data.ts'
 import { boxAt, sightOf, whenAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
 import { canReach, isSong, isWater, type Spot } from '../play/spots.ts'
+import { keepsOff, levelOf, paceOf, type Underfoot, wetAfter, wetWords } from '../play/wet.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
-import { blocked, type Land, TILE } from '../world/land.ts'
+import { blocked, type Land, TILE, underfoot } from '../world/land.ts'
 import { BUILDINGS, landmarkSize } from '../world/town.ts'
 import { flashAt, type Weather, weatherAt, weatherWords } from '../world/weather.ts'
 import { type Caller, callers } from './calls.ts'
@@ -29,7 +30,16 @@ import { Pace, quality, turnDown } from './quality.ts'
 import { wayTo } from './quests.ts'
 import { keyed, pressFor } from './reach.ts'
 import type { Standing } from './return.ts'
-import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
+import {
+  catchItems,
+  drawWading,
+  type Item,
+  inWater,
+  personItem,
+  type Scene,
+  sailorItem,
+  type View,
+} from './scene.ts'
 import { actionFor, ariaKeyFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
 import { NEAR } from './signs.ts'
@@ -42,6 +52,8 @@ const CYCLE = 320
 const SAIL = 216
 /** How far a bicycle goes for each part of a turn of the pedals that's drawn */
 const PEDAL = 24
+const SOUNDS = { shrub: 'brush', water: 'wade' } as const
+const TOO_DEEP = 'It’s too deep to go any further'
 const CHANGES: Record<string, string> = {
   thunderstorm: 'A thunderstorm has started',
   rain: 'It’s raining. Animals won’t hear you so easily',
@@ -128,6 +140,12 @@ export class Game {
   private field!: Field
   private me = { x: 0, y: 0, facing: 'S' as Facing, stride: 0 }
   private speed = 0
+  /** How wet they are, from 0 to 1, and the last that was said about it */
+  private wet = 0
+  private wetness = 0
+  private waded = ''
+  /** What they're pushing through */
+  private amid: Underfoot
   /** What each key that's down does */
   private readonly held = new Map<string, string>()
   /** How long they've leaned on a door */
@@ -297,8 +315,10 @@ export class Game {
     this.listen()
     this.enter(context.me.place)
     if (standing?.place === this.where.id && !blocked(this.land, standing.x, standing.y)) {
-      const { x, y, facing } = standing
+      const { x, y, facing, wet = 0 } = standing
       Object.assign(this.me, { x, y, facing })
+      this.wet = wet
+      this.wetness = levelOf(wet, 0)
     }
     this.resume()
   }
@@ -306,7 +326,7 @@ export class Game {
   /** Exactly where they are, which the server only hears now and then */
   standing(): Standing {
     const { x, y, facing } = this.me
-    return { place: this.where.id, x, y, facing }
+    return { place: this.where.id, x, y, facing, wet: this.wet }
   }
 
   /** Stop drawing and listening for a while, such as when the world map's open. */
@@ -737,6 +757,7 @@ export class Game {
       at: { x, y },
       pose: poseOf(fish, cm, x, y),
       items: catchItems(
+        scene,
         context.me.looks,
         { ...fish, cm },
         { x, y },
@@ -1006,6 +1027,8 @@ export class Game {
       this.context.guide.world.minutesPerGameDay,
       this.where.at,
     )
+    // They wait somewhere dry, and an hour here is a minute to them
+    this.wet = wetAfter(this.wet, hours * 60, { rain: 0, dry: { rain: true, water: true } })
     this.context.log.add(`You waited. It’s about ${Math.round(now.hour) % 24} o’clock`)
     if (answer.signs) this.field.show(answer.signs)
   }
@@ -1121,14 +1144,44 @@ export class Game {
     this.context.me.kit.includes(id) && !this.context.me.off.includes(id)
 
   private get cycling() {
-    return this.where.kind === 'map' && this.uses('bicycle')
+    // They get off to push it through anything
+    return this.where.kind === 'map' && !this.amid && this.uses('bicycle')
+  }
+
+  /** Notice what they're standing in, and get wetter or drier. */
+  private soak(seconds: number) {
+    const { me, land, context } = this
+    const before = this.amid
+    this.amid = underfoot(land, me.x, me.y)
+    const dry = keepsOff(context.me.looks)
+    if (this.amid !== before) {
+      if (this.amid === 'water')
+        this.tellWading(
+          dry.water
+            ? 'You’re wading. Your waders keep the water out'
+            : 'You’re wading. It’s slow, and you’re getting wet',
+        )
+      else if (before === 'water') this.tellWading('You’re out of the water')
+    }
+    this.wet = wetAfter(this.wet, seconds, { under: this.amid, rain: this.weather().rain, dry })
+    const level = levelOf(this.wet, this.wetness)
+    if (level === this.wetness) return
+    context.log.add(wetWords(level, this.wetness), 'state', { about: 'wet' })
+    this.wetness = level
+  }
+
+  private tellWading(words: string) {
+    if (words === this.waded) return
+    this.waded = words
+    this.context.log.add(words, 'state', { about: 'wade' })
   }
 
   private move(seconds: number) {
-    const { me, land, cycling } = this
+    const { me, land, cycling, amid: under } = this
     const actions = [...this.held.values()]
     const { push } = this.stick
-    const left = (this.where.kind === 'sea' ? SAIL : cycling ? CYCLE : WALK) * seconds
+    const pace = paceOf(under, this.wet, keepsOff(this.context.me.looks))
+    const left = (this.where.kind === 'sea' ? SAIL : (cycling ? CYCLE : WALK) * pace) * seconds
     let [dx, dy] = push ? [push.x, push.y] : [0, 0]
     for (const action of push ? [] : new Set(actions)) {
       const move = MOVES[action]
@@ -1152,11 +1205,12 @@ export class Game {
     this.speed = gone / Math.max(0.001, seconds)
     if (gone > 0.05) me.stride += gone
     else me.stride = 0
+    if (under === 'water' && left && (dx || dy) && gone < left * 0.1) this.tellWading(TOO_DEEP)
     if (this.where.kind === 'sea') return
     this.strode += gone
-    if (this.strode > (cycling ? 150 : 54)) {
+    if (this.strode > (cycling ? 150 : under ? 36 : 54)) {
       this.strode = 0
-      play(cycling ? 'pedal' : 'step')
+      play(cycling ? 'pedal' : under ? SOUNDS[under] : 'step')
     }
   }
 
@@ -1257,7 +1311,7 @@ export class Game {
     const step = me.stride ? 1 + (Math.floor(me.stride / 26) % 4) : 0
     const hop = me.stride && !isCalm() ? Math.abs(Math.sin((me.stride / 52) * Math.PI)) * 3 : 0
     const item = personItem(looks, me.x, me.y, me.facing, { step, cold })
-    return { ...item, up: hop }
+    return inWater(this.land, { ...item, up: hop })
   }
 
   /** Whether to draw now. Nothing moves behind a panel, and wind and rain need fewer pictures than walking. */
@@ -1310,6 +1364,7 @@ export class Game {
     }
     const still = this.finder || this.fishing || this.sheet.isOpen || this.going
     if (this.finder || this.sheet.isOpen) this.stick.drop()
+    if (!this.sheet.isOpen && !this.going) this.soak(seconds)
     if (!still) this.move(seconds)
     else this.speed = 0
     // Animals hold still while a panel's open, so nobody loses one to a menu
@@ -1353,6 +1408,7 @@ export class Game {
         quality: quality(),
         under: () => {
           field.drawFlat(context, scene, now)
+          drawWading(context, scene, me, isCalm() ? 0 : me.stride + now / 90)
           if (!busy && target?.spot) lightWater(context, target.spot, 'bright')
           if (!busy && over?.spot && over !== target) lightWater(context, over.spot, 'faint')
         },

@@ -1,5 +1,5 @@
 import type { MapSeed } from '../seeds/types.ts'
-import { type Land, seaTiles, type Thing, TILE } from '../world/land.ts'
+import { blocked, type Land, seaTiles, type Thing, TILE } from '../world/land.ts'
 import { hashOf, roll } from '../world/random.ts'
 import { hides, perchOf } from './cover.ts'
 
@@ -265,6 +265,13 @@ export function walkable({ size, solid, start }: Land): Uint8Array {
   return seen
 }
 
-/** Whether they'd be able to walk from there to everywhere else, and not be shut in. */
-export const canReach = (land: Land, x: number, y: number) =>
-  walkable(land)[Math.floor(y / TILE) * land.size + Math.floor(x / TILE)] === 1
+/** Whether they'd be able to get from there to everywhere else, and not be shut in. */
+export function canReach(land: Land, x: number, y: number): boolean {
+  const { size } = land
+  // Through shrubs and shallow water too, which nothing else counts on
+  const solid = land.solid.map((full, tile) => {
+    const [tx, ty] = [(tile % size) * TILE, Math.floor(tile / size) * TILE]
+    return full && blocked(land, tx + TILE / 2, ty + TILE / 2) ? 1 : 0
+  })
+  return walkable({ ...land, solid })[Math.floor(y / TILE) * size + Math.floor(x / TILE)] === 1
+}
