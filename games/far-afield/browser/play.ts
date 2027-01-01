@@ -43,13 +43,15 @@ const pretend = pretendLife({
   clientId: settings.LIFE_CLIENT_ID,
   clientSecret: settings.LIFE_CLIENT_SECRET,
 })
-const { server, store } = await serveOutput(5192)
+const { server, store, changed } = await serveOutput(5192)
 const servers = [await pretend.listen(4412), server]
 const browser = await chromium.launch()
 const looks = {
   viewport: { width: 1200, height: 860 },
   deviceScaleFactor: 1,
   reducedMotion: 'reduce',
+  // Only the step about playing offline needs one
+  serviceWorkers: 'block',
 } as const
 const device = await browser.newContext(looks)
 // Lets a step hold up what's about, as a slow phone would
@@ -1401,8 +1403,6 @@ try {
     await tab.getByRole('button', { name: 'Choose where to start' }).click()
     await tab.getByRole('button', { name: 'Start in Nairobi' }).click()
     await tab.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
-    const pinned = await tab.evaluate(() => getComputedStyle(document.body).position)
-    assert.notEqual(pinned, 'fixed', 'An iPhone’s browser would cut the map off at its toolbar')
     await tab.keyboard.press('Escape', { delay: 60 })
     const sent = tab.waitForResponse((answer) => answer.url().endsWith('/api/backup'))
     await tab.locator('.menu').getByRole('button', { name: 'Play full screen' }).click()
@@ -1587,6 +1587,80 @@ try {
     await alone(page).wait('3 hours')
     await alone(page).menu('Leaderboard')
     await page.getByText('You seem to be offline').waitFor()
+  })
+
+  await step('opens as an app with no connection, and moves to a new version', async () => {
+    const installed = await browser.newContext({ ...looks, serviceWorkers: 'allow' })
+    const app = await installed.newPage()
+    const atTitle = () => app.getByRole('button', { name: 'Play', exact: true }).waitFor()
+    /** Until the whole of a version is on the device and in use */
+    const kept = async (name: string) => {
+      const look = async (name: string) =>
+        navigator.serviceWorker.controller?.state === 'activated' &&
+        (await caches.has(`far-afield-${name}`))
+      const isKept = () => app.evaluate(look, name)
+      for (let tries = 0; !(await isKept()); tries++) {
+        assert(tries < 80, `Keeps all of ${name}`)
+        await app.waitForTimeout(100)
+      }
+    }
+    const nameIn = (worker: string) => /"name":"([0-9a-f]{12})"/.exec(worker)?.[1] ?? ''
+    const worker = await (await fetch(`${GAME}/sw.js`)).text()
+    await app.goto(GAME)
+    await kept(nameIn(worker))
+
+    await installed.setOffline(true)
+    await app.reload()
+    await atTitle()
+    await app.getByRole('button', { name: 'Play', exact: true }).click()
+    await app.getByRole('button', { name: 'Make your profile' }).click()
+    await app.getByLabel('Your name').fill('Wren')
+    await app.getByLabel('Your name').press('Enter')
+    await app.getByRole('button', { name: 'Choose where to start' }).click()
+    await app.getByRole('button', { name: 'Start in Nairobi' }).click()
+    await app.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
+    // Fonts, and the outline of somewhere that isn't open, are part of it
+    const has = await app.evaluate(async () => {
+      const place = await fetch('/seeds/FR.json')
+      const fonts = [...(await document.fonts.ready)].map(({ status }) => status)
+      return { place: place.ok, fonts: fonts.includes('loaded') && !fonts.includes('error') }
+    })
+    assert.deepEqual(has, { place: true, fonts: true })
+    await app.screenshot({ path: `${pictures}/32-offline.png` })
+    await app.reload()
+    await app.getByText('Welcome back, Wren.').waitFor()
+    await atTitle()
+
+    // It sends what's been waiting once there's a connection
+    await app.getByRole('button', { name: 'Play', exact: true }).click()
+    await app.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
+    const sent = app.waitForResponse((answer) => answer.url().endsWith('/api/backup'))
+    await installed.setOffline(false)
+    assert((await sent).ok(), 'It’s backed up when it’s back online')
+
+    // A newer release, with one file changed
+    const page = (await (await fetch(GAME)).text()).replace('<title>Far Afield', '<title>Newer')
+    const name = 'abcdef012345'
+    changed.set('/', page)
+    const list = worker.replace(/("\/":")[0-9a-f]+/, `$1${'0'.repeat(64)}`)
+    changed.set('/sw.js', list.replace(nameIn(worker), name))
+    const asked: string[] = []
+    installed.on('response', (answer) => {
+      if (!answer.fromServiceWorker()) asked.push(new URL(answer.url()).pathname)
+    })
+    await app.evaluate(async () => (await navigator.serviceWorker.ready).update())
+    await app.getByRole('button', { name: 'Reload' }).click()
+    await app.waitForFunction(() => document.title === 'Newer')
+    await app.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
+    await kept(name)
+    assert.deepEqual(
+      // Browsers don't always mention the worker itself
+      asked.filter((path) => !path.startsWith('/api/') && path !== '/sw.js'),
+      ['/'],
+      'It only gets what changed',
+    )
+    changed.clear()
+    await installed.close()
   })
 
   assert.deepEqual(problems, [])

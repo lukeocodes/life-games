@@ -17,13 +17,37 @@ export const canAdd = () =>
   window.parent === window &&
   !isAdded()
 
-/** How to put it on the Home Screen, which a page can't do by itself. */
-export function showHow(sheet: Sheet, back?: () => void) {
+type Offer = Event & { prompt: () => Promise<unknown> }
+let offer: Offer | undefined
+/** Browsers that can install it themselves say so, and wait to be asked. */
+export function onOffer(tell: (canInstall: boolean) => void) {
+  addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault()
+    offer = event as Offer
+    tell(true)
+  })
+  addEventListener('appinstalled', () => {
+    offer = undefined
+    tell(false)
+  })
+}
+/** Whether there's a way to have it as an app, and they don't yet */
+export const canInstall = () => canAdd() || offer !== undefined
+
+/** Put it with their other apps, or say how on an iPhone, where a page can't do it by itself. */
+export function install(sheet: Sheet, back?: () => void) {
+  if (!offer) return showHow(sheet, back)
+  // It only works once. The browser makes another offer if they turn it down
+  void offer.prompt().catch(() => {})
+  offer = undefined
+}
+
+function showHow(sheet: Sheet, back?: () => void) {
   const steps = [
     'Press Share, the square with an arrow pointing up. In Safari, it may be behind the button with three dots.',
     'Press Add to Home Screen. You may have to scroll down, or press More, to find it.',
     'Leave Open as Web App on if you see it, then press Add.',
-    'Open Far Afield from your Home Screen.',
+    'Open Far Afield from your Home Screen while you’re online. After that, it opens without a connection too.',
   ]
   sheet.open(
     'Play full screen',

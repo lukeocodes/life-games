@@ -12,13 +12,13 @@ import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
-import { fillScreen } from './edges.ts'
-import { canAdd, showHow } from './full-screen.ts'
+import { canInstall, install, onOffer } from './full-screen.ts'
 import { Game } from './game.ts'
 import { type Arrival, createHome, type Home, lastPlayed, type Which } from './home.ts'
 import { readAbout } from './learn.ts'
 import { loadingBar, meter } from './loading.ts'
 import { Log } from './log.ts'
+import { keepHere } from './offline.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
 import { profile, whoIs } from './profile.ts'
@@ -41,7 +41,6 @@ function dress() {
 dress()
 onSettings(dress)
 holdStill()
-fillScreen()
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()
@@ -65,7 +64,11 @@ async function run() {
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
   const pick = button('Your games', () => void showGames(), 'quiet')
-  const full = button('Play full screen', () => showHow(sheet), 'quiet')
+  const full = button('Play full screen', () => install(sheet), 'quiet')
+  onOffer((can) => {
+    if (!can) full.remove()
+    else if (play.isConnected && !play.disabled) play.after(full)
+  })
   const again = button('Try again', () => void load(), 'main')
   title.append(problem)
   const bar = find('#loading')
@@ -77,6 +80,14 @@ async function run() {
   let base: Base
   // They pressed Reload in the middle of a game, so they go straight back to it
   const back = returning()
+  /** There's a newer version on this device than this page. Nobody minds, until they've begun */
+  let isNew = false
+  let begun = false
+  const offline = keepHere(() => {
+    isNew = true
+    if (begun) newer()
+    else if (play.isConnected && !sheet.isOpen) location.reload()
+  })
   void load()
 
   /** Make sure the game has the latest of everything it needs, then offer to play. */
@@ -106,15 +117,18 @@ async function run() {
       wakeWhenPressed()
       loading.say('Going back to your game…')
       wanted = back.id ? { id: back.id } : undefined
+      void offline.begin()
       return void start(false)
     }
     await offerPlay()
+    void offline.begin()
+    if (isNew && !begun && !sheet.isOpen) location.reload()
   }
 
   async function offerPlay() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
-    if (canAdd()) play.after(full)
+    if (canInstall()) play.after(full)
     // Signing in says what there is, if that's who knows. Otherwise it's only offered if there's any
     const listed = async () => (await (await atHome()).games()).length > 0
     const some = !provider.games || (await listed().catch(() => false))
@@ -126,6 +140,7 @@ async function run() {
   let hasOthers = false
   /** Pick another game, or begin one, in place of the buttons. */
   async function showGames() {
+    begun = true
     problem.textContent = ''
     play.disabled = true
     pick.disabled = true
@@ -175,6 +190,7 @@ async function run() {
 
   /** Sign in, and make a character if it's their first time. */
   async function start(pressed = true) {
+    begun = true
     play.disabled = true
     pick.remove()
     full.remove()
@@ -271,7 +287,8 @@ async function run() {
         reload.disabled = true
         // So that photos are checked by the rules they were taken by, but don't wait for ever
         const sent = home.backUp().catch(() => {})
-        await Promise.race([sent, new Promise((done) => setTimeout(done, 4000))])
+        const saved = Promise.race([sent, new Promise((done) => setTimeout(done, 4000))])
+        await Promise.all([saved, offline.renew()])
         reloadInto(home.id(), game?.standing())
       }
       messages.prepend(el('div', { className: 'newer' }, el('p', { textContent: words }), reload))
@@ -279,6 +296,7 @@ async function run() {
     }
 
     newer = offerNew
+    if (isNew) offerNew()
     clash = () => tell(problemOf(new Refusal(409, 'newer_copy')), 'risk')
 
     let game: Game | undefined
@@ -299,6 +317,7 @@ async function run() {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') home.leaving()
     })
+    addEventListener('online', () => home.reached())
     context.act = async (name, body, quiet = []) => {
       try {
         const answer = await home.act(name, body)

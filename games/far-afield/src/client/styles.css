@@ -37,8 +37,8 @@
   --display: "National Park Variable", system-ui, sans-serif;
 
   /*
-   * What a phone covers: its notch, its corners, and the browser's own bars. The map runs under
-   * them all, so there's never a strip of nothing, and whatever's read or pressed keeps clear.
+   * What a phone covers: its notch and its corners. Wherever the browser lets the map run under
+   * them it does, and whatever's read or pressed keeps clear.
    * In a frame the browser can't be relied on to say, so the page around it does (providers/life.ts).
    */
   --safe-top: env(safe-area-inset-top, 0px);
@@ -47,18 +47,11 @@
   --safe-left: env(safe-area-inset-left, 0px);
   --clear-top: var(--safe-top);
   --clear-right: var(--safe-right);
-  --clear-bottom: calc(100lvh - 100dvh + var(--safe-bottom));
+  --clear-bottom: var(--safe-bottom);
   --clear-left: var(--safe-left);
   /* For a panel in the middle, which has to keep as far from both sides as from the worse one */
   --clear-across: calc(2 * max(var(--safe-left), var(--safe-right)));
   --clear-down: calc(2 * max(var(--safe-top), var(--safe-bottom)));
-}
-
-/* No bars to keep clear of when it's opened from a Home Screen */
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  :root {
-    --clear-bottom: var(--safe-bottom);
-  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -112,60 +105,27 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-/*
- * Not fixed while they play. An iPhone's browser cuts fixed things off at its toolbar, and fills in
- * behind it with the page's background. Anything else carries on underneath.
- */
 body {
-  position: relative;
+  position: fixed;
+  inset: 0 0 auto;
   overflow: hidden;
 }
 
-/*
- * Pinned while a panel or the world map's open, as they can have something to type in. The page is taller than what shows, so an iPhone would move it to make
- * room for the keyboard, and then a press lands somewhere other than the button under it.
- */
-body:has(> #game > .sheet[open]),
-body:has(> #game:not(.walking)) {
-  position: fixed;
-  inset: 0 0 auto;
-}
-
-/* On an iPhone, the game goes on past the window at both ends, under everything. See edges.ts */
-.filled {
-  overflow: hidden scroll;
-  scrollbar-width: none;
-}
-
-.filled body {
-  overflow: visible;
-}
-
-.filled body:has(> #game.walking) {
-  --past-top: var(--above);
-  --past-bottom: var(--below);
-  --clear-top: calc(var(--above) + var(--safe-top));
-  --clear-bottom: calc(var(--below) + var(--safe-bottom));
-
-  top: 0;
-}
-
-.filled body:has(> #game > .sheet[open]) {
-  top: calc(-1 * var(--past-top, 0px));
-}
-
-.filled body:has(> #game.walking),
-.filled #game.walking {
-  height: calc(var(--above) + var(--window) + var(--below));
-}
-
+/* As tall as what's showing in a browser, and the whole screen once it's installed */
 body,
 #game {
-  height: 100lvh;
+  height: 100dvh;
   margin: 0;
 }
 
-/* An iPhone's browser colours its bars to match this */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body,
+  #game {
+    height: 100lvh;
+  }
+}
+
+/* Browsers colour their bars, and the space round a notch, to match this and the theme colour */
 body {
   background: var(--canvas);
   color: var(--ink);

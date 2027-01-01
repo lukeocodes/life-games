@@ -1089,27 +1089,15 @@ export class Game {
 
   /** The part of the map that's in view. */
   private frame(): View & { zoom: number } {
-    const { width, height, above, below } = this.surface
+    const { width, height } = this.surface
     const long = this.land.size * TILE
     // Wide enough to see about, and never wider than the map
-    const wide = Math.min(
-      1080,
-      Math.max(560, width * 0.86),
-      long,
-      (long * width) / (height - above - below),
-    )
+    const wide = Math.min(1080, Math.max(560, width * 0.86), long, (long * width) / height)
     const zoom = width / wide
     const tall = height / zoom
-    // The edge of the map stops at the edge of the window, so nobody walks out of sight
-    const keep = (middle: number, seen: number, before = 0, after = 0) =>
-      Math.max(-before, Math.min(long - seen + after, middle - seen / 2))
-    return {
-      x: keep(this.me.x, wide),
-      y: keep(this.me.y - 30 + (below - above) / zoom / 2, tall, above / zoom, below / zoom),
-      wide,
-      tall,
-      zoom,
-    }
+    const keep = (middle: number, seen: number) =>
+      Math.max(0, Math.min(long - seen, middle - seen / 2))
+    return { x: keep(this.me.x, wide), y: keep(this.me.y - 30, tall), wide, tall, zoom }
   }
 
   /** The bus stop where people arrive on a map */
@@ -1268,7 +1256,7 @@ export class Game {
       surface.context.font = '600 15px "National Park Variable", system-ui, sans-serif'
       const half = surface.context.measureText(words).width / 2 + 8
       const middle = Math.max(half, Math.min(surface.width - half, (px - x) * zoom))
-      surface.label(words, middle, Math.max(surface.above + 20, (py - y) * zoom), 15)
+      surface.label(words, middle, Math.max(20, (py - y) * zoom), 15)
     }
     for (const way of land.ways) {
       const sign = land.things.find(
@@ -1300,10 +1288,9 @@ export class Game {
     const angle = Math.atan2(hint.y - me.y, hint.x - me.x)
     const [dx, dy] = [Math.cos(angle), Math.sin(angle)]
     // As far that way as fits, clear of the buttons
-    const [top, bottom] = [surface.above + 150, surface.height - surface.below - 150]
     const room = Math.min(
       dx > 0 ? (surface.width - 34 - mx) / dx : (34 - mx) / dx,
-      dy > 0 ? (bottom - my) / dy : (top - my) / dy,
+      dy > 0 ? (surface.height - 150 - my) / dy : (150 - my) / dy,
     )
     const [x, y] = [mx + dx * Math.max(60, room), my + dy * Math.max(60, room)]
     c.save()

@@ -16,6 +16,8 @@ export type Asked = 'session' | 'backup' | 'restore' | 'delete' | 'board'
 
 /** The most that a browser will still send once its page has closed */
 const LAST_WORDS = 60_000
+/** A bad connection can say nothing at all, and nobody has to sign in to play what's here */
+const PATIENCE = 10_000
 
 /**
  * Our own server, with a session that lives only as long as this page. The provider says who's
@@ -33,6 +35,7 @@ export function createApi(
     try {
       response = await send(`/api/${name}`, {
         method: 'POST',
+        signal: name === 'session' ? AbortSignal.timeout(PATIENCE) : null,
         // So that a last backup still arrives if the page is closing
         keepalive: name === 'backup' && (packed?.size ?? text.length) < LAST_WORDS,
         headers: {
