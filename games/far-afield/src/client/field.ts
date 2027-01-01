@@ -5,12 +5,13 @@ import type { Note } from '../play/nature.ts'
 import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
-import type { Land } from '../world/land.ts'
+import { type Land, type Thing, TILE } from '../world/land.ts'
 import type { Weather } from '../world/weather.ts'
 import type { Context } from './context.ts'
 import type { Answer } from './home.ts'
 import { animalItem, clumpItems, type Item, type Scene, type View } from './scene.ts'
 import { isCalm } from './settings.ts'
+import { closeTo, drawBadge, drawBird, drawSplash, highOf, NEAR, NEEDS, rustle } from './signs.ts'
 import { play } from './sound.ts'
 
 /** What gives each kind of spot away, for the arrow at the edge of the screen */
@@ -74,6 +75,8 @@ export class Field {
   /** The spot where a quest's animal is */
   lead: number | undefined
   readonly spots: Spot[]
+  /** The tree at each spot that's in one */
+  private readonly trees = new Map<number, Thing>()
   private until = 0
   /** What's at spots they haven't reached yet. It's true until everything moves on */
   private told = new Map<number, Told>()
@@ -96,6 +99,13 @@ export class Field {
     this.where = where
     this.land = land
     this.spots = spotsOn(where, land)
+    const tileOf = ({ x, y }: { x: number; y: number }) =>
+      Math.floor(y / TILE) * land.size + Math.floor(x / TILE)
+    const trees = new Map(land.things.map((each) => [tileOf(each), each]))
+    for (const spot of this.spots) {
+      const tree = trees.get(tileOf(spot))
+      if (tree && (spot.kind === 'tree' || spot.kind === 'song')) this.trees.set(spot.i, tree)
+    }
     if (signs) this.show(signs)
     else void this.load()
   }
@@ -130,6 +140,23 @@ export class Field {
     const animal = told && this.animal(told.animal)
     if (animal) sign.sight = sightOf(animal.cm, sign.spot.kind)
     return sign.sight ?? FURTHEST
+  }
+
+  /** Whether there's anything to find at a spot now */
+  isLive({ i, kind }: Spot): boolean {
+    return isWater(kind) || this.signs.has(i)
+  }
+
+  /** Whether they own what it takes to find what's at a kind of spot */
+  isAble(kind: SpotKind): boolean {
+    const needs = NEEDS[kind]?.kit
+    return !needs || this.context.me.kit.some((id) => id === needs || id.endsWith(`-${needs}`))
+  }
+
+  /** What to say about the nearest badge they can see, if they haven't the kit for it */
+  lacking(me: { x: number; y: number }): string {
+    const near = this.nearest(me, (kind) => !this.isAble(kind))
+    return (near && near.away < NEAR && NEEDS[near.spot.kind]?.words) || ''
   }
 
   private recent = ({ since }: Group) => performance.now() - since < 60_000
@@ -171,7 +198,10 @@ export class Field {
     if (now - this.noticedAt < 3500) return
     const away = ({ x, y }: Spot) => Math.hypot(x - me.x, y - me.y)
     const [sign] = [...this.signs.values()]
-      .filter(({ spot, asked, noticed }) => !asked && !noticed && away(spot) < 640)
+      .filter(
+        ({ spot, asked, noticed }) =>
+          !asked && !noticed && this.isAble(spot.kind) && away(spot) < 640,
+      )
       .sort((a, b) => away(a.spot) - away(b.spot))
     if (!sign) return
     sign.noticed = true
@@ -268,7 +298,7 @@ export class Field {
     play('found')
     const known = this.context.me.best[animal.id]
     this.context.log.add(
-      `Found: ${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`,
+      `${isSong(spot.kind) ? 'Spotted' : 'Found'}: ${nameOf(animal, members.length)}${known ? '' : '. New to you!'}`,
       'found',
     )
     return group
@@ -338,8 +368,7 @@ export class Field {
     for (const spot of this.spots) {
       if (spot.kind !== 'grass' && spot.kind !== 'flowers') continue
       const busy = this.signs.has(spot.i)
-      const sway =
-        busy && !this.calm ? Math.sin(now / 90) * 0.13 * Math.max(0, Math.sin(now / 700)) : 0
+      const sway = busy && !this.calm ? rustle(now, spot.i) * 0.13 : 0
       if (spot.kind === 'grass') {
         list.push(
           ...clumpItems(scene, 'grass', spot, spot.i % 3, spot.x - 26, spot.y - 10, sway),
@@ -351,6 +380,14 @@ export class Field {
     }
     for (const group of this.groups) list.push(...this.itemsOf(group, now))
     return list
+  }
+
+  /** How far each tree with something in it shakes, from −1 to 1 */
+  shakes(now: number): Map<object, number> {
+    const all = new Map<object, number>()
+    if (!this.calm)
+      for (const [i, tree] of this.trees) if (this.signs.has(i)) all.set(tree, rustle(now, i))
+    return all
   }
 
   private itemsOf(group: Group, now: number): Item[] {
@@ -378,9 +415,8 @@ export class Field {
     })
   }
 
-  /** Signs that lie flat: tracks, and rings on the water */
+  /** Signs that lie flat: tracks, and splashes on the water */
   drawFlat(context: CanvasRenderingContext2D, scene: Scene, now: number) {
-    const t = this.calm ? 0.5 : (now % 1800) / 1800
     for (const { spot } of this.signs.values()) {
       const { kind, x, y } = spot
       if (kind === 'open' || kind === 'water' || kind === 'town') {
@@ -400,49 +436,13 @@ export class Field {
         context.globalAlpha = 1
       }
     }
-    context.lineWidth = 2.4
-    context.strokeStyle = scene.palette.waterL ?? '#bcdde2'
-    const rod = this.has('rod')
+    const colour = '#dcf0f3'
     for (const spot of this.spots) {
-      const { kind, x, y } = spot
-      const splash = (kind === 'inshore' || kind === 'offshore') && this.signs.has(spot.i)
-      if (!isWater(kind) && !splash) continue
-      for (const late of [0, 0.5]) {
-        const ring = (t + late + spot.i * 0.13) % 1
-        const [bold, wide] = rod || splash ? [0.9, 26] : [0.6, 20]
-        context.globalAlpha = (1 - ring) * bold
-        context.beginPath()
-        context.ellipse(x, y, 6 + ring * wide, 3 + (ring * wide) / 2, 0, 0, 7)
-        context.stroke()
-      }
-      if (kind === 'river' || kind === 'surf')
-        this.drawFish(context, x, y, now + spot.i * 900, rod ? 0.9 : 0.6)
+      const { kind, x, y, i } = spot
+      const sea = kind === 'inshore' || kind === 'offshore'
+      if ((!isWater(kind) && !sea) || !this.isLive(spot)) continue
+      drawSplash(context, x, y, { now: this.calm ? undefined : now, i, fish: !sea, colour })
     }
-    context.globalAlpha = 1
-  }
-
-  /** A fish that jumps now and then, so that ripples aren't mistaken for rain */
-  private drawFish(
-    context: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    now: number,
-    bold: number,
-  ) {
-    const t = this.calm ? 0.5 : (now % 4200) / 700
-    if (t > 1) return
-    context.save()
-    context.globalAlpha = bold
-    context.translate(x - 16 + t * 32, y - Math.sin(t * Math.PI) * 24)
-    context.rotate((t - 0.5) * 2)
-    context.fillStyle = '#6b8796'
-    context.beginPath()
-    context.ellipse(0, 0, 8, 3, 0, 0, 7)
-    context.moveTo(-7, 0)
-    context.lineTo(-13, -4)
-    context.lineTo(-13, 4)
-    context.fill()
-    context.restore()
   }
 
   /** Seeds and leaves on the wind, so that its way can be seen as well as read */
@@ -476,114 +476,36 @@ export class Field {
     context.globalAlpha = 1
   }
 
-  /** Whether they own what it takes to follow a sign. Those they can't follow yet are a bit fainter. */
-  private has(what: 'binoculars' | 'rod') {
-    return this.context.me.kit.some((id) => id === what || id.endsWith(`-${what}`))
+  /** Where the badge over a spot goes, so that it can be drawn and pressed */
+  badgeAt({ kind, x, y, i }: Spot, now: number): Point {
+    const bob = this.calm ? 0 : Math.sin(now / 600 + i) * 2.5
+    return [x, y - highOf(kind) + bob]
   }
 
-  /** Where the note over a singing bird goes, so that it can be drawn and pressed */
-  noteAt({ kind, x, y }: Spot, now: number): Point {
-    const bob = this.calm ? 0 : Math.sin(now / 420 + x) * 4
-    return [x, y - (kind === 'song' ? 150 : 58) + bob]
-  }
-
-  /** A small bird, too far off to name, and a note over it that's hard to miss */
-  private drawSinger(context: CanvasRenderingContext2D, spot: Spot, now: number) {
-    const wanted = spot.i === this.lead
-    const [bold, size] = wanted || this.has('binoculars') ? [1, 1] : [0.72, 0.8]
-    const beat = this.calm ? 0.4 : ((now + spot.i * 370) % 1500) / 1500
-    // It hops, and looks the other way now and then
-    const turn = Math.floor(now / 2300 + spot.i) % 3 ? 1 : -1
-    const hop = this.calm
-      ? 0
-      : Math.max(0, Math.sin(now / 160 + spot.i)) * (now % 2300 < 500 ? 5 : 0)
-    context.save()
-    context.globalAlpha = bold
-    context.translate(spot.x, spot.y - (spot.kind === 'song' ? 88 : 4) - hop)
-    context.scale(turn, 1)
-    context.fillStyle = '#23302b'
-    context.strokeStyle = '#fffdf7'
-    context.lineWidth = 3
-    context.lineJoin = 'round'
-    context.beginPath()
-    context.moveTo(17, -15)
-    context.lineTo(11, -19)
-    context.quadraticCurveTo(4, -23, 0, -14)
-    context.lineTo(-17, -3)
-    context.lineTo(-8, -3)
-    context.quadraticCurveTo(6, 3, 11, -12)
-    context.closePath()
-    context.stroke()
-    context.fill()
-    context.restore()
-
-    context.save()
-    context.translate(...this.noteAt(spot, now))
-    context.scale(size, size)
-    const [x, y] = [0, 0]
-    context.globalAlpha = (1 - beat) * 0.8 * bold
-    context.strokeStyle = wanted ? '#ff8a4c' : '#ffd45e'
-    context.lineWidth = 3
-    context.beginPath()
-    context.arc(x, y, 18 + beat * 20, 0, 7)
-    context.stroke()
-    context.globalAlpha = bold
-    context.fillStyle = wanted ? '#ff8a4c' : '#ffd45e'
-    context.strokeStyle = '#23302b'
-    context.beginPath()
-    context.arc(x, y, 18, 0, 7)
-    context.moveTo(x - 6, y + 16)
-    context.lineTo(x, y + 27)
-    context.lineTo(x + 6, y + 16)
-    context.stroke()
-    context.fill()
-    // Two notes joined by a bar, drawn because not every computer's font has them
-    context.fillStyle = '#23302b'
-    context.beginPath()
-    context.ellipse(x - 6, y + 7, 4, 3, -0.4, 0, 7)
-    context.ellipse(x + 5, y + 5, 4, 3, -0.4, 0, 7)
-    context.fill()
-    context.lineWidth = 2.4
-    context.beginPath()
-    context.moveTo(x - 2.6, y + 6)
-    context.lineTo(x - 2.6, y - 8)
-    context.lineTo(x + 8.4, y - 10)
-    context.lineTo(x + 8.4, y + 4)
-    context.stroke()
-    context.restore()
-  }
-
-  /** Signs in the air: rustling, birdsong, and how frightened each animal is */
-  drawOver(context: CanvasRenderingContext2D, view: View, now: number) {
-    const beat = this.calm ? 0.6 : (now % 1200) / 1200
+  /**
+   * Signs in the air: a badge over each thing to find that's near enough, and how frightened each
+   * animal is. Through binoculars, the birds that are singing can be seen too.
+   */
+  drawOver(
+    context: CanvasRenderingContext2D,
+    view: View,
+    now: number,
+    me: { x: number; y: number },
+    looking = false,
+  ) {
     context.lineCap = 'round'
-    for (const { spot } of this.signs.values()) {
-      const { kind, x, y } = spot
-      if (x < view.x - 80 || x > view.x + view.wide + 80) continue
-      if (isWater(kind)) continue
-      const wanted = spot.i === this.lead
-      if (isSong(kind)) this.drawSinger(context, spot, now)
-      else {
-        const high = kind === 'tree' ? 46 : kind === 'grass' ? 58 : 34
-        context.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(beat * Math.PI))
-        for (const [colour, width] of [
-          ['#23302b', 6],
-          [wanted ? '#ff8a4c' : '#ffd45e', 3.4],
-        ] as const) {
-          context.strokeStyle = colour
-          context.lineWidth = width
-          context.beginPath()
-          for (const [dx, dy] of [
-            [-13, -9],
-            [0, -15],
-            [13, -9],
-          ] as const) {
-            context.moveTo(x + dx * 0.7, y - high + dy * 0.5)
-            context.lineTo(x + dx * 1.35, y - high + dy * 1.35)
-          }
-          context.stroke()
-        }
+    for (const spot of this.spots) {
+      const { kind, x, y, i } = spot
+      if (x < view.x - 80 || x > view.x + view.wide + 80 || !this.isLive(spot)) continue
+      if (kind === 'shore' || (kind === 'song' && looking)) {
+        const still = this.calm ? undefined : now
+        drawBird(context, x, y - (kind === 'song' ? 88 : 4), { now: still, i, outlined: looking })
       }
+      drawBadge(context, kind, ...this.badgeAt(spot, now), {
+        shown: closeTo(Math.hypot(x - me.x, y - me.y), looking ? 2 * NEAR : NEAR),
+        able: this.isAble(kind),
+        wanted: i === this.lead,
+      })
     }
     for (const { members, fear, fled, animal } of this.groups) {
       if (fled || fear < 0.15) continue
@@ -608,7 +530,6 @@ export class Field {
     me: { x: number; y: number },
     view: View,
   ): { text: string; x: number; y: number } | undefined {
-    const [binoculars, rod] = [this.has('binoculars'), this.has('rod')]
     const inside = ({ x, y }: Spot) =>
       x > view.x + 30 &&
       x < view.x + view.wide - 30 &&
@@ -617,7 +538,7 @@ export class Field {
     if (this.groups.some(({ fled }) => !fled)) return
     const near = [...this.signs.values()]
       .map(({ spot }) => spot)
-      .filter(({ kind }) => (!isSong(kind) || binoculars) && (!isWater(kind) || rod))
+      .filter((spot) => this.isLive(spot) && this.isAble(spot.kind))
       .sort(
         (a, b) =>
           Number(b.i === this.lead) - Number(a.i === this.lead) ||
@@ -632,12 +553,12 @@ export class Field {
     }
   }
 
-  /** The nearest spot of some kinds, and how far it is */
-  nearest(me: { x: number; y: number }, test: (kind: SpotKind) => boolean, busy: boolean) {
+  /** The nearest spot of some kinds with anything to find, and how far it is */
+  nearest(me: { x: number; y: number }, test: (kind: SpotKind) => boolean) {
     let best: Spot | undefined
     let least = Infinity
     for (const spot of this.spots) {
-      if (!test(spot.kind) || (busy && !this.signs.has(spot.i))) continue
+      if (!test(spot.kind) || !this.isLive(spot)) continue
       const away = Math.hypot(spot.x - me.x, spot.y - me.y)
       if (away < least) [best, least] = [spot, away]
     }
