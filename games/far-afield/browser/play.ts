@@ -749,6 +749,10 @@ try {
     })
     // A button does what it said when they pressed it, even if an animal turns up under their finger
     if (loud) {
+      // Without binoculars, so that no bird comes before the water
+      await skip((save) => {
+        save.kit = save.kit.filter((id) => id !== 'binoculars')
+      })
       await aside.evaluate(() => localStorage.setItem('hold', 'yes'))
       await standBy('GB-ENG-07', 'river', [loud[0]], loud[1])
       await page.waitForTimeout(900)
@@ -761,6 +765,7 @@ try {
       await page.mouse.up()
       await game.getByText('Waiting for a bite').waitFor()
       await tap('d')
+      await skip((save) => save.kit.push('binoculars'))
     }
   })
 
