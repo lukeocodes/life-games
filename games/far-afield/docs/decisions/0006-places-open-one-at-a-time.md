@@ -1,0 +1,48 @@
+---
+
+status: accepted
+date: 2027-01-01
+decision-makers: Luke Oliff
+---
+
+# Draw the whole world, and open places one at a time
+
+## Context and Problem Statement
+
+The world has 249 places, and each needs animals, plants, music, towns and checking before it's worth visiting. What does a player see of the rest meanwhile?
+
+## Decision Drivers
+
+- The first release is a working UK and Kenya, and more comes in phases (Luke, 2026-12-31).
+- The world map should still look like the world.
+- Nobody should learn what's coming by reading the page's files.
+
+## Considered Options
+
+- Show every place, and open them one by one
+
+No other option was written down.
+
+## Decision Outcome
+
+Chosen option: "Show every place, and open them one by one", because Luke asked for the UK and Kenya first, with the rest drawn but greyed out so people can't zoom in on what isn't released (Luke, 2026-12-30).
+
+- `released` in [`places.csv`](../../seeds/base/places.csv) says what's open. Today that's the UK, with 53 maps, and Kenya, with 19. There are 7 towns and 13 areas of sea.
+- A locked place is grey on the globe. The build leaves the names of its maps and towns out of the page's files. They're in the repository for anyone to read, because it's public.
+- All 249 already have maps, towns and animals in the seeds, mostly as drafts.
+- `world.py` finds a country's areas by itself. For more of them, and real ones, they're chosen by hand in a file such as [`tools/world/areas/GB.csv`](../../tools/world/areas/GB.csv), as the UK's 53 were ([#52](https://github.com/lukeocodes/life-games/pull/52)). That came from Luke wanting more of the UK's landscapes while keeping maps procedural (Luke, 2027-01-01).
+- Opening a place also means music for it ([0027](0027-make-every-sound-in-the-browser.md)), what lives and grows there, articles and views. The steps are in [`seeds/README.md`](../../seeds/README.md).
+
+### Consequences
+
+- Good, because each opening can be finished and checked by itself.
+- Good, because the same tools and tests work for the next one.
+- Bad, because a mostly grey globe shows how much isn't there yet.
+
+### Confirmation
+
+[`src/seeds/seeds.test.ts`](../../src/seeds/seeds.test.ts) checks that only the UK and Kenya are open, that a locked place sends nothing but its outline, and that everything open has all its parts.
+
+## Still open
+
+- Which place opens next isn't written down anywhere.
