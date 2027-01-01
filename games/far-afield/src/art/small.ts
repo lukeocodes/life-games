@@ -1,3 +1,5 @@
+import { faceOf, finOf, flank, gill, paler, tailFin } from './fins.ts'
+import { solid } from './limbs.ts'
 import type { Look } from './look.ts'
 import {
   body,
@@ -823,198 +825,79 @@ export function turtle(
   ]
 }
 
-/** Every fish faces right, lying along 0. Its colours are back, side and fins. */
+/** Carp, roach, herring and other plain fish. It faces right, lying along 0. */
 export function fish(look: Look, [back = '#567', side = '#dde', fin = '#789']: string[]): Mark[] {
-  const long = look.has('long') ? 230 : look.has('slim') ? 200 : look.has('deep') ? 150 : 180
-  const deep = look.has('long')
-    ? 40
-    : look.has('slim')
-      ? 42
-      : look.has('deep')
-        ? 82
-        : look.has('fat')
-          ? 66
-          : 56
-  const nose = long
-  const half = deep / 2
-  const outline = curve([
-    [18, -4],
-    [long * 0.3, -half * 0.76],
-    [long * 0.6, -half],
-    [long * 0.86, -half * (look.has('hump') ? 0.98 : 0.7)],
-    [nose, look.has('flat-head') ? 0 : -3],
-    [nose - 3, 5],
-    [long * 0.84, half * 0.66],
-    [long * 0.58, half],
-    [long * 0.3, half * 0.7],
-    [18, 5],
-  ])
-  const on: Mark[] = [
-    fill(
-      curve([
-        [0, 2],
-        [long * 0.4, -half * 0.18],
-        [long * 0.8, -half * 0.12],
-        [long + 8, 2],
-        [long, half + 12],
-        [0, half + 12],
-      ]),
-      side,
-    ),
-  ]
-  const roll = dice(long + deep)
-  const dark = shade(back, -0.4)
-  if (look.has('spots')) {
-    for (let i = 0; i < 46; i++)
-      on.push(
-        dot(
-          26 + roll() * (long - 60),
-          -half + roll() * half * 1.5,
-          1.7 + roll() * 2,
-          fin === '#fff' ? fin : dark,
-        ),
-      )
-  }
-  if (look.has('bars'))
-    for (let x = long * 0.26; x < long * 0.82; x += long * 0.095)
-      on.push(
-        line(
-          `M${x} ${-half - 4}q5 ${half} -1 ${half * 1.55}`,
-          look.has('spiny') && look.has('big-fin') ? side : dark,
-          long * 0.034,
-        ),
-      )
-  if (look.has('stripes'))
-    for (const y of [-0.5, -0.16, 0.18, 0.5])
-      on.push(
-        line(
-          `M20 ${y * half * 0.7}Q${long * 0.5} ${y * half * 1.4} ${long * 0.86} ${y * half}`,
+  const [deep, slim, jaw] = [look.has('deep'), look.has('slim'), look.has('jaw')]
+  const half = deep ? 42 : slim ? 22 : 30
+  const along = look.has('long-fin')
+  return [
+    deep ? tailFin('fork', 18, 34, 32, fin) : tailFin('fork', 16, 36, slim ? 25 : 29, fin),
+    along
+      ? finOf(
           fin,
-          3.4,
+          [
+            [40, -half * 0.5],
+            [44, -half * 0.5 - 14],
+            [76, -half - 11],
+            [104, -half - 19, 'c'],
+            [124, -half * 0.84],
+          ],
+          `M58 ${-half * 0.7}L54 ${-half * 0.7 - 14}M76 ${-half}L73 ${-half - 9}M94 ${-half}L92 ${-half - 15}`,
+        )
+      : finOf(
+          fin,
+          [
+            [72, -half * 0.86],
+            [76, -half - 20, 'c'],
+            [92, -half - 9],
+            [108, -half * 0.9],
+          ],
+          `M84 ${-half}L82 ${-half - 13}M94 ${-half}L90 ${-half - 9}`,
         ),
-      )
-  if (look.has('band')) on.push(line(`M16 0Q${long * 0.5} -5 ${long} 0`, fin, half * 0.36))
-  if (look.has('zigzag'))
-    for (let x = long * 0.24; x < long * 0.8; x += 13)
-      on.push(line(`M${x} ${-half - 2}q-5 7 1 11q5 4 0 10`, dark, 3))
-  if (look.has('scales')) {
-    let scales = ''
-    for (let y = -half; y < half; y += 11)
-      for (let x = 24 + ((y / 11) % 2) * 6; x < long * 0.76; x += 13)
-        scales += `M${x} ${y}q7 5 0 11`
-    on.push(line(scales, shade(back, -0.2), 1.4))
-  }
-  const big = look.has('big-fin') ? 1.9 : 1
-  const spines: Mark[] = []
-  if (look.has('sail'))
-    spines.push(
-      body(
-        curve([
-          [long * 0.24, -half * 0.6],
-          [long * 0.36, -half - 66],
-          [long * 0.66, -half - 62],
-          [long * 0.8, -half * 0.6],
-        ]),
-        fin,
-        shade(fin, -0.25),
-        -1,
-        -3,
-      ),
-    )
-  else if (look.has('spiny')) {
-    let d = `M${long * 0.3} ${-half * 0.5}`
-    for (let i = 0; i <= 7; i++)
-      d += `L${long * (0.32 + i * 0.06)} ${-half - 15 * big + (i % 2) * 8}`
-    spines.push(fill(`${d}L${long * 0.8} ${-half * 0.5}Z`, fin))
-  } else
-    spines.push(
-      fill(
-        curve([
-          [long * 0.38, -half * 0.7],
-          [long * 0.44, -half - 17 * big, 'c'],
-          [long * 0.62, -half * 0.8],
-        ]),
-        fin,
-      ),
-    )
-  const marks: Mark[] = [
-    body(
-      look.has('tuna') || look.has('spear') || look.has('sail')
-        ? curve([
-            [20, 0],
-            [2, -18],
-            [-24, -36, 'c'],
-            [-8, 0],
-            [-24, 36, 'c'],
-            [2, 18],
-          ])
-        : curve([
-            [24, 0],
-            [-6, -26 * Math.min(1.3, big), 'c'],
-            [-14, -18],
-            [-4, 0],
-            [-14, 18],
-            [-6, 26 * Math.min(1.3, big), 'c'],
-          ]),
-      fin,
-      shade(fin, -0.25),
-      -1,
-      -2,
-    ),
-    ...spines,
-    fill(
-      curve([
-        [long * 0.3, half * 0.5],
-        [long * 0.36, half + 13 * big, 'c'],
-        [long * 0.5, half * 0.7],
-      ]),
-      fin,
-    ),
-    ...(look.has('spear')
-      ? [
-          fill(
-            limb([
-              [nose - 8, -1, 9],
-              [nose + 30, -4, 4],
-              [nose + 74, -7, 1],
-            ]),
-            back,
-          ),
-        ]
+    finOf(fin, [
+      [38, half * 0.5],
+      [32, half + 11, 'c'],
+      [48, half + 5],
+      [66, half * 0.8],
+    ]),
+    finOf(fin, [
+      [92, half * 0.9],
+      [80, half + 17, 'c'],
+      [112, half * 0.9],
+    ]),
+    ...(look.has('barbels')
+      ? [line('M176 9q6 9 1 18M168 11q3 9 -4 16', shade(back, -0.2), 2.6)]
       : []),
-    ...(look.has('trunk')
-      ? [
-          fill(
-            limb([
-              [nose - 10, 0, 15],
-              [nose + 12, 8, 9],
-              [nose + 24, 18, 5],
-            ]),
-            back,
-          ),
-        ]
-      : []),
-    body(outline, back, shade(back, -0.25), 0, -3, on),
-    fill(
+    solid(
       curve([
-        [long * 0.7, half * 0.24],
-        [long * 0.55, half * 0.62],
-        [long * 0.52, half * 0.34],
+        [12, -7],
+        [48, -half * 0.72],
+        [96, -half],
+        [142, -half * 0.78],
+        [172, -half * 0.3],
+        [186, 0],
+        [176, 9],
+        [142, half * 0.7],
+        [96, half * 0.96],
+        [48, half * 0.66],
+        [12, 7],
       ]),
-      fin,
+      back,
+      [0, -3],
+      [
+        paler(side, 0, 192, -2),
+        ...flank(look, [28, 138], half, shade(back, -0.4), jaw ? shade(back, -0.5) : fin),
+      ],
     ),
-    line(`M${long * 0.8} ${-half * 0.5}q-9 ${half * 0.5} 0 ${half}`, shade(back, -0.25), 2.4),
-    dot(long * 0.89, -half * 0.2, 5.4, GLINT),
-    dot(long * 0.892, -half * 0.2, 3.2, INK),
-    line(
-      `M${nose - 3} ${look.has('jaw') ? 5 : 3}l-${look.has('jaw') ? 26 : 12} ${look.has('jaw') ? 5 : 3}`,
-      shade(back, -0.4),
-      2,
-    ),
+    finOf(fin, [
+      [138, half * 0.3],
+      [112, half * 0.56 + 3],
+      [112, half * 0.24],
+    ]),
+    gill(144, -half * 0.52, half * 0.52, back),
+    ...(jaw ? [line('M184 4L164 9M182 2v6M177 3v6M172 5v6', GLINT, 2.4)] : []),
+    ...faceOf([161, -half * 0.22 - 1], 5.4, [185, 3], jaw ? [22, 7] : [10, 4], back),
   ]
-  if (look.has('barbels'))
-    marks.push(line(`M${nose - 6} 6q8 10 2 20M${nose - 14} 9q4 10 -4 18`, shade(back, -0.2), 2.4))
-  return marks
 }
 
 export const eel = (
@@ -1139,10 +1022,6 @@ export function shark(look: Look, [back = '#678', side = '#dde', fin = '#567']: 
       side,
     ),
   ]
-  const roll = dice(77)
-  if (look.has('spots'))
-    for (let i = 0; i < 60; i++)
-      on.push(dot(20 + roll() * (long - 40), -28 + roll() * 34, 1.8 + roll() * 1.6, fin))
   const blade = (joints: Joint[]): Mark[] => {
     const [[x, y] = [0, 0]] = joints.slice(-1)
     return [
@@ -1194,22 +1073,7 @@ export function shark(look: Look, [back = '#678', side = '#dde', fin = '#567']: 
       [long * 0.58, 34, 14],
       [long * 0.5, 48, 3],
     ]),
-    ...(look.has('hammer')
-      ? [
-          body(
-            limb([
-              [long - 4, -26, 13],
-              [long + 2, 0, 17],
-              [long - 4, 26, 13],
-            ]),
-            back,
-            shade(back, -0.25),
-            -1,
-            -2,
-          ),
-          dot(long - 2, -29, 3.6, INK),
-        ]
-      : [dot(long * 0.9, -7, 3.6, INK)]),
+    dot(long * 0.9, -7, 3.6, INK),
     line(
       `M${long * 0.76} -10v16M${long * 0.79} -10v16M${long * 0.73} -10v16`,
       shade(back, -0.35),
@@ -1247,8 +1111,13 @@ export function ray(look: Look, [back = '#a86', side = '#dba', dark = '#754']: s
         side,
       ),
     )
+  const round = look.has('round')
+  if (look.has('thorns'))
+    on.push(line('M24 0h.1M40 0h.1M56 0h.1M72 0h.1M88 0h.1', shade(back, 0.45), 5))
   return [
-    line('M20 0Q-40 8 -96 -6', back, 5),
+    line('M20 0Q-40 8 -96 -6', back, round || manta ? 4 : 8),
+    // Two little fins near the end of a skate's tail
+    ...(round || manta ? [] : [fill('M-58 2l-10 -14l20 9zM-78 -1l-9 -13l19 9z', back)]),
     ...(manta ? [line('M134 -16l24 -5M134 16l24 5', back, 10)] : []),
     body(
       manta
@@ -1263,16 +1132,29 @@ export function ray(look: Look, [back = '#a86', side = '#dba', dark = '#754']: s
             [54, 96, 'c'],
             [50, 34],
           ])
-        : curve([
-            [14, 0],
-            [44, -44],
-            [80, -66],
-            [118, -34],
-            [150, 0],
-            [118, 34],
-            [80, 66],
-            [44, 44],
-          ]),
+        : round
+          ? curve([
+              [12, 0],
+              [30, -40],
+              [70, -62],
+              [112, -48],
+              [138, -14],
+              [146, 0],
+              [138, 14],
+              [112, 48],
+              [70, 62],
+              [30, 40],
+            ])
+          : curve([
+              [14, 0],
+              [44, -44],
+              [80, -66],
+              [118, -34],
+              [150, 0],
+              [118, 34],
+              [80, 66],
+              [44, 44],
+            ]),
       back,
       shade(back, -0.25),
       -3,
