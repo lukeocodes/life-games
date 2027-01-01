@@ -8,8 +8,9 @@ import { play } from './sound.ts'
 const REEL = 900
 
 /**
- * Someone at the water's edge with a line out. They cast, and in a few seconds a fish comes up by
- * itself: finding out which one is the point, and then photographing it.
+ * Someone at the water's edge with a line out. They cast, and wait. Nobody can tell how long it'll
+ * be, or whether anything will bite. If it does it comes up by itself: finding out which one is the
+ * point, and then photographing it.
  */
 export class Fishing {
   readonly spot: Spot
@@ -18,6 +19,7 @@ export class Fishing {
   private readonly done: (caught?: Answer<'land'>) => void
   private state: 'casting' | 'waiting' | 'reeling' | 'landing' | 'over' = 'casting'
   private note: Hooked | undefined
+  private hooked = false
   private since = 0
   private until = 0
 
@@ -38,12 +40,18 @@ export class Fishing {
     const { spot, me } = this
     const cast = await this.context.act('cast', { spot: spot.i, x: me.x, y: me.y })
     if (this.state === 'over') return
-    if (!cast) return this.stop()
+    if (!cast) return this.end()
     this.note = cast.note
+    this.hooked = cast.hooked
     play('splash')
-    this.context.say('Your line’s in the water')
+    this.log('You cast your line')
     this.state = 'waiting'
-    this.until = performance.now() + cast.bite
+    this.until = performance.now() + cast.wait
+  }
+
+  /** One line in the feed, which says how it's going */
+  private log(text: string) {
+    this.context.log.add(text, 'state', { about: 'cast' })
   }
 
   get words() {
@@ -54,21 +62,30 @@ export class Fishing {
 
   private async land() {
     const caught = await this.context.act('land', { note: this.note })
-    this.stop(caught)
+    this.end(caught)
   }
 
-  stop(caught?: Answer<'land'>) {
+  /** Put the rod away before anything's come of it */
+  stop() {
+    if (this.state === 'waiting') this.log('You reeled your line in')
+    this.end()
+  }
+
+  private end(caught?: Answer<'land'>) {
     if (this.state === 'over') return
     this.state = 'over'
     this.done(caught)
   }
 
   step(now: number) {
-    if (this.state === 'waiting' && now > this.until) {
+    if (this.state === 'waiting' && now > this.until && !this.hooked) {
+      this.log('Nothing took the bait. Cast again, or try somewhere else')
+      this.end()
+    } else if (this.state === 'waiting' && now > this.until) {
       this.state = 'reeling'
       this.since = now
       play('bite')
-      this.context.say('You’ve got one!')
+      this.log('You’ve got one!')
     } else if (this.state === 'reeling' && now > this.since + REEL) {
       this.state = 'landing'
       play('splash')

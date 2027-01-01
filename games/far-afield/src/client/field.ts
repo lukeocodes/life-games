@@ -132,6 +132,11 @@ export class Field {
     return sign.sight ?? FURTHEST
   }
 
+  /** They've caught everything at a spot, so there's nothing to show for it. */
+  fishedOut({ i }: Spot) {
+    this.signs.delete(i)
+  }
+
   private recent = ({ since }: Group) => performance.now() - since < 60_000
 
   /** Move time on. `speed` is how fast they're moving, from 0. */

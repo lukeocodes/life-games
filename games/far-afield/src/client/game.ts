@@ -690,7 +690,11 @@ export class Game {
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
     this.fishing = new Fishing(this.context, this.me, near.spot, (caught) => {
       this.fishing = undefined
-      if (caught) this.holdUp(caught)
+      if (!caught) return
+      this.holdUp(caught)
+      if (!caught.last) return
+      this.field.fishedOut(near.spot)
+      this.context.log.add('That was the last fish here. There’ll be more in a couple of days')
     })
   }
 
