@@ -1160,6 +1160,24 @@ try {
     assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
+  await step('fades a panel when they walk up to it, and not before', async () => {
+    await page.setViewportSize({ width: 640, height: 360 })
+    for (const [name, x, y] of [
+      ['beside', 72, 72],
+      ['clear', 1272, 1272],
+    ] as const) {
+      await skip((save) => {
+        save.place = 'GB-ENG-T1'
+        save.spot = [x, y, 1]
+      })
+      await game.locator(name === 'beside' ? '.side.faint' : '.side:not(.faint)').waitFor()
+      await page.waitForTimeout(400)
+      await picture(`19-panels-${name}`)
+      assert.equal(await game.locator('.small.faint').count(), 0)
+    }
+    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
   await step('goes twice as fast on a bicycle', async () => {
     await skip((save) => {
       if (!save.kit.includes('bicycle')) save.kit.push('bicycle')

@@ -362,6 +362,10 @@ export function blocked(land: Land, x: number, y: number): boolean {
   return false
 }
 
+/** Which row or column of tiles is seen past the edge of the map, where it's the map again as in a mirror. */
+export const foldedTile = (n: number, size: number) =>
+  n < 0 ? -1 - n : n >= size ? 2 * size - 1 - n : n
+
 /** 1 for each tile of water that joins the edge of the map. */
 export function seaTiles({ size, wet }: Pick<Land, 'size' | 'wet'>): Uint8Array {
   const sea = new Uint8Array(size * size)

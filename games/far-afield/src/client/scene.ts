@@ -78,6 +78,8 @@ type Sprite = {
 type Kept = View & { canvas: HTMLCanvasElement; like: string; at: number }
 /** How far past the view the shadows of what stands still are kept */
 const SPARE = 70
+/** How far past the edge of the map anything's drawn: as far as its ground goes */
+const BEYOND = PIECE * TILE
 
 /** Draws any part of one map, at any time and any size: for walking, for a camera, or for the album. */
 export class Scene {
@@ -90,6 +92,9 @@ export class Scene {
   private readonly shadows = document.createElement('canvas')
   private readonly glow = document.createElement('canvas')
   private readonly things: Item[]
+  /** The same with what's past the edge too, made the first time someone walks here */
+  private wider: Item[] | undefined
+  private beyond = false
   private readonly lamps: Item[]
   /** The weather in the picture being drawn, if things in it can move */
   private wind: Weather | undefined
@@ -150,6 +155,24 @@ export class Scene {
   /** The weather somewhere on the map at a moment */
   weather = (moment: Moment): Weather => weatherAt(moment, this.where)
 
+  /** What's past the edge of the map: whatever grows inside it, as in a mirror, and nobody can go there. */
+  private past(): Item[] {
+    const long = this.land.size * TILE
+    const list: Item[] = []
+    for (const each of this.things) {
+      const { thing, x, y } = each
+      if (!thing || !(thing.plant || thing.kind === 'rock')) continue
+      // Out of the wind, because each thing that bends is drawn in several pieces
+      const { bends, ...still } = each
+      const across = [x, ...(x < BEYOND ? [-x] : x > long - BEYOND ? [2 * long - x] : [])]
+      const down = [y, ...(y < BEYOND ? [-y] : y > long - BEYOND ? [2 * long - y] : [])]
+      for (const x of across)
+        for (const y of down)
+          if (x !== each.x || y !== each.y) list.push({ ...still, x, y, thing: { ...thing, x, y } })
+    }
+    return list
+  }
+
   overhead = () => overhead(this.land, this.palette)
 
   draw(
@@ -170,6 +193,8 @@ export class Scene {
       weather?: boolean
       /** Leave out everything that moves */
       still?: boolean
+      /** Show what grows past the edge. It's never in a photo, where it could cover an animal */
+      beyond?: boolean
       /** Draw it as fast as possible, even if some of it's a moment behind */
       live?: boolean
       /** How much to draw. Anything that's kept is drawn in full */
@@ -187,9 +212,11 @@ export class Scene {
     // Cloud hides the sun, and what little shadow's left is faint
     const light = { ...sun, dark: sun.dark * (1 - 0.86 * (weather?.cloud ?? 0)) }
     this.live = options.live === true
+    this.beyond = options.beyond === true
     const { lamps, falling, banks } = this.quality
     this.lean = light
     this.drawPieces(context, view, dots)
+    if (this.beyond && this.where.kind === 'sea') this.drawFarWater(context, view)
     options.under?.()
     const items = this.inView(view, light, extra)
     if (light.dark > 0.01) this.drawShadows(context, view, dots, items, light)
@@ -266,13 +293,26 @@ export class Scene {
     context.restore()
   }
 
+  /** Nothing grows at sea to show where the map ends, so past its edge the water's darker. */
+  private drawFarWater(context: CanvasRenderingContext2D, { x, y, wide, tall }: View) {
+    const long = this.land.size * TILE
+    const [right, bottom] = [x + wide, y + tall]
+    if (x >= 0 && y >= 0 && right <= long && bottom <= long) return
+    context.fillStyle = 'rgb(8 20 48 / 0.4)'
+    context.beginPath()
+    context.rect(x, y, wide, tall)
+    context.rect(0, 0, long, long)
+    context.fill('evenodd')
+  }
+
   private drawPieces(context: CanvasRenderingContext2D, view: View, dots: number) {
     const { x, y, wide, tall } = view
     // Close up, the ground goes a little soft, as it would through a lens
     const sharp = Math.min(3, Math.round(dots * 64) / 64)
     const long = PIECE * TILE
     const last = this.land.size / PIECE - 1
-    const within = (n: number) => Math.max(0, Math.min(last, Math.floor(n / long)))
+    // One more all round, for a view that goes past the edge
+    const within = (n: number) => Math.max(-1, Math.min(last + 1, Math.floor(n / long)))
     const seed = hashOf(this.where.id)
     const { painted, snow } = this
     const { lush } = this.quality
@@ -418,7 +458,8 @@ export class Scene {
   private inView(view: View, { lean }: Light, extra: Item[]): Item[] {
     const [far, deep] = [Math.abs(lean[0]) * 230 + 190, Math.abs(lean[1]) * 230 + 40]
     const list: Item[] = [...extra]
-    for (const each of this.things) {
+    if (this.beyond) this.wider ??= [...this.things, ...this.past()].sort((a, b) => a.y - b.y)
+    for (const each of (this.beyond && this.wider) || this.things) {
       if (each.y < view.y - deep) continue
       if (each.y > view.y + view.tall + Math.max(deep, 270)) break
       if (each.x < view.x - far || each.x > view.x + view.wide + far) continue
@@ -471,7 +512,7 @@ export class Scene {
   ): Kept {
     const now = performance.now()
     const { painted, snow, kept } = this
-    const like = `${k},${light},${painted},${snow.top},${snow.side}`
+    const like = `${this.beyond},${k},${light},${painted},${snow.top},${snow.side}`
     const old = kept.get(name)
     if (
       old?.like === like &&

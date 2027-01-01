@@ -37,8 +37,9 @@ function plantAt(
   season: Season,
   kind: 'grass' | 'flower',
   where: LowPlace,
-  x: number,
-  y: number,
+  /** Which of the map's tiles it grows on, and where that's drawn, which can be past the edge */
+  [x, y]: Spot,
+  [left, top]: Spot,
   scale: number,
   full: number,
   ground?: string,
@@ -60,14 +61,15 @@ function plantAt(
   const size = scale * (0.85 + roll(seed + 82, x, y, 30) / 100)
   context.save()
   context.translate(
-    x * TILE + 6 + roll(seed + 83, x, y, 20),
-    y * TILE + 14 + roll(seed + 84, x, y, 16),
+    left * TILE + 6 + roll(seed + 83, x, y, 20),
+    top * TILE + 14 + roll(seed + 84, x, y, 16),
   )
   context.scale(size, size)
   paint(context, marks, colours)
   context.restore()
 }
 
+type Spot = readonly [x: number, y: number]
 type Tiles = Iterable<readonly [x: number, y: number, tile: number]>
 
 /** Grass and flowers on dry land, before the paths go over them */
@@ -96,11 +98,12 @@ export function drawLow(
       if (sea[(y + dy) * size + x + dx] && x + dx >= 0 && x + dx < size) return true
     return false
   }
-  for (const [x, y, tile] of tiles) {
+  for (const [left, top, tile] of tiles) {
+    const [x, y] = [tile % size, Math.trunc(tile / size)]
     if (land.path[tile] || land.paved?.[tile] || (wet[y * (size + 1) + x] ?? 0) > -16) continue
     const luck = roll(seed + 85, x, y, 100)
     const plant = (kind: 'grass' | 'flower', where: LowPlace, scale: number, full: number) =>
-      plantAt(context, land, seed, season, kind, where, x, y, scale, full, ground)
+      plantAt(context, land, seed, season, kind, where, [x, y], [left, top], scale, full, ground)
     if (luck < 22 && nearSea(x, y)) plant(luck < 15 ? 'grass' : 'flower', 'shore', 0.5, 0.6)
     else if (luck < 5) plant('grass', 'wild', 0.5, 0.45)
     else {
@@ -124,7 +127,8 @@ export function drawWaterside(
   const sea = seaOf(land)
   const depthAt = (x: number, y: number) =>
     ((wet[y * (size + 1) + x] ?? 0) + (wet[(y + 1) * (size + 1) + x + 1] ?? 0)) >> 1
-  for (const [x, y, tile] of tiles) {
+  for (const [left, top, tile] of tiles) {
+    const [x, y] = [tile % size, Math.trunc(tile / size)]
     const depth = depthAt(x, y)
     if (depth < -3 || sea[tile] || sea[tile + 1] || sea[tile + size]) continue
     let crossed = false
@@ -134,7 +138,7 @@ export function drawWaterside(
     const luck = roll(seed + 87, x, y, 100)
     const bed = roll(seed + 88, Math.trunc(x / 5), Math.trunc(y / 5), 100)
     const plant = (kind: 'grass' | 'flower', where: LowPlace, scale: number, full: number) =>
-      plantAt(context, land, seed, season, kind, where, x, y, scale, full)
+      plantAt(context, land, seed, season, kind, where, [x, y], [left, top], scale, full)
     if (depth < 5 && bed < 60 && luck < 60)
       plant(luck < 50 ? 'grass' : 'flower', 'water', 0.62, 0.6)
     else if (depth >= 5 && depth < 26 && bed > 66 && luck < 38)

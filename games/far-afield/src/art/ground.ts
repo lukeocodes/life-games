@@ -1,4 +1,4 @@
-import { type Land, TILE } from '../world/land.ts'
+import { foldedTile, type Land, TILE } from '../world/land.ts'
 import { at, roll } from '../world/random.ts'
 import { drawLow, drawWaterside } from './low.ts'
 import type { Season } from './palette.ts'
@@ -8,7 +8,10 @@ import type { Palette } from './pen.ts'
 export const PIECE = 16
 const STEP = 16
 
-/** Draw one square piece of ground. Everything here lies flat, so nothing on it has a shadow. */
+/**
+ * Draw one square piece of ground. Everything here lies flat, so nothing on it has a shadow. Past the
+ * edge of the map it's the map again, as in a mirror, for a view that goes over the edge.
+ */
 export function drawGround(
   context: CanvasRenderingContext2D,
   land: Land,
@@ -37,10 +40,15 @@ export function drawGround(
   layer(land.patches[0], 146, 'g1')
   layer(land.patches[1], 158, 'g3')
 
-  const { paved } = land
+  const { paved, size } = land
+  /** Streets go straight on past the edge, or a mirror would show a square with no buildings */
+  const isPaved = (x: number, y: number) => {
+    const keep = (n: number) => Math.max(0, Math.min(size - 1, n))
+    return paved?.[keep(y) * size + keep(x)]
+  }
   if (paved)
-    for (const [x, y, tile] of tilesIn(land, px, py, 0)) {
-      if (!paved[tile]) continue
+    for (const [x, y] of tilesIn(land, px, py, 0)) {
+      if (!isPaved(x, y)) continue
       context.fillStyle = colour('pave')
       context.fillRect(x * TILE, y * TILE, TILE + 0.6, TILE + 0.6)
       context.fillStyle = colour('paveL')
@@ -56,7 +64,7 @@ export function drawGround(
         ['down', 0, 1],
         ['up', 0, -1],
       ] as const)
-        if (!paved[(y + dy) * land.size + x + dx])
+        if (!isPaved(x + dx, y + dy))
           context.fillRect(x * TILE, side === 'down' ? (y + 1) * TILE - 5 : y * TILE, TILE + 0.6, 5)
     }
 
@@ -64,7 +72,7 @@ export function drawGround(
   const isBare = (x: number, y: number) => roll(seed + 89, x, y, 100) >= lush
   const buried = (x: number, y: number) => roll(seed + 99, x, y, 100) < deep * 85
   for (const [x, y, tile] of tilesIn(land, px, py, 1)) {
-    if (land.path[tile] || paved?.[tile] || buried(x, y)) continue
+    if (land.path[tile] || isPaved(x, y) || buried(x, y)) continue
     const kind = roll(seed + 90, x, y, 100)
     // Rocks stay, whatever grows
     if (kind < 14 && isBare(x, y)) continue
@@ -88,7 +96,9 @@ export function drawGround(
     }
   }
 
-  const open = [...tilesIn(land, px, py, 1)].filter(([x, y]) => !buried(x, y) && !isBare(x, y))
+  const open = [...tilesIn(land, px, py, 1)].filter(
+    ([x, y]) => !isPaved(x, y) && !buried(x, y) && !isBare(x, y),
+  )
   drawLow(context, land, seed, season, open, colour('g3'))
 
   const trails = trailsOf(land)
@@ -153,18 +163,12 @@ function ripples(
   context.globalAlpha = 1
 }
 
+/** Each tile's place, and which of the map's tiles is there */
 function* tilesIn(land: Land, px: number, py: number, over: number) {
-  for (
-    let y = Math.max(0, py * PIECE - over);
-    y < Math.min(land.size, (py + 1) * PIECE + over);
-    y++
-  )
-    for (
-      let x = Math.max(0, px * PIECE - over);
-      x < Math.min(land.size, (px + 1) * PIECE + over);
-      x++
-    )
-      yield [x, y, y * land.size + x] as const
+  const { size } = land
+  for (let y = py * PIECE - over; y < (py + 1) * PIECE + over; y++)
+    for (let x = px * PIECE - over; x < (px + 1) * PIECE + over; x++)
+      yield [x, y, foldedTile(y, size) * size + foldedTile(x, size)] as const
 }
 
 function tuft(c: CanvasRenderingContext2D, x: number, y: number, n: number, colour: string) {
@@ -197,21 +201,24 @@ function trailsOf(land: Land): Trails {
     const corners = [wet[i], wet[i + 1], wet[i + size + 1], wet[i + size + 2]]
     return corners.some((depth) => (depth ?? 0) > -3)
   }
-  land.trails.forEach((trail, n) => {
+  land.trails.forEach((inside, n) => {
+    const way = land.ways[n]
+    // Run on past the edge of the map, as the ground does
+    const beyond = way ? inside.slice(-PIECE).reverse() : []
+    const trail = [...inside, ...beyond]
     // Round off the corners, keeping both ends where they are
-    let points = trail.map(spot)
+    let points = inside.map(spot)
     for (let pass = 0; pass < 3; pass++)
       points = points.map((point, i) => {
         const [a, b] = [points[i - 1], points[i + 1]]
         return a && b ? [(a[0] + 2 * point[0] + b[0]) / 4, (a[1] + 2 * point[1] + b[1]) / 4] : point
       })
-    // Run on past the edge of the map
-    const way = land.ways[n]
-    if (way) {
-      const out = { N: [0, -40], S: [0, 40], W: [-40, 0], E: [40, 0] }[way.side] as [number, number]
-      const last = points.at(-1) as [number, number]
-      points.push([last[0] + out[0], last[1] + out[1]])
-    }
+    const long = size * TILE
+    for (const [x, y] of points.slice(points.length - beyond.length).reverse())
+      points.push([
+        way?.side === 'W' ? -x : way?.side === 'E' ? 2 * long - x : x,
+        way?.side === 'N' ? -y : way?.side === 'S' ? 2 * long - y : y,
+      ])
     points.forEach(([x, y], i) => {
       const next = points[i + 1]
       if (i === 0) trails.path.moveTo(x, y)
@@ -235,6 +242,9 @@ function trailsOf(land: Land): Trails {
   return trails
 }
 
+/** Which of the map's corners is at a place past its edge */
+const folded = (n: number, size: number) => (n < 0 ? -n : n > size ? 2 * size - n : n)
+
 /** The shape of everywhere in a square that's over a limit, with smooth edges. */
 function contour(
   land: Land,
@@ -246,7 +256,7 @@ function contour(
 ): Path2D | undefined {
   const { size } = land
   const corner = (x: number, y: number) =>
-    field[Math.max(0, Math.min(size, y)) * (size + 1) + Math.max(0, Math.min(size, x))] as number
+    field[folded(y, size) * (size + 1) + folded(x, size)] as number
   const weights = (t: number) => [
     (1 - t) ** 3 / 6,
     (3 * t ** 3 - 6 * t * t + 4) / 6,
