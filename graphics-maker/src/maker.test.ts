@@ -113,18 +113,18 @@ describe('building up from a base', () => {
     expect(new Set(BASES.map(({ name }) => name)).size).toBe(BASES.length)
   })
 
-  it('puts every pattern on every animal', () => {
-    for (const { recipe, group } of BASES) {
-      const [shape = ''] = recipe.split(' ')
-      if (SHAPES[shape]?.kind !== 'animal') continue
-      const plain = svgOf(`${shape} pattern=plain`)
-      for (const pattern of PATTERNS) {
-        const text = `${shape} pattern=${pattern} pattern-colour=#12ab34`
-        const svg = svgOf(text)
-        expect(svg, text).not.toBe(plain)
-        expect(svg, text).toContain('#12ab34')
-        expect(svg, `${text}, ${group}`).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
-      }
+  // One at a time, because all of them together take longer than a test may
+  const animals = BASES.map(({ recipe }) => recipe.split(' ')[0] ?? '').filter(
+    (shape) => SHAPES[shape]?.kind === 'animal',
+  )
+  it.each(animals)('puts every pattern on %s', (shape) => {
+    const plain = svgOf(`${shape} pattern=plain`)
+    for (const pattern of PATTERNS) {
+      const text = `${shape} pattern=${pattern} pattern-colour=#12ab34`
+      const svg = svgOf(text)
+      expect(svg, text).not.toBe(plain)
+      expect(svg, text).toContain('#12ab34')
+      expect(svg, text).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
     }
   })
 
