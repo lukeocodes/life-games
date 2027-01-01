@@ -663,6 +663,18 @@ canvas.art {
   background: var(--well);
 }
 
+/* The photo itself, which opens the guidebook */
+.to-sell .shot button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 .shot > span {
   position: absolute;
   top: 0.35rem;

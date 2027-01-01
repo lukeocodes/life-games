@@ -59,6 +59,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look. In Postgres they're packed together, 128 to a row, which `src/server/pack.ts` gets down to about 35 bytes each.
 
+**Photos lead to the guidebook.** Pressing one, wherever it is, opens the first page it's on, which `pageFor` in `src/play/chapters.ts` works out. The page links to everything else in the photo, and pressing the photo there shows it larger, with when and how it was taken. An animal's page has the best photo of it, so a photo that isn't anyone's best goes on the first page of an animal in it until they leave.
+
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats: `lioness pattern=rosettes` is a leopard, and `pony pattern=stripes` is a zebra. `src/art/patterns.ts` has the coats, and any of them goes on any animal.
 
 **So is everything that grows.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. Grasses and flowers have base blades, stems and heads. The season changes them all. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
@@ -79,7 +81,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Full screen on an iPhone.** No page can hide the address bar there, so `src/client/full-screen.ts` says how to add the game to the Home Screen, where it has the whole screen. iOS reads the tags in `index.html` when it's added, so after changing one, remove the icon and add it again. That copy starts without anything the browser kept, apart from cookies, so `providers/direct.ts` puts the save keys in one and the games come back from the cloud.
 
-**Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, so keep it that way when adding anything over the map.
+**Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
 
 **Pinching.** `src/client/gestures.ts` turns fingers into drags, pinches, presses, double presses and flicks. Two fingers zoom the camera, the globe and a country's map, and whatever's under them stays under them. There's always a button or a slider that does the same.
 

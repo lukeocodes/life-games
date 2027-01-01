@@ -1,6 +1,7 @@
 import type { AnimalSeed } from '../seeds/types.ts'
 import { type Guide, habitatOf, whereIs } from './data.ts'
 import { livesOn } from './meet.ts'
+import type { Photo, Save } from './save.ts'
 import type { SpotKind } from './spots.ts'
 
 /** One habitat of a country, with everywhere it's found and everything that lives there */
@@ -48,4 +49,19 @@ export function chaptersOf(guide: Guide, country: string, animals: AnimalSeed[])
   return [...chapters.values()]
     .filter((chapter) => chapter.animals.length)
     .sort((a, b) => b.animals.length - a.animals.length)
+}
+
+/**
+ * Whose page a photo is on, which is the first if there are several. An animal's page has the best
+ * photo of it, so one that isn't anyone's best goes with the first animal in it.
+ */
+export function pageFor(
+  chapters: Chapter[],
+  { n, seen }: Pick<Photo, 'n' | 'seen'>,
+  best: Save['best'],
+): string | undefined {
+  const inIt = chapters
+    .flatMap(({ animals }) => animals.map(({ id }) => id))
+    .filter((id) => seen.some((each) => each.id === id))
+  return inIt.find((id) => best[id]?.n === n) ?? inIt[0]
 }

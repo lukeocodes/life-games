@@ -1,4 +1,4 @@
-import { type Chapter, chaptersOf, livingAt, placesIn } from '../play/chapters.ts'
+import { type Chapter, chaptersOf, livingAt, pageFor, placesIn } from '../play/chapters.ts'
 import { whereIs } from '../play/data.ts'
 import type { Photo } from '../play/save.ts'
 import { type Way, waysFrom, wayWords } from '../play/ways.ts'
@@ -17,7 +17,7 @@ import { whenSeen } from './when-seen.ts'
 
 type With = {
   picture: (animal: AnimalSeed, known: boolean) => HTMLElement
-  openPhoto: (photo: Photo, back: () => void) => void
+  openPhoto: (photo: Photo, back?: () => void) => void
 }
 type Show = 'all' | 'left' | 'found'
 
@@ -45,12 +45,14 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   const { world } = guide
   let country = ''
   let looking = ''
-  let show: Show = 'all'
+  let which: Show = 'all'
   let group = ''
   let onlyKit = false
   /** Where each country's book was left open */
   const left = new Map<string, string>()
   const photos = new Map<number, Promise<Photo | undefined>>()
+  /** The photo they pressed to get here, whose page it's on, and the way back to it */
+  let from: { photo: Photo; id: string; back: (() => void) | undefined } | undefined
 
   let animals: AnimalSeed[] = []
   let chapters: Chapter[] = []
@@ -108,7 +110,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   const chosen = (all: AnimalSeed[]) =>
     all.filter(
       (animal) =>
-        (show === 'all' || (show === 'found') === Boolean(context.me.best[animal.id])) &&
+        (which === 'all' || (which === 'found') === Boolean(context.me.best[animal.id])) &&
         (!group || animal.group === group) &&
         (!onlyKit || can(animal)),
     )
@@ -152,9 +154,9 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
           ['left', 'Still to find'],
           ['found', 'Photographed'],
         ],
-        show,
+        which,
         (id) => {
-          show = id as Show
+          which = id as Show
           again()
         },
       ),
@@ -367,8 +369,24 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     return asked
   }
 
+  /** Everything else in a photo, to turn to */
+  function alsoIn({ seen }: Photo, animal: AnimalSeed): HTMLElement | undefined {
+    const others = animals.filter(
+      ({ id }) => id !== animal.id && seen.some((each) => each.id === id),
+    )
+    if (!others.length) return
+    return el(
+      'nav',
+      { className: 'also', ariaLabel: 'Also featured on' },
+      text('Also featured on', 'soft'),
+      ...others.map(({ id, name }) => button(name, () => openAnimal(id))),
+    )
+  }
+
   function stuckPhoto(animal: AnimalSeed): HTMLElement {
     const best = context.me.best[animal.id]
+    // The one they pressed is here even if they've a better one
+    const pressed = from?.id === animal.id && from.photo.n !== best?.n ? from.photo : undefined
     const space = el('div', { className: 'space' }, picture(animal, known(animal.id) > 0))
     const words = text('Space for your photo')
     space.append(words)
@@ -377,20 +395,23 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const holder = el('div', { className: 'holder' }, space)
     whenSeen(holder, async () => {
       try {
-        const [photo] = await Promise.all([photoOf(best.n), book.still()])
+        const [photo] = await Promise.all([pressed ?? photoOf(best.n), book.still()])
         if (!photo) throw new Error('No photo')
         const canvas = el('canvas', { width: 600, height: 450 })
         drawPhoto(canvas, photo, guide, drawings, 600)
-        const stuck = stuckIn(animal.id, canvas, nameOf(photo.map), stars(best.stars), () =>
-          openPhoto(photo, open),
+        const got = pressed?.seen.find(({ id }) => id === animal.id)?.stars ?? best.stars
+        const stuck = stuckIn(animal.id, canvas, nameOf(photo.map), stars(got), () =>
+          openPhoto(photo, () => show()),
         )
         stuck
           .querySelector('button')
           ?.setAttribute(
             'aria-label',
-            `Your best photo of ${animal.name}, with ${count(best.stars, 'star')}`,
+            `Your ${pressed ? '' : 'best '}photo of ${animal.name}, with ${count(got, 'star')}`,
           )
         holder.replaceChildren(stuck)
+        const also = alsoIn(photo, animal)
+        if (also) holder.after(also)
       } catch (error) {
         words.textContent = problemOf(error)
       }
@@ -546,7 +567,8 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     bind(left.get(country) ?? 'contents')
   }
 
-  function open() {
+  /** Get a country's book off the shelf. */
+  function fetchBook() {
     const { me } = context
     country ||= guide.placeOf(me.place)
     animals = guide.animalsIn(country).filter((animal) => !isSecret(animal))
@@ -557,8 +579,13 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       for (const animal of livingAt(guide, id, animals))
         homes.set(animal.id, [...(homes.get(animal.id) ?? []), id])
     drawEdges()
-    bind(left.get(country) ?? 'contents')
+  }
+
+  function show(at = left.get(country) ?? 'contents') {
+    fetchBook()
+    bind(at)
     sheet.open('Guidebook', [book.view, edges], {
+      back: from?.back,
       icon: 'guide',
       book: true,
       onKey: book.onKey,
@@ -572,11 +599,28 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
             country = id
             looking = ''
             look.value = ''
-            open()
+            show()
           },
         })),
     })
   }
 
-  return open
+  return {
+    open() {
+      from = undefined
+      show()
+    },
+    /** Open it at the first page a photo's on. */
+    openAt(photo: Photo, back?: () => void) {
+      country = guide.placeOf(photo.map)
+      looking = ''
+      look.value = ''
+      fetchBook()
+      const id = pageFor(chapters, photo, context.me.best)
+      if (!id) return openPhoto(photo, back)
+      from = { photo, id, back }
+      photos.set(photo.n, Promise.resolve(photo))
+      show(`animal/${id}`)
+    },
+  }
 }

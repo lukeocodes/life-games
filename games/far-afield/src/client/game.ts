@@ -481,7 +481,7 @@ export class Game {
       quests: [['Quests'], panels.openQuests],
       guide: [['Guidebook'], panels.openGuide],
       album: [['Album'], panels.openAlbum],
-      awards: [['Achievements'], panels.openAchievements],
+      awards: [['Achievements'], () => panels.openAchievements()],
       wait: [['Wait'], () => panels.openWait()],
       menu: [['Menu'], panels.openMenu],
       map: [
@@ -500,6 +500,13 @@ export class Game {
     if (screen[0].includes(sheet.title ?? '')) sheet.close()
     else screen[1]()
     return true
+  }
+
+  /** Show them an achievement, among all the others. */
+  showAward(id: string) {
+    this.unfold(false)
+    this.held.clear()
+    this.panels.openAchievements(id)
   }
 
   /** Show the buttons for each screen, on a phone, or put them away. */
@@ -697,7 +704,17 @@ export class Game {
       const nameAt = (id: string) => guide.animals.get(id)?.name ?? ''
       const starred = (n: number) => `${'★'.repeat(n)}${'☆'.repeat(3 - n)}`
       this.shown.replaceChildren(
-        this.panels.print(photo, 560),
+        el(
+          'button',
+          {
+            type: 'button',
+            onclick: () => {
+              this.held.clear()
+              this.panels.openPageOf(photo)
+            },
+          },
+          this.panels.print(photo, 560),
+        ),
         ...photo.seen.map(({ id, stars }) =>
           el(
             'p',

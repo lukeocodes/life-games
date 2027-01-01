@@ -71,7 +71,7 @@ await device.addInitScript(() => {
 })
 const page = await device.newPage()
 page.setDefaultTimeout(8000)
-// Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
+// Stands in for Wikipedia and GBIF, so the test needs neither
 let looked = 0
 let refusing = false
 const cors = { 'access-control-allow-origin': '*' }
@@ -84,8 +84,8 @@ await page.route('https://api.gbif.org/**', (route) =>
   }),
 )
 await page.route('https://en.wikipedia.org/**', (route) => {
-  if (!looked++ || refusing)
-    return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
+  looked++
+  if (refusing) return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
   const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
   const words = `This is a pretend article about ${title}, with just enough words in it to read. `
   const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
@@ -407,6 +407,29 @@ try {
     for (const words of ['Found: ', 'Photo taken: ', 'Wind from the'])
       await log.getByText(words).first().waitFor()
     assert.doesNotMatch(await game.locator('.shown').innerText(), /point|coin/)
+    // The photo leads to its page, and what they've earned leads to where it's listed
+    const name = await game.locator('.shown strong').first().innerText()
+    await game.locator('.shown button').click()
+    await game.getByRole('dialog', { name: 'Guidebook' }).waitFor()
+    await sheet.locator('.animal-page h3').getByText(name, { exact: true }).waitFor()
+    await sheet.locator('.polaroid').waitFor()
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+    await picture('9-earned')
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.waitForTimeout(300)
+    await picture('9-earned-phone')
+    await page.setViewportSize({ width: 1200, height: 860 })
+    for (const at of [game.locator('#messages'), log]) {
+      await at.getByRole('button', { name: 'Achievement: First light' }).click()
+      await game.getByRole('dialog', { name: 'Achievements' }).waitFor()
+      const row = sheet.locator('li[aria-current]')
+      await row.getByText('First light').waitFor()
+      assert(await row.evaluate((each) => each === document.activeElement))
+      await picture('9-achievement')
+      await tap('Escape')
+      await sheet.waitFor({ state: 'hidden' })
+    }
   })
 
   await step('uses every key with the camera up', async () => {
@@ -495,7 +518,11 @@ try {
     await press('Go into London')
     await place.getByText('London').waitFor()
     await goIn('GB-ENG-T1', 'picture')
+    await sheet.locator('.shot button').first().waitFor()
     await picture('10-desk')
+    await sheet.locator('.shot button').first().click()
+    await sheet.locator('.animal-page').waitFor()
+    await sheet.locator('header').getByRole('button', { name: 'Back' }).click()
     await sheet.getByRole('button', { name: /^Sell (it|both|all \d+) for/ }).click()
     await sheet.getByText('Nothing to sell yet').waitFor()
     assert((await saved()).coins > 100, 'Selling pays')
@@ -705,16 +732,37 @@ try {
     const photo = { n, map: 'GB-ENG-07', ...at, camera: 'phone', film: false, points: 1, seen }
     await onDisk(`photo/${YOU}/${String(n).padStart(9, '0')}`, photo)
     await tap('p')
+    // It's the best one of a fox, so it's on that page, and the hedgehog in it is a press away
+    const title = sheet.locator('.animal-page h3')
     await sheet.locator('.photo').first().click()
+    await title.getByText('Red fox', { exact: true }).waitFor()
+    const also = sheet.getByRole('navigation', { name: 'Also featured on' })
+    await also.waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-also')
+    await page.setViewportSize({ width: 390, height: 780 })
+    await also.waitFor()
+    await page.waitForTimeout(300)
+    await picture('20-also-phone')
+    await page.setViewportSize({ width: 1200, height: 860 })
+    await also.getByRole('button', { name: 'European hedgehog' }).click()
+    await title.getByText('European hedgehog', { exact: true }).waitFor()
+    // Back to the album, then into the photo itself from its page
+    await sheet.locator('header').getByRole('button', { name: 'Back' }).click()
+    await sheet.locator('.photo').first().click()
+    await sheet.locator('.polaroid').click()
     const [animal, habitat] = [sheet.locator('.learn').first(), sheet.locator('.learn').last()]
-    // The first try is refused, and then it works
     await animal.getByText('Learn more').click()
-    await animal.getByRole('button', { name: 'Try again' }).click()
     await animal.getByText('Vulnerable').waitFor()
     await animal.getByText('Habitat', { exact: true }).click()
     assert.equal(await animal.getByText('References').count(), 0)
     assert.equal(await animal.locator('a, iframe').count(), 0, 'Only Life can open a link')
+    // The first try is refused, and then it works
+    refusing = true
     await habitat.getByText('Learn more').click()
+    await habitat.getByRole('button', { name: 'Try again' }).waitFor()
+    refusing = false
+    await habitat.getByRole('button', { name: 'Try again' }).click()
     await habitat.getByText('This is a pretend article').first().waitFor()
     await picture('20-learn-photo')
     await tap('Escape')
@@ -727,6 +775,9 @@ try {
     const look = sheet.getByRole('searchbox')
     await tap('g')
     await sheet.getByRole('button', { name: 'United Kingdom' }).click()
+    // It's still open where the last photo took them
+    await turnTo('Red fox')
+    await sheet.locator('.edges').getByText('Contents').click()
     await turnTo('United Kingdom')
     await picture('20-book-contents')
     await sheet.locator('.edges').getByText('Broadleaf woodland').click()
