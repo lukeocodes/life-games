@@ -2,10 +2,13 @@ import { blocked, type Land, TILE } from '../src/world/land.ts'
 
 export type Place = { x: number; y: number }
 
+/** A map where nobody can push through anything */
+const openOnly = (land: Land): Land => ({ ...land, soft: new Uint8Array(0) })
+
 /** How to walk to a point without going through anything. Goes as near as it can. */
 export function routeTo(land: Land, from: Place, to: Place): Place[] {
   const { size, solid } = land
-  if (!blocked(land, to.x, to.y) && clear(land, from, to)) return [to]
+  if (!blocked(openOnly(land), to.x, to.y) && clear(land, from, to)) return [to]
   const tileAt = ({ x, y }: Place) => {
     const keep = (n: number) => Math.max(0, Math.min(size - 1, Math.floor(n / TILE)))
     return keep(y) * size + keep(x)
@@ -50,12 +53,12 @@ export function routeTo(land: Land, from: Place, to: Place): Place[] {
   return route
 }
 
-/** Whether someone can walk straight from one point to another. */
+/** Whether someone can walk straight from one point to another, without a shrub or water to slow them. */
 function clear(land: Land, a: Place, b: Place): boolean {
   const steps = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 6)
   if (steps > 200) return false
+  const dry = openOnly(land)
   for (let i = 1; i <= steps; i++)
-    if (blocked(land, a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps))
-      return false
+    if (blocked(dry, a.x + ((b.x - a.x) * i) / steps, a.y + ((b.y - a.y) * i) / steps)) return false
   return true
 }

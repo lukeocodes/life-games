@@ -10,6 +10,8 @@ export const ACROSS = { small: 64, medium: 128, large: 256 } as const
 export const TILE = 32
 /** Tiles of thick growth round the edge. Only a way out goes through it. */
 const EDGE = 2
+/** How wet it is where water's too deep to stand in. It's drawn darker from here. */
+export const DEEP = 30
 /** How near the water some trees like to be */
 const BANK = -34
 
@@ -26,6 +28,10 @@ export type Thing = {
   /** Which kind of tree or bush it is */
   plant?: PlantSeed | undefined
 }
+
+/** What can be walked through, slowly */
+export const SHRUB = 1
+export const WATER = 2
 
 export type Way = { to: string; side: Side; x: number; y: number }
 
@@ -44,8 +50,10 @@ export type Land = {
   paved?: Uint8Array
   /** The way into each building */
   doors?: { id: string; x: number; y: number }[]
-  /** Which tiles nobody can walk on */
+  /** Which tiles have something in them. Animals and the things they leave keep off all of these */
   solid: Uint8Array
+  /** Which of those people can push through anyway: a shrub, or water that may be shallow */
+  soft?: Uint8Array
   /** From the top of the map to the bottom */
   things: Thing[]
   ways: Way[]
@@ -122,6 +130,7 @@ export function grow(
 
   // Everything that stands up
   const solid = new Uint8Array(size * size)
+  const soft = new Uint8Array(size * size)
   const things: Thing[] = []
   const nearPath = (x: number, y: number) => {
     for (let j = -1; j <= 1; j++)
@@ -145,11 +154,12 @@ export function grow(
       const tile = y * size + x
       const depth = wetness(x, y)
       if (path[tile]) continue
+      const edge = Math.min(x, y, size - 1 - x, size - 1 - y)
       if (depth > -2) {
         solid[tile] = 1
+        if (edge >= EDGE) soft[tile] = WATER
         continue
       }
-      const edge = Math.min(x, y, size - 1 - x, size - 1 - y)
       if (edge < EDGE) {
         solid[tile] = 1
         if (depth > -20 || nearPath(x, y)) continue
@@ -171,7 +181,10 @@ export function grow(
         stand('tree', x, y, 80 + roll(seed + 63, x, y, 40))
       else if (roll(seed + 74, x, y, 1000) < growth.rocks)
         stand('rock', x, y, 70 + roll(seed + 63, x, y, 60))
-      else if (roll(seed + 75, x, y, 1000) < 12) stand('bush', x, y, 70 + roll(seed + 63, x, y, 50))
+      else if (roll(seed + 75, x, y, 1000) < 12) {
+        stand('bush', x, y, 70 + roll(seed + 63, x, y, 50))
+        soft[tile] = SHRUB
+      }
     }
   for (const way of ways) {
     const [x, y] = beside(way)
@@ -188,6 +201,7 @@ export function grow(
       scale: 100,
     })
     solid[y * size + x] = 1
+    soft[y * size + x] = 0
   }
   things.sort((a, b) => a.y - b.y || a.x - b.x)
 
@@ -195,7 +209,19 @@ export function grow(
     x: (middle % size) * TILE + TILE / 2,
     y: Math.trunc(middle / size) * TILE + TILE / 2,
   }
-  return { size, wet, patches, path, trails, solid, things, ways, start, low: lowOn(plants, map) }
+  return {
+    size,
+    wet,
+    patches,
+    path,
+    trails,
+    solid,
+    soft,
+    things,
+    ways,
+    start,
+    low: lowOn(plants, map),
+  }
 }
 
 /** The tile for a way out's sign: a little way in, and off the path. */
@@ -346,7 +372,24 @@ function easiest(size: number, costs: Uint16Array, start: number, goals: Set<num
   return []
 }
 
-/** Whether someone standing at a point would be in a tree, in water or off the map. */
+/** How wet it is at a point, between the corners of its tile. Above 0 is water. */
+export function depthAt({ size, wet }: Pick<Land, 'size' | 'wet'>, x: number, y: number): number {
+  const [tx, ty] = [Math.floor(x / TILE), Math.floor(y / TILE)]
+  const [right, down] = [x / TILE - tx, y / TILE - ty]
+  const corner = (i: number, j: number) => wet[(ty + j) * (size + 1) + tx + i] ?? 0
+  const top = corner(0, 0) * (1 - right) + corner(1, 0) * right
+  const bottom = corner(0, 1) * (1 - right) + corner(1, 1) * right
+  return top * (1 - down) + bottom * down
+}
+
+/** What someone at a point is pushing through, if it's anything. */
+export function underfoot(land: Land, x: number, y: number): 'shrub' | 'water' | undefined {
+  const soft = land.soft?.[Math.floor(y / TILE) * land.size + Math.floor(x / TILE)]
+  if (soft === SHRUB) return 'shrub'
+  return soft === WATER && depthAt(land, x, y) > 0 ? 'water' : undefined
+}
+
+/** Whether someone standing at a point would be in a tree, in deep water or off the map. */
 export function blocked(land: Land, x: number, y: number): boolean {
   for (const [dx, dy] of [
     [-7, -4],
@@ -357,7 +400,10 @@ export function blocked(land: Land, x: number, y: number): boolean {
     const tx = Math.floor((x + dx) / TILE)
     const ty = Math.floor((y + dy) / TILE)
     if (tx < 0 || ty < 0 || tx >= land.size || ty >= land.size) return true
-    if (land.solid[ty * land.size + tx]) return true
+    const tile = ty * land.size + tx
+    const soft = land.soft?.[tile]
+    if (land.solid[tile] && !soft) return true
+    if (soft === WATER && depthAt(land, x + dx, y + dy) > DEEP) return true
   }
   return false
 }
