@@ -29,6 +29,8 @@ const photos: Photo[] = [
   { ...old, n: 8 },
   { ...lion, n: 12, day: 365, hour: 23.99, film: true, portrait: true, x: -20.5, y: -0.1 },
   { ...lion, n: 13, day: 1, hour: 0, at: lion.at - 5000 },
+  // On a map that had been redrawn since the first photos
+  { ...lion, n: 14, map: 'GB-ENG-07', land: 2 },
   {
     ...lion,
     n: 40,

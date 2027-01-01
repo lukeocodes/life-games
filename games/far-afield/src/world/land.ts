@@ -10,6 +10,10 @@ export const ACROSS = { small: 64, medium: 128, large: 256 } as const
 export const TILE = 32
 /** Tiles of thick growth round the edge. Only a way out goes through it. */
 const EDGE = 2
+/** Where a cliff's face starts, in the same measure as how wet it is */
+export const CLIFF = -38
+/** What a field can have in it: 1 is grass, and the rest are crops */
+const CROPS = 5
 /** How near the water some trees like to be */
 const BANK = -34
 
@@ -44,6 +48,12 @@ export type Land = {
   paved?: Uint8Array
   /** The way into each building */
   doors?: { id: string; x: number; y: number }[]
+  /** What's growing in the field on each tile, from 1, or 0 where there's no field */
+  fields?: Uint8Array
+  /** How near the foot of a sea cliff each corner is. Above -38 it's the cliff's face */
+  cliff?: Int16Array
+  /** How bare each corner is, in a landscape with crags. Above 0 it's rock */
+  bare?: Int16Array
   /** Which tiles nobody can walk on */
   solid: Uint8Array
   /** From the top of the map to the bottom */
@@ -81,6 +91,8 @@ export function grow(
     new Uint8Array(corners * corners),
     new Uint8Array(corners * corners),
   ]
+  const cliff = growth.cliffs && map.sea ? new Int16Array(corners * corners).fill(-999) : undefined
+  const bare = growth.crags ? new Int16Array(corners * corners) : undefined
   for (let y = 0; y < corners; y++)
     for (let x = 0; x < corners; x++) {
       const i = y * corners + x
@@ -100,8 +112,14 @@ export function grow(
         const inland = { N: y, S: size - y, W: x, E: size - x }[side as Side]
         const shore = (size >> 3) + ((wave * size) >> 10)
         depth = Math.max(depth, (shore - inland) * 10)
+        // A cove wherever this is low, so there's still a beach to walk down to
+        if (cliff) {
+          const high = (noise(seed + 31, x, y, 4) - 104) * 3
+          cliff[i] = Math.max(cliff[i] as number, Math.min((shore - inland) * 10, high + CLIFF))
+        }
       }
       wet[i] = depth
+      if (bare) bare[i] = (growth.crags ?? 0) - noise(seed + 41, x, y, 4)
       patches[0][i] = noise(seed + 40, x, y, 4)
       patches[1][i] = noise(seed + 50, x, y, 3)
     }
@@ -115,10 +133,18 @@ export function grow(
 
   const ways = placeWays(map.nextTo, size)
   const middle = driest(size, wetness)
+  const falls = (x: number, y: number) => cliff && (cliff[y * corners + x + 1] ?? 0) > CLIFF - 8
   const trails = findTrails(seed, size, wetness, middle, ways)
+  if (growth.bridges) {
+    const dry = (x: number, y: number) => wetness(x, y) <= -2 && !falls(x, y)
+    const far = cutOff(size, dry, trails.flat().concat(middle))
+    trails.push(...findTrails(seed, size, wetness, middle, ways, trails, far).slice(ways.length))
+  }
   const path = new Uint8Array(size * size)
   for (const trail of trails) for (const tile of wide(trail, size)) path[tile] = 1
   path[middle] = 1
+
+  const fields = growth.fields ? fieldsOn(seed, size, growth.fields) : undefined
 
   // Everything that stands up
   const solid = new Uint8Array(size * size)
@@ -149,15 +175,30 @@ export function grow(
         solid[tile] = 1
         continue
       }
+      if (falls(x, y)) {
+        solid[tile] = 1
+        continue
+      }
       const edge = Math.min(x, y, size - 1 - x, size - 1 - y)
       if (edge < EDGE) {
         solid[tile] = 1
         if (depth > -20 || nearPath(x, y)) continue
-        if ((x + 2 * y) % 5 === 0) stand('tree', x, y, 80 + roll(seed + 63, x, y, 30))
+        if (growth.edge === 'rocks' && (x * 2 + y) % 4)
+          stand('rock', x, y, 110 + roll(seed + 63, x, y, 60))
+        else if (!growth.edge && (x + 2 * y) % 5 === 0)
+          stand('tree', x, y, 80 + roll(seed + 63, x, y, 30))
         else stand('bush', x, y, 90 + roll(seed + 63, x, y, 40))
         continue
       }
       if (depth > -14 || nearPath(x, y)) continue
+      const hedge = fields?.hedge(x, y)
+      if (hedge) {
+        if (hedge === 'tree') stand('tree', x, y, 80 + roll(seed + 63, x, y, 30))
+        else stand('bush', x, y, 74 + roll(seed + 63, x, y, 26))
+        continue
+      }
+      // Nobody leaves a tree in the middle of their wheat
+      if (fields?.grows[tile]) continue
       // One place to stand in each square of a loose grid
       const { spacing } = growth
       const cx = Math.trunc(x / spacing)
@@ -166,12 +207,16 @@ export function grow(
         x % spacing === roll(seed + 70, cx, cy, spacing) &&
         y % spacing === roll(seed + 71, cx, cy, spacing)
       // Woods where it's thick, and a tree here and there everywhere else
-      const thick = noise(seed + 72, x, y, 5) + (roll(seed + 73, x, y, 60) - 30) < growth.cover
-      if (here && (thick || roll(seed + 76, x, y, 100) < 25))
+      const thick =
+        fields !== undefined ||
+        noise(seed + 72, x, y, 5) + (roll(seed + 73, x, y, 60) - 30) < growth.cover
+      const rocky = bare && (bare[tile + y] ?? 0) > 0 ? 7 : 1
+      if (here && rocky === 1 && (thick || roll(seed + 76, x, y, 100) < (growth.lone ?? 25)))
         stand('tree', x, y, 80 + roll(seed + 63, x, y, 40))
-      else if (roll(seed + 74, x, y, 1000) < growth.rocks)
-        stand('rock', x, y, 70 + roll(seed + 63, x, y, 60))
-      else if (roll(seed + 75, x, y, 1000) < 12) stand('bush', x, y, 70 + roll(seed + 63, x, y, 50))
+      else if (roll(seed + 74, x, y, 1000) < growth.rocks * rocky)
+        stand('rock', x, y, (rocky > 1 ? 100 : 70) + roll(seed + 63, x, y, rocky > 1 ? 130 : 60))
+      else if (roll(seed + 75, x, y, 1000) < (growth.bushes ?? 12))
+        stand('bush', x, y, 70 + roll(seed + 63, x, y, 50))
     }
   for (const way of ways) {
     const [x, y] = beside(way)
@@ -195,7 +240,48 @@ export function grow(
     x: (middle % size) * TILE + TILE / 2,
     y: Math.trunc(middle / size) * TILE + TILE / 2,
   }
-  return { size, wet, patches, path, trails, solid, things, ways, start, low: lowOn(plants, map) }
+  return {
+    size,
+    wet,
+    patches,
+    path,
+    trails,
+    solid,
+    things,
+    ways,
+    start,
+    low: lowOn(plants, map),
+    ...(fields && { fields: fields.grows }),
+    ...(cliff && { cliff }),
+    ...(bare && { bare }),
+  }
+}
+
+/** Share the land out into fields in rows, like bricks, with a copse in place of one here and there. */
+function fieldsOn(seed: number, size: number, wide: number) {
+  const deep = wide - 3
+  const where = (x: number, y: number) => {
+    const row = Math.trunc(y / deep)
+    const along = x + roll(seed + 90, row, 0, wide)
+    return { row, column: Math.trunc(along / wide), right: along % wide, down: y % deep }
+  }
+  const grows = new Uint8Array(size * size)
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const { row, column } = where(x, y)
+      if (roll(seed + 91, row, column, 100) < 84)
+        grows[y * size + x] = 1 + roll(seed + 92, row, column, CROPS)
+    }
+  const hedge = (x: number, y: number): 'tree' | 'bush' | undefined => {
+    const { row, column, right, down } = where(x, y)
+    if (right && down) return
+    // A gap three tiles wide in each side
+    const gate = right ? right - 3 : down - 2
+    const gap = roll(seed + (right ? 93 : 94), row, column, (right ? wide : deep) - 6)
+    if ((right || down) && gate >= gap && gate < gap + 3) return
+    return roll(seed + 95, x, y, 100) < 7 ? 'tree' : 'bush'
+  }
+  return { grows, hedge }
 }
 
 /** The tile for a way out's sign: a little way in, and off the path. */
@@ -263,6 +349,44 @@ function* wide(trail: number[], size: number) {
   }
 }
 
+/** A tile in the middle of each big piece of land that nobody can walk to from any of these. */
+function cutOff(size: number, dry: (x: number, y: number) => boolean, from: number[]): number[] {
+  const seen = new Uint8Array(size * size)
+  const spread = (piece: number[]) => {
+    for (const tile of piece) seen[tile] = 1
+    for (const tile of piece)
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ] as const) {
+        const [x, y] = [(tile % size) + dx, Math.trunc(tile / size) + dy]
+        if (Math.min(x, y, size - 1 - x, size - 1 - y) < EDGE + 1) continue
+        const next = y * size + x
+        if (seen[next] || !dry(x, y)) continue
+        seen[next] = 1
+        piece.push(next)
+      }
+    return piece
+  }
+  spread([...from])
+  const middles: number[] = []
+  for (let y = EDGE + 1; y < size - EDGE - 1; y++)
+    for (let x = EDGE + 1; x < size - EDGE - 1; x++) {
+      if (seen[y * size + x] || !dry(x, y)) continue
+      const piece = spread([y * size + x])
+      if (piece.length < (size * size) / 50) continue
+      const sum = (of: (tile: number) => number) =>
+        Math.trunc(piece.reduce((total, tile) => total + of(tile), 0) / piece.length)
+      const [mx, my] = [sum((tile) => tile % size), sum((tile) => Math.trunc(tile / size))]
+      const away = (tile: number) =>
+        Math.abs((tile % size) - mx) + Math.abs(Math.trunc(tile / size) - my)
+      middles.push(piece.reduce((a, b) => (away(b) < away(a) ? b : a)))
+    }
+  return middles
+}
+
 /** A path to every way out, going round water and joining paths that are already there. */
 function findTrails(
   seed: number,
@@ -270,6 +394,9 @@ function findTrails(
   wetness: (x: number, y: number) => number,
   middle: number,
   ways: Way[],
+  /** Trails there are already, and other tiles to take a path to */
+  already?: number[][],
+  more: number[] = [],
 ): number[][] {
   const near = (x: number, y: number) =>
     ways.some((way) =>
@@ -287,8 +414,14 @@ function findTrails(
           ? 90
           : 4 + ((noise(seed + 80, x, y, 3) ** 2) >> 11) + (depth > 0 ? 40 : depth > -12 ? 8 : 0)
     }
-  const trails: number[][] = ways.map(() => [])
-  const paths = new Set([middle])
+  const trails: number[][] = already ? [...already] : ways.map(() => [])
+  const paths = new Set([middle, ...(already?.flat() ?? [])])
+  for (const tile of more) {
+    const trail = easiest(size, costs, tile, paths)
+    for (const each of trail) paths.add(each)
+    trails.push(trail)
+  }
+  if (already) return trails
   const far = (way: Way) =>
     Math.abs(way.x - (middle % size)) + Math.abs(way.y - Math.trunc(middle / size))
   const order = ways

@@ -60,7 +60,7 @@ export function many(kind: string): string {
 
 /** A place's name inside a sentence: `the Weald` */
 export const placeName = (name: string) =>
-  /Pennines|District|Cotswolds|New Forest|Coast|Mournes|Lakes|Hebrides|Caledonian|Highlands|North East|Cairngorms|Mountains|Mau Forest|Mara$|Estuary|Firth|Sea$|Bristol Channel|Sounds|Frontier|Reefs|Bank$|Ocean$/.test(
+  /Pennines|District|Cotswolds|New Forest|Coast|Mournes|Lakes|Hebrides|Caledonian|Highlands|North East|Cairngorms|Mountains|Mau Forest|Mara$|Estuary|Firth|Sea$|Bristol Channel|Sounds|Frontier|Reefs|Bank$|Ocean$|Uplands|Lowlands|Downs$|Dales$|Moors$|Broads$|Levels$|Heaths$|Sperrins|Flow Country|^(Vale|Forest|Isle) of/.test(
     name,
   )
     ? `the ${name}`

@@ -36,6 +36,15 @@ const WET: Record<string, number> = {
   tundra: 0.35,
   'mountain-grassland': 0.42,
   broadleaf: 0.38,
+  farmland: 0.34,
+  grassland: 0.38,
+  downland: 0.32,
+  heath: 0.34,
+  moorland: 0.44,
+  mountain: 0.48,
+  fen: 0.34,
+  'sea-cliff': 0.4,
+  'temperate-rainforest': 0.52,
   'tropical-pine': 0.4,
   'flooded-grassland': 0.35,
   'dry-forest': 0.3,
@@ -44,6 +53,8 @@ const WET: Record<string, number> = {
   mediterranean: 0.24,
   desert: 0.06,
 }
+/** How many degrees colder it is for being high up */
+const COOLER: Record<string, number> = { 'mountain-grassland': 6, mountain: 5, moorland: 2 }
 const WETTER: Record<string, number> = {
   rains: 1.4,
   dry: 0.3,
@@ -82,7 +93,7 @@ function skyAt(hours: number, { at: [lon, lat], grows }: Climate) {
     27 -
     Math.max(0, north - 15) * 0.45 -
     Math.min(14, north * 0.14) * winter -
-    (grows === 'mountain-grassland' ? 6 : 0) +
+    (COOLER[grows] ?? 0) +
     3 * Math.cos(((hours - 14) / 12) * Math.PI) * (1 - cloud * 0.7) +
     (wander(23, here, 34) - 0.5) * 11
   return { here, falling, cloud, heat, cold: clamp((1.8 - heat) / 1.6) }

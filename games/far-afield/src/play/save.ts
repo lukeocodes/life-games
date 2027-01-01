@@ -20,6 +20,8 @@ export type Photo = {
   /** When it was taken, in real time */
   at: number
   map: string
+  /** The edition of the map it was taken on, if it wasn't the first */
+  land?: number
   day: number
   hour: number
   x: number
