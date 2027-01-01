@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createAlbum, isPhoto, type Stuck, wordsIn } from './album'
+import { createAlbum, isPhoto, nameIn, type Stuck, wordsIn } from './album'
 import type { Facts } from './library'
 
 describe('telling photos from everything else', () => {
@@ -71,6 +71,13 @@ describe('the photo of an area', () => {
   it('is only looked for further down when it’s an area', async () => {
     expect(await look('animal/red-fox', null)).toEqual({ source: undefined, asked: [] })
   })
+})
+
+it('keeps the name in a credit short', () => {
+  expect(nameIn('JJ Harrison ( https://www.jjharrison.com.au/)')).toBe('JJ Harrison')
+  expect(nameIn('Snowmanradio ( talk)')).toBe('Snowmanradio')
+  expect(nameIn('Mark (Jo) Paxton')).toBe('Mark (Jo) Paxton')
+  expect(nameIn(`Jo Bloggs ${'and another '.repeat(9)}`)).toMatch(/^Jo Bloggs .{30,50}…$/)
 })
 
 describe('getting a photo', () => {

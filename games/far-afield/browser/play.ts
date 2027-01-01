@@ -72,6 +72,15 @@ await device.addInitScript(() => {
     return digest(kind, text)
   }
 })
+// Notes each animal's call that's played. Nothing else is made at this rate
+await device.addInitScript(() => {
+  const start = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (...when) {
+    if (this.context instanceof AudioContext && this.buffer?.sampleRate === 32_000)
+      document.documentElement.dataset.heard = `${this.buffer.duration}`
+    start.apply(this, when)
+  }
+})
 const page = await device.newPage()
 page.setDefaultTimeout(8000)
 // Stands in for Wikipedia and GBIF, so the test needs neither
@@ -90,9 +99,26 @@ await page.route('https://en.wikipedia.org/**', (route) => {
   looked++
   if (refusing) return route.fulfill({ status: 429, headers: cors, body: 'Too many requests' })
   const title = new URL(route.request().url()).searchParams.get('titles') ?? ''
+  if (title.startsWith('File:')) {
+    const extmetadata = {
+      Artist: { value: '<a href="https://example.com">Pretend Person</a>' },
+      LicenseShortName: { value: 'CC BY-SA 4.0' },
+      Categories: { value: 'Pretend photos' },
+    }
+    const descriptionurl = `https://commons.wikimedia.org/wiki/${title}`
+    const page = { title, missing: true, imageinfo: [{ descriptionurl, extmetadata }] }
+    return route.fulfill({ headers: cors, json: { query: { pages: [page] } } })
+  }
   const words = `This is a pretend article about ${title}, with just enough words in it to read. `
   const extract = `${words.repeat(3)}\n\n\n== Habitat ==\n${words.repeat(2)}\n\n\n== References ==\n${words}`
-  return route.fulfill({ headers: cors, json: { query: { pages: [{ title, extract }] } } })
+  const thumbnail = { source: 'https://thumb.wikimedia.org/pretend.png' }
+  const about = { title, extract, pageimage: 'Pretend.png', thumbnail }
+  return route.fulfill({ headers: cors, json: { query: { pages: [about] } } })
+})
+await page.route('https://thumb.wikimedia.org/**', (route) => {
+  looked++
+  const path = `${root}/public/screenshots/wide-1920x1080-2-exploring.png`
+  return route.fulfill({ headers: cors, path })
 })
 const problems: string[] = []
 const refusals: string[] = []
@@ -415,7 +441,7 @@ try {
     await game.locator('.shown button').click()
     await game.getByRole('dialog', { name: 'Guidebook' }).waitFor()
     await sheet.locator('.animal-page h3').getByText(name, { exact: true }).waitFor()
-    await sheet.locator('.polaroid').waitFor()
+    await sheet.locator('.stuck .polaroid').waitFor()
     await tap('Escape')
     await sheet.waitFor({ state: 'hidden' })
     await picture('9-earned')
@@ -595,6 +621,7 @@ try {
       song = undefined
     }
     assert(song, 'No birds sang')
+    await game.locator('html[data-heard]').waitFor({ state: 'attached' })
     await picture('12-song')
     await press('Look for the bird')
     await page.waitForTimeout(300)
@@ -743,7 +770,8 @@ try {
     await title.getByText('Red fox', { exact: true }).waitFor()
     const also = sheet.getByRole('navigation', { name: 'Also featured on' })
     await also.waitFor()
-    await page.waitForTimeout(300)
+    await sheet.locator('.real').waitFor()
+    await page.waitForTimeout(500)
     await picture('20-also')
     await page.setViewportSize({ width: 390, height: 780 })
     await also.waitFor()
@@ -755,7 +783,7 @@ try {
     // Back to the album, then into the photo itself from its page
     await sheet.locator('header').getByRole('button', { name: 'Back' }).click()
     await sheet.locator('.photo').first().click()
-    await sheet.locator('.polaroid').click()
+    await sheet.locator('.stuck .polaroid').click()
     const [animal, habitat] = [sheet.locator('.learn').first(), sheet.locator('.learn').last()]
     await animal.getByText('Learn more').click()
     await animal.getByText('Vulnerable').waitFor()
@@ -820,9 +848,19 @@ try {
     await sheet.locator('.plates').getByText('Red fox').click()
     await turnTo('Red fox')
     assert.equal(await look.inputValue(), '')
-    await sheet.locator('.polaroid').waitFor()
+    await sheet.locator('.stuck .polaroid').waitFor()
     await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    // The real one is a little behind theirs, and comes to the front when it's pressed
+    const real = sheet.getByRole('button', { name: 'Red fox in real life, in front' })
+    await real.waitFor()
+    await sheet.locator('.animal-page').getByText('Real photo by Pretend Person').waitFor()
+    await page.waitForTimeout(400)
     await picture('20-book-fox')
+    await real.click()
+    assert.equal(await real.getAttribute('aria-pressed'), 'true')
+    await picture('20-book-fox-real')
+    await real.click()
+    assert.equal(await real.getAttribute('aria-pressed'), 'false')
     assert.equal(await sheet.locator('.reading a, iframe').count(), 0, 'Only Life can open a link')
     await sheet.locator('.parts').getByText('Habitat').click()
     // Going back to a page asks for nothing
@@ -846,6 +884,9 @@ try {
     await page.setViewportSize({ width: 390, height: 780 })
     await turnTo('Common kingfisher')
     await picture('20-book-phone')
+    // Without a photo there's only a shape, and nothing about how big it is
+    assert.equal(await sheet.locator('.holder canvas').count(), 1)
+    assert.equal(await sheet.locator('.animal-page').getByText('Size').count(), 0)
     await sheet.getByRole('button', { name: 'Next page' }).click()
     await sheet.locator('.reading .words p').first().waitFor()
     await picture('20-book-phone-reading')
@@ -883,6 +924,7 @@ try {
     await look.fill('red fox')
     await sheet.locator('.plates').getByText('Red fox').click()
     await sheet.locator('.reading').getByText('Vulnerable').waitFor()
+    await sheet.locator('.real').waitFor()
     assert.equal(looked, asked)
     await page.emulateMedia({ colorScheme: 'dark' })
     await picture('20-book-dark')
@@ -1086,6 +1128,36 @@ try {
     assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
+  await step('goes twice as fast on a bicycle', async () => {
+    await skip((save) => {
+      if (!save.kit.includes('bicycle')) save.kit.push('bicycle')
+      save.slots[7] = 'bicycle'
+      save.off = ['bicycle']
+    })
+    const { land } = mapOf('KE-15')
+    const slot = game.getByRole('button', { name: 'Slot 8: Bicycle' })
+    /** How far they go in half a second, there and back */
+    const goes = async () => {
+      const from = await standing(land.size)
+      await page.keyboard.down('ArrowDown')
+      await page.waitForTimeout(500)
+      const to = await standing(land.size)
+      await page.keyboard.up('ArrowDown')
+      await page.keyboard.down('ArrowUp')
+      await page.waitForTimeout(500)
+      await page.keyboard.up('ArrowUp')
+      return Math.hypot(to.x - from.x, to.y - from.y)
+    }
+    const walked = await goes()
+    await tap('v')
+    await game.locator('[aria-label="Slot 8: Bicycle"][aria-pressed=true]').waitFor()
+    await picture('23-bicycle')
+    const rode = await goes()
+    assert(rode > walked * 1.6 && rode < walked * 2.4, `Walked ${walked} and rode ${rode}`)
+    await slot.click()
+    await game.locator('[aria-label="Slot 8: Bicycle"][aria-pressed=false]').waitFor()
+  })
+
   await step('walks with a thumb on a phone, and uses buttons with the other', async () => {
     if (await sheet.isVisible()) await tap('Escape')
     const { land } = mapOf('KE-15')
@@ -1115,9 +1187,9 @@ try {
       await up()
       return Math.hypot(to.x - from.x, to.y - from.y)
     }
-    const [creep, walk, run] = [await goes(14), await goes(55), await goes(90)]
-    assert(creep > 4 && creep < walk * 0.75, `Creeping went ${creep} and walking ${walk}`)
-    assert(run > walk * 1.25, `Walking went ${walk} and running ${run}`)
+    const [little, far] = [await goes(14), await goes(90)]
+    assert(little > 4, `They only went ${little}`)
+    assert(Math.abs(far - little) < far * 0.25, `A little push went ${little} and a big one ${far}`)
 
     // A press on the ground doesn't take them anywhere
     const still = await standing(land.size)

@@ -5,6 +5,7 @@ import type { Season } from '../../games/far-afield/src/art/palette.ts'
 import type { Mark, Palette } from '../../games/far-afield/src/art/pen.ts'
 import { type Facing, type Pose, person } from '../../games/far-afield/src/art/person.ts'
 import { type Part, SHAPES, type Shape } from '../../games/far-afield/src/art/shapes.ts'
+import { recoloured } from '../../games/far-afield/src/art/svg.ts'
 
 /**
  * One drawing, as a line of text: a shape, what's different about it, its colours in order, then
@@ -148,17 +149,7 @@ export function draw(recipe: Recipe, drawings: Drawings): Drawn {
     const [solid, clear] = [longHex(now.slice(0, 7)), now.slice(7)]
     return (swaps[solid] ?? solid) + (now.length === 9 ? clear : '')
   }
-  const inked = (list: Mark[]): Mark[] =>
-    list.map((mark) => ({
-      ...mark,
-      ...('fill' in mark ? { fill: colour(mark.fill) } : {}),
-      ...('stroke' in mark ? { stroke: colour(mark.stroke) } : {}),
-      ...('shade' in mark ? { shade: colour(mark.shade) } : {}),
-      ...('marks' in mark ? { marks: inked(mark.marks) } : {}),
-      ...('inner' in mark && mark.inner ? { inner: inked(mark.inner) } : {}),
-      ...('over' in mark && mark.over ? { over: inked(mark.over) } : {}),
-    }))
-  const done = inked(marks)
+  const done = recoloured(marks, colour)
   // A flower with no stem, leaves or head is nothing at all, which still needs a box
   const box: Box = done.length ? (picture.box ?? boxOf(done)) : [-50, -100, 50, 0]
   return { marks: done, box }

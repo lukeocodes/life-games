@@ -4,18 +4,16 @@ type Point = [x: number, y: number]
 
 /** How far a thumb moves before it's a drag and not a press, in pixels */
 const REST = 9
-/** How far for a full walk, and past that for a run */
-const WALKING = 44
-export const RUNNING = 78
+/** How far the knob goes */
+const RIM = 48
 
-export type Push = { x: number; y: number; share: number; run: boolean }
+export type Push = { x: number; y: number }
 
-/** Which way a drag goes, and how fast it asks them to walk, from a creep up to 1. */
+/** Which way a drag goes. However far it's pushed, they go at the same speed as with keys. */
 export function pushOf(dx: number, dy: number): Push | undefined {
   const far = Math.hypot(dx, dy)
   if (far < REST) return
-  const share = Math.min(1, 0.35 + (0.65 * (far - REST)) / (WALKING - REST))
-  return { x: dx / far, y: dy / far, share, run: far > RUNNING }
+  return { x: dx / far, y: dy / far }
 }
 
 /**
@@ -96,16 +94,14 @@ export class Stick {
     let [dx, dy] = this.drag()
     const far = Math.hypot(dx, dy)
     // Past the rim it comes along with the thumb, so turning back is as quick from anywhere
-    const rim = RUNNING + 16
-    if (this.from && far > rim) {
-      const by = 1 - rim / far
+    if (this.from && far > RIM) {
+      const by = 1 - RIM / far
       this.from = [this.from[0] + dx * by, this.from[1] + dy * by]
       ;[dx, dy] = this.drag()
     }
     const [x, y] = this.from ?? [0, 0]
     this.view.style.transform = `translate(${x}px, ${y}px)`
     this.knob.style.transform = `translate(${dx}px, ${dy}px)`
-    this.view.classList.toggle('running', Boolean(this.push?.run))
   }
 
   /** Let go of it, whether or not they have. */

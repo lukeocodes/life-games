@@ -82,8 +82,11 @@ async function onboard(name: string, engine: BrowserType, device: string) {
       assert(slots.bottom <= tall && slots.bottom > tall - 90, `The slots end at ${slots.bottom}`)
     }
 
-    await page.goto(GAME)
+    // Most people first get here from an invite, which goes from the address once it's been read
+    await page.goto(`${GAME}/caught/lion/group`)
+    await page.getByText('Someone caught a photo of a pride of lions').waitFor()
     await press(button('Play'))
+    assert.equal(page.url(), `${GAME}/`)
     await press(button('Make your profile'))
     await press(page.getByLabel('Your name'))
     await page.keyboard.type('Sam')

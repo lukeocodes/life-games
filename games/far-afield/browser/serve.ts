@@ -33,6 +33,7 @@ export async function serveOutput(
   const { bundledBases, createApp, createMemoryStore, files } = await import(
     `${output}/../server/app.js`
   )
+  const { invites } = await import(`${output}/../server/invites.js`)
   const store = createMemoryStore()
   /** What to send for a path instead of what's in the build, as a newer release would */
   const changed = new Map<string, string>()
@@ -41,6 +42,7 @@ export async function serveOutput(
   const handle: Handler = async (request) => {
     const { pathname } = new URL(request.url)
     if (pathname.startsWith('/api/')) return api(request)
+    if (pathname.startsWith('/caught/')) return invites(request)
     const file = `${output}${pathname === '/' ? '/index.html' : pathname}`
     if (!existsSync(file)) return new Response('Not found', { status: 404, headers })
     const type = TYPES[extname(file)] ?? 'application/octet-stream'

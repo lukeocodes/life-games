@@ -51,6 +51,15 @@ export const wordsIn = (html: string) =>
     .replace(/ ([,.;:)])/g, '$1')
     .trim()
 
+/** Who took it, without the links and letters that some people add. The photo's page has it all */
+export function nameIn(credit: string): string {
+  const name = credit
+    .replace(/\(\s*(https?:\/\/\S*|talk)\s*\)|https?:\/\/\S+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return name.length > 60 ? `${name.slice(0, 60).replace(/\s\S*$/, '')}…` : name
+}
+
 export function createAlbum(
   /** Looks up an article, which says what picture it has */
   about: (id: string, asking?: boolean) => Promise<Facts>,
@@ -77,7 +86,7 @@ export function createAlbum(
     if (!answer.ok) throw new Error(`${new URL(from).host} answered ${answer.status}`)
     const bytes = await answer.arrayBuffer()
     const type = answer.headers.get('content-type') ?? ''
-    return { bytes, type, by: say('Artist').slice(0, 80), licence, source }
+    return { bytes, type, by: nameIn(say('Artist')), licence, source }
   }
 
   /** The first photo in an article that isn't a map, a flag or someone's signature */
