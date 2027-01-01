@@ -223,6 +223,10 @@ function puff(
 
 const EFFECTS = {
   step: () => puff(420 + Math.random() * 260, 0, 0.09, 0.32),
+  /** A freewheel, ticking over */
+  pedal() {
+    for (const after of [0, 0.07, 0.14]) puff(3600, after, 0.02, 0.16)
+  },
   shutter() {
     puff(3200, 0, 0.035, 1.5)
     puff(2100, 0.07, 0.05, 1.2)

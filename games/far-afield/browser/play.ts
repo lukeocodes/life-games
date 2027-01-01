@@ -1071,6 +1071,36 @@ try {
     assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
+  await step('goes twice as fast on a bicycle', async () => {
+    await skip((save) => {
+      if (!save.kit.includes('bicycle')) save.kit.push('bicycle')
+      save.slots[7] = 'bicycle'
+      save.off = ['bicycle']
+    })
+    const { land } = mapOf('KE-15')
+    const slot = game.getByRole('button', { name: 'Slot 8: Bicycle' })
+    /** How far they go in half a second, there and back */
+    const goes = async () => {
+      const from = await standing(land.size)
+      await page.keyboard.down('ArrowDown')
+      await page.waitForTimeout(500)
+      const to = await standing(land.size)
+      await page.keyboard.up('ArrowDown')
+      await page.keyboard.down('ArrowUp')
+      await page.waitForTimeout(500)
+      await page.keyboard.up('ArrowUp')
+      return Math.hypot(to.x - from.x, to.y - from.y)
+    }
+    const walked = await goes()
+    await tap('v')
+    await game.locator('[aria-label="Slot 8: Bicycle"][aria-pressed=true]').waitFor()
+    await picture('23-bicycle')
+    const rode = await goes()
+    assert(rode > walked * 1.6 && rode < walked * 2.4, `Walked ${walked} and rode ${rode}`)
+    await slot.click()
+    await game.locator('[aria-label="Slot 8: Bicycle"][aria-pressed=false]').waitFor()
+  })
+
   await step('walks with a thumb on a phone, and uses buttons with the other', async () => {
     if (await sheet.isVisible()) await tap('Escape')
     const { land } = mapOf('KE-15')
@@ -1100,9 +1130,9 @@ try {
       await up()
       return Math.hypot(to.x - from.x, to.y - from.y)
     }
-    const [creep, walk, run] = [await goes(14), await goes(55), await goes(90)]
-    assert(creep > 4 && creep < walk * 0.75, `Creeping went ${creep} and walking ${walk}`)
-    assert(run > walk * 1.25, `Walking went ${walk} and running ${run}`)
+    const [little, far] = [await goes(14), await goes(90)]
+    assert(little > 4, `They only went ${little}`)
+    assert(Math.abs(far - little) < far * 0.25, `A little push went ${little} and a big one ${far}`)
 
     // A press on the ground doesn't take them anywhere
     const still = await standing(land.size)

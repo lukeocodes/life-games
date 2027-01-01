@@ -15,8 +15,11 @@ it('swaps keys, so nothing is left without one', () => {
 })
 
 it('keeps what was set, and ignores what makes no sense', () => {
-  const kept = settingsFrom('{"volume":20,"run":"yes","keys":{"camera":"KeyX","fly":"KeyV"}}')
-  expect(kept).toMatchObject({ volume: 20, run: false })
+  const kept = settingsFrom(
+    '{"volume":20,"arrow":"yes","run":true,"keys":{"camera":"KeyX","fly":"KeyV"}}',
+  )
+  expect(kept).toMatchObject({ volume: 20, arrow: true })
+  expect(kept).not.toHaveProperty('run')
   expect(kept.keys).toMatchObject({ camera: 'KeyX', use: 'KeyE' })
   expect(kept.keys).not.toHaveProperty('fly')
   expect(settingsFrom('not json').volume).toBe(60)

@@ -11,7 +11,7 @@ const actions = (group: string, text: string): Action[] =>
 export const ACTIONS: Action[] = [
   ...actions(
     'Moving',
-    'up|Up|KeyW, down|Down|KeyS, left|Left|KeyA, right|Right|KeyD, run|Run|ShiftLeft, use|Use what’s in reach|KeyE',
+    'up|Up|KeyW, down|Down|KeyS, left|Left|KeyA, right|Right|KeyD, bike|Get on or off your bicycle|KeyV, use|Use what’s in reach|KeyE',
   ),
   ...actions(
     'Kit',
@@ -34,8 +34,6 @@ export type Settings = {
   music: number
   ambience: number
   effects: number
-  /** Running without holding a key */
-  run: boolean
   arrow: boolean
   motion: 'system' | 'less' | 'full'
   text: 'normal' | 'large' | 'largest'
@@ -50,7 +48,6 @@ const starting = (): Settings => ({
   music: 40,
   ambience: 100,
   effects: 100,
-  run: false,
   arrow: true,
   motion: 'system',
   text: 'normal',
