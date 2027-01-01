@@ -26,7 +26,7 @@ const heading = (words: string) => el('h3', { textContent: words })
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
   const { provider } = context
-  type Switch = 'run' | 'arrow' | 'labels'
+  type Switch = 'arrow' | 'labels'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -158,7 +158,6 @@ export function createOptions(context: Context, sheet: Sheet) {
         slider('effects', 'Footsteps, coins and kit'),
         text('Birds you can find sing louder as you get closer, so nature helps you look.', 'soft'),
         heading('Playing'),
-        toggle('run', `Always run, and hold ${keyFor('run')} to walk`),
         toggle('arrow', 'Point an arrow at the nearest thing to find'),
         heading('Screen'),
         ...graphics(),
@@ -254,14 +253,15 @@ export function createOptions(context: Context, sheet: Sheet) {
       [
         ...part(
           'Getting about',
-          'On a phone, put your thumb anywhere on the map and drag. The further you push, the faster you go, and right out to the edge you run.',
+          'On a phone, put your thumb anywhere on the map and drag. Everyone walks at the same speed.',
           `On a computer, walk with ${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or whichever keys you choose in the settings. You never need a mouse.`,
           `Press an animal, a sign or the water when you’re near it to use it, or press ${keyFor('use')}.`,
+          `A bicycle goes twice as fast, on any map outside a town. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
         ),
         ...part(
           'Finding animals',
           'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',
-          'Running scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
+          'Cycling scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
         ),
         ...part(
           'The wind',
@@ -297,7 +297,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Keys',
-          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} walk, and ${keyFor('run')} runs. ${keyFor('slot1')} to ${keyFor('slot8')} use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} a bigger map of where you are, ${keyFor('world')} the world map and ${keyFor('menu')} the menu.`,
+          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} walk, and ${keyFor('bike')} gets on and off your bicycle. ${keyFor('slot1')} to ${keyFor('slot8')} use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} a bigger map of where you are, ${keyFor('world')} the world map and ${keyFor('menu')} the menu.`,
           `In a screen like this one, the same keys that walk move between buttons, and ${keyFor('use')} presses one. ${keyFor('back')} goes back, ${keyFor('menu')} closes it, and ${keyFor('before')} and ${keyFor('after')} change tabs. ${keyFor('labels')} shows a key on everything there is to press.`,
           'You can change every key in the settings, and give anything a second one.',
         ),

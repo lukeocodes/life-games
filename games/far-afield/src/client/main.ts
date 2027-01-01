@@ -4,6 +4,7 @@ import './styles.css'
 import { type Base, type Files, guideOf, openBase } from '../base.ts'
 import { latestBase } from '../device/base.ts'
 import { browserDisk, type Disk, memoryDisk } from '../device/disk.ts'
+import { INVITES } from '../invite/words.ts'
 import type { Me } from '../play/play.ts'
 import { Refusal } from '../play/refusal.ts'
 import type { News } from '../play/save.ts'
@@ -43,6 +44,8 @@ function dress() {
 dress()
 onSettings(dress)
 holdStill()
+// An invite has done its job once the page is here, and a Home Screen would keep its address
+if (location.pathname.startsWith(INVITES)) history.replaceState(null, '', '/')
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', ({ code, target }) => {
   // A phone's own keyboard only comes up to type with
@@ -139,8 +142,10 @@ async function run() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
     if (canInstall()) play.after(full)
-    // So that a key starts it. A phone would only draw a ring round it
-    if (matchMedia('(hover: hover)').matches) play.focus({ preventScroll: true })
+    // So that a key starts it. A phone would only draw a ring round it, and a page that hasn't been
+    // pressed in Life isn't allowed to
+    if (matchMedia('(hover: hover)').matches && document.hasFocus())
+      play.focus({ preventScroll: true })
     label(title)
     // Signing in says what there is, if that's who knows. Otherwise it's only offered if there's any
     const listed = async () => (await (await atHome()).games()).length > 0

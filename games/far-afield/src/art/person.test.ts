@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Looks } from '../play/save.ts'
+import { TURNS } from './bike.ts'
 import type { Mark } from './pen.ts'
 import { CHOICES, FACINGS, type Facing, type Pose, person } from './person.ts'
 
@@ -31,7 +32,15 @@ const hands = (looks: Looks, pose: Pose) =>
   dots(looks, pose).filter(({ colour, r }) => colour.startsWith('skin') && r === 4.8)
 
 const PLAIN: Looks = { hat: 'none', bag: 'none' }
-const POSES: Pose[] = [{}, { step: 1 }, { arms: 'hold' }, { arms: 'camera' }, { cold: true }]
+const POSES: Pose[] = [
+  {},
+  { step: 1 },
+  { arms: 'hold' },
+  { arms: 'camera' },
+  { cold: true },
+  { ride: 0 },
+  { ride: 3 },
+]
 
 describe('people', () => {
   it('can be drawn in everything there is to choose, from every side', () => {
@@ -115,11 +124,34 @@ describe('people', () => {
     }
   })
 
+  it('hold on to a bicycle, or to what pulls a wheelchair, whichever way they go', () => {
+    for (const aid of ['', 'wheelchair'])
+      for (const facing of FACINGS)
+        for (let ride = 0; ride <= TURNS; ride++) {
+          const all = hands({ ...PLAIN, aid }, { facing, ride })
+          expect(all, `${aid} ${facing}`).toHaveLength(2)
+          const [one, two] = all
+          expect(one && two && Math.abs(one.y - two.y), `${aid} ${facing}`).toBeLessThan(6)
+        }
+  })
+
+  it('have two wheels on a bicycle, and one more on a wheelchair', () => {
+    const wheels = (aid: string, ride?: number) =>
+      drawn({ ...PLAIN, aid }, { facing: 'E', ...(ride === undefined ? {} : { ride }) }).filter(
+        ({ colour, d }) => colour === '#2f2d35' && (/a18 18/.test(d) || /^M(.*C){12}/.test(d)),
+      ).length
+    expect(wheels('')).toBe(0)
+    expect(wheels('', 1)).toBe(2)
+    expect(wheels('wheelchair')).toBe(2)
+    expect(wheels('wheelchair', 1)).toBe(3)
+  })
+
   it('put a walking stick away when both hands are busy', () => {
     const wood = (pose: Pose) =>
       drawn({ ...PLAIN, aid: 'walking-stick' }, pose).some(({ colour }) => colour === '#7d5533')
     expect(wood({})).toBe(true)
     expect(wood({ arms: 'hold' })).toBe(false)
     expect(wood({ arms: 'camera' })).toBe(false)
+    expect(wood({ ride: 1 })).toBe(false)
   })
 })

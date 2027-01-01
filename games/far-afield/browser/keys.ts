@@ -10,6 +10,10 @@ import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { dataOf, openBase } from '../src/base.ts'
+import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
+import { baseFiles } from '../src/seeds/plugin.ts'
+import { readSeeds } from '../src/seeds/read.ts'
 import { serveOutput } from './serve.ts'
 
 const PORT = 5194
@@ -229,6 +233,58 @@ try {
     }
   })
 
+  await step('gets to everything in every shop', async () => {
+    const guide = guideTo(dataOf(openBase(baseFiles(readSeeds()))))
+    const { doors = [] } = landAt(guide, whereIs(guide, 'GB-ENG-T1') as Where)
+    assert(doors.length > 5)
+    for (const { id, x, y } of doors) {
+      // Nothing's put back by the page that's open, as it isn't by then
+      await page.goto(`http://localhost:${PORT}/seeds/FR.json`)
+      await page.evaluate(
+        (spot) =>
+          new Promise<void>((done, lost) => {
+            const opening = indexedDB.open('far-afield')
+            opening.onsuccess = () => {
+              const work = opening.result.transaction('things', 'readwrite')
+              const things = work.objectStore('things')
+              const all = things.openCursor(IDBKeyRange.bound('save/', 'save/~'))
+              all.onsuccess = () => {
+                const at = all.result
+                if (!at) return
+                at.value.save.spot = spot
+                at.value.save.coins = 5000
+                at.value.version++
+                at.update(at.value)
+                at.continue()
+              }
+              work.oncomplete = () => {
+                opening.result.close()
+                done()
+              }
+              work.onerror = () => lost(work.error)
+            }
+          }),
+        [Math.round(x), Math.round(y + 12), 1],
+      )
+      await page.goto(`http://localhost:${PORT}`)
+      await page.getByRole('button', { name: 'Play', exact: true }).waitFor()
+      await page.waitForTimeout(100)
+      await tap('e')
+      await page.locator('.where h2', { hasText: 'London' }).waitFor()
+      await page.waitForTimeout(150)
+      await tap('w')
+      await sheet.locator('h2').waitFor()
+      if (await page.locator('.labels kbd').count()) await tap('x')
+      assert.deepEqual(await unreached(), [], `Everything in ${id}`)
+      await picture(`shop-${id}`)
+    }
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+    await tap('Escape')
+    await titled('Menu')
+    await byLabel(/^Settings/)
+  })
+
   await step('changes any key, Escape and the arrows included', async () => {
     const change = async (name: RegExp, key: string) => {
       await sheet.getByRole('button', { name }).focus()
@@ -238,8 +294,8 @@ try {
     }
     if (await page.locator('.labels kbd').count()) await tap('x')
     await sheet.locator('.keys').first().scrollIntoViewIfNeeded()
-    await change(/^Up, second key/, 'k')
-    await sheet.getByRole('button', { name: /^Up, second key: K/ }).waitFor()
+    await change(/^Right, second key/, 'k')
+    await sheet.getByRole('button', { name: /^Right, second key: K/ }).waitFor()
     // Only having one key, the camera keeps it
     await change(/^Kit, second key/, 'c')
     await sheet.getByText('C is taken').waitFor()

@@ -15,12 +15,14 @@
   "dependencies": {
     "@life-games/life": "workspace:*",
     "@neondatabase/serverless": "^1.2.2",
-    "@netlify/blobs": "^11.1.15"
+    "@netlify/blobs": "^11.1.15",
+    "@resvg/resvg-wasm": "^2.6.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@fontsource-variable/national-park": "^6.0.1",
     "@life-games/dev": "workspace:*",
+    "fontkit": "^3.1.1",
     "playwright": "1.63.0",
     "vite": "8.4.4"
   }

@@ -1,4 +1,5 @@
 import type { Looks } from '../play/save.ts'
+import { bars, bicycle, grip, handcycle, LIFT, pedalling } from './bike.ts'
 import {
   body,
   curve,
@@ -223,6 +224,8 @@ export type Pose = {
   step?: number
   /** `hold` puts both arms out for a fish, and `camera` lifts the camera up */
   arms?: 'hold' | 'camera'
+  /** On a bicycle: 0 when it's stopped, then 1 to 8 for each part of a turn of the pedals */
+  ride?: number
   /** Somewhere that's too cold to go without a coat, so they borrow one */
   cold?: boolean
 }
@@ -230,7 +233,7 @@ export type Pose = {
 /** Someone with their feet at 0, 0, seen from any of the eight sides. */
 export function person(
   looks: Looks,
-  { facing = 'E', step = 0, arms, cold = false }: Pose = {},
+  { facing = 'E', step = 0, arms, ride, cold = false }: Pose = {},
 ): {
   marks: Mark[]
   palette: Palette
@@ -281,6 +284,9 @@ export function person(
   const seated = wears('aid', 'wheelchair')
   const swing = seated ? 0 : (STEPS[step] ?? 0)
   const lower = seated ? 12 : 0
+  /** On a bicycle with pedals. In a wheelchair, theirs clips to the front instead */
+  const pedals = ride !== undefined && !seated
+  const view = { front, side, at, near }
   const [shoulders, chest, waist, hips, chestDeep, waistDeep, hipsDeep] = BUILDS[
     has('shape')
   ] as (typeof BUILDS)[string]
@@ -289,7 +295,8 @@ export function person(
   type Layer = { near: number; marks: Mark[] }
   const layers: Layer[] = []
   const put = (depth: number, ...marks: Mark[]) => layers.push({ near: depth, marks })
-  // Sitting down, their legs stay on the seat while the rest of them sinks into it
+  // Sitting down, their legs stay on the seat while the rest of them sinks into it. On a bicycle,
+  // they stay on the pedals while the rest of them is lifted onto the saddle
   const legs: Layer[] = []
   // What hangs from the back of a wheelchair
   const hung: Mark[] = []
@@ -300,17 +307,20 @@ export function person(
     const away = near(left, 0) < -1
     const [cloth, skin, shoe] = away ? ['legsS', 'skinS', 'shoeS'] : ['legs', 'skin', 'shoe']
     const wide = 8.5 + hips * 0.36
-    const joints: Joint[] = seated
-      ? [
-          joint(left, 26, 1, wide),
-          joint(left, 25, 16, wide - 1),
-          joint(left, 5, SEATED_FOOT, 9, 0.28),
-        ]
-      : [
-          joint(left * 0.9, 37, 0, wide + 1),
-          joint(left, 19, 2.5 + out / 3, wide - 2),
-          joint(left, 4, out, 9, 0.35),
-        ]
+    const on = pedals ? pedalling(view, left, ride) : undefined
+    const joints: Joint[] = on
+      ? [on.joint(on.hip, 0, wide), on.joint(on.knee, 0, wide - 2), on.joint(on.foot, 4, 9)]
+      : seated
+        ? [
+            joint(left, 26, 1, wide),
+            joint(left, 25, 16, wide - 1),
+            joint(left, 5, SEATED_FOOT, 9, 0.28),
+          ]
+        : [
+            joint(left * 0.9, 37, 0, wide + 1),
+            joint(left, 19, 2.5 + out / 3, wide - 2),
+            joint(left, 4, out, 9, 0.35),
+          ]
     const [a, b, c] = joints as [Joint, Joint, Joint]
     const kind = has('legs')
     const metal = wears('aid', 'prosthetic-leg') && left > 0
@@ -336,7 +346,10 @@ export function person(
       )
     // Their thighs lie along the seat
     if (seated) marks.push(line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, cloth, wide))
-    else if (kind === 'shorts' || (kind === 'trousers' && metal))
+    else if (pedals) {
+      if (kind !== 'trousers' || metal)
+        marks.push(line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, cloth, wide - 1))
+    } else if (kind === 'shorts' || (kind === 'trousers' && metal))
       marks.push(
         fill(
           limb([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, wide], [b[0], b[1] + 3, wide]], true),
@@ -346,8 +359,12 @@ export function person(
     const boots = has('feet')
     const high = boots === 'wellies' ? 14 : boots === 'shoes' ? 0 : 8
     const [foot, tilt] = seated ? [SEATED_FOOT, 0.28] : [out, 0.35]
-    const heel = joint(left, 2.5, foot - 3, 7.5, tilt)
-    const toe = joint(left * 1.05, 2, foot + 7.5, 7, tilt)
+    const heel = on
+      ? on.joint({ ...on.foot, out: on.foot.out - 4 }, 2.5, 7.5)
+      : joint(left, 2.5, foot - 3, 7.5, tilt)
+    const toe = on
+      ? on.joint({ ...on.foot, out: on.foot.out + 6.5 }, 2, 7)
+      : joint(left * 1.05, 2, foot + 7.5, 7, tilt)
     if (high) {
       // Up the leg from the heel, and wide enough to tuck what they're wearing into
       const t = high / 15
@@ -362,7 +379,7 @@ export function person(
       line(`M${heel[0]} ${heel[1] + down}L${toe[0]} ${toe[1] + down}`, colour, 7.6)
     if (boots === 'quiet-boots') marks.push(sole(1, '#2f2d35'))
     marks.push(sole(-0.6, shoe))
-    if (seated) legs.push({ near: near(left, 0), marks })
+    if (seated || pedals) legs.push({ near: near(left, 3), marks })
     else put(near(left, out / 2) - 20, ...marks)
   }
   leg(hips * 0.48 + 0.6, -swing)
@@ -378,6 +395,24 @@ export function person(
     ].flatMap(([left = 0, up = 0, out = 0]) => [at(left, up, out), at(-left, up, out)])
     legs.push({
       near: 99,
+      marks: [body(curve(around(corners), true, 0.35), 'legs', 'legsS', -2, -2)],
+    })
+  }
+
+  if (pedals && has('legs') === 'skirt') {
+    // From their hips over both knees
+    const half = Math.max(hips * 0.85, 9)
+    const corners = [half, -half].flatMap((left) => {
+      const { knee, put } = pedalling(view, (Math.sign(left) * hips) / 2, ride)
+      return [
+        put(left, 50, -4),
+        put(left, 38, -5),
+        put(knee.left * 1.5, knee.up + 5, knee.out + 2),
+        put(knee.left * 1.5, knee.up - 6, knee.out + 4),
+      ]
+    })
+    legs.push({
+      near: 9,
       marks: [body(curve(around(corners), true, 0.35), 'legs', 'legsS', -2, -2)],
     })
   }
@@ -405,7 +440,7 @@ export function person(
     return curve([...right, ...left])
   }
   const trunk: Mark[] = []
-  if (has('legs') === 'skirt' && !seated) {
+  if (has('legs') === 'skirt' && !seated && !pedals) {
     const top = across(hips, hipsDeep)
     trunk.push(
       body(
@@ -445,7 +480,11 @@ export function person(
   }
   if (coat !== 'none') {
     const warm = coat === 'warm-coat'
-    const shell = outline(warm ? 3 : 1.4, warm && !seated ? 22 : 34, warm && !seated ? 2 : 0)
+    const shell = outline(
+      warm ? 3 : 1.4,
+      warm && !seated && !pedals ? 22 : 34,
+      warm && !seated ? 2 : 0,
+    )
     const patches = camouflage
       ? CAMOUFLAGE.flatMap(([round, up, r], i) => {
           const angle = turn + (round * Math.PI) / 180
@@ -481,8 +520,9 @@ export function person(
   const elbow = Math.max(reach + 2.6, waist + 3)
   const wrist = Math.max(reach + 2, hips + 1.5, waist + 1)
   const armDepth = (left: number) => {
-    const depth = near(left, arms ? 14 : seated ? 4 : 0)
-    return arms ? depth + (front > 0.3 ? 6 : 0) : Math.abs(depth) < 1.5 ? 1.5 : depth
+    const ahead = arms || ride !== undefined
+    const depth = near(left, ahead ? 14 : seated ? 4 : 0)
+    return ahead ? depth + (front > 0.3 ? 6 : 0) : Math.abs(depth) < 1.5 ? 1.5 : depth
   }
 
   // What they carry
@@ -549,8 +589,16 @@ export function person(
   const sleeve = coat === 'none' || coat === 'waistcoat' ? 'top' : 'coat'
   const arm = (left: number, forward: number) => {
     const s = Math.sign(left)
-    const joints: Joint[] =
-      arms === 'hold'
+    const held = ride === undefined ? undefined : grip(ride, seated)
+    // From the ground, so allow for how far they've been lifted or lowered
+    const high = held ? held.up + lower - (pedals ? LIFT : 0) : 0
+    const joints: Joint[] = held
+      ? [
+          joint(left, 72, 0, 10),
+          joint(left + s * 3, (72 + high) / 2 - 4, held.out * 0.45, 9.5),
+          joint(s * held.left, high + 1, held.out, 8),
+        ]
+      : arms === 'hold'
         ? [joint(left, 72, 0, 10), joint(left + s * 2, 55, 8, 9.5), joint(s * 9, 52, 23, 8)]
         : arms === 'camera'
           ? [joint(left, 72, 0, 10), joint(left + s * 3, 62, 11, 9.5), joint(s * 6, 86, 15, 8)]
@@ -584,6 +632,11 @@ export function person(
   }
   arm(reach, swing * 0.9)
   arm(-reach, -swing * 0.9)
+  if (ride !== undefined)
+    put(Math.min(near(0, 19), armDepth(reach) - 0.2, armDepth(-reach) - 0.2), {
+      move: [1, 0, 0, 1, 0, pedals ? LIFT : -lower],
+      marks: bars(view, ride, seated),
+    })
 
   // The camera's always round their neck
   if (arms === 'camera') {
@@ -599,7 +652,7 @@ export function person(
   }
 
   // Both hands are busy with a fish or a camera
-  if (wears('aid', 'walking-stick') && !seated && !arms) {
+  if (wears('aid', 'walking-stick') && !seated && !arms && !pedals) {
     const [x, y] = at(-wrist, 42, 2 - swing * 0.9)
     const [fx, fy] = at(-wrist - 1, 2, 5 - swing * 0.6, 0.35)
     put(
@@ -621,17 +674,25 @@ export function person(
 
   const sorted = (some: Layer[]) =>
     some.sort((a, b) => a.near - b.near).flatMap(({ marks }) => marks)
+  // The wheel a wheelchair's pulled by is in front of them
+  const pulled = seated && ride !== undefined ? handcycle(view, ride) : []
   const all: Mark[] = seated
     ? [
+        ...(front > -0.3 ? [] : pulled),
         ...(front > -0.3 ? hung : []),
         ...chair(front, side, at, false),
         ...(front > -0.3 ? [] : sorted(legs)),
         { move: [1, 0, 0, 1, 0, lower], marks: sorted(layers) },
         ...(front > -0.3 ? sorted(legs) : []),
         ...chair(front, side, at, true),
-        ...(front > -0.3 ? [] : hung),
+        ...(front > -0.3 ? pulled : hung),
       ]
-    : sorted(layers)
+    : pedals
+      ? [
+          ...sorted([...legs, ...bicycle(view, ride)]),
+          { move: [1, 0, 0, 1, 0, -LIFT], marks: sorted(layers) },
+        ]
+      : sorted(layers)
   const tall = HEIGHTS[has('height')] ?? 1
   return {
     marks: tall === 1 ? all : [{ move: [(1 + tall) / 2, 0, 0, tall, 0, 0], marks: all }],
@@ -1276,6 +1337,7 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
 
 /** How far a drawing of someone reaches: left, up, right and down. */
 export const PERSON_REACH: [number, number, number, number] = [52, 142, 52, 12]
+export const RIDER_REACH: [number, number, number, number] = [60, 154, 60, 20]
 
 /** The near side of a boat, to draw over someone's legs. 1 is the smallest. */
 export function boat(size: number): Mark[] {

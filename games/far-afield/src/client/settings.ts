@@ -13,7 +13,7 @@ const actions = (group: string, text: string): Action[] =>
 export const ACTIONS: Action[] = [
   ...actions(
     'Moving',
-    'up|Up|KeyW/ArrowUp, down|Down|KeyS/ArrowDown, left|Left|KeyA/ArrowLeft, right|Right|KeyD/ArrowRight, run|Run|ShiftLeft, use|Use what’s in reach, or press what’s chosen|KeyE/Enter, port|Go back to port|KeyH',
+    'up|Up|KeyW/ArrowUp, down|Down|KeyS/ArrowDown, left|Left|KeyA/ArrowLeft, right|Right|KeyD/ArrowRight, bike|Get on or off your bicycle|KeyV, use|Use what’s in reach, or press what’s chosen|KeyE/Enter, port|Go back to port|KeyH',
   ),
   ...actions(
     'Kit',
@@ -45,8 +45,6 @@ export type Settings = {
   music: number
   ambience: number
   effects: number
-  /** Running without holding a key */
-  run: boolean
   arrow: boolean
   /** A key on everything in a screen, for anyone without a mouse */
   labels: boolean
@@ -70,7 +68,6 @@ const starting = (): Settings => ({
   music: 40,
   ambience: 100,
   effects: 100,
-  run: false,
   arrow: true,
   labels: false,
   motion: 'system',

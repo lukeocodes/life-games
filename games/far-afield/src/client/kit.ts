@@ -330,7 +330,13 @@ export function createKit(context: Context, sheet: Sheet) {
         const off = me.off.includes(item.id)
         buttons.push(
           button(
-            off ? 'Use it' : 'Put it away',
+            item.id === 'bicycle'
+              ? off
+                ? 'Get on it'
+                : 'Get off it'
+              : off
+                ? 'Use it'
+                : 'Put it away',
             () =>
               void use({ off: off ? me.off.filter((id) => id !== item.id) : [...me.off, item.id] }),
           ),
