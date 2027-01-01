@@ -12,6 +12,7 @@ import { habitatScene } from './habitat-scene.ts'
 import { readingPage } from './learn.ts'
 import { drawPhoto } from './photo.ts'
 import { stuckIn } from './polaroid.ts'
+import { shareCaught } from './share.ts'
 import type { Sheet } from './sheet.ts'
 import { whenSeen } from './when-seen.ts'
 
@@ -369,6 +370,10 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     return asked
   }
 
+  /** The one they pressed is on its page even if they've a better one */
+  const pressedOf = ({ id }: AnimalSeed) =>
+    from?.id === id && from.photo.n !== context.me.best[id]?.n ? from.photo : undefined
+
   /** Everything else in a photo, to turn to */
   function alsoIn({ seen }: Photo, animal: AnimalSeed): HTMLElement | undefined {
     const others = animals.filter(
@@ -385,8 +390,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
 
   function stuckPhoto(animal: AnimalSeed): HTMLElement {
     const best = context.me.best[animal.id]
-    // The one they pressed is here even if they've a better one
-    const pressed = from?.id === animal.id && from.photo.n !== best?.n ? from.photo : undefined
+    const pressed = pressedOf(animal)
     const space = el('div', { className: 'space' }, picture(animal, known(animal.id) > 0))
     const words = text('Space for your photo')
     space.append(words)
@@ -443,7 +447,14 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
         return [
           page(
             'animal-page',
-            el('h3', { textContent: name }),
+            el(
+              'div',
+              { className: 'name' },
+              el('h3', { textContent: name }),
+              ...(best
+                ? shareCaught(animal, async () => pressedOf(animal) ?? photoOf(best.n))
+                : []),
+            ),
             el(
               'p',
               { className: 'soft' },

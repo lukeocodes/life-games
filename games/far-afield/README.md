@@ -30,6 +30,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/art`           | Every drawing, and the colours for each season                                        |
 | `src/play`          | The rules, which run on the player's device                                           |
 | `src/device`        | Saves and the base data, as the device keeps them                                     |
+| `src/invite`        | The link and the picture for sharing what someone caught                              |
 | `src/offline`       | Keeps the page on the device, so it opens without a connection                        |
 | `src/client`        | Everything you see, on a canvas with no libraries                                     |
 | `src/server`        | Signing in, backups, the base data, and checking scores                               |
@@ -61,6 +62,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look. In Postgres they're packed together, 128 to a row, which `src/server/pack.ts` gets down to about 35 bytes each.
 
 **Photos lead to the guidebook.** Pressing one, wherever it is, opens the first page it's on, which `pageFor` in `src/play/chapters.ts` works out. The page links to everything else in the photo, and pressing the photo there shows it larger, with when and how it was taken. An animal's page has the best photo of it, so a photo that isn't anyone's best goes on the first page of an animal in it until they leave.
+
+**Sharing a catch is an invite.** An animal's page in the guidebook has a Share button once it's been photographed. The link, such as `/caught/lion/group`, says only which animal and whether there was one, a pair or a group, so nothing about the player or their photo goes online. `src/invite` answers it with the game's own page and the right tags for a chat or a post, and draws the preview from the same art as the game, in the design system's style. Netlify keeps each picture until the next release. `words.ts` knows a pride from a flock. `caught` links need the finished build, so while developing they just open the game.
 
 **Animals are recipes.** Each one is a line in `seeds/base/wild.csv` with a body, some features and its colours, and `src/art` draws it. A big cat is one body with many coats: `lioness pattern=rosettes` is a leopard, and `pony pattern=stripes` is a zebra. `src/art/patterns.ts` has the coats, and any of them goes on any animal.
 
