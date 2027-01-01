@@ -11,6 +11,8 @@ export type Spread = {
 }
 
 const TURN = 520
+/** Only room for one page at a time, as on a phone */
+export const oneAtATime = matchMedia('(max-width: 44rem)')
 
 /** A book lying open. Its pages turn at the corners, with the keys for left and right, or with a swipe. */
 export class Book {
@@ -24,7 +26,7 @@ export class Book {
   private readonly before = button('', () => this.turn(-1), 'corner before')
   private readonly after = button('', () => this.turn(1), 'corner after')
   private readonly number = el('span', { className: 'number' })
-  private readonly narrow = matchMedia('(max-width: 44rem)')
+  private readonly narrow = oneAtATime
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)')
   private turning: Animation | undefined
   private finish: (() => void) | undefined
@@ -43,6 +45,8 @@ export class Book {
     this.narrow.addEventListener('change', () => {
       this.finish?.()
       this.side = 0
+      // Some pages are different when there's only one of them
+      this.load()
       this.lay()
     })
     let from: { x: number; y: number } | undefined

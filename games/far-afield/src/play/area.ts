@@ -1,4 +1,5 @@
 import type { AnimalSeed, Rarity } from '../seeds/types.ts'
+import { hashOf } from '../world/random.ts'
 import type { Photo } from './save.ts'
 
 /** How many animals are in the view of an area. Any more and it's a sheet of stickers */
@@ -7,6 +8,8 @@ export const IN_VIEW = 16
 export const ON_PAGE = 35
 const HEADING = 5
 
+/** How much of the choice is luck, next to up to 3 for having few homes */
+const LUCK = 1.5
 const RARE: Record<Rarity, number> = {
   Common: 0,
   Uncommon: 0.5,
@@ -17,9 +20,11 @@ const RARE: Record<Rarity, number> = {
 
 /**
  * What an area's known for: what lives in few other places, then whatever's rare or big, and not
- * too many of one kind. Somewhere with few animals shows all of them.
+ * too many of one kind. Somewhere with few animals shows all of them. Areas next to each other
+ * have most of the same animals, so each has its own luck with the ones that live all over.
  */
 export function specialsOf(
+  area: string,
   animals: AnimalSeed[],
   /** How much of its country each lives in, from 0 to 1 */
   spread: (id: string) => number,
@@ -27,7 +32,11 @@ export function specialsOf(
   if (animals.length <= IN_VIEW) return animals
   const left = animals.map((animal) => ({
     animal,
-    worth: 3 * (1 - spread(animal.id)) ** 2 + RARE[animal.rarity] + Math.min(1, animal.cm / 200),
+    worth:
+      3 * (1 - spread(animal.id)) ** 2 +
+      RARE[animal.rarity] +
+      Math.min(1, animal.cm / 200) +
+      LUCK * (hashOf(`${area}/${animal.id}`) / 2 ** 32),
   }))
   const shown = new Map<string, number>()
   const chosen: AnimalSeed[] = []

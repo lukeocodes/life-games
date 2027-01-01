@@ -39,6 +39,25 @@ const cap = (action: string) =>
   el('kbd', { className: 'cap', textContent: keyFor(action), ariaHidden: 'true' })
 
 /** One panel at a time, over whatever's behind it. Escape closes it, and focus stays inside. */
+function tabOf({ name, open, chosen }: Tab) {
+  const tab = button(name, open)
+  if (chosen) tab.setAttribute('aria-current', 'page')
+  return tab
+}
+
+/** Any more tabs than this would fill a phone, so they're a list to pick from instead */
+const MOST_TABS = 5
+function listOf(tabs: Tab[]) {
+  const list = el(
+    'select',
+    { onchange: () => tabs[list.selectedIndex]?.open() },
+    ...tabs.map(({ name }) => el('option', { textContent: name })),
+  )
+  list.selectedIndex = tabs.findIndex(({ chosen }) => chosen)
+  list.ariaLabel = 'Show'
+  return list
+}
+
 export class Sheet {
   private readonly dialog = el('dialog', { className: 'sheet' })
   private closed: (() => void) | undefined
@@ -151,11 +170,9 @@ export class Sheet {
               'nav',
               { className: 'tabs' },
               options.tabs.length > 1 && cap('before'),
-              ...options.tabs.map(({ name, open, chosen }) => {
-                const tab = button(name, open)
-                if (chosen) tab.setAttribute('aria-current', 'page')
-                return tab
-              }),
+              ...(options.tabs.length > MOST_TABS
+                ? [listOf(options.tabs)]
+                : options.tabs.map(tabOf)),
               options.tabs.length > 1 && cap('after'),
               options.tool,
             ),
