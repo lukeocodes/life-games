@@ -4,12 +4,17 @@ import { onSettings, settings } from './settings.ts'
 
 /** Every sound is made here as it's needed, so there are no files to load and nothing to license. */
 
+/** How loud each thing is next to the others, before the player's own sliders */
+export const BASE = { music: 1, wind: 1, waves: 1, rain: 1, insects: 1, animals: 1 }
+
 let audio: AudioContext | undefined
 let out: GainNode
 /** What each slider in the settings turns up and down. They all go through `out` */
 let effects: GainNode
 let nature: GainNode
 let music: GainNode
+/** Animals calling a long way off */
+let animals: GainNode
 /** Music steps back while a bird that's really there is singing close by */
 let hush: GainNode
 let band: Band | undefined
@@ -36,6 +41,7 @@ export function wake() {
   nature = audio.createGain()
   music = audio.createGain()
   hush = audio.createGain()
+  animals = audio.createGain()
   for (const each of [effects, nature, music]) each.connect(out)
   hush.connect(music)
   band = new Band(audio, hush)
@@ -43,6 +49,7 @@ export function wake() {
   outdoors = audio.createBiquadFilter()
   outdoors.type = 'lowpass'
   outdoors.connect(wall).connect(nature)
+  animals.connect(outdoors)
   noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate)
   const data = noise.getChannelData(0)
   let last = 0
@@ -67,7 +74,7 @@ export function wake() {
   thin.frequency.value = 1300
   rain.gain.value = 0
   source.connect(thin).connect(rain).connect(outdoors)
-  air = { wind, tone, rain, insects: insects(audio), far: distance(audio) }
+  air = { wind, tone, rain, insects: insects(audio), far: distance(audio, animals) }
   level()
   indoors(inside)
   onSettings(level)
@@ -95,13 +102,14 @@ export function wakeWhenPressed() {
 
 const level = () => {
   if (!audio) return
-  for (const [each, percent] of [
-    [out, settings.volume],
-    [effects, settings.effects],
-    [nature, settings.ambience],
-    [music, settings.music],
+  for (const [each, percent, base] of [
+    [out, settings.volume, 1],
+    [effects, settings.effects, 1],
+    [nature, settings.ambience, 1],
+    [music, settings.music, BASE.music],
+    [animals, 100, BASE.animals],
   ] as const)
-    each.gain.setTargetAtTime((percent / 100) ** 1.6, audio.currentTime, 0.05)
+    each.gain.setTargetAtTime(base * (percent / 100) ** 1.6, audio.currentTime, 0.05)
   if (!settings.music || !settings.volume) band?.stop()
   // With everything off there's nothing to work out, which saves a phone's battery
   if (settings.volume && !document.hidden) void audio.resume()
@@ -146,7 +154,7 @@ function insects(audio: AudioContext): GainNode {
 }
 
 /** Anything put into this comes out dull, faint and echoing, as if it's a mile away. */
-export function distance(audio: BaseAudioContext, into: AudioNode = outdoors): AudioNode {
+export function distance(audio: BaseAudioContext, into: AudioNode): AudioNode {
   const dull = audio.createBiquadFilter()
   dull.type = 'lowpass'
   dull.frequency.value = 1100
@@ -299,17 +307,18 @@ export function around(here: Air) {
   if (now - setAt > 0.25) {
     setAt = now
     const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
-    const loud = (sea ? 0.3 + 0.4 * wind : 0.07 + 0.6 * wind) * gust
+    const loud = (sea ? BASE.waves * (0.3 + 0.4 * wind) : BASE.wind * (0.07 + 0.6 * wind)) * gust
     air.wind.gain.setTargetAtTime(loud, now, 0.6)
     air.tone.frequency.setTargetAtTime(
       (sea ? 700 : 380) * (0.6 + 0.4 * gust + 0.8 * wind),
       now,
       0.6,
     )
-    air.rain.gain.setTargetAtTime(0.9 * rain, now, 0.8)
+    air.rain.gain.setTargetAtTime(BASE.rain * 0.9 * rain, now, 0.8)
     const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 11) / 11))
     const loudest = here.biome === 'town' ? 0.06 : 0.16
-    const chirping = warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
+    const chirping =
+      BASE.insects * warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
     air.insects.gain.setTargetAtTime(chirping, now, 2)
     hush.gain.setTargetAtTime(1 - 0.6 * (song?.near ?? 0), now, 0.8)
   }
