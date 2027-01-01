@@ -8,7 +8,8 @@
     "publish-data": "node publish.ts",
     "build": "vite build && vite build --config netlify/vite.config.ts",
     "typecheck": "tsc -p .",
-    "test:browser": "node browser/play.ts"
+    "test:browser": "node browser/play.ts",
+    "test:onboarding": "node browser/onboard.ts"
   },
   "dependencies": {
     "@life-games/life": "workspace:*",

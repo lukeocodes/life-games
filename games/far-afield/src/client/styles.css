@@ -113,12 +113,22 @@ html {
 }
 
 /*
- * Never `position: fixed`. An iPhone's browser cuts fixed things off at its toolbar, and fills in
+ * Not fixed while they play. An iPhone's browser cuts fixed things off at its toolbar, and fills in
  * behind it with the page's background. Anything else carries on underneath.
  */
 body {
   position: relative;
   overflow: hidden;
+}
+
+/*
+ * Pinned while a panel or the world map's open, as they can have something to type in. The page is taller than what shows, so an iPhone would move it to make
+ * room for the keyboard, and then a press lands somewhere other than the button under it.
+ */
+body:has(> #game > .sheet[open]),
+body:has(> #game:not(.walking)) {
+  position: fixed;
+  inset: 0 0 auto;
 }
 
 body,

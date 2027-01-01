@@ -21,19 +21,19 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 ## How it's made
 
-| Path                | What                                                                   |
-| ------------------- | ---------------------------------------------------------------------- |
-| [`seeds`](seeds)    | The whole world as plain text: places, maps, towns, routes and animals |
-| `tools/world`       | The Python that worked out the maps. You don't need it to run the game |
-| `src/seeds`         | Turns the seeds into the files the page asks for                       |
-| `src/world`         | Grows a map from its line in the seeds, and tells the time             |
-| `src/art`           | Every drawing, and the colours for each season                         |
-| `src/play`          | The rules, which run on the player's device                            |
-| `src/device`        | Saves and the base data, as the device keeps them                      |
-| `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, backups, the base data, and checking scores                |
-| `netlify`, `*.toml` | What Netlify needs                                                     |
-| `browser`           | Plays the whole game in a real browser                                 |
+| Path                | What                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| [`seeds`](seeds)    | The whole world as plain text: places, maps, towns, routes and animals                |
+| `tools/world`       | The Python that worked out the maps. You don't need it to run the game                |
+| `src/seeds`         | Turns the seeds into the files the page asks for                                      |
+| `src/world`         | Grows a map from its line in the seeds, and tells the time                            |
+| `src/art`           | Every drawing, and the colours for each season                                        |
+| `src/play`          | The rules, which run on the player's device                                           |
+| `src/device`        | Saves and the base data, as the device keeps them                                     |
+| `src/client`        | Everything you see, on a canvas with no libraries                                     |
+| `src/server`        | Signing in, backups, the base data, and checking scores                               |
+| `netlify`, `*.toml` | What Netlify needs                                                                    |
+| `browser`           | Plays in real browsers: `onboard.ts` starts a game in each, `play.ts` plays all of it |
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 
@@ -73,7 +73,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Loading.** The title's bar counts the bytes of the base data that this device doesn't have yet, which is usually none. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
 
-**Fitting a phone.** The page is never taller than the screen, and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Inside Life, the browser's own measure of the notch can be wrong, so Life sends it. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll. Don't give the page `position: fixed`, because an iPhone's browser cuts fixed things off at its toolbar.
+**Fitting a phone.** The page is never taller than the screen, and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Inside Life, the browser's own measure of the notch can be wrong, so Life sends it. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll. An iPhone's browser cuts anything with `position: fixed` off at its toolbar, so the page is only pinned while a panel or the world map's open. It has to be then, or the keyboard moves the page and presses miss their buttons.
 
 **Full screen on an iPhone.** No page can hide the address bar there, so `src/client/full-screen.ts` says how to add the game to the Home Screen, where it has the whole screen. iOS reads the tags in `index.html` when it's added, so after changing one, remove the icon and add it again. That copy starts without anything the browser kept, apart from cookies, so `providers/direct.ts` puts the save keys in one and the games come back from the cloud.
 
