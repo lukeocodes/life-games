@@ -2,7 +2,7 @@
 
 A wildlife photography game for [Life](https://lifespace.social), set in the real world. You walk around wild places, find real animals and photograph them. The photos earn coins for better cameras, lenses, boats and travel.
 
-**The UK and Kenya are open**, with 42 maps, 7 towns and 13 areas of sea. More places will open later.
+**The UK and Kenya are open**, with 72 maps, 7 towns and 13 areas of sea. More places will open later.
 
 ## Try it on your machine
 

@@ -1,309 +1,309 @@
 id,place,seen,land,home,active,season,herd,fight,shy,cm,look,colours,maps
-european-hedgehog,GB,walk,broadleaf town,grass,night,,1,,.3,25,hedgehog,,
-red-fox,GB,walk,broadleaf conifer town,grass,dusk night,,1,,.9,100,fox,,-GB-SCT-01
-european-wildcat,GB,walk,conifer,grass,dusk night,,1,,1.4,75,cat leg=.85 rings tip pattern=stripes pattern-colour=#4a3f36,#998877 #ddccbb #3a2f28,GB-SCT -GB-SCT-01
-european-badger,GB,walk,broadleaf,grass,night,,2,,.7,85,badger,,-GB-SCT-01
-eurasian-otter,GB,walk,broadleaf conifer coast,water,dusk any,,1,,1,105,weasel long=1.05 fat=1.3 thick,#775544 #ccbbaa #443322,
-pine-marten,GB,walk,conifer broadleaf,tree,dusk night,,1,,1.2,70,weasel leg=1.4 tail=1.05 bushy bib,#664433 #eebb66 #332211,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-05 -GB-SCT-01
-stoat,GB,walk,broadleaf conifer,grass,day,,1,,1.1,30,weasel tail=.65 tip,#aa6633 #ffeedd #222211,
-red-deer,GB,walk,broadleaf conifer,open,dusk day,,4,,.9,200,deer,,GB-SCT GB-ENG-09 GB-ENG-05 GB-ENG-02 GB-ENG-08 GB-NIR -GB-SCT-01
-roe-deer,GB,walk,broadleaf conifer,grass,dusk day,,2,,1.1,120,hind,#b75 #edb,-GB-NIR -GB-SCT-01
-wild-boar,GB,walk,broadleaf,grass,dusk night,,3,,.8,150,pig bristle tusk,#554a44 #8c7268 #332222,GB-ENG-04 GB-WLS-04 GB-ENG-07
-sika-deer,GB,walk,broadleaf conifer,open,dusk day,,3,,1,140,hind spots,#865 #dcb,GB-SCT GB-ENG-05 GB-NIR -GB-SCT-01
-red-squirrel,GB,walk,conifer broadleaf,tree,day,,1,,.9,38,squirrel,,GB-SCT GB-NIR GB-ENG-01 GB-WLS-01 GB-WLS-03 -GB-SCT-01
-mountain-hare,GB,walk,conifer broadleaf,grass,day dusk,,1,,1.1,55,rabbit hare tips white-tail ears=.85,#ddd8d0 #fff #333,GB-SCT GB-NIR GB-ENG-02
-brown-hare,GB,walk,broadleaf,grass,dusk day,,2,,1.2,60,rabbit hare tips,#a7804f #eed #332,-GB-SCT-01
-eurasian-beaver,GB,walk,broadleaf,water,dusk night,,2,,.8,110,beaver,#664433 #96704f #332a26,GB-SCT GB-ENG-09 GB-ENG-07 GB-WLS -GB-SCT-01 -GB-SCT-02
+european-hedgehog,GB,walk,broadleaf farmland grassland temperate-rainforest town,grass,night,,1,,.3,25,hedgehog,,
+red-fox,GB,walk,broadleaf conifer farmland grassland downland heath moorland temperate-rainforest town mountain,grass,dusk night,,1,,.9,100,fox,,
+european-wildcat,GB,walk,conifer moorland mountain,grass,dusk night,,1,,1.4,75,cat leg=.85 rings tip pattern=stripes pattern-colour=#4a3f36,#998877 #ddccbb #3a2f28,GB-SCT-03 GB-SCT-05 GB-SCT-07 GB-SCT-11
+european-badger,GB,walk,broadleaf farmland grassland downland temperate-rainforest,grass,night,,2,,.7,85,badger,,
+eurasian-otter,GB,walk,broadleaf conifer fen temperate-rainforest mountain sea-cliff coast,water,dusk any,,1,,1,105,weasel long=1.05 fat=1.3 thick,#775544 #ccbbaa #443322,
+pine-marten,GB,walk,conifer broadleaf temperate-rainforest,tree,dusk night,,1,,1.2,70,weasel leg=1.4 tail=1.05 bushy bib,#664433 #eebb66 #332211,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-05 GB-ENG-21 GB-ENG-24 -GB-SCT-01
+stoat,GB,walk,broadleaf conifer farmland grassland downland heath moorland mountain fen temperate-rainforest,grass,day,,1,,1.1,30,weasel tail=.65 tip,#aa6633 #ffeedd #222211,
+red-deer,GB,walk,conifer moorland mountain temperate-rainforest broadleaf heath,open,dusk day,,4,,.9,200,deer,,GB-SCT GB-ENG-09 GB-ENG-05 GB-ENG-02 GB-ENG-13 GB-ENG-19 GB-NIR -GB-SCT-01 -GB-SCT-13
+roe-deer,GB,walk,broadleaf conifer farmland heath temperate-rainforest downland grassland,grass,dusk day,,2,,1.1,120,hind,#b75 #edb,
+wild-boar,GB,walk,broadleaf,grass,dusk night,,3,,.8,150,pig bristle tusk,#554a44 #8c7268 #332222,GB-ENG-24 GB-ENG-07
+sika-deer,GB,walk,broadleaf conifer heath temperate-rainforest,open,dusk day,,3,,1,140,hind spots,#865 #dcb,GB-SCT GB-ENG-05 GB-ENG-20 GB-NIR -GB-SCT-01
+red-squirrel,GB,walk,conifer broadleaf temperate-rainforest sea-cliff mountain,tree,day,,1,,.9,38,squirrel,,GB-SCT GB-NIR GB-ENG-21 GB-ENG-13 GB-WLS-06 GB-WLS-07 -GB-SCT-01 -GB-SCT-02 -GB-SCT-10
+mountain-hare,GB,walk,moorland mountain,grass,day dusk,,1,,1.1,55,rabbit hare tips white-tail ears=.85,#ddd8d0 #fff #333,GB-SCT GB-NIR GB-ENG-02
+brown-hare,GB,walk,farmland grassland downland,grass,dusk day,,2,,1.2,60,rabbit hare tips,#a7804f #eed #332,
+eurasian-beaver,GB,walk,broadleaf farmland temperate-rainforest fen conifer,water,dusk night,,2,,.8,110,beaver,#664433 #96704f #332a26,GB-SCT-13 GB-SCT-03 GB-SCT-09 GB-ENG-09 GB-ENG-10 GB-ENG-16 GB-ENG-17 GB-ENG-07 GB-WLS-07
 grey-seal,GB,walk,coast,water,any,,4,,.5,200,seal,#778 #aab #334,
-common-dormouse,GB,walk,broadleaf,tree,night,summer,1,,.7,8,mouse bushy ears=.8,#dd9944 #ffddbb #d59a80,GB-ENG GB-WLS
-european-robin,GB,walk,broadleaf conifer town,tree,day,,1,,.6,14,robin,,
-eurasian-blue-tit,GB,binoculars,broadleaf town,song,day,,2,,1,12,bird small stripe bib,#6a9a5a #fd5 #38c #48b #333 #557,
-common-kingfisher,GB,binoculars,broadleaf,shore,day,,1,,1.4,17,kingfisher flash speckled post,#08b #e72 #08b #079 #222 #d42,-GB-SCT-01 -GB-SCT-02 -GB-SCT-07
-atlantic-puffin,GB,walk,coast,water,day,summer,6,,.5,28,puffin,,GB-SCT GB-WLS GB-NIR-02 GB-ENG-01 GB-ENG-03
-western-barn-owl,GB,walk,broadleaf,tree,night dusk,,1,,.9,35,owl,,-GB-SCT-01
-tawny-owl,GB,walk,broadleaf conifer town,tree,night,,1,,.8,39,perched-owl,#865 #dcb #643 #754 #cb7 #aa8,-GB-NIR -GB-SCT-01 -GB-SCT-02
-eurasian-eagle-owl,GB,walk,broadleaf conifer,tree,night,,1,,1,68,perched-owl ears,#965 #db8 #643 #743 #333 #aa8,GB-ENG
-golden-eagle,GB,walk,conifer broadleaf,open,day,,1,,1.3,85,raptor,#643 #754 #a73 #532 #333 #dc4,GB-SCT
-white-tailed-eagle,GB,walk,broadleaf conifer coast,water,day,,1,,1.2,90,raptor white-tail,#765 #876 #cb9 #654 #dc5 #dc5,GB-SCT GB-ENG-05 GB-NIR
-peregrine-falcon,GB,binoculars,broadleaf coast town,song,day,,1,,1.2,45,falcon bars moustache,#567 #eee #334 #456 #333 #dc4,
+common-dormouse,GB,walk,broadleaf temperate-rainforest,tree,night,summer,1,,.7,8,mouse bushy ears=.8,#dd9944 #ffddbb #d59a80,GB-ENG GB-WLS -GB-ENG-25
+european-robin,GB,walk,broadleaf conifer farmland heath temperate-rainforest grassland town,tree,day,,1,,.6,14,robin,,
+eurasian-blue-tit,GB,binoculars,broadleaf farmland temperate-rainforest heath town,song,day,,2,,1,12,bird small stripe bib,#6a9a5a #fd5 #38c #48b #333 #557,
+common-kingfisher,GB,binoculars,broadleaf farmland fen grassland,shore,day,,1,,1.4,17,kingfisher flash speckled post,#08b #e72 #08b #079 #222 #d42,-GB-SCT-01 -GB-SCT-02
+atlantic-puffin,GB,walk,coast,water,day,summer,6,,.5,28,puffin,,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02
+western-barn-owl,GB,walk,farmland grassland fen downland,tree,night dusk,,1,,.9,35,owl,,-GB-SCT-01
+tawny-owl,GB,walk,broadleaf conifer temperate-rainforest farmland town,tree,night,,1,,.8,39,perched-owl,#865 #dcb #643 #754 #cb7 #aa8,-GB-NIR -GB-SCT-01 -GB-SCT-02
+eurasian-eagle-owl,GB,walk,conifer moorland,tree,night,,1,,1,68,perched-owl ears,#965 #db8 #643 #743 #333 #aa8,GB-ENG-01 GB-ENG-21 GB-ENG-02
+golden-eagle,GB,walk,mountain moorland,open,day,,1,,1.3,85,raptor,#643 #754 #a73 #532 #333 #dc4,GB-SCT
+white-tailed-eagle,GB,walk,mountain temperate-rainforest sea-cliff grassland broadleaf conifer,water,day,,1,,1.2,90,raptor white-tail,#765 #876 #cb9 #654 #dc5 #dc5,GB-SCT GB-ENG-05 GB-NIR-01 -GB-SCT-12 -GB-SCT-01
+peregrine-falcon,GB,binoculars,sea-cliff mountain moorland downland town,song,day,,1,,1.2,45,falcon bars moustache,#567 #eee #334 #456 #333 #dc4,
 white-stork,GB,walk,broadleaf,water,day,summer,2,,.5,105,stork,#fff #fff #fff #222 #d42 #d42,GB-ENG-07
-mandarin-duck,GB,walk,broadleaf,water,any,,2,,.9,45,duck sail,#754 #fed #e83 #c62 #d43 #da4,GB-ENG GB-WLS
-mute-swan,GB,walk,broadleaf town,water,any,,2,,.2,150,swan,#fff #fff #fff #eee #e72 #333,
-western-capercaillie,GB,walk,conifer,grass,dusk,,1,,1.3,85,fowl fan,#334 #445 #234 #543 #dca #665,GB-SCT
-rock-ptarmigan,GB,walk,conifer,grass,day,,2,,.7,35,fowl,#998f86 #fff #998 #fff #222 #fff,GB-SCT-07 GB-SCT-03
-golden-pheasant,GB,walk,broadleaf,grass,dusk,,1,,1.3,100,fowl long-tail crest,#c42 #d43 #fb3 #268 #db6 #db6,GB-ENG-08 GB-ENG-05
-common-raven,GB,binoculars,broadleaf conifer coast,song,day,,2,,1,64,crow bill=1.2,#223 #223 #223 #334 #111 #222,
-common-adder,GB,walk,broadleaf conifer,grass,day,summer,1,,.7,60,viper slim,#a98 #cba #322,-GB-NIR -GB-SCT-01
-grass-snake,GB,walk,broadleaf,water,day,summer,1,,.9,90,snake collar,#7a7a4a #cc9 #dc5,GB-ENG GB-WLS
-alpine-newt,GB,walk,broadleaf,water,any,,1,,.4,11,newt,#456 #e72 #345,GB-ENG
-common-frog,GB,walk,broadleaf conifer,water,any,,2,,.6,9,frog,#875 #dc9 #543,
-peacock-butterfly,GB,walk,broadleaf town,flowers,day,summer,1,,.8,7,butterfly eyes,#a32 #432 #68b,
-stag-beetle,GB,walk,broadleaf,tree,dusk,summer,1,,.2,6,beetle jaws,#422 #211 #632,GB-ENG-07 GB-ENG-05 GB-ENG-08
-seven-spot-ladybird,GB,walk,broadleaf town,flowers,day,summer,1,,.1,1.5,beetle round spots,#d32 #111 #111,
-buff-tailed-bumblebee,GB,walk,broadleaf town,flowers,day,summer,2,,.4,3,bee,#222 #ec4 #dcb,
-emperor-dragonfly,GB,walk,broadleaf,water,day,summer,1,,1,9,dragonfly,#28c #5a4 #cde,GB-ENG GB-WLS
-hummingbird-hawk-moth,GB,walk,broadleaf town,flowers,day,summer,1,,1.1,5,hawkmoth,#e08a3a #8f8478 #443333,
-wasp-spider,GB,walk,broadleaf,grass,day,summer,1,,.3,3,spider bands,#fd4 #222 #eec,GB-ENG
-roman-snail,GB,walk,broadleaf,grass,any,,1,,0,6,snail,#dcb98a #a98 #cba,GB-ENG-04 GB-ENG-07
-eastern-grey-squirrel,GB,walk,broadleaf town,tree,day,,2,,.4,45,squirrel,#999 #888,GB-ENG GB-WLS GB-SCT-06 GB-SCT-05 GB-NIR
-rock-pigeon,GB,walk,broadleaf coast town,town,any,,4,,.3,33,pigeon bars,#89a #89a #567 #789 #333 #d56,
-house-sparrow,GB,walk,broadleaf town,town,day,,4,,.6,15,bird small stout bib,#a74 #ccb #777 #853 #333 #a87,
-grey-heron,GB,walk,broadleaf conifer coast town,water,any,,1,,.9,95,heron plume cap streaks,#9ab #eee #eee #678 #dc6 #876,
-osprey,GB,walk,broadleaf conifer,water,day,summer,1,,1.2,58,raptor stripe,#543 #fff #eee #432 #333 #bba,GB-SCT GB-ENG-01 GB-ENG-05 GB-WLS
+mandarin-duck,GB,walk,broadleaf temperate-rainforest,water,any,,2,,.9,45,duck sail,#754 #fed #e83 #c62 #d43 #da4,GB-ENG GB-WLS
+mute-swan,GB,walk,farmland fen broadleaf town,water,any,,2,,.2,150,swan,#fff #fff #fff #eee #e72 #333,
+western-capercaillie,GB,walk,conifer,grass,dusk,,1,,1.3,85,fowl fan,#334 #445 #234 #543 #dca #665,GB-SCT-03
+rock-ptarmigan,GB,walk,mountain,grass,day,,2,,.7,35,fowl,#998f86 #fff #998 #fff #222 #fff,GB-SCT-07 GB-SCT-11 GB-SCT-04
+golden-pheasant,GB,walk,heath,grass,dusk,,1,,1.3,100,fowl long-tail crest,#c42 #d43 #fb3 #268 #db6 #db6,GB-ENG-19
+common-raven,GB,binoculars,moorland mountain sea-cliff conifer temperate-rainforest heath,song,day,,2,,1,64,crow bill=1.2,#223 #223 #223 #334 #111 #222,
+common-adder,GB,walk,heath moorland grassland downland sea-cliff conifer mountain,grass,day,summer,1,,.7,60,viper slim,#a98 #cba #322,-GB-NIR -GB-SCT-01
+grass-snake,GB,walk,broadleaf fen farmland grassland heath downland,water,day,summer,1,,.9,90,snake collar,#7a7a4a #cc9 #dc5,GB-ENG GB-WLS
+alpine-newt,GB,walk,broadleaf farmland,water,any,,1,,.4,11,newt,#456 #e72 #345,GB-ENG
+common-frog,GB,walk,broadleaf conifer farmland grassland moorland mountain fen temperate-rainforest heath,water,any,,2,,.6,9,frog,#875 #dc9 #543,
+peacock-butterfly,GB,walk,broadleaf farmland grassland downland fen town,flowers,day,summer,1,,.8,7,butterfly eyes,#a32 #432 #68b,
+stag-beetle,GB,walk,broadleaf heath,tree,dusk,summer,1,,.2,6,beetle jaws,#422 #211 #632,GB-ENG-07 GB-ENG-05 GB-ENG-27
+seven-spot-ladybird,GB,walk,broadleaf farmland grassland downland heath fen town,flowers,day,summer,1,,.1,1.5,beetle round spots,#d32 #111 #111,
+buff-tailed-bumblebee,GB,walk,broadleaf farmland grassland downland heath sea-cliff town,flowers,day,summer,2,,.4,3,bee,#222 #ec4 #dcb,
+emperor-dragonfly,GB,walk,broadleaf farmland fen heath grassland,water,day,summer,1,,1,9,dragonfly,#28c #5a4 #cde,GB-ENG GB-WLS
+hummingbird-hawk-moth,GB,walk,grassland downland sea-cliff town,flowers,day,summer,1,,1.1,5,hawkmoth,#e08a3a #8f8478 #443333,GB-ENG GB-WLS
+wasp-spider,GB,walk,downland heath grassland,grass,day,summer,1,,.3,3,spider bands,#fd4 #222 #eec,GB-ENG
+roman-snail,GB,walk,grassland downland broadleaf,grass,any,,1,,0,6,snail,#dcb98a #a98 #cba,GB-ENG-04 GB-ENG-11 GB-ENG-10 GB-ENG-27
+eastern-grey-squirrel,GB,walk,broadleaf farmland town,tree,day,,2,,.4,45,squirrel,#999 #888,GB-ENG GB-WLS GB-SCT-13 GB-NIR GB-SCT-T1
+rock-pigeon,GB,walk,farmland town,town,any,,4,,.3,33,pigeon bars,#89a #89a #567 #789 #333 #d56,
+house-sparrow,GB,walk,farmland town,town,day,,4,,.6,15,bird small stout bib,#a74 #ccb #777 #853 #333 #a87,
+grey-heron,GB,walk,broadleaf conifer farmland fen moorland grassland temperate-rainforest coast town,water,any,,1,,.9,95,heron plume cap streaks,#9ab #eee #eee #678 #dc6 #876,
+osprey,GB,walk,conifer temperate-rainforest fen broadleaf,water,day,summer,1,,1.2,58,raptor stripe,#543 #fff #eee #432 #333 #bba,GB-SCT GB-ENG-13 GB-ENG-21 GB-ENG-20 GB-WLS-07
 baltic-herring,GB,rod,,surf,any,,,6,,30,fish slim,#357 #dee #89a,
 basking-shark,GB,boat,,inshore,day,summer,1,,.2,800,basking-shark,#667 #998 #445,
-black-tailed-godwit,GB,binoculars,broadleaf coast,shore,any,,3,,1.1,42,wader bill=1.6,#a86 #eee #b63 #875 #e94 #222,
-common-blackbird,GB,walk,broadleaf conifer town,open grass song,day dusk,,1,,.8,25,bird,#222 #222 #222 #222 #e92 #543,
+black-tailed-godwit,GB,binoculars,fen coast,shore,any,,3,,1.1,42,wader bill=1.6,#a86 #eee #b63 #875 #e94 #222,GB-ENG GB-NIR GB-SCT-13 GB-SCT-05
+common-blackbird,GB,walk,broadleaf conifer farmland grassland heath temperate-rainforest town,open grass song,day dusk,,1,,.8,25,bird,#222 #222 #222 #222 #e92 #543,
 common-bottlenose-dolphin,GB,boat,,inshore,any,,4,,.3,300,dolphin,#678 #bcc #456,
-common-kestrel,GB,binoculars,broadleaf town,song,day,,1,,1.1,34,falcon speckled band spots moustache,#b63 #ec9 #79a #543 #333 #dc4,
-common-nightingale,GB,binoculars,broadleaf,song,night,summer,1,,1.1,16,bird small,#a64 #dcb #a64 #a53 #654 #a87,GB-ENG-07 GB-ENG-08
-domestic-cattle,GB,walk,broadleaf,open,day,,4,,.1,250,cow horns=short,#995533 #e0b49c #4a342c,
+common-kestrel,GB,binoculars,farmland grassland downland heath moorland sea-cliff town mountain,song,day,,1,,1.1,34,falcon speckled band spots moustache,#b63 #ec9 #79a #543 #333 #dc4,
+common-nightingale,GB,binoculars,broadleaf farmland heath,song,night,summer,1,,1.1,16,bird small,#a64 #dcb #a64 #a53 #654 #a87,GB-ENG-07 GB-ENG-08 GB-ENG-11 GB-ENG-20
+domestic-cattle,GB,walk,farmland grassland fen moorland,open,day,,4,,.1,250,cow horns=short,#995533 #e0b49c #4a342c,
 domestic-dog,GB,walk,town,town,any,,1,,.1,80,dog floppy,#cc9955 #eeddbb #443322,
-eurasian-oystercatcher,GB,walk,coast,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
-eurasian-skylark,GB,binoculars,broadleaf,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
+eurasian-oystercatcher,GB,walk,coast grassland farmland,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
+eurasian-skylark,GB,binoculars,farmland grassland downland moorland heath fen mountain,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
 european-perch,GB,rod,,river,any,,,5,,40,perch deep bars,#786a3a #cc8 #d52,
-european-rabbit,GB,walk,broadleaf coast,grass,dusk day,,4,,1,42,rabbit,#987 #ccb #432,
-fallow-deer,GB,walk,broadleaf,grass,dusk day,,5,,.8,150,deer spots,#b74 #edb,GB-ENG GB-WLS
-goldcrest,GB,binoculars,broadleaf conifer,song,any,,2,,.8,9,bird small stripe,#7a7a4a #ddc #fc2 #665 #333 #865,
-harbour-seal,GB,walk,coast,water,any,,4,,.7,160,seal spots,#988 #cba #443,GB-SCT GB-NIR GB-ENG-06 GB-ENG-08 GB-ENG-07
-heraldic-lion,GB,walk,broadleaf,open,night,,1,,.1,220,lion,#fc3 #d92,GB-ENG
-little-auk,GB,binoculars,coast,shore,day,winter,3,,.8,19,auk stubby,#223 #fff #223 #223 #222 #556,GB-SCT GB-ENG-01
-little-owl,GB,walk,broadleaf,tree,dusk night,,1,,.8,23,perched-owl,#865 #dcc #754 #754 #dc8 #cb9,GB-ENG GB-WLS
-mallard,GB,walk,broadleaf conifer town,water,any,,4,,.3,56,duck,#987 #a75 #163 #765 #dc4 #e72,
-northern-gannet,GB,binoculars,coast,shore,day,summer,4,,.8,95,gannet,#fff #fff #ec9 #222 #abc #333,
-northern-lapwing,GB,walk,broadleaf,open water shore,day,,4,,1.1,30,plover crest bib face,#354 #fff #222 #243 #222 #a55 #222,
+european-rabbit,GB,walk,farmland grassland downland heath sea-cliff coast,grass,dusk day,,4,,1,42,rabbit,#987 #ccb #432,
+fallow-deer,GB,walk,broadleaf heath farmland,grass,dusk day,,5,,.8,150,deer spots,#b74 #edb,GB-ENG GB-WLS
+goldcrest,GB,binoculars,broadleaf conifer temperate-rainforest heath,song,any,,2,,.8,9,bird small stripe,#7a7a4a #ddc #fc2 #665 #333 #865,
+harbour-seal,GB,walk,coast,water,any,,4,,.7,160,seal spots,#988 #cba #443,GB-SCT GB-NIR GB-ENG-06 GB-ENG-18 GB-ENG-10
+heraldic-lion,GB,walk,broadleaf farmland,open,night,,1,,.1,220,lion,#fc3 #d92,GB-ENG
+little-auk,GB,binoculars,coast,shore,day,winter,3,,.8,19,auk stubby,#223 #fff #223 #223 #222 #556,GB-SCT-01 GB-SCT-08 GB-SCT-05 GB-ENG-22
+little-owl,GB,walk,farmland grassland downland,tree,dusk night,,1,,.8,23,perched-owl,#865 #dcc #754 #754 #dc8 #cb9,GB-ENG GB-WLS
+mallard,GB,walk,broadleaf conifer farmland grassland fen temperate-rainforest moorland town,water,any,,4,,.3,56,duck,#987 #a75 #163 #765 #dc4 #e72,
+northern-gannet,GB,binoculars,coast,shore,day,summer,4,,.8,95,gannet,#fff #fff #ec9 #222 #abc #333,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02 GB-ENG-16
+northern-lapwing,GB,walk,farmland grassland fen moorland downland,open water shore,day,,4,,1.1,30,plover crest bib face,#354 #fff #222 #243 #222 #a55 #222,
 orca,GB,boat,,inshore,any,,3,,.2,650,orca,#112 #fff #334,
-red-kite,GB,binoculars,broadleaf,song,day,,1,,.9,63,raptor fork,#a53 #b64 #ccc #743 #dc4 #dc4,GB-WLS GB-ENG GB-SCT-05 GB-SCT-06 GB-NIR-03
+red-kite,GB,binoculars,broadleaf farmland grassland downland moorland mountain,song,day,,1,,.9,63,raptor fork,#a53 #b64 #ccc #743 #dc4 #dc4,GB-WLS GB-ENG GB-SCT-05 GB-SCT-13 GB-NIR-03 GB-NIR-06
 short-beaked-common-dolphin,GB,boat,,inshore offshore,any,,5,,.2,220,dolphin side long-beak,#345 #eee #dcb060,
-small-tortoiseshell,GB,walk,broadleaf town,flowers,day,summer,1,,.8,5,butterfly,#e72 #432 #fc5,
-two-spotted-ladybird,GB,walk,broadleaf town,flowers,day,summer,1,,.1,1.2,beetle round pair,#c22 #111 #111,
-unicorn,GB,walk,broadleaf conifer,open,night,,1,,1.4,230,unicorn,,GB-SCT
-water-deer,GB,walk,broadleaf,water,dusk,,1,,1.1,90,hind tusk,#b96 #edc,GB-ENG-08 GB-ENG-06
-welsh-dragon,GB,walk,broadleaf,open,night,,1,,.1,500,dragon,#c22 #e85 #822,GB-WLS
-western-honey-bee,GB,walk,broadleaf town,flowers,day,summer,3,,.3,2,honeybee,#a72 #532 #ec8,
-white-throated-dipper,GB,walk,broadleaf conifer,water,day,,1,,1,18,bird small white-bib,#432 #532 #432 #432 #222 #555,GB-SCT GB-WLS GB-ENG-01 GB-ENG-02 GB-ENG-03 GB-ENG-09 GB-NIR
-wood-mouse,GB,walk,broadleaf conifer,grass,night,,1,,.9,10,mouse ears=1.15,#aa7744 #ffeedd #d59a92,
-weasel,GB,walk,broadleaf conifer,grass,day,,1,,1.2,20,weasel long=.95 fat=.85 tail=.35,#bb6633 #ffffff #332211,-GB-NIR -GB-SCT-01
-european-polecat,GB,walk,broadleaf,grass,night,,1,,1,45,weasel leg=1.1 fat=1.1 tail=.7 bushy mask,#554433 #d9c49a #221111,GB-WLS GB-ENG
-european-water-vole,GB,walk,broadleaf,water,day,,1,,1,20,mouse vole tail=1,#775544 #aa8877 #8a6a60,-GB-NIR -GB-SCT-01
-european-mole,GB,walk,broadleaf,grass,any,,1,,.8,15,mole,#3a3a48 #e6a5a0,-GB-NIR -GB-SCT-01
-common-shrew,GB,walk,broadleaf conifer,grass,any,,1,,1,8,shrew,#665544 #bbbbaa #c99088,-GB-NIR -GB-SCT-01
-bank-vole,GB,walk,broadleaf conifer,grass,any,,1,,1,10,mouse vole,#aa6633 #ccbbaa #b58a7a,-GB-NIR -GB-SCT-01
-harvest-mouse,GB,walk,broadleaf,grass,dusk night,,1,,.8,6,mouse ears=.7,#dd8844 #ffffff #d99a80,GB-ENG GB-WLS
-reeves-muntjac,GB,walk,broadleaf,grass,dusk night,,1,,1,85,hind horns=short,#a63 #dcb,GB-ENG GB-WLS
-reindeer,GB,walk,conifer,open,any,,6,,.1,200,deer,#877 #ddd,GB-SCT-07
-feral-goat,GB,walk,broadleaf conifer,open,day,,4,,.6,130,goat beard,#999988 #dddddd #444433,GB-SCT GB-WLS GB-NIR GB-ENG-01 -GB-SCT-01
-new-forest-pony,GB,walk,broadleaf,open,any,,4,,.1,200,pony,#8a5a36 #d8b88a,GB-ENG-05 GB-ENG-09
-common-pipistrelle,GB,walk,broadleaf conifer town,tree,night,summer,2,,.6,20,bat,#643 #864 #322,-GB-SCT-01
-brown-long-eared-bat,GB,walk,broadleaf conifer,tree,night,summer,1,,.7,25,bat ears,#865 #ba8 #433,-GB-SCT-01
-greater-horseshoe-bat,GB,walk,broadleaf,tree,night,summer,1,,.9,35,bat,#976 #cba #433,GB-ENG-05 GB-ENG-09 GB-WLS-02 GB-WLS-04
-brown-rat,GB,walk,broadleaf town,town,night dusk,,2,,.8,25,mouse ears=.85,#776655 #aa9988 #dd9999,
+small-tortoiseshell,GB,walk,farmland grassland downland moorland broadleaf sea-cliff town mountain,flowers,day,summer,1,,.8,5,butterfly,#e72 #432 #fc5,
+two-spotted-ladybird,GB,walk,broadleaf farmland town,flowers,day,summer,1,,.1,1.2,beetle round pair,#c22 #111 #111,
+unicorn,GB,walk,conifer mountain temperate-rainforest moorland,open,night,,1,,1.4,230,unicorn,,GB-SCT
+water-deer,GB,walk,fen,water,dusk,,1,,1.1,90,hind tusk,#b96 #edc,GB-ENG-18 GB-ENG-06
+welsh-dragon,GB,walk,mountain moorland temperate-rainforest,open,night,,1,,.1,500,dragon,#c22 #e85 #822,GB-WLS
+western-honey-bee,GB,walk,broadleaf farmland grassland downland heath town,flowers,day,summer,3,,.3,2,honeybee,#a72 #532 #ec8,
+white-throated-dipper,GB,walk,moorland mountain temperate-rainforest conifer grassland,water,day,,1,,1,18,bird small white-bib,#432 #532 #432 #432 #222 #555,GB-SCT GB-WLS GB-ENG-01 GB-ENG-02 GB-ENG-13 GB-ENG-14 GB-ENG-15 GB-ENG-09 GB-ENG-21 GB-NIR
+wood-mouse,GB,walk,broadleaf conifer farmland temperate-rainforest heath grassland mountain moorland,grass,night,,1,,.9,10,mouse ears=1.15,#aa7744 #ffeedd #d59a92,
+weasel,GB,walk,broadleaf farmland grassland downland heath fen moorland,grass,day,,1,,1.2,20,weasel long=.95 fat=.85 tail=.35,#bb6633 #ffffff #332211,-GB-NIR -GB-SCT-01
+european-polecat,GB,walk,farmland broadleaf fen,grass,night,,1,,1,45,weasel leg=1.1 fat=1.1 tail=.7 bushy mask,#554433 #d9c49a #221111,GB-WLS GB-ENG
+european-water-vole,GB,walk,fen farmland moorland,water,day,,1,,1,20,mouse vole tail=1,#775544 #aa8877 #8a6a60,-GB-NIR -GB-SCT-01
+european-mole,GB,walk,farmland grassland broadleaf,grass,any,,1,,.8,15,mole,#3a3a48 #e6a5a0,-GB-NIR -GB-SCT-01
+common-shrew,GB,walk,broadleaf conifer farmland grassland moorland temperate-rainforest mountain,grass,any,,1,,1,8,shrew,#665544 #bbbbaa #c99088,-GB-NIR -GB-SCT-01
+bank-vole,GB,walk,broadleaf conifer farmland temperate-rainforest moorland,grass,any,,1,,1,10,mouse vole,#aa6633 #ccbbaa #b58a7a,-GB-NIR -GB-SCT-01
+harvest-mouse,GB,walk,farmland fen,grass,dusk night,,1,,.8,6,mouse ears=.7,#dd8844 #ffffff #d99a80,GB-ENG GB-WLS
+reeves-muntjac,GB,walk,broadleaf farmland,grass,dusk night,,1,,1,85,hind horns=short,#a63 #dcb,GB-ENG GB-WLS
+reindeer,GB,walk,mountain,open,any,,6,,.1,200,deer,#877 #ddd,GB-SCT-07
+feral-goat,GB,walk,mountain moorland conifer sea-cliff,open,day,,4,,.6,130,goat beard,#999988 #dddddd #444433,GB-SCT GB-WLS GB-NIR GB-ENG-21 GB-ENG-16 -GB-SCT-01 -GB-SCT-02
+new-forest-pony,GB,walk,broadleaf heath moorland,open,any,,4,,.1,200,pony,#8a5a36 #d8b88a,GB-ENG-05 GB-ENG-09
+common-pipistrelle,GB,walk,broadleaf conifer farmland temperate-rainforest fen town moorland,tree,night,summer,2,,.6,20,bat,#643 #864 #322,-GB-SCT-01
+brown-long-eared-bat,GB,walk,broadleaf conifer temperate-rainforest farmland,tree,night,summer,1,,.7,25,bat ears,#865 #ba8 #433,-GB-SCT-01
+greater-horseshoe-bat,GB,walk,broadleaf moorland sea-cliff grassland,tree,night,summer,1,,.9,35,bat,#976 #cba #433,GB-ENG-05 GB-ENG-09 GB-ENG-12 GB-ENG-16 GB-ENG-24 GB-WLS-02
+brown-rat,GB,walk,farmland town,town,night dusk,,2,,.8,25,mouse ears=.85,#776655 #aa9988 #dd9999,
 harbour-porpoise,GB,boat,,inshore,any,,2,,.5,160,porpoise,#445 #ccc #334,
 minke-whale,GB,boat,,inshore offshore,any,,1,,.2,800,rorqual low-blow,#345 #ccd #234,
 risso-s-dolphin,GB,boat,,inshore offshore,any,,4,,.3,320,dolphin blunt scars,#99a #ddd #667,
 fin-whale,GB,boat,,offshore,any,,1,,.1,2000,rorqual,#456 #dde #345,
-common-wood-pigeon,GB,walk,broadleaf conifer town,open grass song,any,,2,,.6,41,pigeon flash,#89a #c9a #789 #789 #e93 #d56,
-eurasian-collared-dove,GB,walk,broadleaf town,open grass song,any,,2,,.6,32,pigeon collar,#cba #dcc #dcc #ba9 #333 #a45,
-stock-dove,GB,binoculars,broadleaf,song,any,,2,,.9,33,pigeon,#79a #b9a #79a #689 #dc8 #d56,
-great-tit,GB,binoculars,broadleaf conifer town,song,any,,2,,.9,14,bird small stripe bib,#7a8a4a #fd4 #222 #579 #222 #567,
-coal-tit,GB,binoculars,broadleaf conifer,song,any,,2,,.9,11,bird small bib,#778 #dca #222 #667 #222 #456,
+common-wood-pigeon,GB,walk,broadleaf conifer farmland grassland downland town,open grass song,any,,2,,.6,41,pigeon flash,#89a #c9a #789 #789 #e93 #d56,
+eurasian-collared-dove,GB,walk,farmland town,open grass song,any,,2,,.6,32,pigeon collar,#cba #dcc #dcc #ba9 #333 #a45,
+stock-dove,GB,binoculars,broadleaf farmland,song,any,,2,,.9,33,pigeon,#79a #b9a #79a #689 #dc8 #d56,
+great-tit,GB,binoculars,broadleaf conifer farmland temperate-rainforest town,song,any,,2,,.9,14,bird small stripe bib,#7a8a4a #fd4 #222 #579 #222 #567,
+coal-tit,GB,binoculars,conifer temperate-rainforest broadleaf heath,song,any,,2,,.9,11,bird small bib,#778 #dca #222 #667 #222 #456,
 marsh-tit,GB,binoculars,broadleaf,song,any,,1,,1,12,bird small,#a98 #dcb #222 #987 #222 #456,GB-ENG GB-WLS
-willow-tit,GB,binoculars,broadleaf,song,any,,1,,1,12,bird small,#a97 #dcb #222 #986 #222 #456,GB-ENG GB-WLS
-european-crested-tit,GB,binoculars,conifer,song,any,,1,,1,12,bird small crest,#a87 #dcb #ccc #987 #222 #456,GB-SCT
-long-tailed-tit,GB,binoculars,broadleaf conifer town,song,any,,5,,.8,14,bird small long-tail,#322 #ebb #fff #a77 #222 #432,
-eurasian-wren,GB,binoculars,broadleaf conifer town,song,any,,1,,.9,10,bird small cocked,#964 #cb9 #964 #853 #654 #b87,
-dunnock,GB,walk,broadleaf conifer town,open grass song,any,,1,,.9,14,bird small,#864 #89a #789 #753 #333 #b76,
-song-thrush,GB,walk,broadleaf conifer town,open grass song,any,,1,,1,22,bird spots,#865 #fec #865 #754 #654 #dba,
-mistle-thrush,GB,walk,broadleaf conifer,open grass song,any,,1,,1.1,27,bird spots,#987 #fed #987 #876 #654 #dba,
-redwing,GB,walk,broadleaf town,open grass song,any,winter,5,,1.1,21,bird spots stripe,#654 #fed #654 #a43 #dc4 #ba8,
-fieldfare,GB,walk,broadleaf,open grass song,any,winter,5,,1.2,25,bird spots,#843 #fdb #89a #743 #dc4 #432,
-eurasian-blackcap,GB,binoculars,broadleaf,song,day,summer,1,,.9,13,bird small,#887 #ccc #222 #776 #333 #567,
-garden-warbler,GB,binoculars,broadleaf,song,day,summer,1,,1,14,bird small,#a98 #dcb #a98 #987 #654 #876,
-common-whitethroat,GB,binoculars,broadleaf,song,day,summer,1,,1,14,bird small bib,#a86 #ecc #889 #b74 #765 #ca8,
-willow-warbler,GB,binoculars,broadleaf conifer,song,day,summer,1,,.9,11,bird small stripe,#8a8a5a #eeb #8a8a5a #774 #765 #ca8,
-common-chiffchaff,GB,binoculars,broadleaf town,song,day,summer,1,,.9,11,bird small stripe,#7a7a55 #ddb #7a7a55 #664 #333 #322,
-wood-warbler,GB,binoculars,broadleaf,song,day,summer,1,,1,12,bird small stripe,#7a9a4a #fff #ed5 #795 #765 #ca8,GB-WLS GB-SCT GB-ENG-09 GB-ENG-01
-sedge-warbler,GB,binoculars,broadleaf,shore,day,summer,1,,1,13,bird small stripe,#975 #edb #543 #864 #654 #a98,
-eurasian-reed-warbler,GB,binoculars,broadleaf,shore,day,summer,1,,1,13,bird small,#a86 #edc #a86 #975 #765 #876,GB-ENG GB-WLS
-spotted-flycatcher,GB,binoculars,broadleaf,song,day,summer,1,,.8,14,bird small,#a98 #eed #a98 #876 #333 #222,
-european-pied-flycatcher,GB,binoculars,broadleaf,song,day,summer,1,,.9,13,bird small,#222 #fff #222 #333 #222 #222,GB-WLS GB-ENG-09 GB-ENG-01 GB-SCT-06
-common-redstart,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,14,bird small bib,#789 #e73 #778 #765 #222 #222,GB-WLS GB-SCT GB-ENG
-black-redstart,GB,binoculars,broadleaf town,song,any,,1,,1,14,bird small,#445 #556 #334 #654 #222 #222,GB-ENG
-european-stonechat,GB,binoculars,broadleaf coast,song,any,,2,,.9,12,bird small,#432 #e84 #222 #432 #222 #222,
-whinchat,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,12,bird small stripe,#a85 #ea6 #654 #864 #222 #222,GB-SCT GB-WLS GB-ENG
-northern-wheatear,GB,binoculars,broadleaf conifer coast,shore,day,summer,1,,1,15,bird small stripe,#9ab #eca #9ab #333 #222 #222,
-eurasian-nuthatch,GB,binoculars,broadleaf town,song,any,,1,,.8,14,bird small stripe,#68a #ea7 #68a #579 #567 #a86,GB-ENG GB-WLS GB-SCT-06
-eurasian-treecreeper,GB,binoculars,broadleaf conifer,song,any,,1,,.8,13,bird small bill=1.3,#865 #fff #865 #754 #654 #a98,
-great-spotted-woodpecker,GB,binoculars,broadleaf conifer town,song,any,,1,,1,23,woodpecker flash cheek nape vent,#222 #edc #222 #333 #333 #667 #c9322b,
+willow-tit,GB,binoculars,fen broadleaf,song,any,,1,,1,12,bird small,#a97 #dcb #222 #986 #222 #456,GB-ENG GB-WLS
+european-crested-tit,GB,binoculars,conifer,song,any,,1,,1,12,bird small crest,#a87 #dcb #ccc #987 #222 #456,GB-SCT-03
+long-tailed-tit,GB,binoculars,broadleaf farmland heath temperate-rainforest town,song,any,,5,,.8,14,bird small long-tail,#322 #ebb #fff #a77 #222 #432,
+eurasian-wren,GB,binoculars,broadleaf conifer farmland temperate-rainforest sea-cliff moorland fen town mountain,song,any,,1,,.9,10,bird small cocked,#964 #cb9 #964 #853 #654 #b87,
+dunnock,GB,walk,broadleaf farmland heath grassland town,open grass song,any,,1,,.9,14,bird small,#864 #89a #789 #753 #333 #b76,
+song-thrush,GB,walk,broadleaf conifer farmland temperate-rainforest town,open grass song,any,,1,,1,22,bird spots,#865 #fec #865 #754 #654 #dba,
+mistle-thrush,GB,walk,broadleaf conifer grassland temperate-rainforest mountain,open grass song,any,,1,,1.1,27,bird spots,#987 #fed #987 #876 #654 #dba,
+redwing,GB,walk,broadleaf farmland grassland town,open grass song,any,winter,5,,1.1,21,bird spots stripe,#654 #fed #654 #a43 #dc4 #ba8,
+fieldfare,GB,walk,farmland grassland downland,open grass song,any,winter,5,,1.2,25,bird spots,#843 #fdb #89a #743 #dc4 #432,
+eurasian-blackcap,GB,binoculars,broadleaf farmland temperate-rainforest,song,day,summer,1,,.9,13,bird small,#887 #ccc #222 #776 #333 #567,
+garden-warbler,GB,binoculars,broadleaf temperate-rainforest,song,day,summer,1,,1,14,bird small,#a98 #dcb #a98 #987 #654 #876,
+common-whitethroat,GB,binoculars,farmland heath downland grassland sea-cliff,song,day,summer,1,,1,14,bird small bib,#a86 #ecc #889 #b74 #765 #ca8,
+willow-warbler,GB,binoculars,broadleaf conifer heath moorland temperate-rainforest mountain,song,day,summer,1,,.9,11,bird small stripe,#8a8a5a #eeb #8a8a5a #774 #765 #ca8,
+common-chiffchaff,GB,binoculars,broadleaf farmland temperate-rainforest town,song,day,summer,1,,.9,11,bird small stripe,#7a7a55 #ddb #7a7a55 #664 #333 #322,
+wood-warbler,GB,binoculars,temperate-rainforest broadleaf,song,day,summer,1,,1,12,bird small stripe,#7a9a4a #fff #ed5 #795 #765 #ca8,GB-WLS GB-SCT GB-ENG-09 GB-ENG-24
+sedge-warbler,GB,binoculars,fen,shore,day,summer,1,,1,13,bird small stripe,#975 #edb #543 #864 #654 #a98,
+eurasian-reed-warbler,GB,binoculars,fen,shore,day,summer,1,,1,13,bird small,#a86 #edc #a86 #975 #765 #876,GB-ENG GB-WLS
+spotted-flycatcher,GB,binoculars,broadleaf temperate-rainforest,song,day,summer,1,,.8,14,bird small,#a98 #eed #a98 #876 #333 #222,
+european-pied-flycatcher,GB,binoculars,temperate-rainforest broadleaf,song,day,summer,1,,.9,13,bird small,#222 #fff #222 #333 #222 #222,GB-WLS GB-ENG-24 GB-SCT-09
+common-redstart,GB,binoculars,temperate-rainforest broadleaf conifer grassland mountain,song,day,summer,1,,1,14,bird small bib,#789 #e73 #778 #765 #222 #222,GB-WLS GB-SCT GB-ENG
+black-redstart,GB,binoculars,town,song,any,,1,,1,14,bird small,#445 #556 #334 #654 #222 #222,GB-ENG
+european-stonechat,GB,binoculars,heath moorland sea-cliff downland mountain,song,any,,2,,.9,12,bird small,#432 #e84 #222 #432 #222 #222,
+whinchat,GB,binoculars,moorland grassland mountain,song,day,summer,1,,1,12,bird small stripe,#a85 #ea6 #654 #864 #222 #222,GB-SCT GB-WLS GB-ENG
+northern-wheatear,GB,binoculars,moorland mountain grassland sea-cliff downland,shore,day,summer,1,,1,15,bird small stripe,#9ab #eca #9ab #333 #222 #222,
+eurasian-nuthatch,GB,binoculars,broadleaf temperate-rainforest town,song,any,,1,,.8,14,bird small stripe,#68a #ea7 #68a #579 #567 #a86,GB-ENG GB-WLS GB-SCT-13 GB-SCT-T1
+eurasian-treecreeper,GB,binoculars,broadleaf conifer temperate-rainforest,song,any,,1,,.8,13,bird small bill=1.3,#865 #fff #865 #754 #654 #a98,
+great-spotted-woodpecker,GB,binoculars,broadleaf conifer temperate-rainforest heath town,song,any,,1,,1,23,woodpecker flash cheek nape vent,#222 #edc #222 #333 #333 #667 #c9322b,
 lesser-spotted-woodpecker,GB,binoculars,broadleaf,song,any,,1,,1,15,woodpecker ladder cheek cap,#222 #eed #222 #333 #333 #667,GB-ENG
-european-green-woodpecker,GB,walk,broadleaf,open grass song,any,,1,,1.1,33,woodpecker cap,#6a8a3a #cc9 #7a8f4a #593 #555 #776,GB-ENG GB-WLS GB-SCT-06
-eurasian-jay,GB,walk,broadleaf conifer town,open grass song,any,,1,,1.2,34,crow patch moustache bill=.8,#c98 #dba #cba #433 #222 #a87,
-eurasian-magpie,GB,walk,broadleaf town,open grass song,any,,2,,.9,45,crow long-tail flash bill=.9,#223 #fff #112 #246 #222 #222,
-western-jackdaw,GB,walk,broadleaf town,open grass song,any,,4,,.7,33,crow nape bill=.7,#333 #444 #3a3a40 #223 #222 #222,
-rook,GB,walk,broadleaf,open grass song,any,,5,,.9,46,crow bare fine bill=1.1,#223 #223 #223 #224 #aa9 #222,
-carrion-crow,GB,walk,broadleaf conifer town,open grass song,any,,2,,.9,47,crow,#222 #222 #222 #222 #111 #222,-GB-NIR
-hooded-crow,GB,walk,broadleaf conifer coast,open grass song,any,,2,,.9,47,crow,#999 #999 #222 #222 #111 #222,GB-SCT GB-NIR
-red-billed-chough,GB,binoculars,coast,song,any,,2,,1,40,crow fine bill=1.2,#223 #223 #223 #224 #d32 #d32,GB-WLS GB-ENG-09 GB-SCT-02 GB-NIR-02
-common-starling,GB,walk,broadleaf coast town,open grass song,any,,6,,.7,21,bird spots,#324 #334 #235 #433 #dc4 #c76,
-eurasian-tree-sparrow,GB,binoculars,broadleaf,song,any,,3,,1,14,bird small stout bib,#a74 #dcb #843 #853 #222 #ba8,
-common-chaffinch,GB,walk,broadleaf conifer town,open grass song,any,,2,,.7,15,bird small stout,#865 #d87 #79a #334 #89a #a87,
-brambling,GB,binoculars,broadleaf,song,any,winter,4,,1,15,bird small stout,#432 #e94 #222 #333 #dc6 #b87,
-european-greenfinch,GB,binoculars,broadleaf town,song,any,,2,,.8,15,bird small stout,#7a9a3a #ad5 #7a9a4a #ed3 #dcb #cb9,
-european-goldfinch,GB,binoculars,broadleaf town,song,any,,4,,.9,12,bird small stout mask,#b85 #fed #c22 #ec2 #edc #ba9,
-eurasian-siskin,GB,binoculars,broadleaf conifer,song,any,,4,,.8,12,bird small stout,#7a8a3a #dd5 #222 #332 #a98 #543,
-common-linnet,GB,binoculars,broadleaf coast,song,any,,3,,1,13,bird small stout,#964 #d76 #998 #743 #665 #a87,
-lesser-redpoll,GB,binoculars,broadleaf conifer,song,any,,3,,.8,12,bird small stout,#865 #ecb #c33 #754 #dc6 #543,
-common-crossbill,GB,binoculars,conifer,song,any,,3,,.7,16,bird small stout hook,#c43 #d54 #c43 #533 #432 #654,
-scottish-crossbill,GB,binoculars,conifer,song,any,,2,,.7,17,bird small stout hook,#b43 #c54 #b43 #533 #432 #654,GB-SCT
-eurasian-bullfinch,GB,binoculars,broadleaf conifer,song,any,,2,,1.1,15,bird small stout,#89a #e66 #222 #333 #222 #a87,
+european-green-woodpecker,GB,walk,broadleaf heath grassland downland,open grass song,any,,1,,1.1,33,woodpecker cap,#6a8a3a #cc9 #7a8f4a #593 #555 #776,GB-ENG GB-WLS
+eurasian-jay,GB,walk,broadleaf conifer temperate-rainforest town,open grass song,any,,1,,1.2,34,crow patch moustache bill=.8,#c98 #dba #cba #433 #222 #a87,
+eurasian-magpie,GB,walk,broadleaf farmland grassland heath town,open grass song,any,,2,,.9,45,crow long-tail flash bill=.9,#223 #fff #112 #246 #222 #222,
+western-jackdaw,GB,walk,farmland grassland sea-cliff broadleaf town,open grass song,any,,4,,.7,33,crow nape bill=.7,#333 #444 #3a3a40 #223 #222 #222,
+rook,GB,walk,farmland grassland,open grass song,any,,5,,.9,46,crow bare fine bill=1.1,#223 #223 #223 #224 #aa9 #222,
+carrion-crow,GB,walk,broadleaf conifer farmland grassland downland heath moorland town mountain,open grass song,any,,2,,.9,47,crow,#222 #222 #222 #222 #111 #222,-GB-NIR -GB-SCT-01 -GB-SCT-02 -GB-SCT-04 -GB-SCT-10 -GB-SCT-08
+hooded-crow,GB,walk,farmland grassland moorland mountain sea-cliff temperate-rainforest conifer coast,open grass song,any,,2,,.9,47,crow,#999 #999 #222 #222 #111 #222,GB-NIR GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-09 GB-SCT-10 GB-SCT-11
+red-billed-chough,GB,binoculars,sea-cliff mountain grassland,song,any,,2,,1,40,crow fine bill=1.2,#223 #223 #223 #224 #d32 #d32,GB-WLS-01 GB-WLS-02 GB-WLS-06 GB-ENG-16 GB-NIR-02
+common-starling,GB,walk,farmland grassland fen sea-cliff town,open grass song,any,,6,,.7,21,bird spots,#324 #334 #235 #433 #dc4 #c76,
+eurasian-tree-sparrow,GB,binoculars,farmland,song,any,,3,,1,14,bird small stout bib,#a74 #dcb #843 #853 #222 #ba8,
+common-chaffinch,GB,walk,broadleaf conifer farmland temperate-rainforest grassland town,open grass song,any,,2,,.7,15,bird small stout,#865 #d87 #79a #334 #89a #a87,
+brambling,GB,binoculars,broadleaf farmland,song,any,winter,4,,1,15,bird small stout,#432 #e94 #222 #333 #dc6 #b87,
+european-greenfinch,GB,binoculars,broadleaf farmland town,song,any,,2,,.8,15,bird small stout,#7a9a3a #ad5 #7a9a4a #ed3 #dcb #cb9,
+european-goldfinch,GB,binoculars,farmland grassland downland heath town,song,any,,4,,.9,12,bird small stout mask,#b85 #fed #c22 #ec2 #edc #ba9,
+eurasian-siskin,GB,binoculars,conifer temperate-rainforest broadleaf,song,any,,4,,.8,12,bird small stout,#7a8a3a #dd5 #222 #332 #a98 #543,
+common-linnet,GB,binoculars,farmland heath downland sea-cliff grassland mountain,song,any,,3,,1,13,bird small stout,#964 #d76 #998 #743 #665 #a87,
+lesser-redpoll,GB,binoculars,conifer heath temperate-rainforest broadleaf mountain,song,any,,3,,.8,12,bird small stout,#865 #ecb #c33 #754 #dc6 #543,
+common-crossbill,GB,binoculars,conifer heath,song,any,,3,,.7,16,bird small stout hook,#c43 #d54 #c43 #533 #432 #654,
+scottish-crossbill,GB,binoculars,conifer,song,any,,2,,.7,17,bird small stout hook,#b43 #c54 #b43 #533 #432 #654,GB-SCT-03
+eurasian-bullfinch,GB,binoculars,broadleaf farmland temperate-rainforest conifer,song,any,,2,,1.1,15,bird small stout,#89a #e66 #222 #333 #222 #a87,
 hawfinch,GB,binoculars,broadleaf,song,any,,1,,1.3,18,bird small stout big-bill,#a75 #db9 #d95 #346 #567 #d98,GB-ENG GB-WLS
-yellowhammer,GB,binoculars,broadleaf,song,any,,2,,1,16,bird small stout,#a64 #ee6 #fd3 #864 #789 #ca9,
-common-reed-bunting,GB,binoculars,broadleaf,shore,any,,1,,1,15,bird small stout bib,#974 #eee #222 #753 #443 #865,
-corn-bunting,GB,binoculars,broadleaf,song,any,,1,,1,18,bird small stout spots,#a97 #edc #a97 #875 #dc8 #cb9,GB-ENG GB-SCT-05
-snow-bunting,GB,binoculars,conifer coast,shore,any,winter,4,,.6,16,bird small stout,#ca8 #fff #eee #222 #da5 #222,GB-SCT GB-ENG-08
-white-wagtail,GB,walk,broadleaf conifer coast town,open water shore,any,,1,,.6,18,bird small long-tail bib,#889 #fff #222 #333 #222 #222,
-grey-wagtail,GB,binoculars,broadleaf conifer town,shore,any,,1,,.9,18,bird small long-tail,#789 #ee4 #789 #333 #222 #a87,
-western-yellow-wagtail,GB,binoculars,broadleaf,shore,day,summer,2,,1,16,bird small long-tail,#8a8a3a #fd3 #bb4 #554 #222 #222,GB-ENG
-meadow-pipit,GB,binoculars,broadleaf conifer coast,shore,any,,2,,1,15,bird small spots,#875 #eed #875 #764 #765 #d98,
-tree-pipit,GB,binoculars,broadleaf conifer,song,day,summer,1,,1,15,bird small spots,#976 #edb #976 #865 #765 #d98,
-barn-swallow,GB,binoculars,broadleaf conifer town,song,day,summer,3,,.7,18,swallow streamers bib,#236 #fed #236 #235 #222 #222 #a32,
-western-house-martin,GB,binoculars,broadleaf town,song,day,summer,3,,.7,13,swallow rump,#235 #fff #235 #234 #222 #eee,
-sand-martin,GB,binoculars,broadleaf,shore,day,summer,4,,.8,12,swallow,#975 #fff #975 #864 #222 #222,
-common-swift,GB,binoculars,broadleaf town,song,day,summer,4,,.5,17,swift,#433 #433 #433 #322 #222 #222 #a99,
-common-cuckoo,GB,binoculars,broadleaf conifer,song,day,summer,1,,1.2,33,cuckoo bars,#89a #eee #89a #678 #333 #ec4 #89a,
-european-turtle-dove,GB,binoculars,broadleaf,song,day,summer,2,,1.2,27,pigeon collar,#a86 #dab #89a #b74 #333 #a45,GB-ENG-07 GB-ENG-08 GB-ENG-06
-long-eared-owl,GB,binoculars,broadleaf conifer,song,night,,1,,1.1,36,perched-owl ears,#a75 #dca #a75 #864 #333 #cba,
-short-eared-owl,GB,binoculars,broadleaf coast,song,dusk day,,1,,1.1,37,perched-owl,#b96 #edc #b96 #975 #333 #dcb,
-eurasian-sparrowhawk,GB,binoculars,broadleaf conifer town,song,any,,1,,1.3,33,raptor small bars,#678 #ecb #678 #567 #333 #dc4,
-northern-goshawk,GB,binoculars,broadleaf conifer,song,any,,1,,1.4,55,raptor bars,#567 #eee #456 #456 #333 #dc4,
-common-buzzard,GB,binoculars,broadleaf conifer,song,any,,1,,1,54,raptor,#754 #ca8 #754 #643 #333 #dc4,
-western-marsh-harrier,GB,binoculars,broadleaf,shore,any,,1,,1.1,52,raptor,#643 #854 #dc9 #789 #333 #dc4,GB-ENG
-hen-harrier,GB,binoculars,broadleaf conifer,song,any,,1,,1.2,48,raptor,#abc #eee #abc #9ab #333 #dc4,
-merlin,GB,binoculars,broadleaf conifer,song,any,,1,,1.1,29,falcon spots band,#68a #da8 #68a #579 #333 #dc4,
-eurasian-hobby,GB,binoculars,broadleaf,song,day,summer,1,,1.1,33,falcon bars moustache trousers,#456 #edc #334 #345 #333 #dc4,GB-ENG GB-WLS
-common-pheasant,GB,walk,broadleaf,grass,any,,1,,.8,80,fowl long-tail,#b63 #a42 #164 #a74 #dca #999,
-red-legged-partridge,GB,walk,broadleaf,grass,any,,3,,1,34,fowl bars,#a86 #dca #c43 #a86 #d32 #d43,GB-ENG GB-SCT-05
-grey-partridge,GB,walk,broadleaf,grass,any,,3,,1.1,30,fowl,#a86 #89a #d84 #965 #897 #998,
-red-grouse,GB,walk,broadleaf conifer,grass,any,,2,,1,38,fowl,#832 #943 #832 #621 #222 #ddd,GB-SCT GB-ENG-01 GB-ENG-02 GB-ENG-03 GB-WLS GB-NIR
-black-grouse,GB,walk,broadleaf conifer,grass,dusk,,3,,1.1,55,fowl fan,#223 #224 #223 #433 #222 #665,GB-SCT GB-ENG-01 GB-WLS
-common-quail,GB,binoculars,broadleaf,song,dusk,summer,1,,1.3,18,fowl small,#a85 #dc9 #864 #964 #876 #db9,GB-ENG
-corn-crake,GB,binoculars,broadleaf,song,night,summer,1,,1.3,28,rail streaks bars bill=.8,#b85 #9ab #9ab #a53 #c97 #c97,GB-SCT-02 GB-SCT-04 GB-NIR
-common-moorhen,GB,walk,broadleaf town,water,any,,2,,.7,33,rail shield,#433 #345 #334 #432 #d32 #9b3,
-eurasian-coot,GB,walk,broadleaf town,water,any,,4,,.4,38,coot,#223 #223 #112 #334 #fff #787,
-water-rail,GB,binoculars,broadleaf,shore,dusk,,1,,1.3,25,rail streaks bars bill=2,#754 #678 #678 #643 #d43 #b87,
-common-crane,GB,walk,broadleaf,open,day,,2,,1.3,115,crane,#9ab #abc #334 #678 #cb8 #333,GB-ENG-08 GB-ENG-06 GB-ENG-05
-little-egret,GB,walk,broadleaf coast,water,any,,1,,.9,60,heron plume,#fff #fff #fff #fff #222 #222,GB-ENG GB-WLS GB-NIR
-great-egret,GB,walk,broadleaf,water,any,,1,,1,95,heron leg=1.1,#fff #fff #fff #fff #ec4 #333,GB-ENG GB-WLS
-eurasian-bittern,GB,binoculars,broadleaf,shore,dusk,,1,,1.3,75,heron hunched leg=.6 bill=.8 streaks,#b84 #db7 #c95 #964 #cb6 #ab7,GB-ENG-08 GB-ENG-06 GB-ENG-05 GB-ENG-03
-eurasian-spoonbill,GB,walk,broadleaf coast,water,any,,2,,1,85,ibis spoon crest leg=1.2,#fff #fff #fec #fff #222 #222,GB-ENG
-great-crested-grebe,GB,walk,broadleaf town,water,any,,2,,.7,49,grebe ruff,#654 #fff #a43 #543 #c98 #786,
-little-grebe,GB,binoculars,broadleaf,shore,any,,1,,1,26,grebe neck=.45,#543 #865 #832 #865 #333 #676 #a3402a,
-tufted-duck,GB,walk,broadleaf town,water,any,,4,,.5,43,duck crest,#222 #fff #213 #222 #9ac #678,
-common-pochard,GB,walk,broadleaf,water,any,winter,3,,.8,46,duck,#abb #223 #a42 #9aa #456 #678,
-eurasian-teal,GB,binoculars,broadleaf coast,shore,any,winter,4,,1,36,duck small,#9aa #edb #843 #888 #333 #777,
-eurasian-wigeon,GB,binoculars,broadleaf coast,shore,any,winter,5,,1,48,duck,#abb #eee #a43 #aaa #9ac #777,
-gadwall,GB,walk,broadleaf,water,any,,2,,.9,51,duck,#988 #ccc #a97 #877 #444 #e94,
-northern-shoveler,GB,binoculars,broadleaf,shore,any,winter,2,,1,48,duck big-bill,#333 #b53 #153 #9bd #222 #e72,
-northern-pintail,GB,binoculars,broadleaf coast,shore,any,winter,3,,1.1,60,duck neck long-tail,#abb #fff #543 #999 #789 #666,
-common-goldeneye,GB,binoculars,broadleaf conifer coast,shore,any,winter,2,,1.1,45,duck,#223 #fff #142 #222 #222 #e94,
-goosander,GB,binoculars,broadleaf conifer,shore,any,,2,,1.1,62,duck neck,#223 #fed #143 #ddd #c33 #d54,
-common-eider,GB,walk,coast,water,any,,4,,.6,60,duck,#fff #222 #fff #222 #ab8 #885,GB-SCT GB-NIR GB-ENG-01 GB-ENG-03
-common-shelduck,GB,walk,broadleaf coast,water,any,,2,,.9,62,duck neck,#fff #fff #142 #b63 #d33 #e89,
-greylag-goose,GB,walk,broadleaf town,water,any,,5,,.5,82,goose barred,#a98 #cba #a98 #876 #e84 #e99,
-canada-goose,GB,walk,broadleaf town,water,any,,5,,.2,95,goose chin neck=1.15,#a86 #cba #222 #864 #222 #333,
-barnacle-goose,GB,walk,broadleaf coast,water,any,winter,6,,.8,62,goose face neck=.85,#889 #eee #222 #667 #222 #222,GB-SCT GB-ENG-01
-pink-footed-goose,GB,walk,broadleaf coast,water,any,winter,6,,1,68,goose barred neck=.85,#988 #cbb #543 #877 #d78 #d78,GB-SCT GB-ENG-06 GB-ENG-08 GB-ENG-01
-whooper-swan,GB,walk,broadleaf conifer,water,any,winter,3,,.7,150,swan,#fff #fff #fff #eee #ec3 #222,GB-SCT GB-NIR GB-ENG-08 GB-ENG-06
-eurasian-curlew,GB,binoculars,broadleaf coast,shore,any,,2,,1.2,55,wader bill=1.9 down spots,#a87 #edc #a87 #865 #754 #789,
-common-redshank,GB,binoculars,broadleaf coast,shore,any,,2,,1.3,28,wader bill=1 spots,#876 #eee #876 #765 #d43 #e53,
-common-greenshank,GB,binoculars,broadleaf conifer coast,shore,any,,1,,1.2,32,wader bill=1.1,#889 #fff #aaa #778 #567 #897,GB-SCT GB-ENG-08
-common-sandpiper,GB,binoculars,broadleaf conifer,shore,day,summer,1,,1.1,20,wader small bill=.8,#865 #fff #865 #754 #654 #897,
-dunlin,GB,binoculars,broadleaf coast,shore,any,,6,,.9,18,wader small bill=1,#a64 #223 #ba9 #865 #222 #222,
+yellowhammer,GB,binoculars,farmland heath downland,song,any,,2,,1,16,bird small stout,#a64 #ee6 #fd3 #864 #789 #ca9,
+common-reed-bunting,GB,binoculars,fen moorland farmland,shore,any,,1,,1,15,bird small stout bib,#974 #eee #222 #753 #443 #865,
+corn-bunting,GB,binoculars,farmland downland grassland,song,any,,1,,1,18,bird small stout spots,#a97 #edc #a97 #875 #dc8 #cb9,GB-ENG GB-SCT-05 GB-SCT-02
+snow-bunting,GB,binoculars,mountain coast,shore,any,winter,4,,.6,16,bird small stout,#ca8 #fff #eee #222 #da5 #222,GB-SCT-07 GB-SCT-11 GB-SCT-04 GB-SCT-08 GB-ENG-18 GB-ENG-22
+white-wagtail,GB,walk,farmland grassland fen coast town,open water shore,any,,1,,.6,18,bird small long-tail bib,#889 #fff #222 #333 #222 #222,
+grey-wagtail,GB,binoculars,temperate-rainforest mountain moorland conifer broadleaf town,shore,any,,1,,.9,18,bird small long-tail,#789 #ee4 #789 #333 #222 #a87,
+western-yellow-wagtail,GB,binoculars,farmland fen,shore,day,summer,2,,1,16,bird small long-tail,#8a8a3a #fd3 #bb4 #554 #222 #222,GB-ENG
+meadow-pipit,GB,binoculars,moorland grassland mountain heath downland sea-cliff fen,shore,any,,2,,1,15,bird small spots,#875 #eed #875 #764 #765 #d98,
+tree-pipit,GB,binoculars,heath temperate-rainforest conifer,song,day,summer,1,,1,15,bird small spots,#976 #edb #976 #865 #765 #d98,
+barn-swallow,GB,binoculars,farmland grassland fen downland town,song,day,summer,3,,.7,18,swallow streamers bib,#236 #fed #236 #235 #222 #222 #a32,
+western-house-martin,GB,binoculars,farmland grassland sea-cliff town,song,day,summer,3,,.7,13,swallow rump,#235 #fff #235 #234 #222 #eee,
+sand-martin,GB,binoculars,fen farmland sea-cliff heath,shore,day,summer,4,,.8,12,swallow,#975 #fff #975 #864 #222 #222,
+common-swift,GB,binoculars,farmland grassland town,song,day,summer,4,,.5,17,swift,#433 #433 #433 #322 #222 #222 #a99,
+common-cuckoo,GB,binoculars,moorland fen heath temperate-rainforest grassland broadleaf downland mountain,song,day,summer,1,,1.2,33,cuckoo bars,#89a #eee #89a #678 #333 #ec4 #89a,
+european-turtle-dove,GB,binoculars,farmland broadleaf downland,song,day,summer,2,,1.2,27,pigeon collar,#a86 #dab #89a #b74 #333 #a45,GB-ENG-07 GB-ENG-08 GB-ENG-11 GB-ENG-10
+long-eared-owl,GB,binoculars,conifer heath farmland,song,night,,1,,1.1,36,perched-owl ears,#a75 #dca #a75 #864 #333 #cba,
+short-eared-owl,GB,binoculars,moorland fen grassland downland mountain,song,dusk day,,1,,1.1,37,perched-owl,#b96 #edc #b96 #975 #333 #dcb,
+eurasian-sparrowhawk,GB,binoculars,broadleaf conifer farmland temperate-rainforest town,song,any,,1,,1.3,33,raptor small bars,#678 #ecb #678 #567 #333 #dc4,
+northern-goshawk,GB,binoculars,conifer broadleaf,song,any,,1,,1.4,55,raptor bars,#567 #eee #456 #456 #333 #dc4,GB-ENG GB-WLS GB-SCT
+common-buzzard,GB,binoculars,broadleaf conifer farmland grassland downland heath moorland mountain temperate-rainforest,song,any,,1,,1,54,raptor,#754 #ca8 #754 #643 #333 #dc4,
+western-marsh-harrier,GB,binoculars,fen,shore,any,,1,,1.1,52,raptor,#643 #854 #dc9 #789 #333 #dc4,GB-ENG
+hen-harrier,GB,binoculars,moorland fen,song,any,,1,,1.2,48,raptor,#abc #eee #abc #9ab #333 #dc4,
+merlin,GB,binoculars,moorland fen,song,any,,1,,1.1,29,falcon spots band,#68a #da8 #68a #579 #333 #dc4,
+eurasian-hobby,GB,binoculars,heath broadleaf fen downland,song,day,summer,1,,1.1,33,falcon bars moustache trousers,#456 #edc #334 #345 #333 #dc4,GB-ENG GB-WLS
+common-pheasant,GB,walk,farmland broadleaf grassland downland,grass,any,,1,,.8,80,fowl long-tail,#b63 #a42 #164 #a74 #dca #999,
+red-legged-partridge,GB,walk,farmland downland grassland,grass,any,,3,,1,34,fowl bars,#a86 #dca #c43 #a86 #d32 #d43,GB-ENG GB-SCT-05
+grey-partridge,GB,walk,farmland downland,grass,any,,3,,1.1,30,fowl,#a86 #89a #d84 #965 #897 #998,
+red-grouse,GB,walk,moorland mountain,grass,any,,2,,1,38,fowl,#832 #943 #832 #621 #222 #ddd,GB-SCT GB-ENG-01 GB-ENG-02 GB-ENG-14 GB-WLS GB-NIR -GB-SCT-01
+black-grouse,GB,walk,moorland conifer,grass,dusk,,3,,1.1,55,fowl fan,#223 #224 #223 #433 #222 #665,GB-SCT GB-ENG-01 GB-WLS
+common-quail,GB,binoculars,farmland downland grassland,song,dusk,summer,1,,1.3,18,fowl small,#a85 #dc9 #864 #964 #876 #db9,GB-ENG
+corn-crake,GB,binoculars,grassland farmland,song,night,summer,1,,1.3,28,rail streaks bars bill=.8,#b85 #9ab #9ab #a53 #c97 #c97,GB-SCT-02
+common-moorhen,GB,walk,farmland fen broadleaf town,water,any,,2,,.7,33,rail shield,#433 #345 #334 #432 #d32 #9b3,
+eurasian-coot,GB,walk,fen broadleaf farmland town,water,any,,4,,.4,38,coot,#223 #223 #112 #334 #fff #787,
+water-rail,GB,binoculars,fen,shore,dusk,,1,,1.3,25,rail streaks bars bill=2,#754 #678 #678 #643 #d43 #b87,
+common-crane,GB,walk,fen grassland,open,day,,2,,1.3,115,crane,#9ab #abc #334 #678 #cb8 #333,GB-ENG-18 GB-ENG-06 GB-ENG-17
+little-egret,GB,walk,fen farmland coast,water,any,,1,,.9,60,heron plume,#fff #fff #fff #fff #222 #222,GB-ENG GB-WLS GB-NIR
+great-egret,GB,walk,fen,water,any,,1,,1,95,heron leg=1.1,#fff #fff #fff #fff #ec4 #333,GB-ENG GB-WLS
+eurasian-bittern,GB,binoculars,fen,shore,dusk,,1,,1.3,75,heron hunched leg=.6 bill=.8 streaks,#b84 #db7 #c95 #964 #cb6 #ab7,GB-ENG
+eurasian-spoonbill,GB,walk,fen coast,water,any,,2,,1,85,ibis spoon crest leg=1.2,#fff #fff #fec #fff #222 #222,GB-ENG-18 GB-ENG-06 GB-ENG-08 GB-ENG-05 GB-ENG-20
+great-crested-grebe,GB,walk,fen broadleaf town,water,any,,2,,.7,49,grebe ruff,#654 #fff #a43 #543 #c98 #786,
+little-grebe,GB,binoculars,fen broadleaf farmland heath,shore,any,,1,,1,26,grebe neck=.45,#543 #865 #832 #865 #333 #676 #a3402a,
+tufted-duck,GB,walk,fen broadleaf farmland town,water,any,,4,,.5,43,duck crest,#222 #fff #213 #222 #9ac #678,
+common-pochard,GB,walk,fen,water,any,winter,3,,.8,46,duck,#abb #223 #a42 #9aa #456 #678,
+eurasian-teal,GB,binoculars,fen moorland coast,shore,any,winter,4,,1,36,duck small,#9aa #edb #843 #888 #333 #777,
+eurasian-wigeon,GB,binoculars,fen coast,shore,any,winter,5,,1,48,duck,#abb #eee #a43 #aaa #9ac #777,
+gadwall,GB,walk,fen broadleaf,water,any,,2,,.9,51,duck,#988 #ccc #a97 #877 #444 #e94,
+northern-shoveler,GB,binoculars,fen,shore,any,winter,2,,1,48,duck big-bill,#333 #b53 #153 #9bd #222 #e72,
+northern-pintail,GB,binoculars,fen coast,shore,any,winter,3,,1.1,60,duck neck long-tail,#abb #fff #543 #999 #789 #666,
+common-goldeneye,GB,binoculars,conifer mountain fen coast,shore,any,winter,2,,1.1,45,duck,#223 #fff #142 #222 #222 #e94,
+goosander,GB,binoculars,temperate-rainforest mountain conifer,shore,any,,2,,1.1,62,duck neck,#223 #fed #143 #ddd #c33 #d54,
+common-eider,GB,walk,coast,water,any,,4,,.6,60,duck,#fff #222 #fff #222 #ab8 #885,GB-SCT GB-NIR GB-ENG-22 GB-ENG-26
+common-shelduck,GB,walk,fen coast,water,any,,2,,.9,62,duck neck,#fff #fff #142 #b63 #d33 #e89,
+greylag-goose,GB,walk,fen farmland grassland town,water,any,,5,,.5,82,goose barred,#a98 #cba #a98 #876 #e84 #e99,
+canada-goose,GB,walk,fen farmland town,water,any,,5,,.2,95,goose chin neck=1.15,#a86 #cba #222 #864 #222 #333,
+barnacle-goose,GB,walk,grassland coast,water,any,winter,6,,.8,62,goose face neck=.85,#889 #eee #222 #667 #222 #222,GB-SCT-02 GB-SCT-09 GB-SCT-12
+pink-footed-goose,GB,walk,farmland fen coast,water,any,winter,6,,1,68,goose barred neck=.85,#988 #cbb #543 #877 #d78 #d78,GB-SCT-13 GB-SCT-05 GB-ENG-06 GB-ENG-18 GB-ENG-26
+whooper-swan,GB,walk,fen farmland,water,any,winter,3,,.7,150,swan,#fff #fff #fff #eee #ec3 #222,GB-SCT GB-NIR GB-ENG-06 GB-ENG-26
+eurasian-curlew,GB,binoculars,moorland grassland fen coast,shore,any,,2,,1.2,55,wader bill=1.9 down spots,#a87 #edc #a87 #865 #754 #789,
+common-redshank,GB,binoculars,fen grassland coast,shore,any,,2,,1.3,28,wader bill=1 spots,#876 #eee #876 #765 #d43 #e53,
+common-greenshank,GB,binoculars,moorland fen coast,shore,any,,1,,1.2,32,wader bill=1.1,#889 #fff #aaa #778 #567 #897,GB-SCT-08 GB-SCT-04 GB-SCT-02 GB-ENG-18
+common-sandpiper,GB,binoculars,mountain moorland temperate-rainforest conifer,shore,day,summer,1,,1.1,20,wader small bill=.8,#865 #fff #865 #754 #654 #897,
+dunlin,GB,binoculars,moorland fen coast,shore,any,,6,,.9,18,wader small bill=1,#a64 #223 #ba9 #865 #222 #222,
 sanderling,GB,binoculars,coast,shore,any,winter,6,,.8,20,wader small bill=.8,#ccc #fff #ddd #999 #222 #222,
 ruddy-turnstone,GB,binoculars,coast,shore,any,,4,,.5,23,wader small bill=.5 leg=.6,#b63 #fff #eee #433 #222 #e72,
-common-ringed-plover,GB,binoculars,broadleaf coast,shore,any,,2,,.9,19,plover collar mask face leg=.75,#a86 #fff #a86 #864 #e82 #e92,
-european-golden-plover,GB,binoculars,broadleaf conifer coast,shore,any,,5,,1.1,28,plover speckled bib face leg=.9,#b94 #222 #b94 #a83 #222 #666 #222,
-pied-avocet,GB,binoculars,broadleaf coast,shore,any,,3,,1,44,wader bill=1.5 up,#fff #fff #222 #222 #222 #8ac,GB-ENG
-common-snipe,GB,binoculars,broadleaf conifer,shore,any,,1,,1.3,26,wader bill=1.8 leg=.6 stripe,#864 #edc #643 #754 #a86 #897,
-eurasian-woodcock,GB,binoculars,broadleaf conifer,song,dusk night,,1,,1.3,34,wader bill=1.6 leg=.5 bars,#964 #dba #864 #853 #a87 #a98,
-black-headed-gull,GB,walk,broadleaf coast town,water,any,,5,,.3,38,gull tips bill=.85,#ccd #fff #432 #bbc #a22 #a22,
-european-herring-gull,GB,walk,broadleaf coast town,water,any,,4,,.2,60,gull tips spot,#bcc #fff #fff #abb #ec3 #ebb,
+common-ringed-plover,GB,binoculars,coast,shore,any,,2,,.9,19,plover collar mask face leg=.75,#a86 #fff #a86 #864 #e82 #e92,
+european-golden-plover,GB,binoculars,moorland mountain farmland coast,shore,any,,5,,1.1,28,plover speckled bib face leg=.9,#b94 #222 #b94 #a83 #222 #666 #222,
+pied-avocet,GB,binoculars,fen coast,shore,any,,3,,1,44,wader bill=1.5 up,#fff #fff #222 #222 #222 #8ac,GB-ENG-06 GB-ENG-08 GB-ENG-18 GB-ENG-26 GB-ENG-17
+common-snipe,GB,binoculars,fen moorland grassland,shore,any,,1,,1.3,26,wader bill=1.8 leg=.6 stripe,#864 #edc #643 #754 #a86 #897,
+eurasian-woodcock,GB,binoculars,broadleaf conifer temperate-rainforest heath,song,dusk night,,1,,1.3,34,wader bill=1.6 leg=.5 bars,#964 #dba #864 #853 #a87 #a98,
+black-headed-gull,GB,walk,farmland fen coast town,water,any,,5,,.3,38,gull tips bill=.85,#ccd #fff #432 #bbc #a22 #a22,
+european-herring-gull,GB,walk,sea-cliff coast town,water,any,,4,,.2,60,gull tips spot,#bcc #fff #fff #abb #ec3 #ebb,
 great-black-backed-gull,GB,walk,coast,water,any,,1,,.6,72,gull tips spot bill=1.15,#334 #fff #fff #223 #ec4 #ebb,
-common-gull,GB,walk,broadleaf coast,water,any,,4,,.5,42,gull tips bill=.85,#abc #fff #fff #9ab #dc5 #cc7,
-black-legged-kittiwake,GB,binoculars,coast,shore,day,summer,6,,.7,39,gull tips bill=.85,#abc #fff #fff #9ab #ed5 #222,GB-SCT GB-ENG-01 GB-ENG-03 GB-WLS GB-NIR-02
-common-tern,GB,binoculars,broadleaf coast,shore,day,summer,4,,.9,34,tern,#bcc #fff #222 #abb #d32 #d32,
-arctic-tern,GB,binoculars,coast,shore,day,summer,5,,.6,35,tern bill=.9,#bcc #ccd #222 #abb #c22 #c22,GB-SCT GB-NIR GB-ENG-01 GB-WLS-01
-little-tern,GB,binoculars,coast,shore,day,summer,3,,1,23,tern bill=.9,#bcc #fff #222 #abb #ec3 #e92,GB-ENG GB-WLS GB-SCT-05
-common-guillemot,GB,binoculars,coast,shore,day,summer,6,,.6,40,auk,#433 #fff #433 #322 #222 #333,GB-SCT GB-ENG-01 GB-ENG-03 GB-WLS GB-NIR-02 GB-ENG-09
-razorbill,GB,binoculars,coast,shore,day,summer,5,,.6,39,auk deep,#222 #fff #222 #222 #111 #222,GB-SCT GB-ENG-03 GB-WLS GB-NIR-02 GB-ENG-09
-black-guillemot,GB,binoculars,coast,shore,any,,2,,.7,33,auk flash,#222 #222 #222 #222 #222 #d32,GB-SCT GB-NIR GB-WLS-01
-northern-fulmar,GB,binoculars,coast,shore,any,,4,,.4,48,petrel,#abb #fff #fff #899 #cb8 #aab,
+common-gull,GB,walk,moorland farmland coast,water,any,,4,,.5,42,gull tips bill=.85,#abc #fff #fff #9ab #dc5 #cc7,
+black-legged-kittiwake,GB,binoculars,coast,shore,day,summer,6,,.7,39,gull tips bill=.85,#abc #fff #fff #9ab #ed5 #222,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02
+common-tern,GB,binoculars,fen broadleaf coast,shore,day,summer,4,,.9,34,tern,#bcc #fff #222 #abb #d32 #d32,
+arctic-tern,GB,binoculars,coast,shore,day,summer,5,,.6,35,tern bill=.9,#bcc #ccd #222 #abb #c22 #c22,GB-SCT GB-NIR GB-ENG-22 GB-WLS-06
+little-tern,GB,binoculars,coast,shore,day,summer,3,,1,23,tern bill=.9,#bcc #fff #222 #abb #ec3 #e92,GB-ENG-18 GB-ENG-22 GB-ENG-06 GB-ENG-05 GB-ENG-08 GB-SCT-05 GB-SCT-02
+common-guillemot,GB,binoculars,coast,shore,day,summer,6,,.6,40,auk,#433 #fff #433 #322 #222 #333,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02 GB-ENG-16 GB-ENG-20
+razorbill,GB,binoculars,coast,shore,day,summer,5,,.6,39,auk deep,#222 #fff #222 #222 #111 #222,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02 GB-ENG-16 GB-ENG-20
+black-guillemot,GB,binoculars,coast,shore,any,,2,,.7,33,auk flash,#222 #222 #222 #222 #222 #d32,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-09 GB-SCT-10 GB-NIR GB-WLS-06
+northern-fulmar,GB,binoculars,coast,shore,any,,4,,.4,48,petrel,#abb #fff #fff #899 #cb8 #aab,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02 GB-ENG-10 GB-ENG-11 GB-ENG-16 GB-SCT-05
 manx-shearwater,GB,boat,,inshore offshore,day,summer,4,,.5,34,petrel bill=1.2,#222 #fff #222 #222 #333 #dab,
 european-storm-petrel,GB,boat,,offshore,night,summer,3,,.5,16,petrel rump bill=.7,#322 #322 #322 #322 #222 #222,
-great-skua,GB,walk,coast,water,day,summer,1,,.2,56,gull flash,#754 #865 #643 #643 #333 #333,GB-SCT
-great-cormorant,GB,walk,broadleaf coast town,water,any,,3,,.8,90,cormorant cheek,#223 #234 #223 #324 #dc8 #222,
-european-shag,GB,walk,coast,water,any,,3,,.7,73,cormorant crest,#132 #132 #132 #243 #444 #222,
-red-throated-diver,GB,binoculars,broadleaf coast,shore,any,,1,,1.2,61,diver speckled tilted,#765 #eee #89a #654 #333 #333 #a3352a,GB-SCT
-black-throated-diver,GB,binoculars,broadleaf conifer,shore,day,summer,1,,1.3,66,diver checks,#223 #eee #89a #223 #222 #333 #222,GB-SCT
-bearded-reedling,GB,binoculars,broadleaf,shore,any,,4,,1,16,bird small long-tail bib,#c84 #db9 #9ab #a63 #ec4 #222,GB-ENG-08 GB-ENG-06 GB-ENG-07 GB-ENG-03
-eurasian-golden-oriole,GB,binoculars,broadleaf,song,day,summer,1,,1.3,24,bird,#fc2 #fc2 #fc2 #222 #c54 #567,GB-ENG-08
-eurasian-hoopoe,GB,binoculars,broadleaf coast,song,day,summer,1,,1,28,hoopoe crest bars,#eb8 #ec9 #eb8 #222 #654 #777,GB-ENG
-rose-ringed-parakeet,GB,binoculars,broadleaf town,song,any,,4,,.7,40,parrot long-tail ring,#5b4 #8d6 #5b4 #493 #d33 #888 #3f9a5a,GB-ENG-07 GB-ENG-08
-bohemian-waxwing,GB,binoculars,broadleaf town,song,any,winter,5,,.4,18,bird small crest,#ca9 #dba #c96 #765 #333 #222,
-common-lizard,GB,walk,broadleaf conifer coast,grass,day,summer,1,,1,14,lizard,#865 #cb8 #543,-GB-SCT-01
-slow-worm,GB,walk,broadleaf,grass,day,summer,1,,.4,40,snake,#b96 #a98 #864,-GB-NIR -GB-SCT-01
-sand-lizard,GB,walk,broadleaf coast,grass,day,summer,1,,1.1,18,lizard spots,#5a4 #986 #543,GB-ENG-05 GB-ENG-07 GB-ENG-09
-smooth-snake,GB,walk,broadleaf,grass,day,summer,1,,.8,60,snake spots,#987 #ba9 #543,GB-ENG-05 GB-ENG-07
-common-toad,GB,walk,broadleaf conifer,water,night,,1,,.2,12,toad,#865 #cb9 #643,-GB-NIR -GB-SCT-01
-natterjack-toad,GB,walk,broadleaf coast,water,night,,1,,.4,7,toad stripe,#8a8a5a #dd6 #554,GB-ENG GB-WLS-01
-smooth-newt,GB,walk,broadleaf conifer,water,any,,1,,.4,10,newt spots,#875 #e94 #543,-GB-SCT-01
-great-crested-newt,GB,walk,broadleaf,water,night,summer,1,,.5,15,newt crest,#322 #f93 #221,-GB-NIR -GB-SCT-01
-red-admiral,GB,walk,broadleaf town,flowers,day,summer,1,,.8,7,butterfly bands,#322 #e42 #fff,
-painted-lady,GB,walk,broadleaf coast,flowers,day,summer,1,,.8,7,butterfly,#e94 #322 #fff,
-comma-butterfly,GB,walk,broadleaf,flowers,day,summer,1,,.8,6,butterfly ragged,#e82 #532 #b61,GB-ENG GB-WLS GB-SCT-06
-common-brimstone,GB,walk,broadleaf,flowers,day,summer,1,,.8,7,butterfly plain,#ee5 #dd6 #e92,GB-ENG GB-WLS
-orange-tip,GB,walk,broadleaf,flowers,day,summer,1,,.8,5,butterfly bright,#fff #ddd #f82,
-common-blue,GB,walk,broadleaf coast,flowers,day,summer,1,,.8,4,butterfly plain,#58e #9be #fff,
-large-blue,GB,walk,broadleaf,flowers,day,summer,1,,.8,5,butterfly spots,#58c #346 #fff,GB-ENG-04 GB-ENG-05
-purple-emperor,GB,walk,broadleaf,tree,day,summer,1,,1,9,butterfly bands,#426 #213 #fff,GB-ENG
-old-world-swallowtail,GB,walk,broadleaf,flowers,day,summer,1,,1,9,swallowtail tails,#fe7 #222 #48c,GB-ENG-08
-marbled-white,GB,walk,broadleaf,flowers,day,summer,2,,.8,6,butterfly spots,#fff #333 #999,GB-ENG GB-WLS
-mountain-ringlet,GB,walk,conifer,flowers,day,summer,1,,.8,4,butterfly eyes,#432 #a53 #222,GB-SCT
-elephant-hawk-moth,GB,walk,broadleaf,flowers,night,summer,1,,.6,7,hawkmoth,#d58 #8a8a4a #eab,
-emperor-moth,GB,walk,broadleaf conifer,flowers,day,summer,1,,.8,8,moth eyes,#a98 #e94 #433,
-garden-tiger-moth,GB,walk,broadleaf,flowers,night,summer,1,,.6,7,moth blotches,#543 #e53 #fed,
-six-spot-burnet,GB,walk,broadleaf coast,flowers,day,summer,2,,.3,4,moth narrow spots,#243 #d32 #d32,
-banded-demoiselle,GB,walk,broadleaf,water,day,summer,2,,.9,6,demoiselle,#2266aa #113366 #a8c8e0,GB-ENG GB-WLS GB-NIR
-common-darter,GB,walk,broadleaf,water,day,summer,1,,.9,5,dragonfly,#d43 #a42 #dde,
-golden-ringed-dragonfly,GB,walk,broadleaf conifer,water,day,summer,1,,.9,9,dragonfly bands,#222 #fd3 #dde,GB-SCT GB-WLS GB-ENG
-meadow-grasshopper,GB,walk,broadleaf,grass,day,summer,1,,1,3,hopper,#7a4 #a96 #453,
-common-garden-spider,GB,walk,broadleaf town,tree,any,,1,,.2,4,spider spots,#a64 #fed #643,
-raft-spider,GB,walk,broadleaf,water,day,summer,1,,.8,6,spider stripe,#432 #ec9 #321,GB-ENG GB-WLS GB-SCT
-garden-snail,GB,walk,broadleaf town,grass,any,,1,,0,5,snail bands,#a74 #776 #532,
+great-skua,GB,walk,moorland coast,water,day,summer,1,,.2,56,gull flash,#754 #865 #643 #643 #333 #333,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08
+great-cormorant,GB,walk,fen broadleaf coast town,water,any,,3,,.8,90,cormorant cheek,#223 #234 #223 #324 #dc8 #222,
+european-shag,GB,walk,coast,water,any,,3,,.7,73,cormorant crest,#132 #132 #132 #243 #444 #222,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10 GB-ENG-03 GB-ENG-22 GB-WLS-02 GB-WLS-06 GB-NIR-02 GB-ENG-16 GB-ENG-20 GB-SCT-09
+red-throated-diver,GB,binoculars,moorland sea-cliff grassland coast,shore,any,,1,,1.2,61,diver speckled tilted,#765 #eee #89a #654 #333 #333 #a3352a,GB-SCT-01 GB-SCT-02 GB-SCT-04 GB-SCT-08 GB-SCT-10
+black-throated-diver,GB,binoculars,moorland mountain conifer,shore,day,summer,1,,1.3,66,diver checks,#223 #eee #89a #223 #222 #333 #222,GB-SCT-08 GB-SCT-04 GB-SCT-03
+bearded-reedling,GB,binoculars,fen,shore,any,,4,,1,16,bird small long-tail bib,#c84 #db9 #9ab #a63 #ec4 #222,GB-ENG
+eurasian-golden-oriole,GB,binoculars,farmland heath,song,day,summer,1,,1.3,24,bird,#fc2 #fc2 #fc2 #222 #c54 #567,GB-ENG-08 GB-ENG-19
+eurasian-hoopoe,GB,binoculars,sea-cliff downland,song,day,summer,1,,1,28,hoopoe crest bars,#eb8 #ec9 #eb8 #222 #654 #777,GB-ENG
+rose-ringed-parakeet,GB,binoculars,broadleaf town,song,any,,4,,.7,40,parrot long-tail ring,#5b4 #8d6 #5b4 #493 #d33 #888 #3f9a5a,GB-ENG-T1 GB-ENG-07 GB-ENG-27
+bohemian-waxwing,GB,binoculars,town,song,any,winter,5,,.4,18,bird small crest,#ca9 #dba #c96 #765 #333 #222,
+common-lizard,GB,walk,heath moorland grassland downland sea-cliff conifer broadleaf mountain,grass,day,summer,1,,1,14,lizard,#865 #cb8 #543,-GB-SCT-01
+slow-worm,GB,walk,broadleaf heath downland grassland sea-cliff temperate-rainforest,grass,day,summer,1,,.4,40,snake,#b96 #a98 #864,-GB-NIR -GB-SCT-01
+sand-lizard,GB,walk,heath broadleaf,grass,day,summer,1,,1.1,18,lizard spots,#5a4 #986 #543,GB-ENG-20 GB-ENG-05
+smooth-snake,GB,walk,heath broadleaf,grass,day,summer,1,,.8,60,snake spots,#987 #ba9 #543,GB-ENG-20 GB-ENG-05
+common-toad,GB,walk,broadleaf farmland grassland fen heath conifer temperate-rainforest,water,night,,1,,.2,12,toad,#865 #cb9 #643,-GB-NIR -GB-SCT-01
+natterjack-toad,GB,walk,fen heath coast,water,night,,1,,.4,7,toad stripe,#8a8a5a #dd6 #554,GB-ENG-26 GB-ENG-20 GB-ENG-18 GB-ENG-13 GB-SCT-12
+smooth-newt,GB,walk,broadleaf farmland fen grassland,water,any,,1,,.4,10,newt spots,#875 #e94 #543,-GB-SCT-01
+great-crested-newt,GB,walk,farmland broadleaf,water,night,summer,1,,.5,15,newt crest,#322 #f93 #221,-GB-NIR -GB-SCT-01
+red-admiral,GB,walk,broadleaf farmland grassland town moorland,flowers,day,summer,1,,.8,7,butterfly bands,#322 #e42 #fff,
+painted-lady,GB,walk,farmland grassland downland sea-cliff coast,flowers,day,summer,1,,.8,7,butterfly,#e94 #322 #fff,
+comma-butterfly,GB,walk,broadleaf farmland,flowers,day,summer,1,,.8,6,butterfly ragged,#e82 #532 #b61,GB-ENG GB-WLS
+common-brimstone,GB,walk,broadleaf farmland downland grassland,flowers,day,summer,1,,.8,7,butterfly plain,#ee5 #dd6 #e92,GB-ENG GB-WLS
+orange-tip,GB,walk,broadleaf farmland grassland fen,flowers,day,summer,1,,.8,5,butterfly bright,#fff #ddd #f82,
+common-blue,GB,walk,grassland downland heath sea-cliff coast,flowers,day,summer,1,,.8,4,butterfly plain,#58e #9be #fff,
+large-blue,GB,walk,grassland,flowers,day,summer,1,,.8,5,butterfly spots,#58c #346 #fff,GB-ENG-04 GB-ENG-17
+purple-emperor,GB,walk,broadleaf,tree,day,summer,1,,1,9,butterfly bands,#426 #213 #fff,GB-ENG-07 GB-ENG-27 GB-ENG-05
+old-world-swallowtail,GB,walk,fen,flowers,day,summer,1,,1,9,swallowtail tails,#fe7 #222 #48c,GB-ENG-18
+marbled-white,GB,walk,downland grassland,flowers,day,summer,2,,.8,6,butterfly spots,#fff #333 #999,GB-ENG GB-WLS
+mountain-ringlet,GB,walk,mountain,flowers,day,summer,1,,.8,4,butterfly eyes,#432 #a53 #222,GB-SCT-11 GB-SCT-07 GB-ENG-13
+elephant-hawk-moth,GB,walk,broadleaf farmland heath fen,flowers,night,summer,1,,.6,7,hawkmoth,#d58 #8a8a4a #eab,
+emperor-moth,GB,walk,heath moorland conifer fen mountain,flowers,day,summer,1,,.8,8,moth eyes,#a98 #e94 #433,
+garden-tiger-moth,GB,walk,grassland sea-cliff fen,flowers,night,summer,1,,.6,7,moth blotches,#543 #e53 #fed,
+six-spot-burnet,GB,walk,grassland downland sea-cliff coast,flowers,day,summer,2,,.3,4,moth narrow spots,#243 #d32 #d32,
+banded-demoiselle,GB,walk,farmland fen broadleaf,water,day,summer,2,,.9,6,demoiselle,#2266aa #113366 #a8c8e0,GB-ENG GB-WLS GB-NIR
+common-darter,GB,walk,broadleaf farmland fen heath grassland,water,day,summer,1,,.9,5,dragonfly,#d43 #a42 #dde,
+golden-ringed-dragonfly,GB,walk,heath moorland temperate-rainforest mountain,water,day,summer,1,,.9,9,dragonfly bands,#222 #fd3 #dde,GB-SCT GB-WLS GB-ENG
+meadow-grasshopper,GB,walk,grassland downland farmland heath sea-cliff,grass,day,summer,1,,1,3,hopper,#7a4 #a96 #453,
+common-garden-spider,GB,walk,broadleaf farmland heath town,tree,any,,1,,.2,4,spider spots,#a64 #fed #643,
+raft-spider,GB,walk,heath fen,water,day,summer,1,,.8,6,spider stripe,#432 #ec9 #321,GB-ENG GB-WLS GB-SCT
+garden-snail,GB,walk,broadleaf farmland downland town,grass,any,,1,,0,5,snail bands,#a74 #776 #532,
 european-shore-crab,GB,walk,coast,water,any,,2,,.7,10,crab,#675 #a96 #453,
 european-lobster,GB,rod,,surf,any,,,4,,45,lobster,#235 #357 #e72,
-edible-crab,GB,walk,coast,water,any,,1,,.6,20,crab,#a53 #c75 #222,
+edible-crab,GB,walk,coast,water,any,,1,,.6,20,crab,#a53 #c75 #222,-GB-ENG-26 -GB-ENG-06
 moon-jellyfish,GB,walk,coast,water,day,summer,3,,0,25,jelly,#cde #edf #b8c,
 brown-trout,GB,rod,,river,any,,,6,,60,salmon spots,#875 #dc7 #a75,
-atlantic-salmon,GB,rod,,river,any,,,10,,110,salmon spots,#567 #dde #789,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-09
+atlantic-salmon,GB,rod,,river,any,,,10,,110,salmon spots,#567 #dde #789,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-13 GB-ENG-15 GB-ENG-21 GB-ENG-22 GB-ENG-09 GB-ENG-16 GB-ENG-17
 rainbow-trout,GB,rod,,river,any,,,7,,65,salmon spots band,#687 #dcd #d78,
-european-grayling,GB,rod,,river,any,,,6,,45,salmon big-fin,#789 #ccc #a57,GB-ENG GB-WLS GB-SCT-06
-arctic-char,GB,rod,,river,any,,,6,,55,salmon spots pale-spots,#465 #e64 #fff,GB-SCT GB-WLS-01 GB-ENG-01
+european-grayling,GB,rod,,river,any,,,6,,45,salmon big-fin,#789 #ccc #a57,GB-ENG GB-WLS GB-SCT-06 GB-SCT-12 GB-SCT-13
+arctic-char,GB,rod,,river,any,,,6,,55,salmon spots pale-spots,#465 #e64 #fff,GB-SCT GB-WLS-01 GB-WLS-06 GB-WLS-07 GB-ENG-01 GB-ENG-13 GB-ENG-15 GB-ENG-21 GB-ENG-22
 northern-pike,GB,rod,,river,any,,,9,,120,pike spots,#675 #dd9 #a75,
-common-roach,GB,rod,,river,any,,,4,,35,fish scales,#578 #dde #d53,
-common-rudd,GB,rod,,river,any,,,4,,38,fish deep,#874 #dc6 #d42,
-common-bream,GB,rod,,river,any,,,4,,60,fish deep,#765 #ba7 #543,
-common-carp,GB,rod,,river,any,,,8,,85,fish deep long-fin scales barbels,#874 #cb6 #754,
-tench,GB,rod,,river,any,,,6,,60,fish deep,#574 #9a5 #453,
-crucian-carp,GB,rod,,river,any,,,4,,35,fish deep long-fin,#a73 #dc6 #a63,GB-ENG
-european-chub,GB,rod,,river,any,,,5,,55,fish,#775 #ddb #d64,GB-ENG GB-WLS GB-SCT-06
-common-barbel,GB,rod,,river,any,,,8,,80,fish slim barbels,#875 #dcb #d85,GB-ENG GB-WLS
-common-dace,GB,rod,,river,any,,,3,,25,fish slim,#678 #dee #cb8,GB-ENG GB-WLS
+common-roach,GB,rod,,river,any,,,4,,35,fish scales,#578 #dde #d53,-GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+common-rudd,GB,rod,,river,any,,,4,,38,fish deep,#874 #dc6 #d42,-GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+common-bream,GB,rod,,river,any,,,4,,60,fish deep,#765 #ba7 #543,-GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+common-carp,GB,rod,,river,any,,,8,,85,fish deep long-fin scales barbels,#874 #cb6 #754,-GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+tench,GB,rod,,river,any,,,6,,60,fish deep,#574 #9a5 #453,-GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+crucian-carp,GB,rod,,river,any,,,4,,35,fish deep long-fin,#a73 #dc6 #a63,GB-ENG -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+european-chub,GB,rod,,river,any,,,5,,55,fish,#775 #ddb #d64,GB-ENG GB-WLS GB-SCT-06 GB-SCT-12 GB-SCT-13 -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+common-barbel,GB,rod,,river,any,,,8,,80,fish slim barbels,#875 #dcb #d85,GB-ENG GB-WLS -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+common-dace,GB,rod,,river,any,,,3,,25,fish slim,#678 #dee #cb8,GB-ENG GB-WLS -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
 common-minnow,GB,rod,,river,any,,,1,,9,fish slim spots,#685 #dc9 #d54,
-zander,GB,rod,,river,any,,,7,,80,perch slim bars,#786 #ddc #876,GB-ENG
-ruffe,GB,rod,,river,any,,,2,,16,perch slim spots,#885 #cc9 #764,GB-ENG GB-SCT-06
+zander,GB,rod,,river,any,,,7,,80,perch slim bars,#786 #ddc #876,GB-ENG -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
+ruffe,GB,rod,,river,any,,,2,,16,perch slim spots,#885 #cc9 #764,GB-ENG GB-SCT-06 GB-SCT-12 GB-SCT-13 -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
 european-eel,GB,rod,,river,any,,,6,,80,eel,#553 #cc8 #442,
-wels-catfish,GB,rod,,river,any,,,10,,180,catfish,#454 #997 #343,GB-ENG
+wels-catfish,GB,rod,,river,any,,,10,,180,catfish,#454 #997 #343,GB-ENG -GB-SCT-01 -GB-SCT-02 -GB-SCT-03 -GB-SCT-04 -GB-SCT-07 -GB-SCT-08 -GB-SCT-09 -GB-SCT-10 -GB-SCT-11 -GB-WLS-01 -GB-WLS-03 -GB-ENG-01 -GB-ENG-09 -GB-ENG-13 -GB-ENG-14
 atlantic-mackerel,GB,rod,,surf,any,,,6,,45,tuna slim wavy,#276 #dee #567,
 european-seabass,GB,rod,,surf,any,,,7,,80,perch slim,#678 #dee #567,
 pollack,GB,rod,,surf,any,,,7,,80,cod dark-line,#764 #cb7 #653,
