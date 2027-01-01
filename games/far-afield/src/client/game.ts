@@ -1167,6 +1167,7 @@ export class Game {
   /** Whether to draw now. Nothing moves behind a panel, and wind and rain need fewer pictures than walking. */
   private due = (now: number): boolean => {
     const { sheet, finder, fishing, field } = this
+    this.pace.frame(now)
     const waiting = this.waiting && this.waiting.to > this.waiting.from
     if (sheet.isOpen && this.behind && !waiting) {
       if (!finder && now - this.heard > 250) {
@@ -1189,6 +1190,7 @@ export class Game {
     const gap = now - this.drawn
     if (gap < every(stirring ? busy : quiet)) return false
     this.drawn = now
+    this.pace.draws()
     if (!stirring || sheet.isOpen) this.smooth = false
     // The first picture after standing still comes late anyway
     else if (!this.smooth) this.smooth = true
