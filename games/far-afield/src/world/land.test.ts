@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { placeFile, readSeeds } from '../seeds/read'
 import type { MapSeed } from '../seeds/types'
 import { GROWTH } from './biomes'
-import { grow, type Land } from './land'
+import { CLIFF, grow, type Land, seaTiles } from './land'
 import { hashOf } from './random'
 
 const seeds = readSeeds()
@@ -11,6 +11,15 @@ const maps = seeds.places
   .flatMap((place) => {
     const file = placeFile(seeds, place.id ?? '')
     return file.open ? file.maps.map((map) => ({ ...map, plants: file.plants })) : []
+  })
+/** The maps as they were at the very start, which the first photos were taken on */
+const first = seeds.places
+  .filter((place) => place.released === 'yes')
+  .flatMap((place) => {
+    const file = placeFile(seeds, place.id ?? '')
+    if (!file.open) return []
+    const rows = file.before?.length ? file.before : file.maps
+    return rows.map((map) => ({ ...map, plants: file.plants }))
   })
 const lands = new Map(maps.map((map) => [map.id, grow(map, map.plants)]))
 const landOf = (map: MapSeed) => lands.get(map.id) as Land
@@ -33,7 +42,7 @@ function reached(land: Land): Set<number> {
 }
 
 it('knows how to grow every landscape that’s open', () => {
-  expect(maps).toHaveLength(42)
+  expect(maps).toHaveLength(72)
   for (const map of maps) expect(Object.keys(GROWTH), map.id).toContain(map.biome)
 })
 
@@ -45,9 +54,39 @@ it('grows the same map every time', () => {
   expect(print(grow(one, one.plants))).toBe(print(landOf(one)))
   // If this changes, everything in old photos would move. Raise VERSION in land.ts, then update it.
   const bare = (land: Land) => ({ ...land, things: land.things.map(({ plant, ...rest }) => rest) })
-  expect(hashOf(maps.map((map) => print(bare(landOf(map)))).join())).toMatchInlineSnapshot(
-    `4270227988`,
+  expect(
+    hashOf(first.map((map) => print(bare(grow(map, map.plants)))).join()),
+  ).toMatchInlineSnapshot(`4270227988`)
+})
+
+it('puts hedges round fields, with a way into nearly all of them', () => {
+  const land = landOf(maps.find(({ id }) => id === 'GB-ENG-23') as MapSeed)
+  const { fields, size } = land
+  const all = reached(land)
+  const sown = [...(fields ?? [])].flatMap((crop, tile) =>
+    crop && !land.solid[tile] ? [tile] : [],
   )
+  expect(sown.length / size ** 2).toBeGreaterThan(0.3)
+  expect(sown.filter((tile) => all.has(tile)).length / sown.length).toBeGreaterThan(0.9)
+})
+
+it('stands cliffs over the sea, which nobody walks off, with coves between them', () => {
+  for (const id of ['GB-ENG-10', 'GB-ENG-16']) {
+    const land = landOf(maps.find((map) => map.id === id) as MapSeed)
+    const { cliff, size, solid, path } = land
+    const all = reached(land)
+    const face = [...(cliff ?? [])].filter((near) => near > CLIFF).length
+    expect(face, id).toBeGreaterThan(40)
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const tile = y * size + x
+        if ((cliff?.[tile + y + 1] ?? 0) > CLIFF && !path[tile]) expect(solid[tile]).toBe(1)
+      }
+    const beach = [...seaTiles(land)].some(
+      (wet, tile) => wet && [1, -1, 2, -2, size, -size].some((by) => all.has(tile + by)),
+    )
+    expect(beach, id).toBe(true)
+  }
 })
 
 describe('every open map', () => {

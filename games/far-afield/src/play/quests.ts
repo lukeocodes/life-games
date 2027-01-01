@@ -486,6 +486,17 @@ function finish({ guide, save, ways }: Making, theme: string, draft: Draft, id: 
   }
 }
 
+/** Whether everything that's left of a quest can still be done, now that maps and animals may have changed */
+export function canFinish({ guide, kindsOn }: Asking, { steps, step }: Quest): boolean {
+  return steps.slice(step).every(({ place, target }) => {
+    const where = whereIs(guide, place)
+    if (!where || !target) return !!where
+    return livesOn(guide.animalsIn(guide.placeOf(place)), where, [...kindsOn(place)]).some(
+      (animal) => animal.id === target && isQuarry(animal),
+    )
+  })
+}
+
 /** Follow one of the leads. */
 export function follow(save: Save, id: string): boolean {
   const { quest } = save

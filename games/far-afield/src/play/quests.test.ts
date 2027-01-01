@@ -1,7 +1,16 @@
 import { expect, it } from 'vitest'
 import { gameData, readSeeds } from '../seeds/read'
 import { guideTo, landAt, type Where, whereIs } from './data'
-import { type Asking, advance, follow, leadsFor, lureOf, opening, type Quest } from './quests'
+import {
+  type Asking,
+  advance,
+  canFinish,
+  follow,
+  leadsFor,
+  lureOf,
+  opening,
+  type Quest,
+} from './quests'
 import { newSave, ruleFrom, type Save } from './save'
 import { type SpotKind, spotsOn } from './spots'
 import { waysFrom, wayWords } from './ways'
@@ -138,6 +147,20 @@ it('says how to get anywhere', () => {
   const ways = waysFrom(guide, 'GB-ENG-T1', { maps: [], kit: [] })
   for (const id of guide.maps.keys()) expect(ways.get(id), id).toBeDefined()
   expect(wayWords(guide, ways.get('GB-WLS-04') as never)).toBe(
-    'Bus to Cardiff, then walk to Bannau Brycheiniog',
+    'Bus to Cardiff, then bus to Bannau Brycheiniog',
   )
+})
+
+it('knows when a quest was for an animal that has moved away', () => {
+  const save = newSave({}, 'GB-ENG-T1', START)
+  const asking: Asking = { guide, save, player: 'one', kindsOn }
+  const quest = opening(asking)
+  expect(canFinish(asking, quest)).toBe(true)
+  const after = (target: string, place: string, step = 0) =>
+    canFinish(asking, { ...quest, step, steps: [{ rule: 'photo', words: '', place, target }] })
+  expect(after('red-fox', 'GB-ENG-07')).toBe(true)
+  expect(after('lion', 'GB-ENG-07')).toBe(false)
+  expect(after('red-fox', 'GB-ENG-99')).toBe(false)
+  // What they've done already can't spoil it
+  expect(after('lion', 'GB-ENG-07', 1)).toBe(true)
 })

@@ -13,7 +13,10 @@ import { growTown } from '../world/town.ts'
 /** The seeds that both the page and the server play by. */
 export type GameData = {
   world: Omit<WorldFile, 'outline'>
-  places: Record<string, { maps: MapSeed[]; animals: AnimalSeed[]; plants: PlantSeed[] }>
+  places: Record<
+    string,
+    { maps: MapSeed[]; before?: MapSeed[]; animals: AnimalSeed[]; plants: PlantSeed[] }
+  >
 }
 
 export type Guide = ReturnType<typeof guideTo>
@@ -22,6 +25,11 @@ export type Guide = ReturnType<typeof guideTo>
 export function guideTo({ world, places }: GameData) {
   const maps = new Map<string, MapSeed>()
   for (const place of Object.values(places)) for (const map of place.maps) maps.set(map.id, map)
+  const before = new Map(
+    Object.values(places)
+      .flatMap((place) => place.before ?? [])
+      .map((map) => [`${map.id}@${map.edition ?? 1}`, map]),
+  )
   const towns = new Map(world.towns.map((town) => [town.id, town]))
   const seas = new Map(world.seas.map((sea) => [sea.id, sea]))
   for (const sea of world.seas) maps.set(sea.id, seaMap(sea))
@@ -34,6 +42,9 @@ export function guideTo({ world, places }: GameData) {
   return {
     world,
     maps,
+    /** A map as it was in another edition, if it's been redrawn since */
+    mapBefore: (id: string, edition: number) =>
+      (maps.get(id)?.edition ?? 1) === edition ? undefined : before.get(`${id}@${edition}`),
     towns,
     seas,
     kit,
@@ -96,24 +107,25 @@ export type Where = MapSeed & {
   grows: string
 }
 
-export function whereIs(guide: Guide, id: string): Where | undefined {
-  const map = guide.maps.get(id)
+/** Somewhere as it is now, or as it was in an older edition of its map. */
+export function whereIs(guide: Guide, id: string, edition?: number): Where | undefined {
+  const map = (edition && guide.mapBefore(id, edition)) || guide.maps.get(id)
   if (map) return { ...map, kind: guide.seas.has(id) ? 'sea' : 'map', grows: map.biome }
   const town = guide.towns.get(id)
   const wild = guide.maps.get(town?.map ?? '')
   if (!town || !wild) return
-  const { part, sea } = wild
+  const { part } = wild
   return {
     id,
     part,
     name: town.name,
     biome: 'town',
     size: 'small',
-    sea,
+    sea: town.sea ?? wild.sea,
     at: town.at,
     nextTo: [{ to: wild.id, side: 'W', along: 57 }],
     kind: 'town',
-    grows: wild.biome,
+    grows: town.grows ?? wild.biome,
   }
 }
 

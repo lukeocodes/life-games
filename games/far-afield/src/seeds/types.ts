@@ -19,7 +19,16 @@ export type Topology = {
 
 export type PlaceSeed = { id: string; name: string; at: LonLat; maps: number; open: boolean }
 /** `nation` is the name of the part of its country it's in, such as Wales, if it has one */
-export type TownSeed = { id: string; map: string; name: string; nation: string; at: LonLat }
+export type TownSeed = {
+  id: string
+  map: string
+  name: string
+  nation: string
+  at: LonLat
+  /** Its own sea and landscape, if they aren't its map's */
+  sea?: string
+  grows?: string
+}
 export type RouteSeed = { from: string; to: string; kind: 'flight' | 'train' }
 export type BiomeSeed = { id: string; name: string; colour: string }
 /** Where to read about something: a Wikipedia title, and for a wild animal its scientific name */
@@ -38,6 +47,8 @@ export type MapSeed = {
   sea: string
   /** Maps you can walk to, the side they're on, and how far along it out of 100 */
   nextTo: { to: string; side: Side; along: number }[]
+  /** Which edition of the map it is, if it's been redrawn. Photos keep the one they were taken on */
+  edition?: number
 }
 
 /** An animal in one place: what it is, and how to find it there */
@@ -172,6 +183,8 @@ export type OpenPlace = {
   outline: Topology
   nations: { id: string; name: string }[]
   maps: MapSeed[]
+  /** Maps as they were before they were redrawn, for the photos that were taken on them */
+  before?: MapSeed[]
   animals: AnimalSeed[]
   plants: PlantSeed[]
 }
