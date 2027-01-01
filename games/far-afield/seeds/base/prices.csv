@@ -1,8 +1,0 @@
-id,coins,about
-flight,100,A flight inside one country
-flight-abroad,750,A flight to another country
-train,40,Any train
-bus,0,"Any bus, so nobody is ever stuck"
-hire-1,50,A trip in a small boat
-hire-2,200,A trip in a harbour boat
-hire-3,600,A trip in an ocean boat
