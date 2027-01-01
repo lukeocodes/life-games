@@ -4,6 +4,13 @@ import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
 import * as furry from '../../games/far-afield/src/art/furry'
 import * as hoofed from '../../games/far-afield/src/art/hoofed'
+import {
+  falcon,
+  groundHornbill,
+  guineafowl,
+  sandgrouse,
+  vulture,
+} from '../../games/far-afield/src/art/landbirds'
 import type { Look } from '../../games/far-afield/src/art/look'
 import {
   aardvark,
@@ -17,8 +24,11 @@ import {
 } from '../../games/far-afield/src/art/mammals'
 import { PATTERNS } from '../../games/far-afield/src/art/patterns'
 import type { Mark } from '../../games/far-afield/src/art/pen'
+import * as seabirds from '../../games/far-afield/src/art/seabirds'
 import { EXTRAS, SHAPES } from '../../games/far-afield/src/art/shapes'
 import * as small from '../../games/far-afield/src/art/small'
+import * as treebirds from '../../games/far-afield/src/art/treebirds'
+import * as waterbirds from '../../games/far-afield/src/art/waterbirds'
 import { readSeeds } from '../../games/far-afield/src/seeds/read'
 import { everythingAlive } from './alive'
 import { BASES } from './bases'
@@ -38,12 +48,15 @@ const svgOf = (text: string) => toSvg(draw(readRecipe(text).recipe, drawings))
 describe('the list of shapes', () => {
   const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
   const { slinky, ...furryShapes } = furry
+  const { beeEater, ...trees } = treebirds
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
     ...hoofed,
     ...furryShapes,
     ...{ weasel: slinky, mongoose: slinky, genet: slinky },
     ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal, whale, dolphin: whale },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
+    ...{ ...seabirds, ...trees, 'bee-eater': beeEater, ...waterbirds },
+    ...{ 'ground-hornbill': groundHornbill, sandgrouse, guineafowl, vulture, falcon },
     ...{ snake, lizard, newt: lizard, croc: lizard, frog, turtle },
     ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },
     ...{ ant: insect, mantis: insect, beetle: insect, spider, snail, crab },

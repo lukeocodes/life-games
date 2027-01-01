@@ -2,7 +2,6 @@ import type { Look } from './look.ts'
 import {
   body,
   curve,
-  dice,
   dot,
   fill,
   type Joint,
@@ -12,63 +11,19 @@ import {
   type Spot,
   shade,
 } from './pen.ts'
+import { eyeAt, eyeOn, feathers, GLINT, INK, markings, roundHead } from './plumage.ts'
 
-const INK = '#241f2b'
-const GLINT = '#f6eedb'
-
-type Feathers = {
-  back: string
-  belly: string
-  head: string
-  wing: string
-  bill: string
-  legs: string
-}
-const feathers = (colours: string[]): Feathers => {
-  const [back = '#765', belly = '#dcb', head = back, wing = back, bill = '#333', legs = '#654'] =
-    colours
-  return { back, belly, head, wing, bill, legs }
-}
-
-const eyeAt = (x: number, y: number, r = 3.4): Mark[] => [
-  dot(x, y, r, INK),
-  dot(x + r * 0.3, y - r * 0.35, r * 0.34, GLINT),
-]
-
-/** Anything drawn on the breast or the back */
-function markings(look: Look, dark: string, left: number, top: number, wide: number, tall: number) {
-  const marks: Mark[] = []
-  const roll = dice(wide + tall)
-  if (look.has('spots')) {
-    let dots = ''
-    for (let i = 0; i < 34; i++) {
-      const [x, y, r] = [left + roll() * wide, top + roll() * tall, 1.3 + roll() * 1.3]
-      dots += `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`
-    }
-    marks.push(fill(dots, dark))
-  }
-  if (look.has('bars')) {
-    let bars = ''
-    for (let y = top; y < top + tall; y += 7) bars += `M${left} ${y}q${wide / 2} 6 ${wide} 0`
-    marks.push(line(bars, dark, 1.8))
-  }
-  return marks
-}
-
-/** Songbirds, crows, gulls, parrots and anything else that perches. */
+/** Songbirds, from wrens to thrushes */
 export function bird(look: Look, colours: string[]): Mark[] {
   const { back, belly, head, wing, bill, legs } = feathers(colours)
-  const sea = look.has('sea')
   const small = look.has('small')
-  const parrot = look.has('parrot')
-  const tall = look.has('upright')
   const under = shade(back, -0.28)
   const marks: Mark[] = []
   const foot = 12 * look.size('leg', 1)
   marks.push(line(`M48 ${-foot - 6}L46 0h10M60 ${-foot - 6}L62 0h10`, legs, small ? 2.6 : 3.4))
   const up = -foot
   // The tail
-  const trail = look.has('long-tail') ? 86 : look.has('fork') ? 46 : sea ? 34 : 38
+  const trail = look.has('long-tail') ? 86 : look.has('fork') ? 46 : 38
   const rise = look.has('cocked') ? -46 : look.has('long-tail') ? 26 : 10
   if (look.has('fork'))
     marks.push(
@@ -105,26 +60,16 @@ export function bird(look: Look, colours: string[]): Mark[] {
     )
   // The body
   const plump = look.has('plump') || look.has('stout') ? 5 : 0
-  const shape: Spot[] = tall
-    ? [
-        [16, up - 14],
-        [24, up - 50],
-        [44, up - 82],
-        [66, up - 84],
-        [80, up - 60],
-        [74, up - 20],
-        [50, up - 4],
-      ]
-    : [
-        [12, up - 22],
-        [28, up - 46],
-        [50, up - 62],
-        [72, up - 64],
-        [88 + plump, up - 46],
-        [84 + plump, up - 22],
-        [62, up - 4],
-        [34, up - 8],
-      ]
+  const shape: Spot[] = [
+    [12, up - 22],
+    [28, up - 46],
+    [50, up - 62],
+    [72, up - 64],
+    [88 + plump, up - 46],
+    [84 + plump, up - 22],
+    [62, up - 4],
+    [34, up - 8],
+  ]
   marks.push(
     body(curve(shape), back, under, -2, -3, [
       fill(
@@ -143,11 +88,10 @@ export function bird(look: Look, colours: string[]): Mark[] {
     ]),
   )
   // The wing
-  const tip = look.has('long-wing') ? -34 : sea ? -2 : 10
   marks.push(
     body(
       curve([
-        [tip, up - 22],
+        [10, up - 22],
         [26, up - 44],
         [50, up - 54],
         [62, up - 42],
@@ -158,26 +102,11 @@ export function bird(look: Look, colours: string[]): Mark[] {
       shade(wing, -0.25),
       -1,
       -3,
-      sea ? [fill(`M${tip - 4} ${up - 30}h22v16h-22z`, INK)] : [],
     ),
   )
   // The head
-  const [hx, hy] = tall ? [68, up - 96] : [74, up - 74]
+  const [hx, hy] = [74, up - 74]
   const r = small ? 20 : 17
-  if (look.has('neck'))
-    marks.push(
-      body(
-        limb([
-          [70, up - 54, 26],
-          [78, up - 74, 16],
-          [hx + 2, hy, 20],
-        ]),
-        head,
-        shade(head, -0.2),
-        -1,
-        -2,
-      ),
-    )
   if (look.has('crest'))
     marks.push(
       fill(
@@ -189,62 +118,18 @@ export function bird(look: Look, colours: string[]): Mark[] {
         head,
       ),
     )
-  const length = look.has('crow') ? 24 : look.has('big-bill') ? 30 : sea ? 22 : small ? 13 : 18
+  const length = look.has('big-bill') ? 30 : small ? 13 : 18
   const reach = length * look.size('bill', 1)
-  const down = look.has('down') ? reach * 0.28 : 0
-  const deep =
-    look.has('stout') || look.has('big-bill') || look.has('horn-bill')
-      ? 13
-      : look.has('crow')
-        ? 12
-        : 7
+  const deep = look.has('stout') || look.has('big-bill') ? 13 : 7
   const beak: Joint[] = [
     [hx + r - 6, hy + 2, deep],
-    [hx + r + reach * 0.5, hy + 2 + down * 0.3, deep * 0.62],
-    [hx + r + reach, hy + 4 + down, 1.6],
+    [hx + r + reach * 0.5, hy + 2, deep * 0.62],
+    [hx + r + reach, hy + 4, 1.6],
   ]
-  if (parrot)
-    marks.push(
-      body(
-        curve([
-          [hx + 11, hy - 9],
-          [hx + 25, hy - 5],
-          [hx + 24, hy + 15],
-          [hx + 17, hy + 7],
-          [hx + 10, hy + 9],
-        ]),
-        bill,
-        shade(bill, -0.3),
-        -1,
-        -2,
-      ),
-    )
-  else if (look.has('horn-bill'))
-    marks.push(
-      body(
-        limb([
-          [hx + 12, hy, 14],
-          [hx + 32, hy + 2, 11],
-          [hx + 50, hy + 14, 3],
-        ]),
-        bill,
-        shade(bill, -0.25),
-        -1,
-        -2,
-      ),
-    )
-  else marks.push(body(limb(beak), bill, shade(bill, -0.25), -1, -1))
+  marks.push(body(limb(beak), bill, shade(bill, -0.25), -1, -1))
   const hood: Mark[] = []
-  if (look.has('bib') || look.has('collar'))
-    hood.push(
-      dot(
-        hx + 11,
-        hy + 17,
-        look.has('bib') ? 13 : 5,
-        look.has('collar') ? INK : shade(wing, -0.35),
-        look.has('bib') ? 9 : 14,
-      ),
-    )
+  if (look.has('bib')) hood.push(dot(hx + 11, hy + 17, 13, shade(wing, -0.35), 9))
+  if (look.has('white-bib')) hood.push(dot(hx + 12, hy + 15, 17, GLINT, 13))
   if (look.has('mask')) hood.push(dot(hx + 13, hy + 1, 11, shade(head, -0.7), 9))
   if (look.has('stripe'))
     hood.push(
@@ -254,30 +139,18 @@ export function bird(look: Look, colours: string[]): Mark[] {
         5,
       ),
     )
-  if (look.has('pecker')) hood.push(dot(hx - 5, hy - r + 3, 13, '#c9322b', 7))
   marks.push(body(roundHead(hx, hy, r), head, shade(head, -0.25), -1, -3, hood))
-  if (look.has('hook') && !sea) marks.push(dot(hx + r + reach, hy + 6, 2, bill))
-  marks.push(...eyeAt(hx + r * 0.38, hy - 2, small ? 3.8 : 3))
+  if (look.has('hook')) marks.push(dot(hx + r + reach, hy + 6, 2, bill))
+  marks.push(...eyeOn(head, hx + r * 0.38, hy - 2, small ? 3.8 : 3))
   return marks
 }
 
-const roundHead = (x: number, y: number, r: number) =>
-  curve([
-    [x - r, y + 3],
-    [x - r * 0.7, y - r * 0.75],
-    [x + r * 0.15, y - r],
-    [x + r * 0.9, y - r * 0.45],
-    [x + r, y + r * 0.3],
-    [x + r * 0.4, y + r],
-    [x - r * 0.6, y + r * 1.05],
-  ])
-
-/** Long legs: herons, storks, cranes and shorebirds. */
+/** Shorebirds: sandpipers, curlews, snipe, avocets and stilts */
 export function wader(look: Look, colours: string[]): Mark[] {
   const { back, belly, head, wing, bill, legs } = feathers(colours)
   const small = look.has('small')
   const leg = (small ? 34 : 74) * look.size('leg', 1)
-  const neck = (small ? 14 : 66) * look.size('neck', small ? 0.6 : 0.42)
+  const neck = small ? 8.4 : 27.7
   const under = shade(back, -0.28)
   const top = -leg - 34
   const [hx, hy] = [96 + neck * 0.1, top - neck - 8]
@@ -299,11 +172,11 @@ export function wader(look: Look, colours: string[]): Mark[] {
       limb([
         [82, top + 10, 24],
         [98, top - neck * 0.24, small ? 18 : 13],
-        [neck > 40 ? 84 : 92, top - neck * 0.62, small ? 16 : 10],
+        [92, top - neck * 0.62, small ? 16 : 10],
         [hx, hy, small ? 16 : 11],
       ]),
-      neck > 40 ? head : belly,
-      shade(neck > 40 ? head : belly, -0.2),
+      belly,
+      shade(belly, -0.2),
       -1,
       -2,
     ),
@@ -339,91 +212,51 @@ export function wader(look: Look, colours: string[]): Mark[] {
       [fill(`M-6 ${top + 14}h40v20h-40z`, wing)],
     ),
   ]
-  if (look.has('collar')) marks.push(line(`M${hx - 8} ${hy + 14}q10 6 18 -2`, INK, 6))
-  if (look.has('plume') || look.has('crest'))
-    marks.push(
-      line(
-        `M${hx - 6} ${hy - 6}q-20 -2 -34 10M${hx - 6} ${hy - 8}q-18 -8 -32 0`,
-        shade(head, -0.5),
-        3,
-      ),
-    )
-  if (look.has('back-crest'))
-    marks.push(
-      fill(
-        limb([
-          [hx, hy - 2, 16],
-          [hx - 18, hy - 8, 12],
-          [hx - 34, hy - 6, 3],
-        ]),
-        head,
-      ),
-    )
-  if (look.has('crown')) {
-    let rays = ''
-    for (let i = 0; i < 13; i++) {
-      const turn = Math.PI * (1.02 + (i / 12) * 0.62)
-      rays += `M${hx - 4} ${hy - 6}l${Math.cos(turn) * 30} ${Math.sin(turn) * 30}`
-    }
-    marks.push(line(rays, '#e2b23c', 2.4))
-  }
-  if (look.has('spoon'))
-    marks.push(
-      line(`M${hx + 8} ${hy + 2}l${reach} 14`, bill, 5),
-      dot(hx + 10 + reach, hy + 17, 9, bill, 6),
-    )
-  else
-    marks.push(
-      body(
-        limb([
-          [hx + r - 5, hy + 1, look.has('hook') ? 8 : small ? 5 : 7],
-          [hx + r + reach * 0.5, hy + 4 + bend * 0.25, small ? 3.6 : 5],
-          [hx + r + reach, hy + 7 + bend, 1.6],
-        ]),
-        bill,
-        shade(bill, -0.25),
-        0,
-        -1,
-      ),
-    )
+  marks.push(
+    body(
+      limb([
+        [hx + r - 5, hy + 1, small ? 5 : 7],
+        [hx + r + reach * 0.5, hy + 4 + bend * 0.25, small ? 3.6 : 5],
+        [hx + r + reach, hy + 7 + bend, 1.6],
+      ]),
+      bill,
+      shade(bill, -0.25),
+      0,
+      -1,
+    ),
+  )
   marks.push(
     body(roundHead(hx, hy, r), head, shade(head, -0.25), -1, -2, [
       ...(look.has('stripe') ? [line(`M${hx - 12} ${hy - 4}L${hx + 12} ${hy - 1}`, INK, 3)] : []),
-      ...(look.has('crown')
-        ? [dot(hx + 2, hy + 3, 7, '#fff', 5), dot(hx - 1, hy - 9, 11, INK, 6)]
-        : []),
     ]),
-    ...eyeAt(hx + 4, hy - 2, 2.6),
+    ...eyeOn(head, hx + 4, hy - 2, 2.6),
   )
   return marks
 }
 
-/** Ducks, geese, grebes and swans, sitting on the water. */
+/** Ducks and swans, sitting on the water */
 export function duck(look: Look, colours: string[]): Mark[] {
-  const { back, belly, head, wing, bill, legs } = feathers(colours)
+  const { back, belly, head, wing, bill } = feathers(colours)
   const swan = look.shape === 'swan'
-  const onLand = look.has('tall')
-  const lift = onLand ? -24 : 0
   const neck = swan ? 74 : look.has('neck') ? 40 : 14
   const under = shade(back, -0.22)
-  const [hx, hy] = [116 + (swan ? 2 : 0), lift - 44 - neck]
+  const [hx, hy] = [116 + (swan ? 2 : 0), -44 - neck]
   const r = swan ? 14 : 17
   const marks: Mark[] = []
-  if (onLand) marks.push(line('M56 -26L54 0h14M76 -26L78 0h14', legs, 5))
   marks.push(
     fill(
       limb([
-        [26, lift - 26, 20],
-        [2, lift - 34, 12],
-        [look.has('long-tail') ? -34 : -14, lift - 44, 3],
+        [26, -26, 20],
+        [2, -34, 12],
+        [look.has('long-tail') ? -34 : -14, -44, 3],
       ]),
       wing,
     ),
     body(
       limb([
-        [100, lift - 22, 34],
-        [118, lift - 40 - neck * 0.24, swan ? 16 : 22],
-        [swan ? 98 : 110, lift - 42 - neck * 0.64, swan ? 13 : 18],
+        [100, -22, 34],
+        [118, -40 - neck * 0.24, swan ? 16 : 22],
+        [swan ? 98 : 110, -42 - neck * 0.64, swan ? 13 : 18],
         [hx, hy, swan ? 14 : 20],
       ]),
       head,
@@ -433,14 +266,14 @@ export function duck(look: Look, colours: string[]): Mark[] {
     ),
     body(
       curve([
-        [8, lift - 18],
-        [24, lift - 42],
-        [64, lift - 50],
-        [104, lift - 44],
-        [124, lift - 24],
-        [110, lift - 3],
-        [60, lift + 1],
-        [24, lift - 3],
+        [8, -18],
+        [24, -42],
+        [64, -50],
+        [104, -44],
+        [124, -24],
+        [110, -3],
+        [60, 1],
+        [24, -3],
       ]),
       back,
       under,
@@ -449,11 +282,11 @@ export function duck(look: Look, colours: string[]): Mark[] {
       [
         fill(
           curve([
-            [84, lift - 54],
-            [130, lift - 50],
-            [134, lift + 8],
-            [90, lift + 6],
-            [78, lift - 20],
+            [84, -54],
+            [130, -50],
+            [134, 0 + 8],
+            [90, 0 + 6],
+            [78, -20],
           ]),
           belly,
         ),
@@ -461,20 +294,20 @@ export function duck(look: Look, colours: string[]): Mark[] {
     ),
     body(
       curve([
-        [12, lift - 28],
-        [40, lift - 46],
-        [80, lift - 42],
-        [92, lift - 28],
-        [70, lift - 14],
-        [34, lift - 14],
+        [12, -28],
+        [40, -46],
+        [80, -42],
+        [92, -28],
+        [70, -14],
+        [34, -14],
       ]),
       wing,
       shade(wing, -0.22),
       -2,
       -4,
-      look.has('coot') || swan
+      swan || look.has('plain-wing')
         ? []
-        : [fill(`M34 ${lift - 24}h30v8h-30z`, '#3d6fb5'), line(`M34 ${lift - 25}h30`, '#fff', 2)],
+        : [fill(`M34 -24h30v8h-30z`, '#3d6fb5'), line(`M34 -25h30`, '#fff', 2)],
     ),
   )
   if (look.has('sail'))
@@ -500,7 +333,7 @@ export function duck(look: Look, colours: string[]): Mark[] {
         head,
       ),
     )
-  const wide = look.has('big-bill') ? 30 : look.has('coot') ? 14 : 22
+  const wide = look.has('big-bill') ? 30 : 22
   marks.push(
     body(
       limb([
@@ -513,24 +346,21 @@ export function duck(look: Look, colours: string[]): Mark[] {
       -1,
       -2,
     ),
-    body(roundHead(hx, hy, r), head, shade(head, -0.25), -1, -3, [
-      ...(look.has('chin') ? [dot(hx + 2, hy + 11, 9, '#fff', 8)] : []),
-      ...(look.has('coot') ? [dot(hx + 15, hy - 8, 7, bill, 9)] : []),
-    ]),
+    body(roundHead(hx, hy, r), head, shade(head, -0.25), -1, -3),
     ...(swan ? [dot(hx + 14, hy - 4, 5, INK, 4)] : []),
-    ...eyeAt(hx + 5, hy - 3, 3),
+    ...eyeOn(head, hx + 5, hy - 3, 3),
   )
-  if (!onLand) marks.push(line('M-8 2q12 -7 24 0t24 0t24 0t24 0t24 0t24 0', '#e9f3f5', 3))
+  marks.push(line('M-8 2q12 -7 24 0t24 0t24 0t24 0t24 0t24 0', '#e9f3f5', 3))
   return marks
 }
 
-/** Pheasants, grouse, guineafowl and other birds that would sooner run. */
+/** Pheasants, grouse, partridges and other birds that would sooner run */
 export function fowl(look: Look, colours: string[]): Mark[] {
   const { back, belly, head, wing, bill, legs } = feathers(colours)
   const under = shade(back, -0.28)
-  const up = -26 * look.size('leg', look.has('tall') ? 1.8 : 1)
-  const r = look.has('tall') ? 14 : 13
-  const [hx, hy] = [106, up - (look.has('tall') ? 86 : 72)]
+  const up = -26 * look.size('leg', 1)
+  const r = 13
+  const [hx, hy] = [106, up - 72]
   const marks: Mark[] = [line(`M54 ${up}L50 0h14M70 ${up}L72 0h14`, legs, 4.5)]
   if (look.has('fan')) {
     let fan = `M24 ${up - 24}`
@@ -565,7 +395,6 @@ export function fowl(look: Look, colours: string[]): Mark[] {
         wing,
       ),
     )
-  const fat = look.has('fat') ? 8 : 0
   marks.push(
     body(
       limb([
@@ -573,7 +402,7 @@ export function fowl(look: Look, colours: string[]): Mark[] {
         [100, up - 52, 17],
         [hx, hy, 15],
       ]),
-      look.has('spots') ? head : back,
+      back,
       under,
       -1,
       -2,
@@ -581,8 +410,8 @@ export function fowl(look: Look, colours: string[]): Mark[] {
     body(
       curve([
         [8, up - 26],
-        [28, up - 48 - fat],
-        [66, up - 54 - fat],
+        [28, up - 48],
+        [66, up - 54],
         [98, up - 46],
         [104, up - 26],
         [84, up - 4],
@@ -603,7 +432,7 @@ export function fowl(look: Look, colours: string[]): Mark[] {
           ]),
           belly,
         ),
-        ...markings(look, look.has('spots') ? '#f4f1ea' : shade(back, -0.42), 14, up - 54, 86, 50),
+        ...markings(look, shade(back, -0.42), 14, up - 54, 86, 50),
       ],
     ),
     body(
@@ -618,7 +447,7 @@ export function fowl(look: Look, colours: string[]): Mark[] {
       shade(wing, -0.25),
       -1,
       -3,
-      markings(look, look.has('spots') ? '#f4f1ea' : shade(wing, -0.4), 14, up - 48, 60, 36),
+      markings(look, shade(wing, -0.4), 14, up - 48, 60, 36),
     ),
   )
   if (look.has('crest'))
@@ -632,12 +461,12 @@ export function fowl(look: Look, colours: string[]): Mark[] {
         head,
       ),
     )
-  const reach = look.has('big-bill') ? 40 : 13 * look.size('bill', 1)
+  const reach = 13 * look.size('bill', 1)
   marks.push(
     body(
       limb([
-        [hx + r - 6, hy + 1, look.has('big-bill') ? 14 : 8],
-        [hx + r + reach * 0.6, hy + 5, look.has('big-bill') ? 9 : 5],
+        [hx + r - 6, hy + 1, 8],
+        [hx + r + reach * 0.6, hy + 5, 5],
         [hx + r + reach, hy + 10, 2],
       ]),
       bill,
@@ -649,12 +478,12 @@ export function fowl(look: Look, colours: string[]): Mark[] {
       ...(look.has('fan') ? [dot(hx + 3, hy - 8, 7, '#cf3b2c', 4)] : []),
       ...(look.has('stripe') ? [line(`M${hx - 12} ${hy}h26`, GLINT, 3)] : []),
     ]),
-    ...eyeAt(hx + 4, hy - 1, 2.6),
+    ...eyeOn(head, hx + 4, hy - 1, 2.6),
   )
   return marks
 }
 
-/** Eagles, hawks, falcons and vultures, sitting up straight. */
+/** Eagles, hawks and kites, sitting up straight */
 export function raptor(look: Look, colours: string[]): Mark[] {
   const { back, belly, head, wing, bill, legs } = feathers(colours)
   const small = look.has('small')
@@ -726,22 +555,6 @@ export function raptor(look: Look, colours: string[]): Mark[] {
       ],
     ),
   ]
-  const bald = look.has('bald')
-  if (bald)
-    marks.push(
-      dot(60, -112, 25, shade(back, 0.45), 11),
-      body(
-        limb([
-          [62, -110, 16],
-          [68, -122, 13],
-          [hx + 2, hy - 4, 15],
-        ]),
-        head,
-        shade(head, -0.25),
-        -1,
-        -2,
-      ),
-    )
   if (look.has('crest'))
     marks.push(
       line(`M${hx - 6} ${hy - 12}q-14 -6 -20 -22M${hx - 2} ${hy - 14}q-10 -8 -12 -22`, head, 5),
@@ -761,14 +574,13 @@ export function raptor(look: Look, colours: string[]): Mark[] {
       -1,
       -1,
     ),
-    body(roundHead(hx, hy, bald ? 14 : r), head, shade(head, -0.25), -1, -3, [
+    body(roundHead(hx, hy, r), head, shade(head, -0.25), -1, -3, [
       ...(look.has('stripe') || look.has('bars')
         ? [line(`M${hx + 7} ${hy}q0 12 -4 20`, shade(back, -0.45), 6)]
         : []),
-      ...(look.has('bib') ? [dot(hx + 16, hy + 12, 8, INK, 10)] : []),
     ]),
     line(`M${hx + r - 9} ${hy + 3}h7`, legs, 4),
-    ...eyeAt(hx + 6, hy - 2, 3.4),
+    ...eyeOn(head, hx + 6, hy - 2, 3.4),
     line(`M${hx - 3} ${hy - 9}l${r - 1} 4`, shade(head, -0.4), 3),
   )
   return marks
