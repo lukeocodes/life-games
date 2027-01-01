@@ -30,6 +30,7 @@ import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, ariaKeyFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
+import { NEAR } from './signs.ts'
 import { around, play } from './sound.ts'
 import { Stick } from './stick.ts'
 
@@ -680,7 +681,7 @@ export class Game {
     }
     const near = this.target?.spot
       ? { spot: this.target.spot, away: this.target.away }
-      : this.field.nearest(this.me, isWater, true)
+      : this.field.nearest(this.me, isWater)
     if (!near || near.away > 200) {
       this.context.tell('Stand by the water where rings show, then fish')
       return
@@ -873,14 +874,14 @@ export class Game {
         act: () => this.raise('camera'),
       })
     }
-    const song = field.nearest(me, isSong, true)
+    const song = field.nearest(me, isSong)
     if (song && context.me.kit.includes('binoculars')) {
-      const [nx, ny] = field.noteAt(song.spot, performance.now())
+      const [nx, ny] = field.badgeAt(song.spot, performance.now())
       list.push({
         away: song.away,
-        // Its note can be pressed too
-        box: [nx - 22, ny - 22, nx + 22, ny + 30],
-        reach: 430,
+        // The badge over it can be pressed too
+        box: [nx - 22, ny - 22, nx + 22, ny + 22],
+        reach: NEAR,
         rank: 3,
         words: 'Look for the bird',
         act: () => this.raise('binoculars'),
@@ -892,7 +893,7 @@ export class Game {
         if (!isWater(kind) || !field.isLive(spot)) continue
         list.push({
           away: away(x, y),
-          box: [x - 34, y - 20, x + 34, y + 20],
+          box: [x - 34, y - 70, x + 34, y + 20],
           reach: 170,
           rank: 4,
           words: 'Fish here',
@@ -947,19 +948,12 @@ export class Game {
 
   /** What to say when there's nothing in reach to use */
   private hint(): string {
-    const { me, land, field, context } = this
+    const { me, land, field } = this
     const way = land.ways.find(
       (each) => Math.hypot(each.x + 0.5 - me.x / TILE, each.y + 0.5 - me.y / TILE) < 2.5,
     )
     if (way && this.locked(way.to)) return this.locked(way.to)
-    const song = field.nearest(me, isSong, true)
-    // Not a word about it until they've found their feet
-    if (song && song.away < 430 && context.me.quest.done)
-      return 'A small bird is singing. Binoculars would help you find it'
-    const water = field.nearest(me, isWater, true)
-    return water && water.away < 170 && !this.hasRod()
-      ? 'Fish are rising here. You’d need a rod'
-      : ''
+    return field.lacking(me)
   }
 
   // Waiting
@@ -1296,6 +1290,7 @@ export class Game {
         torch: this.uses('red-torch'),
         still: isCalm(),
         live: true,
+        shakes: field.shakes(now),
         quality: quality(),
         under: () => {
           field.drawFlat(context, scene, now)
@@ -1312,7 +1307,7 @@ export class Game {
                 : undefined,
       },
     )
-    field.drawOver(context, frame, now)
+    field.drawOver(context, frame, now, me)
     field.drawWind(context, frame, now)
     this.fishing?.draw(context, now, me.facing.includes('W'))
     context.restore()
@@ -1430,7 +1425,7 @@ export class Game {
     this.marker.style.left = `${(me.x / TILE / land.size) * 100}%`
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
-    const bird = this.field.nearest(me, isSong, true)
+    const bird = this.field.nearest(me, isSong)
     const singer = bird && bird.away < 900 ? this.field.singerAt(bird.spot) : undefined
     around({
       sea: this.where.kind === 'sea',

@@ -98,7 +98,7 @@ export class Finder {
     this.range = zoomOf(context.guide.kit, camera, lens)
 
     const subject = this.nearest()
-    const song = field.nearest(me, isSong, true)
+    const song = field.nearest(me, isSong)
     if (tool === 'camera') {
       const [first] = subject?.members ?? []
       const { held } = to
@@ -416,10 +416,11 @@ export class Finder {
       faint: FAINT,
       still: isCalm(),
       live: true,
+      shakes: field.shakes(now),
       quality: quality(),
       under: () => field.drawFlat(brush, scene, now),
     })
-    if (this.tool === 'binoculars') field.drawOver(brush, view, now)
+    if (this.tool === 'binoculars') field.drawOver(brush, view, now, me, true)
     brush.setTransform(sharp, 0, 0, sharp, 0, 0)
 
     if (this.tool === 'camera') this.drawFrame(brush, cx, cy, r, now)
@@ -546,11 +547,11 @@ export class Finder {
     let words = ''
     if (this.tool === 'binoculars') {
       const spotted = field.groups.find(({ fled, spot }) => !fled && isSong(spot.kind))
-      const song = field.nearest(me, isSong, true)
+      const song = field.nearest(me, isSong)
       words = spotted
         ? `${spotted.animal.name}. Switch to your camera`
         : song && song.away < 500
-          ? 'Follow the notes, and hold the bird in the ring'
+          ? 'Look for the bird under its badge, and hold it in the ring'
           : 'No birdsong near here'
     } else {
       const film = context.me.camera === 'film-camera'

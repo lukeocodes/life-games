@@ -30,6 +30,8 @@ const TINT = [
 ] as const
 /** People are drawn this much smaller than their drawing */
 export const PERSON = 0.62
+/** How far the top of a tree moves when something rustles in it, for each unit of its height */
+const SHAKE = 0.11
 /** How far a street lamp's light reaches */
 const GLOW = 210
 
@@ -93,6 +95,7 @@ export class Scene {
   private readonly lamps: Item[]
   /** The weather in the picture being drawn, if things in it can move */
   private wind: Weather | undefined
+  private shakes: Map<object, number> | undefined
   /** How the trees and the ground are dressed, before any snow: the season, or its bare winter */
   painted: Season = 'summer'
   /** How much snow is on the ground, and on things and their sides, in a few steps */
@@ -172,6 +175,8 @@ export class Scene {
       still?: boolean
       /** Draw it as fast as possible, even if some of it's a moment behind */
       live?: boolean
+      /** How far anything in the map's `things` is shaken by what's in it, from −1 to 1 */
+      shakes?: Map<object, number>
       /** How much to draw. Anything that's kept is drawn in full */
       quality?: Quality
     } = {},
@@ -181,6 +186,7 @@ export class Scene {
     this.quality = options.quality ?? FULL
     const weather = outside ? this.weather(moment) : undefined
     this.wind = still ? undefined : weather
+    this.shakes = still ? undefined : options.shakes
     this.settle(outside ? lyingAt(moment, this.where) : { deep: 0, side: 0 }, options.live === true)
     this.spare = options.live ? 4 : Number.POSITIVE_INFINITY
     const sun = lightAt(moment, this.where.at[1])
@@ -407,11 +413,13 @@ export class Scene {
   }
 
   /** How far the wind pushes the top of a plant, for each unit of its height */
-  private push({ bends, x, y }: Item): Vector {
-    if (!bends || !this.wind || !this.quality.cuts) return NOWHERE
+  private push({ bends, x, y, thing }: Item): Vector {
+    // Whatever's in a tree shakes it, wind or not
+    const shake = SHAKE * ((thing && this.shakes?.get(thing)) ?? 0)
+    if (!bends || !this.wind || !this.quality.cuts) return shake ? [shake, 0] : NOWHERE
     const far = 0.27 * bends * gustAt(this.wind, x, y)
     // We look down at an angle, so leaning north or south looks shorter
-    return [far * this.wind.way[0], far * this.wind.way[1] * 0.55]
+    return [far * this.wind.way[0] + shake, far * this.wind.way[1] * 0.55]
   }
 
   /** Everything in view, or whose shadow could be, from back to front. */
