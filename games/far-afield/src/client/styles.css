@@ -1197,6 +1197,10 @@ canvas.thing {
   color: #a9efad;
 }
 
+.log .log-state {
+  color: #b5dcf5;
+}
+
 .log .log-risk {
   color: #ffc4b1;
 }
