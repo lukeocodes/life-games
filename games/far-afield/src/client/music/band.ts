@@ -124,6 +124,11 @@ export class Band {
     this.due = this.audio.currentTime + 4
   }
 
+  /** Whether there's a tune on */
+  get busy(): boolean {
+    return !!this.playing
+  }
+
   /** Start soon, for someone who has just turned it up. */
   soon() {
     if (!this.playing) this.due = Math.min(this.due, this.audio.currentTime + 0.3)

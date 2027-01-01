@@ -362,6 +362,9 @@ export function nextCaller(
   })
 }
 
+/** How many seconds it goes on */
+export const longOf = ({ parts }: Call) => Math.max(...parts.map(([at, long]) => at + long))
+
 /** Play one, into something that makes it sound far away. */
 export function call(
   audio: BaseAudioContext,
