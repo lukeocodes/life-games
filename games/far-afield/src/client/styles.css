@@ -2128,6 +2128,40 @@ canvas.animal {
   gap: 0.4rem;
 }
 
+/* Its name, and sharing it once it's caught. What that says goes on a line of its own */
+.animal-page .name {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+}
+
+.animal-page .name h3 {
+  flex: 1;
+}
+
+.animal-page .name > p,
+.animal-page .name > input {
+  flex: 0 0 100%;
+  min-width: 0;
+}
+
+.animal-page .name > p:empty {
+  display: none;
+}
+
+.share {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.share svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* Something to read on the other page */
 .page.reading {
   gap: 0.9rem;

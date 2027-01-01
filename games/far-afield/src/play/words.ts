@@ -35,7 +35,7 @@ export function whereWords({ home, active }: AnimalSeed): string {
 
 /** First words of species' names that are names themselves, so they keep their capital */
 const NAMES =
-  /^(\S*’s?|Abyssinian|African|Alpine|Angolan|Arctic|Atlantic|Baltic|Bohemian|Canada|Cape|Egyptian|Eurasian|European|Gaboon|Goliath|Indo-Pacific|Magadi|Manx|Masai|Moorish|Mwanza|Namaqua|New|Nile|Nubian|Picasso|Roman|Scottish|Senegal|Sokoke|Sudan|Victoria|Von|Welsh)$/
+  /^(\S*’s?|Abyssinian|African|Alpine|Angolan|Arctic|Atlantic|Baltic|Bohemian|Canada|Cape|Egyptian|Eurasian|European|Gaboon|Goliath|Indo-Pacific|Magadi|Manx|Masai|Moorish|Mwanza|Namaqua|New|Nile|North|Nubian|Old|Picasso|Roman|Scottish|Senegal|Sokoke|Sudan|Victoria|Von|Welsh|Zanj)$/
 
 /** A species' name inside a sentence: `red fox`, but `European hedgehog` */
 export const plain = (name: string) =>
@@ -45,10 +45,14 @@ export const plain = (name: string) =>
 export const aNamed = (name: string) =>
   `${/^[aeio]|^u(?!ni)/i.test(name) && !/^eu/i.test(name) ? 'an' : 'a'} ${plain(name)}`
 
-/** `foxes`, `geese`, `deer` */
+/** Animals that are called the same however many there are */
+const SAME =
+  /(deer|sheep|fish|cattle|wildebeest|hartebeest|impala|eland|kudu|oryx|topi|hirola|wild boar|grouse|snipe|(guinea|spur)fowl|teal|wigeon|dunlin|quail|(water|bush)buck)$/i
+
+/** `foxes`, `geese`, `deer`, `Canada geese` */
 export function many(kind: string): string {
-  if (/deer|sheep|fish/.test(kind)) return kind
-  if (kind === 'goose') return 'geese'
+  if (SAME.test(kind)) return kind
+  if (/(^| )goose$/.test(kind)) return kind.replace(/goose$/, 'geese')
   if (/mouse$/.test(kind)) return kind.replace(/mouse$/, 'mice')
   if (/[^aeiou]y$/.test(kind)) return kind.replace(/y$/, 'ies')
   return `${kind}${/(s|x|sh|ch)$/.test(kind) ? 'es' : 's'}`
