@@ -1158,23 +1158,6 @@ try {
     await place.getByText('Mombasa', { exact: true }).waitFor()
   })
 
-  await step('fits a phone', async () => {
-    await page.setViewportSize({ width: 390, height: 780 })
-    await standBy('KE-15', 'open', undefined, 170)
-    await page.waitForTimeout(700)
-    await picture('24-phone')
-    await tap('c')
-    await page.waitForTimeout(400)
-    await picture('25-phone-camera')
-    await press('Put away')
-    await press('Screens')
-    await picture('26-phone-screens')
-    await press('Menu')
-    await picture('26-phone-menu')
-    const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)
-    assert(wide <= 0, `The page is ${wide}px too wide`)
-  })
-
   await step('fades a panel when they walk up to it, and not before', async () => {
     await page.setViewportSize({ width: 640, height: 360 })
     for (const [name, x, y] of [
@@ -1190,7 +1173,23 @@ try {
       await picture(`19-panels-${name}`)
       assert.equal(await game.locator('.small.faint').count(), 0)
     }
-    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
+  await step('fits a phone', async () => {
+    await page.setViewportSize({ width: 390, height: 780 })
+    await standBy('KE-15', 'open', undefined, 170)
+    await page.waitForTimeout(700)
+    await picture('24-phone')
+    await tap('c')
+    await page.waitForTimeout(400)
+    await picture('25-phone-camera')
+    await press('Put away')
+    await press('Screens')
+    await picture('26-phone-screens')
+    await press('Menu')
+    await picture('26-phone-menu')
+    const wide = await game.locator('html').evaluate((html) => html.scrollWidth - innerWidth)
+    assert(wide <= 0, `The page is ${wide}px too wide`)
   })
 
   await step('goes twice as fast on a bicycle', async () => {
