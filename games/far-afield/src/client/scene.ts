@@ -119,7 +119,7 @@ export class Scene {
           plant
             ? drawLiving(plant.look, plant.colours, { season: this.painted, seed: look })
             : {
-                marks: townThing(kind, look) ?? thing(kind, look),
+                marks: townThing(kind, look, where.plan) ?? thing(kind, look),
                 palette: this.palette,
               },
         reach: plant

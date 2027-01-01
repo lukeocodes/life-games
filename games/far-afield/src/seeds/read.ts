@@ -212,7 +212,8 @@ export function articlesFile(seeds: Seeds): Record<string, Article> {
   const chosen = new Map(seeds.articles.map((row) => [`${row.kind}/${row.id}`, row.title ?? '']))
   const wild = new Set(seeds.animals.filter(({ kind }) => kind === 'Wild').map(({ id }) => id))
   const articles: Record<string, Article> = {}
-  for (const [key, title] of chosen) if (/^(habitat|area)\//.test(key)) articles[key] = { title }
+  for (const [key, title] of chosen)
+    if (/^(habitat|area|landmark)\//.test(key)) articles[key] = { title }
   for (const { id, scientific } of Object.values(places).flatMap(({ animals }) => animals)) {
     const key = `animal/${id}`
     articles[key] = {
@@ -290,7 +291,10 @@ const townOf = (seeds: Seeds, row: Record<string, string>): TownSeed => ({
   map: row.map ?? '',
   name: row.name ?? '',
   nation: seeds.nations.find(({ id }) => row.id?.startsWith(`${id}-`))?.name ?? '',
+  kind: row.kind as TownSeed['kind'],
   at: [Number(row.lon), Number(row.lat)],
+  ...(row.plan && { plan: row.plan }),
+  ...(row.landmark && { landmark: row.landmark }),
   ...(row.sea && { sea: row.sea }),
   ...(row.grows && { grows: row.grows }),
 })

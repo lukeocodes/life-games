@@ -18,7 +18,7 @@ const scenes = new Map<string, Scene>()
 
 /** A map ready to draw. The last few are kept, because growing one takes a moment. */
 export function sceneOf(guide: Guide, id: string, edition?: number): Scene {
-  const key = edition && guide.mapBefore(id, edition) ? `${id}@${edition}` : id
+  const key = edition && whereIs(guide, id)?.edition !== edition ? `${id}@${edition}` : id
   let scene = scenes.get(key)
   if (!scene) {
     const where = whereIs(guide, id, edition) as Where
