@@ -103,6 +103,15 @@ export function pickOne(animals: AnimalSeed[], tier: Rarity, n: number): AnimalS
   return
 }
 
+/** Nothing shows itself from further off than this, however big it is */
+export const FURTHEST = 480
+/** How close someone has to come before an animal shows itself. Big ones can be seen from further off. */
+export function sightOf(cm: number, kind: SpotKind): number {
+  // There's nothing to hide behind at sea
+  const least = kind === 'inshore' || kind === 'offshore' ? 160 : 100
+  return Math.min(FURTHEST, least + 1.4 * reachOf(cm))
+}
+
 export const isBusy = (n: number, kind: SpotKind) => n % 100 < (isSong(kind) ? SINGING : BUSY)
 
 /** One animal of a group: where its feet are, and how it stands */

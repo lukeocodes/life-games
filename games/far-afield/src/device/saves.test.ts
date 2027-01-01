@@ -257,6 +257,24 @@ describe('finding and photographing', () => {
     })
     const all = await post('find', { spot: spot.i, x: spot.x, y: spot.y })
     expect(all.near.some(isBird)).toBe(true)
+
+    // A small animal isn't seen from as far off as a big one, so asking isn't the same as seeing
+    const small = near.find(({ animal }) => (guide.animals.get(animal)?.cm ?? 999) < 70)
+    const at = spots.find(({ i }) => i === small?.spot)
+    if (!small || !at) throw new Error('Nothing small near here')
+    for (const [away, met] of [
+      [300, []],
+      [90, [small.animal]],
+    ] as const) {
+      now += 60_000
+      await cheat((save) => {
+        save.met = []
+      })
+      const seen = await post('find', { spot: at.i, x: at.x - away, y: at.y })
+      expect(seen).toMatchObject({ animal: small.animal, me: { met } })
+      // And only asking leaves nothing new to back up
+      if (!met.length) expect(seen.me.spot).toEqual(all.me.spot)
+    }
   })
 
   it('says which bird is singing, without changing the save', async () => {
