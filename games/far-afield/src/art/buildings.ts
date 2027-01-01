@@ -131,6 +131,41 @@ const FRONTS: Record<string, (look: number, local?: Local) => Mark[]> = {
         ...door(46, 108, 60, '#3f5230'),
       ],
     }),
+  clothes: (_, local) =>
+    building({
+      local,
+      w: 270,
+      h: 214,
+      wall: '#8d6bb1',
+      shade: '#6c4f8c',
+      rc: '#e9cfa6',
+      rs: '#cbaf84',
+      sign: { words: 'Clothes shop', w: 214, y: 176, back: '#4a3263' },
+      front: [
+        ...pane(22, -104, 126, 78, CREAM, [
+          put(
+            [
+              // A rail with three things on it
+              line('M8 -66H118', '#7d5533', 4),
+              ...[
+                [26, '#e8553b'],
+                [63, '#f3c145'],
+                [100, '#2f7a68'],
+              ].map(([x, colour]) =>
+                fill(
+                  `M${Number(x) - 7} -60h14l10 10l-6 7l-4 -3v34h-14v-34l-4 3l-6 -7z`,
+                  String(colour),
+                ),
+              ),
+            ],
+            22,
+            -26,
+          ),
+        ]),
+        ...door(170, 108, 56, '#4a3263'),
+        ...awning(10, -132, 250, 24, CREAM, '#d96f83'),
+      ],
+    }),
   passport: (_, local) =>
     building({
       local,
@@ -394,6 +429,7 @@ export const TOWN_REACH: Record<string, [number, number, number, number]> = {
   camera: wide('camera', 350),
   outdoor: wide('outdoor', 320),
   passport: wide('passport', 340),
+  clothes: wide('clothes', 320),
   home: wide('home', 290),
   station: wide('station', 340),
   airport: wide('airport', 310),

@@ -9,7 +9,7 @@ import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } fr
 import { createPlay } from './play'
 import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
 import { bonusOf, fullShare, judge, shownOf } from './score'
-import { type SpotKind, spotsOn, walkable } from './spots'
+import { isWater, type SpotKind, spotsOn, walkable } from './spots'
 
 const data = gameData(readSeeds())
 const guide = guideTo(data)
@@ -43,6 +43,13 @@ describe('birds', () => {
 })
 
 describe('spots', () => {
+  it('has more water than there are fish for, in most places', () => {
+    const many = everywhere
+      .filter(({ kind }) => kind !== 'town')
+      .map(({ id }) => spots.get(id)?.filter(({ kind }) => isWater(kind)).length ?? 0)
+    expect(many.filter((each) => each > 5).length / many.length).toBeGreaterThan(0.8)
+  })
+
   it('has plenty on every map, in every town and at sea', () => {
     for (const where of everywhere) {
       const all = spots.get(where.id) ?? []
@@ -249,6 +256,7 @@ describe('jobs and achievements', () => {
       'earned',
       'rolls',
       'stamps',
+      'clothes',
     ]
     const save = newSave({}, 'GB-ENG-T1', 0)
     for (const { id, rule } of [...guide.world.jobs, ...guide.world.achievements]) {
@@ -256,7 +264,7 @@ describe('jobs and achievements', () => {
       expect(known, id).toContain(parsed.what)
       expect(parsed.times, id).toBeGreaterThan(0)
       for (const each of parsed.of) expect(guide.animals.has(each), `${id} ${each}`).toBe(true)
-      expect(progressOf({ id, rule }, save, guide.animals)[0], id).toBeLessThan(parsed.times)
+      expect(progressOf({ id, rule }, save, guide)[0], id).toBeLessThan(parsed.times)
     }
   })
 
@@ -348,7 +356,7 @@ describe('photos of a catch', () => {
 })
 
 describe('taking the same animals again', () => {
-  const rules = { jobs: [], achievements: [], animals: guide.animals }
+  const rules = { jobs: [], achievements: [], animals: guide.animals, kit: guide.kit }
   const facts = { seen: [], when: 'day' as const, home: '', season: '', place: '' }
   /** Take some photos, each of some animals worth 100, and sell them all. */
   function earn(...photos: string[]) {

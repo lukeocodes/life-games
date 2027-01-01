@@ -1,9 +1,10 @@
 import type { Acted } from '../device/saves.ts'
+import { startersIn } from '../play/clothes.ts'
 import type { Looks } from '../play/save.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
-import { maker } from './maker.ts'
+import { maker, startIn } from './maker.ts'
 import { portrait } from './portrait.ts'
 import { profileForm } from './profile.ts'
 import { moveTo } from './providers/direct.ts'
@@ -17,7 +18,7 @@ export function begin(
   hasOthers: boolean,
 ): Promise<Acted> {
   const { api, home, guide, who } = context
-  const looks: Looks = {}
+  const looks: Looks = startIn(startersIn(guide.world.kit)[0])
   return new Promise((resolve) => {
     let started = false
     const closed = () => {
@@ -97,7 +98,7 @@ export function begin(
     function character() {
       open(
         'Make your character',
-        [maker(context, looks, [], [button('Choose where to start', town, 'main')])],
+        [maker(context, looks, [button('Choose where to start', town, 'main')])],
         who.own ? naming : welcome,
       )
     }

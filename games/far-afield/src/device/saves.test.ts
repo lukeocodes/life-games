@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { middleOf, poseOf } from '../play/catch'
+import { looksFrom, piecesIn } from '../play/clothes'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
-import { createPlay, looksFrom, type Me } from '../play/play'
+import { createPlay, type Me } from '../play/play'
 import { Refusal } from '../play/refusal.ts'
 import { type Save, worthOf } from '../play/save'
 import { isSong, type Spot, spotsOn } from '../play/spots'
@@ -94,7 +95,11 @@ describe('starting', () => {
     expect((await post('signs')).error).toBe('no_save')
     expect((await post('start', { town: 'FR-T1' })).status).toBe(400)
     const me = await begin()
-    expect(me).toMatchObject({ coins: 100, place: 'GB-ENG-T1', kit: ['first-camera'] })
+    expect(me).toMatchObject({
+      coins: 100,
+      place: 'GB-ENG-T1',
+      kit: ['first-camera', 'glasses', 'hillwalker'],
+    })
     expect(me.looks.hair).toBe('curly')
     expect((await post('start', { town: 'KE-T1' })).error).toBe('have_save')
     expect((await saves.load(YOU))?.me.place).toBe('GB-ENG-T1')
@@ -108,7 +113,7 @@ describe('starting', () => {
     expect(looks).toMatchObject({ hair: 'short', skin: 'tone-5', face: 'freckles beard' })
     const coat = { coat: 'camouflage-jacket' }
     expect(looksFrom(coat, []).coat).toBe('none')
-    expect(looksFrom(coat, ['camouflage'])).toMatchObject(coat)
+    expect(looksFrom(coat, piecesIn(coat))).toMatchObject(coat)
     expect(looks).not.toHaveProperty('extra')
   })
 
@@ -353,18 +358,101 @@ it('remembers what they’ve seen until they photograph it', async () => {
 })
 
 describe('fishing', () => {
+  const at07 = ({ i, x, y }: Spot) => ({ spot: i, x: x + 40, y })
+  /** Somewhere with fish in it now */
+  const rising = async () => {
+    const { spots } = await post('signs')
+    return spotsAt('GB-ENG-07').spots.find(
+      ({ i, kind }) => kind === 'river' && spots.includes(i),
+    ) as Spot
+  }
+  /** Cast until something's hooked */
+  const hook = async (spot?: Spot) => {
+    for (let n = 0; n < 40; n++) {
+      now += 1000
+      const cast = await post('cast', at07(spot ?? (await rising())))
+      expect(cast.error).toBeUndefined()
+      if (cast.hooked) return cast
+      now += cast.wait
+      expect((await post('land', { note: cast.note })).error).toBe('got_away')
+    }
+    throw new Error('Nothing bit')
+  }
+  const fishing = async () => {
+    await begin()
+    await post('go', { by: 'walk', to: 'GB-ENG-07' })
+    await cheat((save) => save.kit.push('first-rod'))
+    now += 60_000
+  }
+
+  it('takes patience: some casts catch nothing, and no two take as long', async () => {
+    await fishing()
+    const casts: Answer[] = []
+    for (let n = 0; n < 60; n++) {
+      now += 1000
+      casts.push(await post('cast', at07(await rising())))
+    }
+    const caught = casts.filter(({ hooked }) => hooked).length
+    expect(caught).toBeGreaterThan(20)
+    expect(caught).toBeLessThan(55)
+    for (const { wait } of casts) {
+      expect(wait).toBeGreaterThanOrEqual(5000)
+      expect(wait).toBeLessThan(52_000)
+    }
+    expect(new Set(casts.map(({ wait }) => wait)).size).toBeGreaterThan(50)
+  })
+
+  it('runs out of fish at a spot, and they come back much later', async () => {
+    await fishing()
+    // Early in a stay, so that they don't move on by themselves meanwhile
+    now = Math.ceil(now / 360_000) * 360_000
+    const spot = await rising()
+    let many = 0
+    for (let last = false; !last; many++) {
+      const cast = await hook(spot)
+      now += cast.wait
+      const landed = await post('land', { note: cast.note })
+      expect(landed.error).toBeUndefined()
+      last = landed.last
+    }
+    expect(many).toBeGreaterThan(1)
+    expect(many).toBeLessThan(5)
+    now += 1000
+    expect((await post('cast', at07(spot))).error).toBe('no_fish')
+    // Waiting in the game doesn't bring them back, and nor does a while
+    await post('wait', { hours: 24 })
+    const back = async (minutes: number) => {
+      for (const until = now + minutes * 60_000; now < until; now += 360_000)
+        if ((await post('signs')).spots.includes(spot.i)) return true
+      return false
+    }
+    expect(await back(40)).toBe(false)
+    expect(await back(240)).toBe(true)
+  })
+
+  it('moves the fish about, and there are always some', async () => {
+    await fishing()
+    const { spots } = spotsAt('GB-ENG-07')
+    const seen = new Set<string>()
+    for (let n = 0; n < 8; n++, now += 360_000) {
+      const { spots: busy } = await post('signs')
+      const fish = spots.filter(({ i, kind }) => kind === 'river' && busy.includes(i))
+      expect(fish.length).toBeGreaterThan(1)
+      seen.add(fish.map(({ i }) => i).join())
+    }
+    expect(seen.size).toBeGreaterThan(4)
+  })
+
   it('needs a rod, then decides the fish at the cast', async () => {
     await begin()
     await post('go', { by: 'walk', to: 'GB-ENG-07' })
-    const river = spotsAt('GB-ENG-07').spots.find(({ kind }) => kind === 'river') as Spot
-    const at = { spot: river.i, x: river.x + 40, y: river.y }
     now += 60_000
+    const at = at07(await rising())
     expect((await post('cast', at)).error).toBe('needs_rod')
     await cheat((save) => save.kit.push('first-rod'))
-    const cast = await post('cast', at)
-    expect(cast.bite).toBeGreaterThan(0)
+    const cast = await hook()
     expect((await post('land', { note: cast.note })).error).toBe('too_soon')
-    now += 5000
+    now += cast.wait
     // Whatever bites is something the rod can land
     const landed = await post('land', { note: cast.note })
     expect(landed.cm).toBeGreaterThan(2)
@@ -410,7 +498,11 @@ describe('shops', () => {
     expect((await post('buy', { id: 'long-lens' })).error).toBe('have_it')
     expect((await post('buy', { id: 'first-camera' })).status).toBe(400)
     const back = await post('refund', { id: 'long-lens' })
-    expect(back.me).toMatchObject({ coins: 650, lens: '', kit: ['first-camera'] })
+    expect(back.me).toMatchObject({
+      coins: 650,
+      lens: '',
+      kit: ['first-camera', 'glasses', 'hillwalker'],
+    })
     expect((await post('refund', { id: 'long-lens' })).error).toBe('too_late')
     await post('buy', { id: 'binoculars' })
     await post('go', { by: 'walk', to: 'GB-ENG-07' })

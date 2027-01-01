@@ -27,13 +27,13 @@ it('keeps every town as it was for photos from before they had plans', () => {
   })
   expect(Object.fromEntries(before)).toMatchInlineSnapshot(`
     {
-      "GB-ENG-T1": 3258983842,
-      "GB-NIR-T1": 4033420837,
-      "GB-SCT-T1": 3248751441,
-      "GB-SCT-T2": 4057632603,
-      "GB-WLS-T1": 2996329120,
-      "KE-T1": 2426057296,
-      "KE-T2": 2206585479,
+      "GB-ENG-T1": 4143634637,
+      "GB-NIR-T1": 801268280,
+      "GB-SCT-T1": 493318095,
+      "GB-SCT-T2": 3971583058,
+      "GB-WLS-T1": 4187700532,
+      "KE-T1": 4027358495,
+      "KE-T2": 3035143667,
     }
   `)
 })

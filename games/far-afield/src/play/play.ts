@@ -1,5 +1,4 @@
-import { CHOICES, isMany } from '../art/person.ts'
-import type { AnimalSeed } from '../seeds/types.ts'
+import { dressed, looksFrom, piecesOf, startersIn } from './clothes.ts'
 import type { GameData } from './data.ts'
 import { timesFor, wantsAt } from './desk.ts'
 import { sightOf } from './meet.ts'
@@ -29,6 +28,7 @@ import {
   award,
   dayOf,
   fitsSlot,
+  giveGift,
   type Looks,
   migrate,
   type News,
@@ -72,6 +72,8 @@ export const FASTEST = 680
 const REACH = 520
 /** How far round them they're told about at the same time. Cycling there takes a second or two */
 const AREA = 1000
+/** How many of the game's days it is before there are fish again where they've caught them all */
+const FISH_REST = 2
 /** The hour a new player's first day begins */
 const MORNING = 9
 
@@ -86,7 +88,9 @@ export function createPlay(data: GameData) {
     jobs: world.jobs,
     achievements: world.achievements,
     animals: guide.animals,
+    kit: guide.kit,
   }
+  const clothesOf = (save: Save) => piecesOf(save, guide.kit)
 
   /** Quests that can still be finished. Working it out grows their maps, so it's done once */
   const sound = new Set<string>()
@@ -145,17 +149,42 @@ export function createPlay(data: GameData) {
     if (!save.stamps.includes(country)) save.stamps.push(country)
   }
 
+  // Fish come back in real time, like the animals, so waiting doesn't hurry them
+  const rested = FISH_REST * world.minutesPerGameDay * 60_000
+  /** How many they've caught at a spot, until it's had a rest */
+  const caughtAt = ({ save, now }: Turn, place: string, spot: number) => {
+    const [many, at] = save.fished[`${place}:${spot}`] ?? [0, 0]
+    return now - at < rested ? many : 0
+  }
+  /** The water here with fish in it that they haven't caught already */
+  async function fishAt(turn: Turn, where: Where): Promise<Set<number>> {
+    const some = [...(await nature.rising(turn.player, where, turn.now))]
+    const left = await Promise.all(
+      some.map(async (i) => {
+        const many = caughtAt(turn, where.id, i)
+        // There's always the one they're after, or a small pond could end a quest
+        const spot = placeOf(where.id).spots.filter((each) => each.i === i)
+        if (!many || lureOf(guide, turn.save, spot)) return true
+        return many < (await nature.stockOf(turn.player, where, i))
+      }),
+    )
+    return new Set(some.filter((_, n) => left[n]))
+  }
+
   /** Which spots on this map have something in them. It doesn't say what. */
   async function signsFor(turn: Turn) {
     const { where, spots } = placeOf(turn.save.place)
-    const found = await Promise.all(spots.map((spot) => whatsAt(turn, where, spot)))
+    const fish = await fishAt(turn, where)
+    const live = spots.filter(({ i, kind }) => !isWater(kind) || fish.has(i))
+    const busy = await Promise.all(
+      live.map(async (spot) => isWater(spot.kind) || !!(await whatsAt(turn, where, spot))),
+    )
     return {
       place: where.id,
-      spots: found.flatMap((each) => (each ? [each.spot.i] : [])),
-      // Water always might have fish in it
+      spots: live.filter((_, n) => busy[n]).map(({ i }) => i),
       until: movesOn(turn.now),
       // Where the animal their lead is about should be
-      lead: lureOf(guide, turn.save, spots)?.spot,
+      lead: lureOf(guide, turn.save, live)?.spot,
     }
   }
 
@@ -282,14 +311,18 @@ export function createPlay(data: GameData) {
       return { photo, isNew, again, film, left: 0, news }
     },
 
-    /** Put a line in the water. What's going to bite is settled now, and kept secret. It's always one their rod can land. */
+    /**
+     * Put a line in the water. Whether anything will bite, what and when are all settled now, and
+     * the page keeps it to itself until then.
+     */
     async cast(turn: Turn) {
       const { save, player, now } = turn
       if (now - save.last < 900) throw new Refusal(429, 'too_soon')
       const rod = Math.max(0, ...save.kit.map((id) => rodOf(id)))
       if (!rod) throw new Refusal(400, 'needs_rod')
       const { where, spot } = spotFor(turn, 230)
-      if (!['river', 'surf', 'shoal'].includes(spot.kind)) throw new Refusal(400, 'bad_request')
+      if (!isWater(spot.kind)) throw new Refusal(400, 'bad_request')
+      if (!(await fishAt(turn, where)).has(spot.i)) throw new Refusal(404, 'no_fish')
       save.last = now
       save.counts.casts++
       // The one they're after takes the bait about half the time, wherever it lives on the map
@@ -300,11 +333,16 @@ export function createPlay(data: GameData) {
         waited: save.waited,
         cast: save.counts.casts,
         rod,
+        patient: true,
         ...(wanted ? { lure: wanted } : {}),
       }
       const bite = await nature.biting(player, where, note)
-      if (!bite) throw new Refusal(404, 'nothing_there')
-      return { note, bite: save.kit.includes('lures') ? bite.wait / 2 : bite.wait }
+      if (!bite) throw new Refusal(404, 'no_fish')
+      return {
+        note,
+        hooked: bite.hooked,
+        wait: save.kit.includes('lures') ? bite.lured : bite.wait,
+      }
     },
 
     /** Lift the fish out. It's theirs to hold up, and what it earns depends on the photo. */
@@ -313,14 +351,21 @@ export function createPlay(data: GameData) {
       const { where } = placeOf(save.place)
       const note = body.note as Hooked
       const bite = await nature.biting(player, where, note)
-      if (!bite || now - note.at > NOTE_LASTS) throw new Refusal(400, 'bad_request')
+      if (!bite) throw new Refusal(400, 'bad_request')
       // Each cast lands one fish at most, and not before it could have been reeled in
-      if (note.cast !== save.counts.casts) throw new Refusal(400, 'got_away')
-      if (now - note.at < 700) throw new Refusal(429, 'too_soon')
+      const late = now - note.at > NOTE_LASTS
+      if (late || !bite.hooked || note.cast !== save.counts.casts)
+        throw new Refusal(400, 'got_away')
+      if (now - note.at < bite.lured) throw new Refusal(429, 'too_soon')
       save.counts.casts++
       const held: Landed = { ...note, held: [save.spot[0], save.spot[1]] }
       meet(save, bite.animal.id)
+      save.fished[`${where.id}:${note.spot}`] = [caughtAt(turn, where.id, note.spot) + 1, now]
+      for (const [spot, [, at]] of Object.entries(save.fished))
+        if (now - at >= rested) delete save.fished[spot]
       return {
+        /** Whether that was the last one there */
+        last: !(await fishAt(turn, where)).has(note.spot),
         note: held,
         animal: bite.animal.id,
         cm: bite.cm,
@@ -373,7 +418,7 @@ export function createPlay(data: GameData) {
       if (item.kind !== 'film') {
         save.kit = save.kit.filter((id) => id !== item.id)
         save.slots = save.slots.map((id) => (id === item.id ? '' : id))
-        save.looks = looksFrom(save.looks, save.kit)
+        save.looks = looksFrom(save.looks, clothesOf(save))
       }
       if (save.camera === item.id) save.camera = 'first-camera'
       if (save.lens === item.id) save.lens = ''
@@ -515,8 +560,9 @@ export function createPlay(data: GameData) {
       return { paid: price, news, signs: await signsFor(turn) }
     },
 
+    /** Change into other clothes that they have. */
     async looks({ save, body }: Turn) {
-      save.looks = looksFrom(body.looks, save.kit)
+      save.looks = dressed(save.looks, body.looks, clothesOf(save))
       return {}
     },
 
@@ -551,7 +597,17 @@ export function createPlay(data: GameData) {
     begin(body: Record<string, unknown>, player: string, now: number): Save {
       const town = String(body.town)
       if (!guide.towns.has(town)) throw new Refusal(400, 'bad_request')
-      const save = newSave(looksFrom(body.looks, []), town, now)
+      const save = newSave({}, town, now)
+      const asked = (body.looks && typeof body.looks === 'object' ? body.looks : {}) as Looks
+      // They keep the outfit they chose, or else the first
+      const starters = startersIn(world.kit)
+      const outfit =
+        starters.find(({ wear }) =>
+          Object.entries(wear).every(([part, id]) => asked[part] === id),
+        ) ?? starters[0]
+      if (outfit) save.kit.push(outfit.id)
+      const wear = { ...asked, hat: 'none', ...outfit?.wear }
+      save.looks = looksFrom(wear, clothesOf(save))
       // Everyone begins on a bright morning
       const { hour } = momentOf(now, save, placeOf(town).where)
       save.waited = Math.round(((MORNING - hour + 24) % 24) * 100) / 100
@@ -565,7 +621,9 @@ export function createPlay(data: GameData) {
       // A device's clock can be put back, and nobody should have to wait for it to catch up
       if (save.last > now) save.last = 0
       if (save.spot[2] > now) save.spot[2] = 0
-      save.looks = looksFrom(save.looks, save.kit)
+      // An achievement can get its clothes after someone's earned it
+      for (const each of world.achievements) giveGift(save, each)
+      save.looks = looksFrom(save.looks, clothesOf(save))
       const { quest } = save
       // Nobody's sent after something that's moved away. What's paid for stays paid for
       const isSound = (each: Quest) => {
@@ -580,7 +638,7 @@ export function createPlay(data: GameData) {
         else quest.now = opening(asking(save, player))
       }
       if (save.today.day !== dayOf(now)) save.today = { day: dayOf(now), sold: {}, jobs: {} }
-      if (!['buy', 'refund', 'use'].includes(action)) save.receipt = []
+      if (!['buy', 'refund', 'use', 'looks'].includes(action)) save.receipt = []
     },
 
     view(save: Save): Me {
@@ -608,17 +666,4 @@ export function aimFrom(asked: Record<string, unknown>, isHeld: boolean): Aim {
   }
   if (Math.hypot(aim.cx - aim.x, aim.cy - aim.y) > 900) throw new Refusal(400, 'too_far')
   return aim
-}
-
-/** Only choices that exist and that they have, with the first of each for anything missing. */
-export function looksFrom(value: unknown, kit: string[]): Looks {
-  const asked = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
-  return Object.fromEntries(
-    Object.entries(CHOICES).map(([part, { options }]) => {
-      const can = options.filter(({ needs }) => !needs || kit.includes(needs))
-      const chosen = String(asked[part] ?? '').split(' ')
-      const some = can.filter(({ id }) => chosen.includes(id)).map(({ id }) => id)
-      return [part, isMany(part) ? some.join(' ') : (some[0] ?? can[0]?.id ?? '')]
-    }),
-  )
 }

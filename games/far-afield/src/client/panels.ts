@@ -17,9 +17,9 @@ import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon } from './icons.ts'
 import { createKit } from './kit.ts'
 import { learnMore } from './learn.ts'
-import { maker } from './maker.ts'
 import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
+import { portrait } from './portrait.ts'
 import { profileForm } from './profile.ts'
 import { createQuests } from './quests.ts'
 import type { Sheet } from './sheet.ts'
@@ -165,18 +165,12 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   // Home
 
   function openHome() {
-    const looks = { ...context.me.looks }
-    const save = button(
-      'Done',
-      async () => {
-        await context.act('looks', { looks })
-        sheet.close()
-      },
-      'main',
-    )
-    const rest = el('div', { className: 'rest' }, el('strong', { textContent: 'Rest' }))
-    rest.append(waits(['dawn', 'dusk']))
-    sheet.open('Home', [maker(context, looks, context.me.kit, [rest, save])], { wide: true })
+    sheet.open('Home', [
+      el('div', { className: 'mirror' }, portrait(context.me.looks)),
+      button('Change your clothes', () => openKit('clothes', openHome), 'main'),
+      el('h3', { textContent: 'Rest' }),
+      waits(['dawn', 'dusk']),
+    ])
   }
 
   /** Buttons that move time on */
@@ -276,7 +270,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     const all = world.achievements.map((each) => ({
       ...each,
       when: me.done[each.id],
-      progress: progressOf(each, context.me as never, guide.animals),
+      progress: progressOf(each, context.me as never, guide),
     }))
     all.sort((a, b) => (b.when ?? 0) - (a.when ?? 0))
     let found: HTMLElement | undefined
@@ -285,10 +279,17 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       [
         list(
           'shop',
-          ...all.map(({ id, name, about, when, progress: [n, times] }) => {
+          ...all.map(({ id, name, about, when, gift, progress: [n, times] }) => {
+            const prize = guide.kit.get(gift)
             const item = row(
               badge(id, Boolean(when)),
-              el('div', {}, el('strong', { textContent: name }), text(about, 'soft')),
+              el(
+                'div',
+                {},
+                el('strong', { textContent: name }),
+                text(about, 'soft'),
+                prize && text(`${when ? 'It came with' : 'Comes with'}: ${prize.name}`, 'prize'),
+              ),
               when
                 ? el('span', { className: 'tag', textContent: 'Earned' })
                 : el('span', {
@@ -489,7 +490,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     openBus,
     openLandmark,
     openWait,
-    openKit,
+    openKit: () => openKit(),
     openQuests: quests,
     openGuide: book.open,
     openPageOf: book.openAt,

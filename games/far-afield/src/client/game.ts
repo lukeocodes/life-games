@@ -19,6 +19,7 @@ import { button, count, el } from './dom.ts'
 import { Field, type Group, nameOf, type Signs, wayOf } from './field.ts'
 import { Finder, type Held, type Taken, type Tool } from './finder.ts'
 import { Fishing } from './fishing.ts'
+import { follow } from './follow.ts'
 import type { Answer } from './home.ts'
 import { type IconName, icon, thingIcon, vane } from './icons.ts'
 import { coins, createPanels, type Panels } from './panels.ts'
@@ -31,6 +32,7 @@ import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, ariaKeyFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
+import { NEAR } from './signs.ts'
 import { around, play } from './sound.ts'
 import { Stick } from './stick.ts'
 
@@ -106,6 +108,8 @@ type Target = Use & {
 
 /** The least time between pictures, in milliseconds. It's a little short, because frames never come exactly on time. */
 const every = (pictures: number) => 1000 / pictures - 4
+/** How close to them a panel can be before it fades, in pixels */
+const CLEAR = 20
 /** How long it takes to read a change of words, in milliseconds */
 const READING = 350
 
@@ -180,6 +184,13 @@ export class Game {
     'port',
   )
   private readonly hud: HTMLElement
+  /** The panels that could be over them, and where each part of one is on the screen */
+  private readonly covers: {
+    fades: HTMLElement[]
+    parts: HTMLElement[]
+    boxes: Box[]
+    faint: boolean
+  }[]
   private quest = ''
   private readonly shown = el('div', { className: 'shown' })
   private shownUntil = 0
@@ -227,16 +238,20 @@ export class Game {
     context.log.clock = () => this.hourNow()
     this.slots.setAttribute('role', 'group')
     this.slots.setAttribute('aria-label', 'Slots')
+    const where = el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky)
+    const side = el('div', { className: 'side' }, where, this.tracker, context.log.view)
+    const cover = (fades: HTMLElement[], parts = fades) => ({
+      ...{ fades, parts, boxes: [], faint: false },
+    })
+    this.covers = [
+      cover([side], [where, this.tracker, context.log.view]),
+      cover([this.small, this.wind], [this.small]),
+      cover([this.more]),
+    ]
     this.hud = el(
       'div',
       { className: 'hud' },
-      el(
-        'div',
-        { className: 'side' },
-        el('div', { className: 'where' }, this.name, this.clock, this.purse, this.sky),
-        this.tracker,
-        context.log.view,
-      ),
+      side,
       this.small,
       this.more,
       this.wind,
@@ -277,6 +292,8 @@ export class Game {
     })
     sheet.onAction = (action) => this.openScreen(action)
     view.after(this.hud)
+    const sizes = new ResizeObserver(() => this.measure())
+    for (const each of [this.hud, ...this.covers.flatMap(({ parts }) => parts)]) sizes.observe(each)
     this.listen()
     this.enter(context.me.place)
     if (standing?.place === this.where.id && !blocked(this.land, standing.x, standing.y)) {
@@ -683,7 +700,7 @@ export class Game {
     }
     const near = this.target?.spot
       ? { spot: this.target.spot, away: this.target.away }
-      : this.field.nearest(this.me, isWater, false)
+      : this.field.nearest(this.me, isWater)
     if (!near || near.away > 200) {
       this.context.tell('Stand by the water where rings show, then fish')
       return
@@ -694,7 +711,11 @@ export class Game {
     this.me.facing = facingOf(near.spot.x - this.me.x, near.spot.y - this.me.y)
     this.fishing = new Fishing(this.context, this.me, near.spot, (caught) => {
       this.fishing = undefined
-      if (caught) this.holdUp(caught)
+      if (!caught) return
+      this.holdUp(caught)
+      if (!caught.last) return
+      this.field.fishedOut(near.spot)
+      this.context.log.add('That was the last fish here. There’ll be more in a couple of days')
     })
   }
 
@@ -881,14 +902,14 @@ export class Game {
         act: () => this.raise('camera'),
       })
     }
-    const song = field.nearest(me, isSong, true)
+    const song = field.nearest(me, isSong)
     if (song && context.me.kit.includes('binoculars')) {
-      const [nx, ny] = field.noteAt(song.spot, performance.now())
+      const [nx, ny] = field.badgeAt(song.spot, performance.now())
       list.push({
         away: song.away,
-        // Its note can be pressed too
-        box: [nx - 22, ny - 22, nx + 22, ny + 30],
-        reach: 430,
+        // The badge over it can be pressed too
+        box: [nx - 22, ny - 22, nx + 22, ny + 22],
+        reach: NEAR,
         rank: 3,
         words: 'Look for the bird',
         act: () => this.raise('binoculars'),
@@ -897,10 +918,10 @@ export class Game {
     if (this.hasRod())
       for (const spot of field.spots) {
         const { x, y, kind } = spot
-        if (!isWater(kind)) continue
+        if (!isWater(kind) || !field.isLive(spot)) continue
         list.push({
           away: away(x, y),
-          box: [x - 34, y - 20, x + 34, y + 20],
+          box: [x - 34, y - 70, x + 34, y + 20],
           reach: 170,
           rank: 4,
           words: 'Fish here',
@@ -955,19 +976,12 @@ export class Game {
 
   /** What to say when there's nothing in reach to use */
   private hint(): string {
-    const { me, land, field, context } = this
+    const { me, land, field } = this
     const way = land.ways.find(
       (each) => Math.hypot(each.x + 0.5 - me.x / TILE, each.y + 0.5 - me.y / TILE) < 2.5,
     )
     if (way && this.locked(way.to)) return this.locked(way.to)
-    const song = field.nearest(me, isSong, true)
-    // Not a word about it until they've found their feet
-    if (song && song.away < 430 && context.me.quest.done)
-      return 'A small bird is singing. Binoculars would help you find it'
-    const water = field.nearest(me, isWater, false)
-    return water && water.away < 170 && !this.hasRod()
-      ? 'Fish are rising here. You’d need a rod'
-      : ''
+    return field.lacking(me)
   }
 
   // Waiting
@@ -1170,9 +1184,39 @@ export class Game {
     const wide = Math.min(1080, Math.max(560, width * 0.86), long, (long * width) / height)
     const zoom = width / wide
     const tall = height / zoom
-    const keep = (middle: number, seen: number) =>
-      Math.max(0, Math.min(long - seen, middle - seen / 2))
-    return { x: keep(this.me.x, wide), y: keep(this.me.y - 30, tall), wide, tall, zoom }
+    return {
+      x: follow(this.me.x, wide, long),
+      y: follow(this.me.y - 30, tall, long),
+      wide,
+      tall,
+      zoom,
+    }
+  }
+
+  /** Measure the panels over the map. That's slow, so it's only when one changes size. */
+  private measure() {
+    const { left, top } = this.surface.canvas.getBoundingClientRect()
+    for (const panel of this.covers) {
+      const boxes = panel.parts.map((part) => part.getBoundingClientRect())
+      panel.boxes = boxes
+        .filter(({ width, height }) => width && height)
+        .map((box) => [box.left - left, box.top - top, box.right - left, box.bottom - top])
+    }
+  }
+
+  /** Fade any panel that they're behind or right beside, so they can see what's round them. */
+  private uncover({ x, y, zoom }: ReturnType<Game['frame']>) {
+    const [mx, my] = [(this.me.x - x) * zoom, (this.me.y - y) * zoom]
+    const [side, high] = [CLEAR + 20 * zoom, CLEAR + 70 * zoom]
+    for (const panel of this.covers) {
+      const faint = panel.boxes.some(
+        ([left, top, right, bottom]) =>
+          mx > left - side && mx < right + side && my > top - CLEAR && my < bottom + high,
+      )
+      if (faint === panel.faint) continue
+      panel.faint = faint
+      for (const each of panel.fades) each.classList.toggle('faint', faint)
+    }
   }
 
   /** The bus stop where people arrive on a map */
@@ -1304,6 +1348,8 @@ export class Game {
         torch: this.uses('red-torch'),
         still: isCalm(),
         live: true,
+        beyond: true,
+        shakes: field.shakes(now),
         quality: quality(),
         under: () => {
           field.drawFlat(context, scene, now)
@@ -1320,12 +1366,13 @@ export class Game {
                 : undefined,
       },
     )
-    field.drawOver(context, frame, now)
+    field.drawOver(context, frame, now, me)
     field.drawWind(context, frame, now)
     this.fishing?.draw(context, now, me.facing.includes('W'))
     context.restore()
     this.drawNames(frame)
     this.drawHint(frame)
+    this.uncover(frame)
     this.tell()
   }
 
@@ -1441,7 +1488,7 @@ export class Game {
     this.marker.style.left = `${(me.x / TILE / land.size) * 100}%`
     this.marker.style.top = `${(me.y / TILE / land.size) * 100}%`
     const night = lightAt(this.moment(), this.where.at[1]).height < -6
-    const bird = this.field.nearest(me, isSong, true)
+    const bird = this.field.nearest(me, isSong)
     const singer = bird && bird.away < 900 ? this.field.singerAt(bird.spot) : undefined
     around({
       sea: this.where.kind === 'sea',

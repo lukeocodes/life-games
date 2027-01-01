@@ -394,7 +394,7 @@ export function firstPlan(sea: string, port: boolean, trains: boolean): Plan {
       ['passport', 5, 25],
       [trains ? 'station' : 'house', 14, 25],
       ['airport', 5, 38],
-      ['house', 15, 38],
+      ['clothes', 15, 38],
       port ? ['harbour', 27, 38] : ['house', 26, 38],
     ],
     street: [

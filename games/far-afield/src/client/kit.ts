@@ -1,5 +1,5 @@
 import { CHOICES } from '../art/person.ts'
-import { DYES } from '../art/things.ts'
+import { isOn, type Piece, piecesIn, piecesOf, WORN } from '../play/clothes.ts'
 import { fitsSlot, type Looks, SLOTS, SWITCHED } from '../play/save.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
@@ -12,7 +12,7 @@ import { play } from './sound.ts'
 /** Something to pick up: a thing they own, clothes, or whatever's in a slot or on their body */
 type Held =
   | { from: 'kit'; id: string }
-  | { from: 'wear'; part: string; id: string }
+  | { from: 'wear'; part: string; id: string; piece: Piece }
   | { from: 'slot'; slot: number; id: string }
 
 /** The places on the body, in the order they're read out, and which side of it they sit */
@@ -27,7 +27,6 @@ const BODY: [part: string, name: string][] = [
   ['camera', 'Camera'],
   ['lens', 'Lens'],
 ]
-const WORN = ['hat', 'glasses', 'top', 'coat', 'legs', 'feet', 'bag']
 
 /**
  * Their bag, their body and their numbered slots. Things can be dragged between them, or picked
@@ -37,25 +36,24 @@ export function createKit(context: Context, sheet: Sheet) {
   const { guide } = context
   let tab: 'kit' | 'clothes' = 'kit'
   let picked: Held | undefined
+  let back: (() => void) | undefined
 
   const kindOf = (id: string) => guide.kit.get(id)?.kind ?? ''
   const nameOf = (held: Held) =>
-    held.from === 'wear'
-      ? held.part === 'top'
-        ? 'Top'
-        : (CHOICES[held.part]?.options.find(({ id }) => id === held.id)?.name ?? '')
-      : (guide.kit.get(held.id)?.name ?? '')
+    held.from === 'wear' ? held.piece.name : (guide.kit.get(held.id)?.name ?? '')
+
+  const wearing = (piece: Piece): Held => ({
+    from: 'wear',
+    part: piece.part,
+    id: Object.values(piece.looks).join(' '),
+    piece,
+  })
 
   /** What can be put on that part of the body */
-  function wearFor(part: string, id: string): [part: string, id: string] | undefined {
+  function carryFor(part: string, id: string): [part: string, id: string] | undefined {
     const kind = kindOf(id)
     if (kind === 'camera' && part === 'camera') return ['camera', id]
     if (kind === 'lens' && part === 'lens') return ['lens', id]
-    // Boots and jackets from a shop are clothes too
-    for (const each of ['coat', 'feet']) {
-      const option = CHOICES[each]?.options.find(({ needs }) => needs === id)
-      if (option && part === each) return [each, option.id]
-    }
     return
   }
 
@@ -81,18 +79,17 @@ export function createKit(context: Context, sheet: Sheet) {
   }
   const unslot = (slot: number) => use({ slots: context.me.slots.with(slot, '') })
 
-  /** Put on, or take off, whatever this is. */
+  /** Carry another camera or lens, or no lens. */
   function putOn(part: string, id: string) {
     if (part === 'camera') return use({ camera: id })
-    if (part === 'lens') return use({ lens: id })
-    return wear({ [part]: id })
+    return use({ lens: id })
   }
   const canTakeOff = (part: string) =>
     part === 'lens'
       ? context.me.lens !== ''
       : CHOICES[part]?.options.some(({ id }) => id === 'none') === true &&
         context.me.looks[part] !== 'none'
-  const takeOff = (part: string) => putOn(part, part === 'lens' ? '' : 'none')
+  const takeOff = (part: string) => (part === 'lens' ? putOn(part, '') : wear({ [part]: 'none' }))
 
   /** What letting go of something here would do, if anything */
   function dropOn(held: Held, target: HTMLElement): (() => unknown) | undefined {
@@ -104,13 +101,13 @@ export function createKit(context: Context, sheet: Sheet) {
       return () => slotted(held.id, Number(slot), held.from === 'slot' ? held.slot : undefined)
     }
     if (part !== undefined) {
-      if (held.from === 'wear') return held.part === part ? () => putOn(part, held.id) : undefined
-      const fits = wearFor(part, held.id)
+      if (held.from === 'wear') return held.part === part ? () => wear(held.piece.looks) : undefined
+      const fits = carryFor(part, held.id)
       return fits && (() => putOn(...fits))
     }
     if (bag !== undefined) {
       if (held.from === 'slot') return () => unslot(held.slot)
-      if (held.from === 'wear' && context.me.looks[held.part] === held.id && canTakeOff(held.part))
+      if (held.from === 'wear' && isOn(held.piece, context.me.looks) && canTakeOff(held.part))
         return () => takeOff(held.part)
       if (held.from === 'kit' && context.me.lens === held.id) return () => takeOff('lens')
     }
@@ -232,9 +229,10 @@ export function createKit(context: Context, sheet: Sheet) {
       const id = me[part]
       return id ? { held: { from: 'kit', id }, picture: thingIcon(id) } : undefined
     }
-    const id = part === 'top' ? 'top' : (me.looks[part] ?? '')
-    if (!id || id === 'none') return
-    return { held: { from: 'wear', part, id }, picture: wearIcon(part, id, me.looks) }
+    const piece =
+      piecesOf(me, guide.kit).find((each) => each.part === part && isOn(each, me.looks)) ??
+      piecesIn(me.looks).find((each) => each.part === part)
+    return piece && { held: wearing(piece), picture: wearIcon(piece) }
   }
 
   function bodySlot([part, name]: [string, string]): HTMLElement {
@@ -275,32 +273,17 @@ export function createKit(context: Context, sheet: Sheet) {
     const buttons: HTMLElement[] = []
     let about = ''
     if (held.from === 'wear') {
-      const { part, id } = held
-      const on = part === 'top' || me.looks[part] === id
-      const needs = CHOICES[part]?.options.find((each) => each.id === id)?.needs
-      about = needs ? (guide.kit.get(needs)?.about ?? '') : ''
-      if (!on) buttons.push(button('Wear it', () => void wear({ [part]: id }), 'main'))
+      const { part, piece } = held
+      const from = [...guide.kit.values()].find(
+        ({ id, wear }) =>
+          me.kit.includes(id) &&
+          Object.keys(wear).length &&
+          piecesIn(wear).every((each) => isOn(piece, each.looks)),
+      )
+      about = from ? `${from.about}.` : ''
+      if (!isOn(piece, me.looks))
+        buttons.push(button('Wear it', () => void wear(piece.looks), 'main'))
       else if (canTakeOff(part)) buttons.push(button('Take it off', () => void takeOff(part)))
-      const dye = DYES[part]
-      if (dye && !needs)
-        buttons.push(
-          el(
-            'span',
-            { className: 'dyes' },
-            ...(CHOICES[dye]?.options ?? []).map(({ id: shade, name, colour = '' }) => {
-              const choose = button(
-                '',
-                () => void wear({ [dye]: shade, [part]: part === 'top' ? shade : id }),
-                'dye-dot',
-              )
-              choose.style.background = colour
-              choose.title = name
-              choose.setAttribute('aria-label', name)
-              choose.setAttribute('aria-pressed', String(me.looks[dye] === shade))
-              return choose
-            }),
-          ),
-        )
     } else {
       const item = guide.kit.get(held.id)
       if (!item) return el('div')
@@ -317,15 +300,6 @@ export function createKit(context: Context, sheet: Sheet) {
             ? button('Take it off', () => void takeOff('lens'))
             : button('Fit it', () => void use({ lens: item.id }), 'main'),
         )
-      for (const part of ['coat', 'feet']) {
-        const fits = wearFor(part, item.id)
-        if (fits)
-          buttons.push(
-            me.looks[part] === fits[1]
-              ? el('span', { className: 'tag', textContent: 'You’re wearing it' })
-              : button('Wear it', () => void putOn(...fits), 'main'),
-          )
-      }
       if (SWITCHED.includes(item.id)) {
         const off = me.off.includes(item.id)
         buttons.push(
@@ -380,7 +354,7 @@ export function createKit(context: Context, sheet: Sheet) {
     const things =
       tab === 'kit'
         ? me.kit
-            .filter((id) => guide.kit.has(id))
+            .filter((id) => guide.kit.has(id) && kindOf(id) !== 'wear')
             .map((id) => {
               const on = me.camera === id || me.lens === id
               return tile(
@@ -389,16 +363,8 @@ export function createKit(context: Context, sheet: Sheet) {
                 on ? 'in use' : me.off.includes(id) ? 'off' : '',
               )
             })
-        : WORN.filter((part) => part !== 'top').flatMap((part) =>
-            (CHOICES[part]?.options ?? [])
-              .filter(({ id, needs }) => id !== 'none' && (!needs || me.kit.includes(needs)))
-              .map(({ id }) =>
-                tile(
-                  { from: 'wear', part, id },
-                  wearIcon(part, id, me.looks),
-                  me.looks[part] === id ? 'on' : '',
-                ),
-              ),
+        : piecesOf(me, guide.kit).map((piece) =>
+            tile(wearing(piece), wearIcon(piece), isOn(piece, me.looks) ? 'on' : ''),
           )
     const grid = el('div', { className: 'bag' }, ...things)
     grid.dataset.bag = ''
@@ -441,7 +407,7 @@ export function createKit(context: Context, sheet: Sheet) {
         ),
         el('div', { className: 'slots', ariaLabel: 'Slots' }, ...me.slots.map(slot)),
       ],
-      { icon: 'kit', wide: true, onAction },
+      { icon: 'kit', wide: true, back, onAction },
     )
     if (!label) return
     const again = [...document.querySelectorAll<HTMLElement>('.sheet button, .sheet select')].find(
@@ -467,7 +433,10 @@ export function createKit(context: Context, sheet: Sheet) {
     return true
   }
 
-  return () => {
+  /** Open it, at their clothes if that's what they came for. */
+  return (at: typeof tab = tab, goBack?: () => void) => {
+    tab = at
+    back = goBack
     picked = undefined
     show()
   }

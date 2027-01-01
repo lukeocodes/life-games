@@ -3,9 +3,10 @@ import { TOWN_REACH, townThing } from '../../art/buildings.ts'
 import { paletteFor } from '../../art/palette.ts'
 import { type Mark, type Palette, paint } from '../../art/pen.ts'
 import { boat, person } from '../../art/person.ts'
-import { kitPicture } from '../../art/things.ts'
+import { kitPicture, wearPicture } from '../../art/things.ts'
+import { piecesIn } from '../../play/clothes.ts'
 import type { Photo } from '../../play/save.ts'
-import type { AnimalSeed, ViewSeed } from '../../seeds/types.ts'
+import type { AnimalSeed, KitSeed, ViewSeed } from '../../seeds/types.ts'
 import { type Land, TILE } from '../../world/land.ts'
 import type { Context } from '../context.ts'
 import { cutOut } from '../cut-out.ts'
@@ -105,6 +106,30 @@ export const goods = (id: string) =>
     const spare = Math.max(0, made.height / made.width - 1) * 32
     stand(made, kitPicture(id), {}, [0, -spare, 64, 64 + spare])
   })
+
+/** Something for sale: an outfit on someone, or one thing by itself */
+export function ware(context: Context, item: KitSeed): HTMLCanvasElement {
+  const [piece, ...others] = piecesIn(item.wear)
+  if (!piece) return goods(item.id)
+  if (others.length) return tried(context, item)
+  return picture(`ware ${item.id}`, '', (made) => {
+    const spare = Math.max(0, made.height / made.width - 1) * 32
+    const { part, looks } = piece
+    stand(made, wearPicture(part, looks[part] ?? '', looks), {}, [0, -spare, 64, 64 + spare])
+  })
+}
+
+/** Them, in something they're thinking of buying */
+export function tried(context: Context, item: KitSeed): HTMLCanvasElement {
+  // A whole outfit comes without the hat they have on now
+  const bare = piecesIn(item.wear).length > 1 ? { hat: 'none', coat: 'none', glasses: 'none' } : {}
+  const looks = { ...context.me.looks, ...bare, ...item.wear }
+  return picture(`tried ${JSON.stringify(looks)}`, '', (made) => {
+    const facing = item.wear.bag && Object.keys(item.wear).length < 3 ? 'NW' : 'SE'
+    const { marks, palette } = person(looks, { facing })
+    stand(made, marks, palette, [-50, -142, 50, 10])
+  })
+}
 
 /** A boat side on, at the same scale as the others */
 export const afloat = (size: number) =>

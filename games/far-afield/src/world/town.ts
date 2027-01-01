@@ -21,6 +21,7 @@ export const BUILDINGS: Record<string, Building> = {
   camera: { wide: 350, door: 259 },
   outdoor: { wide: 310, door: 76 },
   passport: { wide: 330, door: 165 },
+  clothes: { wide: 270, door: 196 },
   home: { wide: 230, door: 145 },
   station: { wide: 330, door: 165 },
   airport: { wide: 360, door: 180 },
