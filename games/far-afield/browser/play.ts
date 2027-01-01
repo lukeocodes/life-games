@@ -58,7 +58,7 @@ const looks = {
   serviceWorkers: 'block',
 } as const
 const device = await browser.newContext(looks)
-// Lets a step hold up what's about, as a slow phone would
+// Lets a step hold up what's at a spot, as a slow phone would
 await device.addInitScript(() => {
   try {
     if (!localStorage.getItem('hold')) return
@@ -66,12 +66,16 @@ await device.addInitScript(() => {
     return
   }
   const digest = crypto.subtle.digest.bind(crypto.subtle)
+  const before = new Set<string>()
   const held = new Promise((done) =>
     addEventListener('message', ({ data }) => data === 'go' && done(0)),
   )
   crypto.subtle.digest = async (kind, text) => {
-    // Signing in with Life needs one of these too, so only hold the ones about animals
-    if (new TextDecoder().decode(text).includes('|spot|')) await held
+    // Signing in with Life needs one of these too, so only hold the ones about animals. The first time
+    // it asks about each spot is only to put out the signs
+    const asked = new TextDecoder().decode(text)
+    if (before.has(asked)) await held
+    else if (asked.includes('|spot|')) before.add(asked)
     return digest(kind, text)
   }
 })
@@ -686,7 +690,9 @@ try {
       await page.waitForTimeout(900)
       quiet = await game.locator('.prompt', { hasText: 'Fish here' }).isVisible()
       if (quiet) break
-      loud ??= [each.i, away]
+      // A bird that's singing is there from the start, so nothing turns up under their finger
+      if (!(await game.locator('.prompt', { hasText: 'Look for the bird' }).isVisible()))
+        loud ??= [each.i, away]
     }
     if (!quiet) await picture('16-no-water')
     assert(quiet, 'Nowhere quiet to fish')
