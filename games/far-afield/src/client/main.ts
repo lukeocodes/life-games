@@ -42,9 +42,6 @@ dress()
 onSettings(dress)
 holdStill()
 fillScreen()
-// Until PR 34 merges: see taps.ts
-if (location.hostname.startsWith('deploy-preview-34-') || location.hash === '#taps')
-  void import('./taps.ts').then(({ showTaps }) => showTaps())
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()
