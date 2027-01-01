@@ -123,7 +123,7 @@ export function drawBadge(
   if (how.shown <= 0) return
   c.save()
   c.translate(x, y)
-  c.globalAlpha = how.shown * (how.able ? 0.94 : 0.34)
+  c.globalAlpha = how.shown * (how.able ? 0.94 : 0.5)
   c.fillStyle = !how.able ? '#e4e7e0' : how.wanted ? '#ff8a4c' : '#ffd45e'
   c.strokeStyle = INK
   c.lineWidth = 2
