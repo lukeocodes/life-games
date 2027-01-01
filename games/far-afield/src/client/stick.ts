@@ -18,7 +18,7 @@ export function pushOf(dx: number, dy: number): Push | undefined {
 
 /**
  * A joystick that appears wherever they put a thumb down on the map, and goes when they lift it.
- * Lifting without dragging is a press. It works for a mouse too, held down and dragged.
+ * Lifting without dragging is a press. A mouse only presses, because a computer has keys to walk with.
  */
 export class Stick {
   readonly view = el('div', { className: 'stick', ariaHidden: 'true', hidden: true })
@@ -26,6 +26,8 @@ export class Stick {
   private from: Point | undefined
   private at: Point = [0, 0]
   private finger = -1
+  /** Whether whatever's holding it can walk them, which a mouse can't */
+  private walks = false
   /** Whether it's been dragged. Coming back to the middle then stands still, and isn't a press */
   private dragged = false
 
@@ -48,6 +50,7 @@ export class Stick {
         this.finger = event.pointerId
         this.from = this.at = [event.clientX, event.clientY]
         this.dragged = false
+        this.walks = event.pointerType !== 'mouse'
       },
       { signal },
     )
@@ -59,10 +62,10 @@ export class Stick {
         const [dx, dy] = this.drag()
         if (!this.dragged && pushOf(dx, dy)) {
           this.dragged = true
-          this.view.hidden = false
-          to.began()
+          this.view.hidden = !this.walks
+          if (this.walks) to.began()
         }
-        if (this.dragged) this.show()
+        if (this.dragged && this.walks) this.show()
       },
       { signal },
     )
@@ -82,7 +85,7 @@ export class Stick {
   }
 
   get push(): Push | undefined {
-    return this.dragged ? pushOf(...this.drag()) : undefined
+    return this.dragged && this.walks ? pushOf(...this.drag()) : undefined
   }
 
   private drag(): Point {

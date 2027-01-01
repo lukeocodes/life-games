@@ -25,6 +25,7 @@ import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
 import { profile, whoIs } from './profile.ts'
 import { providerHere } from './providers/here.ts'
+import { keyed, label, reach } from './reach.ts'
 import { reloadInto, returning, type Standing } from './return.ts'
 import { aboutGame, savedGames } from './saved.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
@@ -46,7 +47,10 @@ holdStill()
 // An invite has done its job once the page is here, and a Home Screen would keep its address
 if (location.pathname.startsWith(INVITES)) history.replaceState(null, '', '/')
 // Anyone with a keyboard sees which keys do what
-window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
+window.addEventListener('keydown', ({ code, target }) => {
+  // A phone's own keyboard only comes up to type with
+  if (code && !(target as HTMLElement).closest?.('input')) document.body.classList.add('typed')
+})
 void run()
 
 async function run() {
@@ -75,6 +79,11 @@ async function run() {
   })
   const again = button('Try again', () => void load(), 'main')
   title.append(problem)
+  // The title has no panel to look after its keys
+  window.addEventListener('keydown', (event) => {
+    if (!title.checkVisibility() || sheet.isOpen || event.defaultPrevented) return
+    if (reach(title, event)) event.preventDefault()
+  })
   const bar = find('#loading')
   const loading = loadingBar(bar)
 
@@ -133,6 +142,11 @@ async function run() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
     if (canInstall()) play.after(full)
+    // So that a key starts it. A phone would only draw a ring round it, and a page that hasn't been
+    // pressed in Life isn't allowed to
+    if (matchMedia('(hover: hover)').matches && document.hasFocus())
+      play.focus({ preventScroll: true })
+    label(title)
     // Signing in says what there is, if that's who knows. Otherwise it's only offered if there's any
     const listed = async () => (await (await atHome()).games()).length > 0
     const some = !provider.games || (await listed().catch(() => false))
@@ -258,7 +272,12 @@ async function run() {
     const messages = find('#messages')
     const log = new Log()
     const tell = (text: string, kind = '', act?: () => void, picture?: Node) => {
-      const line = el('p', { className: kind }, picture, act ? button(text, act, 'words') : text)
+      const line = el(
+        'p',
+        { className: kind },
+        picture,
+        act ? keyed(button(text, act, 'words'), 'news') : text,
+      )
       messages.append(line)
       for (const old of [...messages.querySelectorAll(':scope > p')].slice(0, -4)) old.remove()
       setTimeout(() => line.remove(), kind ? 7500 : 4600)
@@ -286,7 +305,10 @@ async function run() {
       if (offered) return
       offered = true
       const words = 'There’s a new version of the game.'
-      const reload = button('Reload', () => void renew(), 'main')
+      const reload = keyed(
+        button('Reload', () => void renew(), 'main'),
+        'renew',
+      )
       const renew = async () => {
         reload.disabled = true
         // So that photos are checked by the rules they were taken by, but don't wait for ever

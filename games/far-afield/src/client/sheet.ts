@@ -1,6 +1,7 @@
 import { button, el } from './dom.ts'
 import { type IconName, icon } from './icons.ts'
-import { actionFor } from './settings.ts'
+import { findSame, keyed, label, labelsButton, meant, reach, sameAs } from './reach.ts'
+import { keyFor } from './settings.ts'
 import { indoors, play } from './sound.ts'
 
 type Child = Node | string | false | undefined
@@ -27,21 +28,29 @@ type Options = {
   tool?: HTMLElement
   /** A shop, with its own front over the door instead of a plain heading */
   store?: Store
-  /** What a key does before anything else looks at it. Says whether it did anything */
-  onKey?: (event: KeyboardEvent) => boolean
+  /** Anything it has its own use for a key for, such as turning a page. Says whether it did anything */
+  onAction?: (action: string) => boolean
+  /** Up and down go through everything as it's written, rather than to what's above or below */
+  inOrder?: boolean
 }
+
+/** The key that goes to the tab before or after */
+const cap = (action: string) =>
+  el('kbd', { className: 'cap', textContent: keyFor(action), ariaHidden: 'true' })
 
 /** One panel at a time, over whatever's behind it. Escape closes it, and focus stays inside. */
 export class Sheet {
   private readonly dialog = el('dialog', { className: 'sheet' })
   private closed: (() => void) | undefined
-  private onKey: Options['onKey']
+  private first: Options['onAction']
+  private inOrder = false
   /** What a key does while a panel's open. Says whether it did anything */
   onAction: (action: string) => boolean = () => false
 
   constructor() {
     document.querySelector('#game')?.append(this.dialog)
     this.dialog.addEventListener('close', () => {
+      label(undefined)
       this.dialog.replaceChildren()
       indoors(false)
       const { closed } = this
@@ -49,12 +58,19 @@ export class Sheet {
       closed?.()
     })
     this.dialog.addEventListener('keydown', (event) => {
-      // Walking keys mean nothing while a panel's open, but the keys for other panels do
       event.stopPropagation()
-      const typing = (event.target as HTMLElement).closest('input:not([type=radio]), select')
-      if (!typing && this.onKey?.(event)) return event.preventDefault()
-      const action = actionFor(event)
-      if (!typing && action && action !== 'menu' && this.onAction(action)) event.preventDefault()
+      // The browser closes a panel with Escape, and they may have given that to something else
+      if (event.code === 'Escape') event.preventDefault()
+      const action = meant(event)
+      if (!action) return
+      const { dialog, first, inOrder } = this
+      if (action === 'menu') event.repeat || this.close()
+      else if (
+        !reach(dialog, event, { first, inOrder }) &&
+        (event.repeat || !this.onAction(action))
+      )
+        return
+      event.preventDefault()
     })
     // A press outside it closes it
     this.dialog.addEventListener('pointerdown', (event) => {
@@ -77,12 +93,16 @@ export class Sheet {
     const top = this.dialog.querySelector(`.${main}`)?.scrollTop ?? 0
     const held = same ? (document.activeElement as HTMLElement | null)?.dataset.keep : undefined
     if (options.closed) this.closed = options.closed
-    this.onKey = options.onKey
+    const on = same ? sameAs(this.dialog) : undefined
+    this.first = options.onAction
+    this.inOrder = options.inOrder === true
     if (!this.isOpen) play('open')
     const heading = el('h2', { textContent: title, tabIndex: -1 })
     const close = el('button', { type: 'button', className: 'close', onclick: () => this.close() })
     close.append(icon('close'))
     close.setAttribute('aria-label', 'Close')
+    keyed(close, 'menu')
+    const keys = labelsButton(() => this.dialog)
     const inside = el(
       'div',
       { className: main },
@@ -102,34 +122,41 @@ export class Sheet {
           front,
           el('div', { className: 'over-door' }, heading, el('p', { textContent: line })),
           purse,
+          keys,
           close,
         ),
         el('div', { className: 'room' }, inside, till),
       )
-    } else this.show(options, heading, close, inside)
+    } else this.show(options, heading, [keys, close], inside)
     if (!this.dialog.open) this.dialog.showModal()
     // Keep the place when a panel redraws itself, such as after buying something
     inside.scrollTop = same ? top : 0
-    const again = held && this.dialog.querySelector<HTMLElement>(`[data-keep="${held}"]`)
+    const again = held
+      ? this.dialog.querySelector<HTMLElement>(`[data-keep="${held}"]`)
+      : on && findSame(this.dialog, on)
     ;(again || heading).focus({ preventScroll: true })
+    label(this.dialog)
   }
 
-  private show(options: Options, heading: Node, close: Node, inside: Node) {
+  private show(options: Options, heading: Node, tools: Node[], inside: Node) {
     const back = options.back && button('', options.back, 'back')
     back?.append(icon('back'))
     back?.setAttribute('aria-label', 'Back')
+    if (back) keyed(back, 'back')
     this.dialog.replaceChildren(
-      el('header', {}, back, options.icon && !back && icon(options.icon), heading, close),
+      el('header', {}, back, options.icon && !back && icon(options.icon), heading, ...tools),
       ...(options.tabs
         ? [
             el(
               'nav',
               { className: 'tabs' },
+              options.tabs.length > 1 && cap('before'),
               ...options.tabs.map(({ name, open, chosen }) => {
                 const tab = button(name, open)
                 if (chosen) tab.setAttribute('aria-current', 'page')
                 return tab
               }),
+              options.tabs.length > 1 && cap('after'),
               options.tool,
             ),
           ]

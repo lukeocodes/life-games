@@ -1047,6 +1047,9 @@ aside > * {
 
 /* Some computers with a touchscreen say they can't hover, so one press of a key brings these back */
 @media (hover: none) {
+  body:not(.typed) .cap,
+  body:not(.typed) .show-keys,
+  body:not(.typed) .key-hint,
   body:not(.typed) .prompt kbd,
   body:not(.typed) .hud-tile kbd,
   body:not(.typed) .screen kbd,
@@ -2738,6 +2741,121 @@ canvas.thing.ghost {
   pointer-events: none;
 }
 
+/* The key for a button, on the button */
+.cap {
+  flex: none;
+  color: var(--brass);
+  line-height: 1;
+}
+
+.small > .cap,
+.shown .cap,
+.sheet header button > .cap {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.3rem;
+}
+
+.small > .cap,
+.shown .cap {
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--canvas);
+  color: var(--thread);
+}
+
+.hud .tracker > .cap {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.7rem;
+}
+
+.corner > .cap {
+  position: absolute;
+  right: 1.5rem;
+  bottom: 0.45rem;
+  color: inherit;
+}
+
+.corner.before > .cap {
+  right: auto;
+  left: 1.5rem;
+}
+
+.sheet header button {
+  position: relative;
+}
+
+.sheet header button > .cap {
+  top: 0.1rem;
+  left: 0.2rem;
+  font-size: 0.62rem;
+}
+
+:is(.sheet header, aside header) .show-keys {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: auto;
+  padding: 0 0.7rem;
+  border-color: var(--canvas-low);
+  background: var(--canvas-high);
+  color: var(--thread);
+  font-size: 0.85rem;
+}
+
+.sheet header .show-keys > .cap {
+  position: static;
+  order: -1;
+  font-size: 0.8rem;
+}
+
+aside header .show-keys {
+  order: 1;
+  margin-left: auto;
+}
+
+.show-keys[aria-pressed="true"] {
+  border-color: var(--brass);
+}
+
+.tabs > .cap {
+  align-self: center;
+}
+
+.words > .cap,
+.main > .cap,
+.port > .cap {
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid currentcolor;
+  border-radius: 0.3rem;
+  color: inherit;
+}
+
+/* A key on everything there is to press */
+.labels {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.labels kbd {
+  position: absolute;
+  padding: 0.05rem 0.35rem;
+  translate: -0.35rem -0.35rem;
+  border: 1px solid #a97519;
+  border-radius: 0.3rem;
+  background: #ffdf9d;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+  color: #2b2117;
+  white-space: nowrap;
+}
+
 /* The picture on the welcome */
 .mirror {
   display: flex;
@@ -3185,8 +3303,21 @@ button.pick {
   display: contents;
 }
 
+.keys li span {
+  margin-right: auto;
+}
+
 .key-button {
+  flex: none;
   min-width: 3rem;
+}
+
+.key-button.none {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--soft);
+  font-weight: 500;
 }
 
 .inside .board li {

@@ -367,20 +367,11 @@ export function maker(
   })
   const list = el('div', { className: 'maker-tabs', ariaLabel: 'What to change' }, ...tabs)
   list.setAttribute('role', 'tablist')
-  list.onkeydown = ({ key }) => {
-    const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[key]
-    if (!by) return
-    const next = (TABS.indexOf(chosen) + by + TABS.length) % TABS.length
-    open(TABS[next] as Tab)
-    tabs[next]?.focus()
-  }
-
   function open(next: Tab) {
     chosen = next
     tabs.forEach((tab, i) => {
       const on = TABS[i] === next
       tab.setAttribute('aria-selected', String(on))
-      tab.tabIndex = on ? 0 : -1
       if (on && tab.isConnected) tab.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     })
     keepUp = []
