@@ -10,6 +10,7 @@ import { createBackups } from './backups.ts'
 import type { Context } from './context.ts'
 import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
+import { canInstall, install } from './full-screen.ts'
 import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon } from './icons.ts'
 import { createKit } from './kit.ts'
@@ -217,6 +218,20 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
         'cog',
         () => options.openSettings(openMenu),
       ],
+      ...(canInstall()
+        ? [
+            [
+              'Play full screen',
+              'As an app, online or not',
+              'phone',
+              () => {
+                // What comes with them is whatever the cloud has
+                void context.home.backUp().catch(() => {})
+                install(sheet, openMenu)
+              },
+            ] satisfies (typeof open)[number],
+          ]
+        : []),
       ['Credits', 'Who and what made this', 'credits', () => options.openCredits(openMenu)],
     ]
     sheet.open(
