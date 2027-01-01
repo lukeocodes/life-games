@@ -1130,6 +1130,7 @@ try {
     await page.setViewportSize({ width: 1200, height: 860 })
     await picture('27-profile')
     await page.getByLabel('Your name').press('Enter')
+    await page.getByRole('tab', { name: 'Outfit' }).click()
     await page.getByRole('button', { name: 'Birder' }).click()
     await page.getByRole('button', { name: 'Choose where to start' }).click()
     await page.getByRole('button', { name: 'Start in Edinburgh' }).click()
