@@ -16,7 +16,9 @@ import { type SpotKind, spotsOn } from '../src/play/spots.ts'
 import { newTrips, travelled } from '../src/play/trips.ts'
 import { baseFiles } from '../src/seeds/plugin.ts'
 import { readSeeds } from '../src/seeds/read.ts'
+import { momentAt } from '../src/world/clock.ts'
 import { TILE } from '../src/world/land.ts'
+import { weatherAt } from '../src/world/weather.ts'
 import { routeTo } from './route.ts'
 import { serveOutput } from './serve.ts'
 
@@ -607,12 +609,19 @@ try {
 
   await step('spots a bird through binoculars, then photographs it', async () => {
     let song: Awaited<ReturnType<typeof standBy>> | undefined
+    const { where, spots } = mapOf('GB-ENG-07')
+    const minutes = guide.world.minutesPerGameDay
     await skip((save) => {
       save.kit = [...new Set([...save.kit, 'long-lens', 'binoculars', 'first-rod'])]
       save.lens = 'long-lens'
       save.waited += (((34 - ((Date.now() / 60_000) % 24)) % 24) + 24) % 24
+      // Birds keep quiet in heavy rain, so go on to a morning that stays dry for this whole step
+      const pours = (later: number) => {
+        const moment = momentAt(Date.now(), save.waited + later, minutes, where.at)
+        return weatherAt(moment, where).rain > 0.5
+      }
+      while ([0, 1, 2].some(pours)) save.waited += 24
     })
-    const { spots } = mapOf('GB-ENG-07')
     for (const each of spots.filter(({ kind }) => kind === 'song')) {
       song = await standBy('GB-ENG-07', 'song', [each.i], 150)
       await page.waitForTimeout(500)
