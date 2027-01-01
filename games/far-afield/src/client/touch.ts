@@ -32,4 +32,6 @@ export function holdStill() {
     },
     { passive: false },
   )
+  // A phone moves the page to show what's being typed, and can leave it there
+  document.addEventListener('focusout', () => scrollTo(0, 0))
 }

@@ -73,7 +73,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Loading.** The title's bar counts the bytes of the base data that this device doesn't have yet, which is usually none. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
 
-**Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Inside Life, the browser's own measure of the notch can be wrong, so Life sends it. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
+**Fitting a phone.** The page is never taller than the screen, and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Inside Life, the browser's own measure of the notch can be wrong, so Life sends it. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll. Don't give the page `position: fixed`, because an iPhone's browser cuts fixed things off at its toolbar.
+
+**Full screen on an iPhone.** No page can hide the address bar there, so `src/client/full-screen.ts` says how to add the game to the Home Screen, where it has the whole screen. iOS reads the tags in `index.html` when it's added, so after changing one, remove the icon and add it again. That copy starts without anything the browser kept, apart from cookies, so `providers/direct.ts` puts the save keys in one and the games come back from the cloud.
 
 **Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, so keep it that way when adding anything over the map.
 

@@ -54,6 +54,13 @@
   --clear-down: calc(2 * max(var(--safe-top), var(--safe-bottom)));
 }
 
+/* No bars to keep clear of when it's opened from a Home Screen */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --clear-bottom: var(--safe-bottom);
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #18211d;
@@ -105,9 +112,12 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/*
+ * Never `position: fixed`. An iPhone's browser cuts fixed things off at its toolbar, and fills in
+ * behind it with the page's background. Anything else carries on underneath.
+ */
 body {
-  position: fixed;
-  inset: 0 0 auto;
+  position: relative;
   overflow: hidden;
 }
 
@@ -117,8 +127,9 @@ body,
   margin: 0;
 }
 
+/* An iPhone's browser colours its bars to match this */
 body {
-  background: var(--paper);
+  background: var(--canvas);
   color: var(--ink);
   font:
     1rem / 1.45 system-ui,
@@ -1159,6 +1170,13 @@ canvas.thing {
 
 .log .log-good {
   color: #ffd27f;
+}
+
+.directions {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+  padding: 0;
 }
 
 /* The joystick, wherever their thumb went down */

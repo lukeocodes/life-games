@@ -12,6 +12,7 @@ import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
+import { canAdd, showHow } from './full-screen.ts'
 import { Game } from './game.ts'
 import { type Arrival, createHome, type Home, lastPlayed, type Which } from './home.ts'
 import { readAbout } from './learn.ts'
@@ -62,6 +63,7 @@ async function run() {
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
   const pick = button('Your games', () => void showGames(), 'quiet')
+  const full = button('Play full screen', () => showHow(sheet), 'quiet')
   const again = button('Try again', () => void load(), 'main')
   title.append(problem)
   const bar = find('#loading')
@@ -110,6 +112,7 @@ async function run() {
   async function offerPlay() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
+    if (canAdd()) play.after(full)
     // Signing in says what there is, if that's who knows. Otherwise it's only offered if there's any
     const listed = async () => (await (await atHome()).games()).length > 0
     const some = !provider.games || (await listed().catch(() => false))
@@ -142,6 +145,7 @@ async function run() {
         void start()
       })
       pick.remove()
+      full.remove()
       play.replaceWith(list)
       title.classList.add('picking')
       list.querySelector('button')?.focus()
@@ -171,6 +175,7 @@ async function run() {
   async function start(pressed = true) {
     play.disabled = true
     pick.remove()
+    full.remove()
     problem.textContent = ''
     if (pressed) wake()
     play.textContent = provider.signingIn

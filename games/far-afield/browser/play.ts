@@ -1333,6 +1333,47 @@ try {
     await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
   })
 
+  await step('says how to play full screen on an iPhone, and takes the game there', async () => {
+    const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/604.1'
+    const phone = { userAgent, viewport: { width: 440, height: 956 }, hasTouch: true }
+    const browsing = await browser.newContext(phone)
+    const tab = await browsing.newPage()
+    await tab.goto(GAME)
+    await tab.getByRole('button', { name: 'Play full screen' }).click()
+    await tab.getByText('Press Add to Home Screen').waitFor()
+    await tab.screenshot({ path: `${pictures}/29-full-screen.png` })
+    await tab.keyboard.press('Escape')
+    await tab.getByRole('button', { name: 'Play', exact: true }).click()
+    await tab.getByRole('button', { name: 'Make your profile' }).click()
+    await tab.getByLabel('Your name').fill('Ash')
+    await tab.getByLabel('Your name').press('Enter')
+    await tab.getByRole('button', { name: 'Choose where to start' }).click()
+    await tab.getByRole('button', { name: 'Start in Nairobi' }).click()
+    await tab.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
+    const pinned = await tab.evaluate(() => getComputedStyle(document.body).position)
+    assert.notEqual(pinned, 'fixed', 'An iPhone’s browser would cut the map off at its toolbar')
+    await tab.keyboard.press('Escape', { delay: 60 })
+    const sent = tab.waitForResponse((answer) => answer.url().endsWith('/api/backup'))
+    await tab.locator('.menu').getByRole('button', { name: 'Play full screen' }).click()
+    assert((await sent).ok(), 'It’s backed up first')
+
+    // iOS copies the cookies and nothing else
+    const added = await browser.newContext(phone)
+    await added.addCookies(await browsing.cookies())
+    await added.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+    const app = await added.newPage()
+    await app.goto(GAME)
+    await app.getByText('Welcome back, Ash.').waitFor()
+    await app.getByRole('button', { name: 'Play', exact: true }).waitFor()
+    assert.equal(await app.getByRole('button', { name: 'Play full screen' }).count(), 0)
+    await app.getByRole('button', { name: 'Play', exact: true }).click()
+    await app.locator('.where h2', { hasText: 'Nairobi' }).waitFor()
+    await app.waitForTimeout(500)
+    await app.screenshot({ path: `${pictures}/29-home-screen.png` })
+    await browsing.close()
+    await added.close()
+  })
+
   await step('starts another game of its own, and keeps the first', async () => {
     // As the version before this one left it
     await aside.evaluate(() => localStorage.removeItem('far-afield-guests'))
