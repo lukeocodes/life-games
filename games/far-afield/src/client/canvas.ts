@@ -26,9 +26,6 @@ export class Surface {
   readonly context: CanvasRenderingContext2D
   width = 1
   height = 1
-  /** How much of it is past each end of the window, where nothing that matters should be */
-  above = 0
-  below = 0
   colours = {} as Colours
   draw: () => void = () => {}
   /** Whether it's time for another picture. If not, the last one stays and it asks again next frame */
@@ -52,19 +49,14 @@ export class Surface {
 
   fit() {
     const { width, height } = (this.canvas.parentElement as HTMLElement).getBoundingClientRect()
-    const style = getComputedStyle(this.canvas)
-    const sizeOf = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0
-    this.above = sizeOf('--past-top')
-    this.below = sizeOf('--past-bottom')
-    // Filling the screen takes no more dots than filling the window, so it's no slower
-    const spread = Math.sqrt((height - this.above - this.below) / height) || 1
-    const dots = Math.min(this.sharpest, devicePixelRatio || 1) * spread
+    const dots = Math.min(this.sharpest, devicePixelRatio || 1)
     const [right, bottom] = this.covered()
     this.width = width - right
     this.height = height - bottom
     this.canvas.width = Math.round(width * dots)
     this.canvas.height = Math.round(height * dots)
     this.context.setTransform(dots, 0, 0, dots, 0, 0)
+    const style = getComputedStyle(this.canvas)
     const names =
       'sea rim open chosen locked locked-line line ink soft halo accent by-air by-sea by-land'.split(
         ' ',

@@ -305,20 +305,14 @@ export class Finder {
   }
 
   private radius() {
-    const { width } = this.to.surface
+    const { width, height } = this.to.surface
     return this.tool === 'camera'
-      ? Math.max(90, Math.min(width / 2 - 14, this.room / 2 - 10))
-      : Math.max(80, Math.min(width / 3.4, this.room / 2 - 10))
-  }
-  /** How tall a space there is for the view */
-  private get room() {
-    const { height, above } = this.to.surface
-    return height - above - this.low
+      ? Math.max(90, Math.min(width / 2 - 14, (height - this.low) / 2 - 10))
+      : Math.max(80, Math.min(width / 3.4, (height - this.low) / 2 - 10))
   }
   /** The middle of the view, on the screen */
   private get middle(): [number, number] {
-    const { width, above } = this.to.surface
-    return [width / 2, above + this.room / 2]
+    return [this.to.surface.width / 2, (this.to.surface.height - this.low) / 2]
   }
   /** Pixels for each unit of the map */
   private scale() {

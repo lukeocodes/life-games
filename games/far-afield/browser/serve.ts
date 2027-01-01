@@ -17,10 +17,14 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.json': 'application/json',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
 }
 
 /** Serve the finished build as Netlify would, headers and all. */
-export async function serveOutput(port: number): Promise<{ server: Server; store: Store }> {
+export async function serveOutput(
+  port: number,
+): Promise<{ server: Server; store: Store; changed: Map<string, string> }> {
   const headers = readFileSync(`${output}/_headers`, 'utf8')
     .split('\n')
     .flatMap((line): [string, string][] => {
@@ -32,6 +36,8 @@ export async function serveOutput(port: number): Promise<{ server: Server; store
     `${output}/../server/app.js`
   )
   const store = createMemoryStore()
+  /** What to send for a path instead of what's in the build, as a newer release would */
+  const changed = new Map<string, string>()
   const api: Handler = createApp(process.env, { bases: bundledBases(files), store })
 
   const handle: Handler = async (request) => {
@@ -40,11 +46,13 @@ export async function serveOutput(port: number): Promise<{ server: Server; store
     const file = `${output}${pathname === '/' ? '/index.html' : pathname}`
     if (!existsSync(file)) return new Response('Not found', { status: 404, headers })
     const type = TYPES[extname(file)] ?? 'application/octet-stream'
-    return new Response(readFileSync(file), { headers: [...headers, ['content-type', type]] })
+    return new Response(changed.get(pathname) ?? readFileSync(file), {
+      headers: [...headers, ['content-type', type]],
+    })
   }
 
   return new Promise((resolve) => {
     const server = createServer(onNode(handle))
-    server.listen(port, () => resolve({ server, store }))
+    server.listen(port, () => resolve({ server, store, changed }))
   })
 }
