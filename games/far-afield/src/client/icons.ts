@@ -1,6 +1,6 @@
 import { type Mark, paint } from '../art/pen.ts'
 import { kitPicture, wearPicture } from '../art/things.ts'
-import type { Looks } from '../play/save.ts'
+import type { Piece } from '../play/clothes.ts'
 import { el } from './dom.ts'
 
 /** Line drawings for buttons, in the colour of the words beside them. Each is 24 across. */
@@ -104,5 +104,5 @@ function picture(marks: Mark[]): HTMLCanvasElement {
   return canvas
 }
 export const thingIcon = (id: string) => picture(kitPicture(id))
-export const wearIcon = (part: string, id: string, looks: Looks) =>
-  picture(wearPicture(part, id, looks))
+export const wearIcon = ({ part, looks }: Piece) =>
+  picture(wearPicture(part, looks[part] ?? '', looks))

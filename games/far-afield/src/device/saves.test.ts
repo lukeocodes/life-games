@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { middleOf, poseOf } from '../play/catch'
+import { looksFrom, piecesIn } from '../play/clothes'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
 import { boxAt, membersOf } from '../play/meet'
-import { createPlay, looksFrom, type Me } from '../play/play'
+import { createPlay, type Me } from '../play/play'
 import { Refusal } from '../play/refusal.ts'
 import { type Save, worthOf } from '../play/save'
 import { isSong, type Spot, spotsOn } from '../play/spots'
@@ -94,7 +95,11 @@ describe('starting', () => {
     expect((await post('signs')).error).toBe('no_save')
     expect((await post('start', { town: 'FR-T1' })).status).toBe(400)
     const me = await begin()
-    expect(me).toMatchObject({ coins: 100, place: 'GB-ENG-T1', kit: ['first-camera'] })
+    expect(me).toMatchObject({
+      coins: 100,
+      place: 'GB-ENG-T1',
+      kit: ['first-camera', 'glasses', 'hillwalker'],
+    })
     expect(me.looks.hair).toBe('curly')
     expect((await post('start', { town: 'KE-T1' })).error).toBe('have_save')
     expect((await saves.load(YOU))?.me.place).toBe('GB-ENG-T1')
@@ -108,7 +113,7 @@ describe('starting', () => {
     expect(looks).toMatchObject({ hair: 'short', skin: 'tone-5', face: 'freckles beard' })
     const coat = { coat: 'camouflage-jacket' }
     expect(looksFrom(coat, []).coat).toBe('none')
-    expect(looksFrom(coat, ['camouflage'])).toMatchObject(coat)
+    expect(looksFrom(coat, piecesIn(coat))).toMatchObject(coat)
     expect(looks).not.toHaveProperty('extra')
   })
 
@@ -493,7 +498,11 @@ describe('shops', () => {
     expect((await post('buy', { id: 'long-lens' })).error).toBe('have_it')
     expect((await post('buy', { id: 'first-camera' })).status).toBe(400)
     const back = await post('refund', { id: 'long-lens' })
-    expect(back.me).toMatchObject({ coins: 650, lens: '', kit: ['first-camera'] })
+    expect(back.me).toMatchObject({
+      coins: 650,
+      lens: '',
+      kit: ['first-camera', 'glasses', 'hillwalker'],
+    })
     expect((await post('refund', { id: 'long-lens' })).error).toBe('too_late')
     await post('buy', { id: 'binoculars' })
     await post('go', { by: 'walk', to: 'GB-ENG-07' })

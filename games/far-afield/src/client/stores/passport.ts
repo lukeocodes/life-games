@@ -49,7 +49,9 @@ export function openPassport(shop: Shop) {
         ...(began ? line('Started in', began) : []),
         ...line('Runs out', 'Never'),
       ),
-      soft('This is how you look now. Change your clothes at home and the picture changes too.'),
+      soft(
+        'This is how you look now. Change your clothes in your kit and the picture changes too.',
+      ),
     ),
     el(
       'section',

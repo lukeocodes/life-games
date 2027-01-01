@@ -2788,26 +2788,6 @@ canvas.thing.ghost {
   min-height: 7.2rem;
 }
 
-.dyes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.dye-dot {
-  width: 2rem;
-  height: 2rem;
-  min-height: 0;
-  padding: 0;
-  border: 2px solid var(--card);
-  border-radius: 50%;
-  outline: 1px solid var(--soft);
-}
-
-.dye-dot[aria-pressed="true"] {
-  outline: 3px solid var(--accent);
-}
-
 .slots {
   display: flex;
   flex-wrap: wrap;
@@ -3156,6 +3136,11 @@ legend {
   gap: 0.5rem;
 }
 
+.starters {
+  display: grid;
+  gap: 0.8rem;
+}
+
 .panel .outfits {
   grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
 }
@@ -3249,13 +3234,6 @@ button.pick {
   padding: 0.7rem 1rem;
   border-top: 1px solid var(--edge);
   background: var(--card);
-}
-
-.foot .rest {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  margin-right: auto;
 }
 
 /* Them above what there is to choose, across the whole of a phone */

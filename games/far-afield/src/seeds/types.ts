@@ -131,9 +131,18 @@ export type KitSeed = {
   mm: [number, number]
   /** A rod's or a boat's strength, or the photos on a roll */
   strength: number
+  /** For clothes: what someone looks like in them, as in `CHOICES`. An outfit has several pieces */
+  wear: Record<string, string>
 }
 export type JobSeed = { id: string; text: string; rule: string; pay: number }
-export type AchievementSeed = { id: string; name: string; about: string; rule: string }
+export type AchievementSeed = {
+  id: string
+  name: string
+  about: string
+  rule: string
+  /** Clothes that come with it, and can't be bought */
+  gift: string
+}
 /** A sea you can reach from a town, and the size of boat it needs */
 export type SeaSeed = {
   id: string

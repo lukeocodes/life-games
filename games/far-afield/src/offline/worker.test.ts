@@ -99,7 +99,7 @@ describe('playing without a connection', () => {
   it('leaves the server, and anything sent to it, alone', async () => {
     const one = release('one', SITE, makeStore())
     await one.install()
-    expect(one.ask('/api/base?format=1')).toBeUndefined()
+    expect(one.ask('/api/base?format=3')).toBeUndefined()
     expect(one.ask('/', 'POST')).toBeUndefined()
     expect(one.ask('/site.webmanifest')).toBeUndefined()
   })
