@@ -783,6 +783,18 @@ aside > * {
   width: 19rem;
 }
 
+/* They're behind it, or right beside it */
+.side,
+.small,
+.wind,
+.more {
+  transition: opacity 0.25s;
+}
+
+.hud .faint:not(.big) {
+  opacity: 0.3;
+}
+
 .where,
 .hud .tracker,
 .log p {
