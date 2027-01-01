@@ -1,4 +1,4 @@
-import { CLIFF, foldedCorner, foldedTile, type Land, TILE, wetPast } from '../world/land.ts'
+import { CLIFF, DEEP, foldedCorner, foldedTile, type Land, TILE, wetPast } from '../world/land.ts'
 import { at, roll } from '../world/random.ts'
 import { drawLow, drawWaterside } from './low.ts'
 import type { Season } from './palette.ts'
@@ -130,8 +130,8 @@ export function drawGround(
   layer(land.wet, -4, 'g4')
   layer(land.wet, 0, 'waterL')
   layer(land.wet, 5, 'water')
-  if (palette.deep) {
-    layer(land.wet, 40, 'deep')
+  layer(land.wet, deepIn(land), 'deep')
+  if (isSea(land)) {
     ripples(context, land, seed, px, py, colour('waterL'))
   }
   drawWaterside(context, land, seed, season, tilesIn(land, px, py, 2))
@@ -150,6 +150,10 @@ export function drawGround(
   context.stroke(trails.boards)
 }
 
+/** A map with no way to walk off it is out at sea */
+const isSea = (land: Land) => !land.ways.length
+/** Where the dark water begins. Everywhere's deep at sea, so that's only for looks */
+const deepIn = (land: Land) => (isSea(land) ? 40 : DEEP)
 /** The corner at the top left of a tile */
 const cornerOf = (tile: number, size: number) => tile + Math.trunc(tile / size)
 
@@ -458,7 +462,7 @@ export function overhead(land: Land, palette: Palette): HTMLCanvasElement {
         : land.path[y * size + x]
           ? 'path'
           : depth > 0
-            ? palette.deep && depth > 40
+            ? depth > deepIn(land)
               ? 'deep'
               : 'water'
             : depth > -12

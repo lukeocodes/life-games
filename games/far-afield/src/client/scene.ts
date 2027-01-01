@@ -13,7 +13,7 @@ import type { Where } from '../play/data.ts'
 import type { Member } from '../play/meet.ts'
 import type { Looks } from '../play/save.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
-import { type Land, type Thing, TILE, wetPast } from '../world/land.ts'
+import { DEEP, depthAt, type Land, type Thing, TILE, underfoot, wetPast } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
 import { BUILDINGS } from '../world/town.ts'
 import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
@@ -53,6 +53,8 @@ export type Item = {
   /** How far it bends in the wind, if it's a plant */
   bends?: number
   alpha?: number
+  /** How much of it's under water, so it isn't drawn */
+  sunk?: number
   /** Trees and buildings let us see whoever's behind them */
   thing?: Pick<Thing, 'kind' | 'x' | 'y' | 'scale' | 'plant'>
   shadow?: false
@@ -445,6 +447,14 @@ export class Scene {
     const { picture, dots: sharp, left, top } = sprite
     context.globalAlpha = alpha
     const foot = [x * at.a + at.e, y * at.d + at.f, at.a] as const
+    if (item.sunk) {
+      const [, up] = item.reach
+      context.save()
+      context.setTransform(at)
+      context.beginPath()
+      context.rect(x - up, y - up * 2, up * 2, up * 2 - item.sunk)
+      context.clip()
+    }
     // How far its top moves, in dots, says how many pieces it takes to look like a curve
     const cuts = cutsFor(Math.hypot(...push) * item.reach[1] * scale * dots, this.quality.cuts)
     if (glow) {
@@ -453,6 +463,7 @@ export class Scene {
       bend(context, halo, sharp, left + margin, top + margin, item, upright, push, cuts, foot)
     }
     bend(context, picture, sharp, left, top, item, upright, push, cuts, foot)
+    if (item.sunk) context.restore()
   }
 
   /** How far the wind pushes the top of a plant, for each unit of its height */
@@ -966,8 +977,41 @@ export function sailorItem(
   }
 }
 
+/** How much of someone at a point is under water, if they're wading */
+export const sunkAt = (land: Land, x: number, y: number) =>
+  underfoot(land, x, y) === 'water' ? 4 + Math.min(1, depthAt(land, x, y) / DEEP) * 15 : 0
+
+/** Someone as they look from above the water, wherever they're standing */
+export const inWater = (land: Land, item: Item): Item => {
+  const sunk = sunkAt(land, item.x, item.y)
+  return sunk ? { ...item, sunk, up: 0, shadow: false } : item
+}
+
+/** Rings round someone who's wading. They spread faster while they move. */
+export function drawWading(
+  context: CanvasRenderingContext2D,
+  scene: Scene,
+  { x, y }: { x: number; y: number },
+  stride: number,
+) {
+  const sunk = sunkAt(scene.land, x, y)
+  if (!sunk) return
+  context.save()
+  context.strokeStyle = scene.palette.waterL ?? '#bcdde2'
+  context.lineWidth = 2.2
+  for (const late of [0, 0.5]) {
+    const ring = (stride / 40 + late) % 1
+    context.globalAlpha = 0.9 * (1 - ring * 0.8)
+    context.beginPath()
+    context.ellipse(x, y - sunk, 13 + ring * 14, 5 + ring * 6, 0, 0, 7)
+    context.stroke()
+  }
+  context.restore()
+}
+
 /** Someone holding up what they caught, at its real size next to them. At sea they're in a boat. */
 export function catchItems(
+  { land }: Scene,
   looks: Looks,
   fish: { look: string; colours: string[]; cm: number },
   { x, y }: { x: number; y: number },
@@ -986,7 +1030,7 @@ export function catchItems(
   return [
     boatSize
       ? sailorItem(looks, x, y, 'SE', boatSize, 'hold')
-      : personItem(looks, x, y, 'SE', { arms: 'hold', cold }),
+      : inWater(land, personItem(looks, x, y, 'SE', { arms: 'hold', cold })),
     {
       key: `catch${fish.look}${fish.colours}${hung}`,
       drawing: () => ({ marks: [{ move, marks: picture.marks }], palette: picture.palette }),

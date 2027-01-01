@@ -67,7 +67,15 @@ export function drawPhoto(
     if (fish) {
       const size = guide.seas.get(photo.map)?.boat
       items.push(
-        ...catchItems(looks, { ...fish, cm }, clear, isCold(scene, photo.day), drawings, size),
+        ...catchItems(
+          scene,
+          looks,
+          { ...fish, cm },
+          clear,
+          isCold(scene, photo.day),
+          drawings,
+          size,
+        ),
       )
       // Before people took these photos themselves, they were always of everything
       if (!at) ({ x, y } = middleOf(poseOf(fish, cm, x, y).all))

@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { placeFile, readSeeds } from '../seeds/read'
 import type { MapSeed } from '../seeds/types'
 import { GROWTH } from './biomes'
-import { CLIFF, grow, type Land, seaTiles, wetPast } from './land'
+import {
+  blocked,
+  CLIFF,
+  DEEP,
+  depthAt,
+  grow,
+  type Land,
+  seaTiles,
+  TILE,
+  underfoot,
+  wetPast,
+} from './land'
 import { hashOf } from './random'
 
 const seeds = readSeeds()
@@ -137,6 +148,46 @@ describe('every open map', () => {
       for (let i = 0; i < size; i++)
         for (const tile of [i, (size - 1) * size + i, i * size, i * size + size - 1])
           if (!doors.has(tile)) expect(solid[tile], `${map.id} ${tile}`).toBe(1)
+    }
+  })
+
+  it('has shrubs to push through and trees to go round', () => {
+    for (const map of maps) {
+      const land = landOf(map)
+      const middle = (n: number) => (Math.floor(n / TILE) + 0.5) * TILE
+      for (const { kind, x, y } of land.things) {
+        const [cx, cy] = [middle(x), middle(y)]
+        const edge = Math.min(cx, cy, land.size * TILE - cx, land.size * TILE - cy) / TILE
+        // The thick growth round the edge still keeps everyone in
+        const through = kind === 'bush' && edge > 2
+        expect(blocked(land, cx, cy), `${map.id} ${kind} ${x},${y}`).toBe(!through)
+        if (through) expect(underfoot(land, cx, cy)).toBe('shrub')
+      }
+    }
+  })
+
+  it('has shallows to wade in, and deep water nobody can enter', () => {
+    for (const map of maps) {
+      const land = landOf(map)
+      let wading = 0
+      for (let y = 2; y < land.size - 2; y++)
+        for (let x = 2; x < land.size - 2; x++) {
+          const at = [(x + 0.5) * TILE, (y + 0.5) * TILE] as const
+          // Bridges go over whatever's there
+          if (land.path[y * land.size + x]) expect(underfoot(land, ...at)).toBeUndefined()
+          else if (depthAt(land, ...at) > DEEP + 8) expect(blocked(land, ...at), map.id).toBe(true)
+          else if (!blocked(land, ...at) && underfoot(land, ...at) === 'water') wading++
+        }
+      expect(wading, map.id).toBeGreaterThan(8)
+    }
+  })
+
+  it('has nowhere to push through onto the very edge', () => {
+    for (const map of maps) {
+      const { size, soft } = landOf(map)
+      for (let i = 0; i < size; i++)
+        for (const tile of [i, (size - 1) * size + i, i * size, i * size + size - 1])
+          expect(soft?.[tile], `${map.id} ${tile}`).toBe(0)
     }
   })
 })

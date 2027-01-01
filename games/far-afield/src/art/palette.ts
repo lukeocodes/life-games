@@ -297,7 +297,9 @@ LAND.offshore = { summer: { ...SEA, water: '#33718f', waterL: '#5f9db5', deep: '
 
 export function paletteFor(biome: string, season: Season): Palette {
   const seasons = LAND[biome] ?? {}
-  return { ...ALWAYS, ...(seasons[season] ?? Object.values(seasons)[0]) }
+  const colours = { ...ALWAYS, ...(seasons[season] ?? Object.values(seasons)[0]) }
+  // Darker where it's too deep to wade
+  return { ...colours, deep: colours.deep ?? mix(colours.water ?? '#5f9fb8', '#1d4a63', 0.3) }
 }
 
 /** The season from the day of the year and how far north the place is. */
