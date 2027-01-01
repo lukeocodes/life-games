@@ -1,0 +1,54 @@
+id,name,biome,size,points
+GB-ENG-01,North Pennines,moorland,medium,-2.3 54.75|-2.1 54.6|-2.5 54.85
+GB-ENG-02,Peak District,moorland,small,-1.85 53.3|-1.95 53.6|-2.0 53.1
+GB-ENG-03,Vale of York,farmland,small,-1.25 53.95|-1.2 53.65|-1.5 54.3|-0.6 54.0|-0.3 53.8|-1.4 53.75
+GB-ENG-04,Cotswolds,grassland,medium,-1.85 51.9|-2.15 51.7|-1.65 52.02
+GB-ENG-05,New Forest,broadleaf,medium,-1.6 50.87|-1.3 50.95|-1.3 50.68
+GB-ENG-06,The Fens,fen,small,0.0 52.75|0.05 52.5|-0.1 53.0|-0.2 53.3|0.45 52.75
+GB-ENG-07,The Weald,broadleaf,medium,0.2 51.12|-0.25 51.1|0.55 51.05|0.0 51.45|-0.4 51.42|-0.65 51.22
+GB-ENG-08,East Anglia,farmland,small,0.9 52.05|0.5 51.85|0.85 51.62|0.45 51.6|1.15 52.25|0.3 52.15
+GB-ENG-09,Dartmoor,moorland,small,-3.95 50.6|-3.6 50.75|-3.7 51.08|-4.1 50.85
+GB-ENG-10,White Cliffs of Dover,downland,small,1.2 51.2|0.8 51.32|1.1 51.05
+GB-ENG-11,South Downs,downland,small,-0.5 50.9|0.1 50.84|-0.95 51.0
+GB-ENG-12,Salisbury Plain,grassland,medium,-1.95 51.25|-1.65 51.42|-2.1 51.08|-1.5 51.2
+GB-ENG-13,Lake District,mountain,medium,-3.1 54.55|-3.1 54.35|-3.4 54.5
+GB-ENG-14,North York Moors,moorland,small,-0.95 54.4|-0.65 54.35
+GB-ENG-15,Yorkshire Dales,grassland,small,-2.1 54.25|-2.25 54.05|-1.9 54.1
+GB-ENG-16,Cornwall,sea-cliff,small,-4.8 50.4|-5.35 50.18|-4.6 50.7
+GB-ENG-17,Somerset Levels,fen,small,-2.85 51.13|-2.9 51.3|-3.0 51.0
+GB-ENG-18,Norfolk Broads,fen,small,1.5 52.65|1.6 52.5|1.25 52.85
+GB-ENG-19,Breckland,heath,small,0.65 52.48|0.8 52.62
+GB-ENG-20,Dorset Heaths,heath,small,-2.15 50.72|-2.6 50.78
+GB-ENG-21,Kielder Forest,conifer,small,-2.55 55.2|-2.35 55.1|-2.2 55.35
+GB-ENG-22,Northumberland Coast,sea-cliff,small,-1.65 55.5|-1.6 55.2|-1.5 54.85
+GB-ENG-23,The Midlands,farmland,small,-1.2 52.5|-1.6 52.45|-0.9 52.2|-1.0 52.85|-2.3 52.75|-2.6 53.15
+GB-ENG-24,Forest of Dean,broadleaf,small,-2.6 51.8|-2.75 52.1|-2.85 52.45
+GB-ENG-25,Sherwood Forest,broadleaf,small,-1.1 53.2|-0.75 53.25
+GB-ENG-26,Morecambe Bay,fen,small,-2.85 54.08|-2.85 53.8|-2.85 53.55
+GB-ENG-27,The Chilterns,broadleaf,small,-0.75 51.72|-0.4 51.85|-1.05 51.6
+GB-SCT-01,Shetland,sea-cliff,small,-1.25 60.35
+GB-SCT-02,Hebrides,grassland,medium,-6.7 58.2|-7.3 57.5|-7.45 57.0
+GB-SCT-03,Caledonian forest,conifer,small,-4.9 57.45|-5.35 57.6|-4.7 57.3
+GB-SCT-04,Northern Highlands,mountain,small,-4.9 58.1|-4.9 58.35|-5.1 57.9|-4.4 57.8
+GB-SCT-05,Aberdeenshire,farmland,small,-2.6 57.25|-2.9 56.75|-2.2 57.5|-3.2 57.55
+GB-SCT-06,Southern Uplands,moorland,medium,-3.4 55.4|-2.8 55.5|-3.3 55.2|-2.4 55.75
+GB-SCT-07,Cairngorms,mountain,medium,-3.6 57.05|-3.95 56.9
+GB-SCT-08,Flow Country,moorland,small,-3.8 58.4|-3.4 58.45|-4.2 58.3|-3.0 59.0
+GB-SCT-09,Argyll,temperate-rainforest,medium,-5.4 56.1|-5.6 56.5|-6.0 56.7|-5.9 56.4|-6.2 55.75|-5.25 55.6|-5.1 56.0
+GB-SCT-10,Isle of Skye,mountain,small,-6.2 57.35|-6.0 57.2
+GB-SCT-11,Ben Nevis and Glen Coe,mountain,medium,-5.0 56.75|-4.7 56.5|-5.35 57.0|-4.6 56.3
+GB-SCT-12,Galloway Forest,conifer,small,-4.45 55.1|-4.75 54.95
+GB-SCT-13,Central Lowlands,farmland,small,-4.0 55.87|-3.2 56.2|-3.0 55.92|-4.5 55.6|-3.5 56.4|-4.3 55.95
+GB-WLS-01,Eryri,mountain,medium,-3.95 53.05|-3.7 53.08
+GB-WLS-02,Pembrokeshire,sea-cliff,small,-4.95 51.85|-4.55 52.0
+GB-WLS-03,Cambrian Mountains,moorland,small,-3.65 52.35|-3.4 52.62|-3.25 52.95
+GB-WLS-04,Bannau Brycheiniog,mountain,medium,-3.4 51.9|-3.85 51.9|-3.1 51.98
+GB-WLS-05,Vale of Glamorgan,farmland,small,-3.4 51.5|-3.0 51.58|-3.8 51.62|-4.15 51.65
+GB-WLS-06,Anglesey,sea-cliff,small,-4.4 53.28
+GB-WLS-07,Meirionnydd,temperate-rainforest,small,-3.95 52.78|-3.95 52.55
+GB-NIR-01,Fermanagh Lakes,broadleaf,small,-7.6 54.38|-7.3 54.28
+GB-NIR-02,Causeway Coast,sea-cliff,small,-6.5 55.15|-6.1 55.05|-6.9 55.1
+GB-NIR-03,Mournes,mountain,small,-6.05 54.17|-6.4 54.18
+GB-NIR-04,Sperrins,moorland,small,-7.05 54.82|-7.35 54.65
+GB-NIR-05,Lough Neagh,fen,small,-6.45 54.6|-6.7 54.5|-6.35 54.75
+GB-NIR-06,Strangford Lough,farmland,small,-5.7 54.5|-5.95 54.6

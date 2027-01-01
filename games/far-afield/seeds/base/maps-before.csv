@@ -1,0 +1,24 @@
+edition,id,place,part,name,biome,size,lon,lat,sea,next_to,draft
+1,GB-ENG-01,GB,GB-ENG,North Pennines,broadleaf,medium,-2.33,54.93,NE,GB-ENG-02@S53 GB-ENG-03@S79 GB-SCT-06@W12,no
+1,GB-ENG-02,GB,GB-ENG,Peak District,broadleaf,small,-2.15,53.43,W,GB-ENG-01@N47 GB-ENG-03@N87 GB-ENG-04@S54 GB-ENG-06@E76 GB-WLS-01@S16 GB-WLS-03@S28,no
+1,GB-ENG-03,GB,GB-ENG,Yorkshire,broadleaf,small,-1.15,54.04,NE,GB-ENG-01@W16 GB-ENG-02@S14 GB-ENG-06@S57,no
+1,GB-ENG-04,GB,GB-ENG,Cotswolds,broadleaf,medium,-1.96,52.29,,GB-ENG-02@N46 GB-ENG-05@S48 GB-ENG-06@E21 GB-ENG-07@E81 GB-WLS-03@W45 GB-WLS-04@W75,no
+1,GB-ENG-05,GB,GB-ENG,New Forest,broadleaf,medium,-2.06,51.07,S,GB-ENG-04@N52 GB-ENG-07@E38 GB-ENG-09@W64 GB-WLS-04@W17,no
+1,GB-ENG-06,GB,GB-ENG,The Wash,broadleaf,small,-0.76,52.86,E,GB-ENG-02@W24 GB-ENG-03@N42 GB-ENG-04@W80 GB-ENG-07@S59 GB-ENG-08@S84,no
+1,GB-ENG-07,GB,GB-ENG,The Weald,broadleaf,medium,-0.23,51.43,ES,GB-ENG-04@W20 GB-ENG-05@W62 GB-ENG-06@N41 GB-ENG-08@N74,no
+1,GB-ENG-08,GB,GB-ENG,East Anglia,broadleaf,small,0.71,52.36,NES,GB-ENG-06@W29 GB-ENG-07@W84,no
+1,GB-ENG-09,GB,GB-ENG,Devon and Cornwall,broadleaf,small,-4.1,50.61,NSW,GB-ENG-05@E37,no
+1,GB-NIR-01,GB,GB-NIR,Fermanagh Lakes,broadleaf,small,-7.29,54.56,,GB-NIR-02@E19 GB-NIR-03@E58 IE-03@W30 IE-04@S53,no
+1,GB-NIR-02,GB,GB-NIR,Causeway Coast,broadleaf,small,-6.55,54.9,NE,GB-NIR-01@W81 GB-NIR-03@S66 IE-03@W56,no
+1,GB-NIR-03,GB,GB-NIR,Mournes,broadleaf,medium,-6.21,54.43,NES,GB-NIR-01@W42 GB-NIR-02@W16 IE-04@W84,no
+1,GB-SCT-01,GB,GB-SCT,Shetland,broadleaf,small,-1.53,60.25,NESW,,no
+1,GB-SCT-02,GB,GB-SCT,Hebrides,broadleaf,medium,-6.65,58.12,NSW,GB-SCT-03@E66 GB-SCT-04@E46 GB-SCT-06@E78 GB-SCT-07@E90,no
+1,GB-SCT-03,GB,GB-SCT,Caledonian forest,conifer,small,-4.92,57.62,E,GB-SCT-02@W30 GB-SCT-04@N74 GB-SCT-05@S85 GB-SCT-07@S73,no
+1,GB-SCT-04,GB,GB-SCT,Northern Highlands,broadleaf,small,-4.2,58.25,NE,GB-SCT-02@W54 GB-SCT-03@S27,no
+1,GB-SCT-05,GB,GB-SCT,North East,broadleaf,small,-2.95,56.34,NES,GB-SCT-03@W16 GB-SCT-06@W84 GB-SCT-07@W28,no
+1,GB-SCT-06,GB,GB-SCT,Southern Scotland,broadleaf,medium,-3.47,55.58,EW,GB-ENG-01@S88 GB-SCT-02@N23 GB-SCT-05@N65 GB-SCT-07@N40,no
+1,GB-SCT-07,GB,GB-SCT,Cairngorms,conifer,medium,-4.06,56.88,W,GB-SCT-02@N16 GB-SCT-03@N28 GB-SCT-05@E84 GB-SCT-06@S59,no
+1,GB-WLS-01,GB,GB-WLS,Eryri,broadleaf,medium,-3.61,53.03,NW,GB-ENG-02@E33 GB-WLS-03@S49,no
+1,GB-WLS-02,GB,GB-WLS,Pembrokeshire,broadleaf,small,-4.59,51.9,NSW,GB-WLS-03@E16 GB-WLS-04@E57,no
+1,GB-WLS-03,GB,GB-WLS,Cambrian Mountains,broadleaf,small,-3.65,52.42,W,GB-ENG-02@N84 GB-ENG-04@E55 GB-WLS-01@N51 GB-WLS-02@S16 GB-WLS-04@S62,no
+1,GB-WLS-04,GB,GB-WLS,Bannau Brycheiniog,broadleaf,medium,-3.3,51.76,S,GB-ENG-04@E26 GB-ENG-05@E84 GB-WLS-02@W43 GB-WLS-03@N38,no

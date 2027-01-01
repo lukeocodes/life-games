@@ -6,11 +6,13 @@ import { judgeCatch, middleOf, poseOf } from './catch'
 import { guideTo, landAt, whereIs } from './data'
 import { timesFor, wantsAt } from './desk'
 import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } from './meet'
+import { createPlay } from './play'
 import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
 import { bonusOf, fullShare, judge, shownOf } from './score'
 import { type SpotKind, spotsOn, walkable } from './spots'
 
-const guide = guideTo(gameData(readSeeds()))
+const data = gameData(readSeeds())
+const guide = guideTo(data)
 const everywhere = [...guide.maps.keys(), ...guide.towns.keys()].flatMap((id) => {
   const where = whereIs(guide, id)
   return where ? [where] : []
@@ -430,5 +432,36 @@ describe('what the picture desk wants', () => {
     expect(timesFor(wants, { id: 'red-fox', group: 'Mammal' })).toBe(3)
     expect(timesFor(wants, { id: 'robin', group: 'Bird' })).toBe(1.5)
     expect(timesFor(wants, { id: 'badger', group: 'Mammal' })).toBe(1)
+  })
+})
+
+it('sends nobody after an animal that’s moved away, and lets them keep their tickets', () => {
+  const play = createPlay(data)
+  const save = newSave({}, 'GB-ENG-T1', 0)
+  play.ready(save, 'one', 1000)
+  const quest = save.quest.now as NonNullable<typeof save.quest.now>
+  play.ready(save, 'one', 2000)
+  expect(save.quest.now).toBe(quest)
+  const gone = { rule: 'photo id=lion at=GB-ENG-07', words: '', place: 'GB-ENG-07', target: 'lion' }
+  save.quest.now = { ...quest, id: 'old', steps: [gone] }
+  save.quest.tickets = ['GB-ENG-T1>GB-SCT-T2']
+  play.ready(save, 'one', 3000)
+  expect(save.quest.now?.id).not.toBe('old')
+  expect(save.quest.tickets).toEqual(['GB-ENG-T1>GB-SCT-T2'])
+})
+
+describe('a map that’s been redrawn', () => {
+  it('is still there as it was, for the photos that were taken on it', () => {
+    const now = whereIs(guide, 'GB-ENG-06')
+    const then = whereIs(guide, 'GB-ENG-06', 1)
+    expect([now?.biome, then?.biome]).toEqual(['fen', 'broadleaf'])
+    expect(whereIs(guide, 'GB-ENG-06', now?.edition)).toEqual(now)
+    // These have only ever been drawn once
+    for (const id of ['KE-15', 'GB-ENG-10', 'GB-ENG-T1'])
+      expect(whereIs(guide, id, 1)).toEqual(whereIs(guide, id))
+  })
+  it('has every animal that old photos were taken of', () => {
+    for (const map of data.places.GB?.before ?? [])
+      expect(guide.maps.has(map.id), map.id).toBe(true)
   })
 })

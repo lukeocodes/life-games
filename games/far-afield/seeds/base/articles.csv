@@ -13,6 +13,15 @@ habitat,tundra,Tundra
 habitat,mediterranean,"Mediterranean forests, woodlands, and scrub"
 habitat,desert,Desert
 habitat,mangrove,Mangrove
+habitat,farmland,Arable land
+habitat,grassland,Meadow
+habitat,downland,Downland
+habitat,heath,Lowland heath
+habitat,moorland,Moorland
+habitat,mountain,Montane ecosystem
+habitat,fen,Fen
+habitat,sea-cliff,Cliff
+habitat,temperate-rainforest,Celtic rainforest
 habitat,inshore,Neritic zone
 habitat,offshore,Pelagic zone
 habitat,town,Urban wildlife
@@ -27,27 +36,57 @@ animal,wood-warbler,Wood warbler
 animal,elephant-snout-fish,Mormyrus
 area,GB-ENG-01,North Pennines
 area,GB-ENG-02,Peak District
-area,GB-ENG-03,Yorkshire
+area,GB-ENG-03,Vale of York
 area,GB-ENG-04,Cotswolds
 area,GB-ENG-05,New Forest
-area,GB-ENG-06,The Wash
+area,GB-ENG-06,The Fens
 area,GB-ENG-07,Weald
 area,GB-ENG-08,East Anglia
 area,GB-ENG-09,Dartmoor
+area,GB-ENG-10,White Cliffs of Dover
+area,GB-ENG-11,South Downs
+area,GB-ENG-12,Salisbury Plain
+area,GB-ENG-13,Lake District
+area,GB-ENG-14,North York Moors
+area,GB-ENG-15,Yorkshire Dales
+area,GB-ENG-16,Cornwall
+area,GB-ENG-17,Somerset Levels
+area,GB-ENG-18,The Broads
+area,GB-ENG-19,Breckland
+area,GB-ENG-20,Dorset Heaths
+area,GB-ENG-21,Kielder Forest
+area,GB-ENG-22,Northumberland Coast National Landscape
+area,GB-ENG-23,Midlands
+area,GB-ENG-24,Forest of Dean
+area,GB-ENG-25,Sherwood Forest
+area,GB-ENG-26,Morecambe Bay
+area,GB-ENG-27,Chiltern Hills
 area,GB-NIR-01,Lough Erne
 area,GB-NIR-02,Giant's Causeway
 area,GB-NIR-03,Mourne Mountains
+area,GB-NIR-04,Sperrins
+area,GB-NIR-05,Lough Neagh
+area,GB-NIR-06,Strangford Lough
 area,GB-SCT-01,Shetland
 area,GB-SCT-02,Hebrides
 area,GB-SCT-03,Caledonian Forest
-area,GB-SCT-04,Scottish Highlands
+area,GB-SCT-04,Northwest Highlands
 area,GB-SCT-05,Aberdeenshire
 area,GB-SCT-06,Southern Uplands
 area,GB-SCT-07,Cairngorms
+area,GB-SCT-08,Flow Country
+area,GB-SCT-09,Argyll
+area,GB-SCT-10,Isle of Skye
+area,GB-SCT-11,Glen Coe
+area,GB-SCT-12,Galloway Forest Park
+area,GB-SCT-13,Central Lowlands
 area,GB-WLS-01,Snowdonia
 area,GB-WLS-02,Pembrokeshire
 area,GB-WLS-03,Cambrian Mountains
 area,GB-WLS-04,Brecon Beacons
+area,GB-WLS-05,Vale of Glamorgan
+area,GB-WLS-06,Anglesey
+area,GB-WLS-07,Meirionnydd
 area,KE-01,Turkana County
 area,KE-02,Chalbi Desert
 area,KE-03,Mandera County

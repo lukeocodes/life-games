@@ -42,7 +42,7 @@ describe('the world', () => {
 
   it('gives each nation of the UK its own maps, and Kenya 19', () => {
     const size = (part: string) => ids(seeds.maps).filter((id) => id.startsWith(part)).length
-    expect(['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR', 'KE'].map(size)).toEqual([9, 7, 4, 3, 19])
+    expect(['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR', 'KE'].map(size)).toEqual([27, 13, 7, 6, 19])
   })
 
   it('uses each id once and only names things that exist', () => {
