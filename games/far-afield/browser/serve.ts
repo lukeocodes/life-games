@@ -17,8 +17,6 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
   '.json': 'application/json',
   '.woff2': 'font/woff2',
-  '.webp': 'image/webp',
-  '.png': 'image/png',
 }
 
 /** Serve the finished build as Netlify would, headers and all. */
