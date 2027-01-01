@@ -111,7 +111,10 @@ export function areaScene(
   const { land } = scene
   const spots = spotsOn(whereIs(guide, id) as Where, land)
   const trees = land.things.filter(({ kind }) => kind === 'tree')
-  const thirsty = animals.filter(thirst).length / Math.max(1, animals.length)
+  // Fish need water to be in, but whoever's beside it only needs its edge
+  const needs = [0, 0.25, 1]
+  const thirsty =
+    animals.reduce((sum, each) => sum + (needs[thirst(each)] ?? 0), 0) / Math.max(1, animals.length)
   const sides = pages > 1 ? ([0, 1] as const) : ([0] as const)
   const layouts = new Map<string, Layout>()
 
@@ -134,7 +137,7 @@ export function areaScene(
       land,
       (width * pages) / k,
       height / k,
-      Math.min(0.5, thirsty * 0.7),
+      Math.min(0.5, thirsty),
       hidden,
     )
     const [left, top] = [view.x - (width * pages) / k / 2, view.y - height / k / 2]

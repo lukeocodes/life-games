@@ -214,7 +214,7 @@ export class Finder {
       'keydown',
       (event) => {
         const { key, code, target } = event
-        if (this.to.covered()) return
+        if (this.to.covered() || event.defaultPrevented) return
         // A button with the focus takes Space and Enter for itself
         const press = key === ' ' || key === 'Enter'
         if (press && (target as HTMLElement).closest?.('button')) return

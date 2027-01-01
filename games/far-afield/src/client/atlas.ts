@@ -12,7 +12,7 @@ import { learnMore } from './learn.ts'
 import { getFile } from './loading.ts'
 import type { Point } from './projection.ts'
 import type { Provider } from './providers/provider.ts'
-import { label, labelsButton, meant, reach } from './reach.ts'
+import { isWay, label, labelsButton, meant, reach, type Way } from './reach.ts'
 import { isCalm, keyFor, onSettings } from './settings.ts'
 import { shapesOf } from './shapes.ts'
 
@@ -103,6 +103,11 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     showFound(chosen)
   }
 
+  function choosePlace(place: PlaceSeed) {
+    showFound({ place })
+    globe.face(place)
+  }
+
   function showFound(found?: Found) {
     still()
     const place = found && 'place' in found ? found.place : undefined
@@ -132,7 +137,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   const hint = () =>
     el('p', {
       className: 'soft key-hint',
-      textContent: `${keyFor('after')} goes to this list, and ${keyFor('before')} back to the map.`,
+      textContent: `The arrow keys pick somewhere on the map, and ${keyFor('use')} opens it. ${keyFor('after')} goes to this list, and ${keyFor('before')} back to the map.`,
     })
   const backToGame = () =>
     been()
@@ -189,10 +194,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
         .sort((a, b) => Number(b.open) - Number(a.open) || a.name.localeCompare(b.name))
       list.replaceChildren(
         ...places.map((place) => {
-          const choose = button(place.name, () => {
-            globe.face(place)
-            showFound({ place })
-          })
+          const choose = button(place.name, () => choosePlace(place))
           if (place.open) choose.append(el('span', { className: 'tag', textContent: 'Open' }))
           else choose.className = 'locked'
           return el('li', {}, choose)
@@ -250,7 +252,8 @@ export function createAtlas({ provider, world, places, surface, say, been, close
         }),
       )
     panel.scrollTop = 0
-    panel.querySelector('button')?.focus()
+    // Anyone looking round with keys carries on from the map
+    if (!view.contains(document.activeElement)) panel.querySelector('button')?.focus()
   }
 
   const backToGlobe = (place: PlaceSeed) =>
@@ -402,8 +405,9 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   function pick(point: Point) {
     if (!country) return showFound(globe.find(point))
     const id = country.find(point)
-    panel.querySelector<HTMLElement>(`[data-map="${id}"]`)?.click()
+    if (id) press(id)
   }
+  const press = (id: string) => panel.querySelector<HTMLElement>(`[data-map="${id}"]`)?.click()
 
   window.addEventListener('keydown', (event) => {
     if (!open || event.defaultPrevented) return
@@ -411,20 +415,11 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     if (!action) return
     const inList = panel.contains(document.activeElement)
     const leaving = ['menu', 'back', 'map', 'world'].includes(action)
-    const step = 40
-    const look: Record<string, () => void> = {
-      left: () => shown().turn(step, 0),
-      right: () => shown().turn(-step, 0),
-      up: () => shown().turn(0, step),
-      down: () => shown().turn(0, -step),
-      use: () => pick([surface.width / 2, surface.height / 2]),
-    }
     const act: Record<string, () => void> = {
       closer: () => shown().zoomBy(1.3),
       wider: () => shown().zoomBy(1 / 1.3),
       before: () => view.focus(),
       after: () => toList(),
-      ...(inList ? {} : look),
     }
     if (leaving) {
       if (event.repeat) return
@@ -434,9 +429,28 @@ export function createAtlas({ provider, world, places, surface, say, been, close
       else return
       event.stopImmediatePropagation()
     } else if (act[action]) act[action]()
-    else if (!reach(panel, event)) return
+    else if (!inList && isWay(action)) moveOn(action)
+    else if (!inList && action === 'use') {
+      if (!event.repeat) openChosen()
+    } else if (!reach(panel, event)) return
     event.preventDefault()
   })
+  /** Pick out whatever's next that way on the map. */
+  function moveOn(way: Way) {
+    const id = country?.next(way)
+    if (id) {
+      country?.face(id)
+      press(id)
+    }
+    const place = country ? undefined : globe.next(way)
+    if (place) choosePlace(place)
+  }
+  function openChosen() {
+    const place = world.places.find(({ id }) => id === globe.chosen)
+    if (country) toList()
+    else if (place) void showPlace(place)
+    else pick([surface.width / 2, surface.height / 2])
+  }
   /** Go from the map to what's beside it, where the walking keys move between things. */
   const toList = () => {
     const first = panel.querySelector<HTMLElement>('[aria-current], .card button.main, li button')

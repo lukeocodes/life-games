@@ -195,6 +195,8 @@ const NAMES: Record<string, string> = {
   Semicolon: ';',
   Quote: '’',
   Backquote: '`',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
   NumpadAdd: 'Num +',
   NumpadSubtract: 'Num −',
 }
@@ -211,6 +213,30 @@ export function keyName(code: string): string {
   )
 }
 export const keyFor = (id: string) => keyName(settings.keys[id] ?? '')
+
+const SIGNS: Record<string, string> = {
+  Equal: '=',
+  Minus: '-',
+  Quote: "'",
+  Add: 'Plus',
+  Subtract: '-',
+  Multiply: '*',
+  Divide: '/',
+  Decimal: '.',
+}
+/** A key as screen readers and voice control expect it, such as Escape rather than Esc */
+export function ariaKey(code: string): string {
+  const known = printed?.get(code)?.trim()
+  if (known) return known === '+' ? 'Plus' : known.toUpperCase()
+  const key = code
+    .replace(/^(Key|Digit|Numpad)/, '')
+    .replace(/(Left|Right)$/, (side, _, at) =>
+      /^(Shift|Control|Alt|Meta)$/.test(code.slice(0, at)) ? '' : side,
+    )
+  const name = NAMES[key]
+  return SIGNS[key] ?? (name && /^[^\w\s↑↓←→−’+]$/.test(name) ? name : key)
+}
+export const ariaKeyFor = (id: string) => ariaKey(settings.keys[id] ?? '')
 
 const less =
   typeof matchMedia === 'undefined' ? undefined : matchMedia('(prefers-reduced-motion: reduce)')
