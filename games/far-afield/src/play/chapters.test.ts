@@ -22,7 +22,7 @@ it('puts an animal in each habitat it lives in', () => {
   const of = (id: string) =>
     chapters.filter(({ animals }) => animals.some((each) => each.id === id)).map(({ id }) => id)
   expect(of('red-fox')).toEqual(expect.arrayContaining(['broadleaf', 'conifer', 'town']))
-  expect(of('common-dormouse')).toEqual(['broadleaf'])
+  expect(of('common-dormouse')).toEqual(['broadleaf', 'temperate-rainforest'])
   expect(of('common-bottlenose-dolphin')).toEqual(['inshore'])
 })
 

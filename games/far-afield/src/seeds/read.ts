@@ -45,6 +45,7 @@ export function readSeeds(folder = BASE) {
     decisions: csv('decisions'),
     biomes: csv('biomes'),
     maps: csv('maps'),
+    before: csv('maps-before'),
     towns: csv('towns'),
     routes: csv('routes'),
     animals: csv('animals'),
@@ -160,7 +161,12 @@ export function placeFile(seeds: Seeds, id: string): PlaceFile {
     nations: seeds.nations
       .filter((nation) => nation.place === id)
       .map(({ id = '', name = '' }) => ({ id, name })),
-    maps: seeds.maps.filter((map) => map.place === id).map(mapOf),
+    maps: seeds.maps
+      .filter((map) => map.place === id)
+      .map((row) => mapOf(row, editionOf(seeds, row))),
+    before: seeds.before
+      .filter((map) => map.place === id)
+      .map((row) => mapOf(row, Number(row.edition))),
     animals: animalsOf(seeds, id),
     plants: plantsOf(seeds, id),
   }
@@ -173,7 +179,12 @@ export function gameData(seeds: Seeds): GameData {
   for (const id of released(seeds)) {
     const file = placeFile(seeds, id ?? '')
     if (file.open)
-      places[id ?? ''] = { maps: file.maps, animals: file.animals, plants: file.plants }
+      places[id ?? ''] = {
+        maps: file.maps,
+        before: file.before ?? [],
+        animals: file.animals,
+        plants: file.plants,
+      }
   }
   return { world, places }
 }
@@ -284,6 +295,8 @@ const townOf = (seeds: Seeds, row: Record<string, string>): TownSeed => ({
   name: row.name ?? '',
   nation: seeds.nations.find(({ id }) => row.id?.startsWith(`${id}-`))?.name ?? '',
   at: [Number(row.lon), Number(row.lat)],
+  ...(row.sea && { sea: row.sea }),
+  ...(row.grows && { grows: row.grows }),
 })
 
 /** `KE-05@E38` is Samburu, on the east side, 38% of the way down it. */
@@ -296,7 +309,11 @@ export const nextTo = (text = ''): MapSeed['nextTo'] =>
       return { to, side: where[0] as Side, along: Number(where.slice(1)) }
     })
 
-const mapOf = (row: Record<string, string>): MapSeed => ({
+/** A map's edition is one more than the last one that was put away. */
+const editionOf = ({ before }: Seeds, { id }: Record<string, string>) =>
+  1 + Math.max(0, ...before.filter((row) => row.id === id).map((row) => Number(row.edition)))
+
+const mapOf = (row: Record<string, string>, edition: number): MapSeed => ({
   id: row.id ?? '',
   part: row.part ?? '',
   name: row.name ?? '',
@@ -305,4 +322,5 @@ const mapOf = (row: Record<string, string>): MapSeed => ({
   size: row.size as MapSeed['size'],
   at: [Number(row.lon), Number(row.lat)],
   nextTo: nextTo(row.next_to),
+  ...(edition > 1 && { edition }),
 })

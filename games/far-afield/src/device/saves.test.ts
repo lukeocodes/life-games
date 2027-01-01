@@ -184,7 +184,7 @@ describe('finding and photographing', () => {
       ).photo,
     ).toBeNull()
     // A note from this map is no use on another
-    await post('go', { by: 'walk', to: 'GB-ENG-06' })
+    await post('go', { by: 'walk', to: 'GB-ENG-10' })
     now += 1000
     expect((await post('photo', { ...shot, notes: [found.note] })).photo).toBeNull()
   })

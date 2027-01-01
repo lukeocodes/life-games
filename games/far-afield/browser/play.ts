@@ -277,7 +277,7 @@ try {
   await step('starts with a title, and signs in with Life', async () => {
     // Hold one file back to see the bar part full, then lose it, and try again
     let lost = false
-    const { files } = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const { files } = await (await fetch(`${GAME}/api/base?format=3`)).json()
     await page.route(`**/api/base/${files['place-KE'].hash}`, async (route) => {
       if (lost) return route.continue()
       lost = true
@@ -512,7 +512,7 @@ try {
   })
 
   await step('uses whatever they point at, when two things are in reach', async () => {
-    const { land, spots } = mapOf('GB-NIR-03')
+    const { land, spots } = mapOf('GB-WLS-05')
     const [spot] = spots
     assert(spot)
     const stop = { x: land.start.x + 76, y: land.start.y - 10 }
@@ -534,11 +534,11 @@ try {
       .sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
     search: for (let tries = 0; tries < 4; tries++) {
       await skip((save) => {
-        save.place = 'GB-NIR-03'
+        save.place = 'GB-WLS-05'
         save.spot = [Math.round(x), Math.round(y), 1]
       })
       await game.locator('.log', { hasText: 'Found: ' }).waitFor()
-      await prompt.getByText('Go into Belfast').waitFor()
+      await prompt.getByText('Go into Cardiff').waitFor()
       if (!tries) await picture('9-glow-near')
       for (const [dx, dy] of points) {
         await page.mouse.move(box.x + (from[0] ?? 0) + dx, box.y + (from[1] ?? 0) + dy)
@@ -550,7 +550,7 @@ try {
     assert(found, 'Pointing at the animal chooses it')
     await picture('9-glow-pointed')
     await page.mouse.move(box.x + 5, box.y + box.height - 5)
-    await prompt.getByText('Go into Belfast').waitFor()
+    await prompt.getByText('Go into Cardiff').waitFor()
   })
 
   await step('sells it at the picture desk', async () => {
@@ -623,7 +623,7 @@ try {
   })
 
   await step('buys an outfit and wears it, then earns some more clothes', async () => {
-    await goIn('GB-ENG-T1', 'clothes', (save) => (save.coins = 1000))
+    await goIn('GB-ENG-T1', 'clothes', (save) => (save.coins += 1000))
     await sheet.locator('li', { hasText: 'Midwinter' }).getByRole('button').click()
     await sheet.getByRole('button', { name: 'Buy Midwinter for' }).click()
     await sheet.getByRole('button', { name: 'Wear it' }).click()
@@ -1732,7 +1732,7 @@ try {
   })
 
   await step('gets new base data while it loads, and plays without a connection', async () => {
-    const release = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const release = await (await fetch(`${GAME}/api/base?format=3`)).json()
     const world = JSON.parse(
       await (await fetch(`${GAME}/api/base/${release.files.world.hash}`)).text(),
     )

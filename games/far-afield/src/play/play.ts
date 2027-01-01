@@ -12,7 +12,16 @@ import {
   type Where,
 } from './nature.ts'
 import type { Proof } from './proof.ts'
-import { advance, follow, type Happened, leadsFor, lureOf, opening } from './quests.ts'
+import {
+  advance,
+  canFinish,
+  follow,
+  type Happened,
+  leadsFor,
+  lureOf,
+  opening,
+  type Quest,
+} from './quests.ts'
 import { Refusal } from './refusal.ts'
 import {
   againOf,
@@ -81,6 +90,8 @@ export function createPlay(data: GameData) {
   }
   const clothesOf = (save: Save) => piecesOf(save, guide.kit)
 
+  /** Quests that can still be finished. Working it out grows their maps, so it's done once */
+  const sound = new Set<string>()
   const asking = (save: Save, player: string) => ({ guide, save, player, kindsOn })
   const happened = ({ save, player, now }: Turn, what: Happened = {}) =>
     advance(asking(save, player), what, now)
@@ -571,6 +582,13 @@ export function createPlay(data: GameData) {
       for (const each of world.achievements) giveGift(save, each)
       save.looks = looksFrom(save.looks, clothesOf(save))
       const { quest } = save
+      // Nobody's sent after something that's moved away. What's paid for stays paid for
+      const isSound = (each: Quest) => {
+        if (!sound.has(each.id) && canFinish(asking(save, player), each)) sound.add(each.id)
+        return sound.has(each.id)
+      }
+      if (quest.now && !isSound(quest.now)) quest.now = undefined
+      if (!quest.offers.every(isSound)) quest.offers = []
       if (!quest.now && !quest.offers.length) {
         // Someone from before there were quests, who may know their way about already
         if (Object.keys(save.best).length) quest.offers = leadsFor(asking(save, player))
