@@ -285,12 +285,12 @@ async function run() {
       setTimeout(() => line.remove(), kind ? 7500 : 4600)
       say(text)
     }
-    const announce = ({ kind, id, pay }: News) => {
+    const announce = ({ kind, id, pay, gift }: News) => {
       const job = world.jobs.find((each) => each.id === id)
       const achievement = world.achievements.find((each) => each.id === id)
       const words = {
         job: `Job done: ${job?.text}. ${coins(pay)}`,
-        achievement: `Achievement: ${achievement?.name}`,
+        achievement: `Achievement: ${achievement?.name}${gift ? `. New in your clothes: ${guide.kit.get(gift)?.name}` : ''}`,
         quest: `Quest finished: ${id}. ${coins(pay)}`,
         step: `Next: ${id}`,
         tenth: `${id} species photographed. ${coins(pay)}`,

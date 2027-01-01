@@ -284,7 +284,7 @@ try {
   await step('starts with a title, and signs in with Life', async () => {
     // Hold one file back to see the bar part full, then lose it, and try again
     let lost = false
-    const { files } = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const { files } = await (await fetch(`${GAME}/api/base?format=3`)).json()
     await page.route(`**/api/base/${files['place-KE'].hash}`, async (route) => {
       if (lost) return route.continue()
       lost = true
@@ -322,14 +322,14 @@ try {
     await tab('Hair')
     await sheet.getByRole('radio', { name: 'Curly' }).check({ force: true })
     await picture('2-hair')
-    await tab('Top')
-    await sheet.getByRole('radio', { name: 'Purple' }).first().check({ force: true })
     await tab('Face')
     await sheet.getByRole('checkbox', { name: 'Beard', exact: true }).check({ force: true })
     await sheet.getByRole('checkbox', { name: 'Freckles' }).check({ force: true })
     // An outfit changes their clothes and nothing else
     await tab('Outfit')
-    await press('Midwinter')
+    assert.equal(await sheet.locator('.outfits button').count(), 4)
+    await press('Birder')
+    await picture('2-outfits')
     await page.setViewportSize({ width: 390, height: 780 })
     await page.waitForTimeout(400)
     await picture('2-character-phone')
@@ -346,7 +346,7 @@ try {
     await page.setViewportSize({ width: 1200, height: 860 })
     const { looks } = await saved()
     assert.equal(looks.hair, 'curly')
-    assert.equal(looks.hat, 'woolly-hat')
+    assert.equal(looks.hat, 'flat-cap')
     assert.equal(looks.face?.split(' ').length, 2, 'Freckles and a beard go together')
     await page.waitForTimeout(500)
     await picture('4-town')
@@ -361,6 +361,7 @@ try {
       'harbour',
       'passport',
       'outdoor',
+      'clothes',
       'picture',
     ]) {
       await goIn('GB-ENG-T1', id)
@@ -371,7 +372,7 @@ try {
     }
     // The till's always in reach on a phone, and nothing's wider than the screen
     await page.setViewportSize({ width: 390, height: 780 })
-    for (const id of ['outdoor', 'station', 'passport', 'harbour']) {
+    for (const id of ['outdoor', 'clothes', 'station', 'passport', 'harbour']) {
       await goIn('GB-ENG-T1', id)
       const [room, across] = await sheet
         .locator('.floor')
@@ -380,14 +381,18 @@ try {
       if (id !== 'harbour') {
         const till = await sheet.locator('.till button').last().boundingBox()
         assert(till && till.y + till.height <= 780, `The till's off the screen in ${id}`)
+        await picture(`5-${id}-phone`)
       }
       await tap('Escape')
     }
     await goIn('GB-ENG-T1', 'home')
     await page.waitForTimeout(400)
     await picture('5-home-phone')
-    const done = await sheet.getByRole('button', { name: 'Done' }).boundingBox()
-    assert(done && done.y + done.height <= 780, 'Done is off the screen at home')
+    // There's no going back to how they look, only to what they wear
+    assert.equal(await sheet.getByRole('tab').count(), 0)
+    await sheet.getByRole('button', { name: 'Change your clothes' }).click()
+    await sheet.locator('.bag').getByRole('button', { name: 'Green top' }).waitFor()
+    await picture('5-kit-clothes-phone')
     await tap('Escape')
     await page.setViewportSize({ width: 1200, height: 860 })
     // Walking up to a door and stopping doesn't go in, and tapping the building does
@@ -608,17 +613,43 @@ try {
     const bag = sheet.locator('.bag')
     await drag(bag.getByRole('button', { name: 'Binoculars' }), sheet.locator('[data-slot="6"]'))
     assert.equal((await saved()).slots[6], 'binoculars')
+    await sheet.getByRole('button', { name: 'Clothes' }).click()
     await drag(bag.getByRole('button', { name: 'Quiet boots' }), sheet.locator('[data-part=feet]'))
     assert.equal((await saved()).looks.feet, 'quiet-boots')
     // The same without dragging
-    await sheet.getByRole('button', { name: 'Clothes' }).click()
-    await bag.getByRole('button', { name: 'Waistcoat' }).click()
+    await bag.getByRole('button', { name: 'Brown waistcoat' }).click()
+    await sheet.getByRole('button', { name: 'Take it off' }).click()
+    await page.waitForTimeout(300)
+    assert.equal((await saved()).looks.coat, 'none')
     await sheet.getByRole('button', { name: 'Wear it' }).click()
     await page.waitForTimeout(300)
     assert.equal((await saved()).looks.coat, 'waistcoat')
     await picture('11-kit')
     await tap('i')
     await sheet.waitFor({ state: 'hidden' })
+  })
+
+  await step('buys an outfit and wears it, then earns some more clothes', async () => {
+    await goIn('GB-ENG-T1', 'clothes', (save) => (save.coins += 1000))
+    await sheet.locator('li', { hasText: 'Midwinter' }).getByRole('button').click()
+    await sheet.getByRole('button', { name: 'Buy Midwinter for' }).click()
+    await sheet.getByRole('button', { name: 'Wear it' }).click()
+    await sheet.getByText('You’re wearing it').waitFor()
+    await picture('11-outfit')
+    await sheet.getByRole('button', { name: 'Coats' }).click()
+    await sheet.getByRole('button', { name: /^Red jacket/ }).click()
+    await page.waitForTimeout(400)
+    await picture('11-coats')
+    await sheet.getByRole('button', { name: 'Buy Red jacket for' }).click()
+    await sheet.locator('.till').getByText('Yours').waitFor()
+    const { looks } = await saved()
+    assert.equal(looks.hat, 'woolly-hat')
+    assert.equal(looks.hair, 'curly')
+    await goIn('GB-ENG-T1', 'home', (save) => (save.earned = 20_000))
+    await sheet.getByRole('button', { name: 'Until dusk' }).click()
+    await game.locator('#messages').getByText('New in your clothes: Gold jacket').waitFor()
+    await page.waitForTimeout(300)
+    await picture('11-gift')
   })
 
   await step('spots a bird through binoculars, then photographs it', async () => {
@@ -1821,7 +1852,7 @@ try {
   })
 
   await step('gets new base data while it loads, and plays without a connection', async () => {
-    const release = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const release = await (await fetch(`${GAME}/api/base?format=3`)).json()
     const world = JSON.parse(
       await (await fetch(`${GAME}/api/base/${release.files.world.hash}`)).text(),
     )

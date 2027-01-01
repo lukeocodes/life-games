@@ -117,7 +117,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Every shop has its own look.** They're in `src/client/stores`, one file each, and share the pieces in `pieces.ts`. Nothing in them is a picture file: `views.ts` draws the fronts, the goods and the animals with the game's own drawings, and `route-map.ts` zooms the world map to fit a journey. `seeds/base/views.csv` says what's in the picture of each town and sea, so a new one needs a line there.
 
-**Choices are shown, not named.** `src/client/maker.ts` is where someone chooses how they look, both at the start and at home. Every choice is drawn on them as they are now, and the view moves in on whichever part they're changing. To add a choice, add it to `CHOICES` in `src/art/person.ts` and draw it. A new part also needs a tab in `TABS` and a place to look in `CROPS`.
+**Choices are shown, not named.** `src/client/maker.ts` is where someone chooses how they look, once, when they start. Every choice is drawn on them as they are now, and the view moves in on whichever part they're changing. To add a choice, add it to `CHOICES` in `src/art/person.ts` and draw it. A new part also needs a tab in `TABS` and a place to look in `CROPS`.
+
+**Clothes are things to own.** After the start people can change only their clothes, and only into ones they have. Each is a line of kind `wear` in `seeds/base/kit.csv`, and its last column says what it looks like, such as `hat=cap hatColour=red`. One with several pieces is an outfit, and each piece can be worn with anything else. Its shop is `clothes`, `outdoor`, or `start` for the outfits to choose from at the beginning. With no shop it can't be bought, so name it in the `gift` column of `achievements.csv`. `src/play/clothes.ts` has the rules. Clothes that do something only do it while they're worn. Games from before this keep what they had on. A new hat, coat or anything else to draw also needs a picture in `WEAR` in `src/art/things.ts`.
 
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 

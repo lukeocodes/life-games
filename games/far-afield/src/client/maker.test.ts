@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest'
+import { looksFrom, piecesIn, startersIn } from '../play/clothes.ts'
 import { guideTo, landAt, type Where, whereIs } from '../play/data.ts'
-import { looksFrom } from '../play/play.ts'
 import { gameData, readSeeds } from '../seeds/read.ts'
 import { clearing, MAP } from './backdrop.ts'
 import { surprise } from './maker.ts'
 
 describe('making a character', () => {
   it('only surprises people with what anyone can have', () => {
+    const starters = startersIn(gameData(readSeeds()).world.kit)
+    expect(starters).toHaveLength(4)
+    const pieces = starters.flatMap(({ wear }) => piecesIn(wear))
+    const glasses = piecesIn({ glasses: 'glasses' })
     for (let i = 0; i < 200; i++) {
-      const looks = surprise()
-      const kept = looksFrom(looks, [])
+      const looks = surprise(starters)
+      const kept = looksFrom(looks, [...pieces, ...glasses])
       for (const [part, id] of Object.entries(looks))
         expect(kept[part]?.split(' ').sort()).toEqual(id.split(' ').sort())
     }

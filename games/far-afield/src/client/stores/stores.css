@@ -21,6 +21,13 @@
   --floor: #efe6cb;
 }
 
+.sheet[data-store="clothes"] {
+  --wall: #7d5aa3;
+  --sign: #4a3263;
+  --sign-ink: #fbf3e0;
+  --floor: #f1e6ee;
+}
+
 .sheet[data-store="picture"] {
   --wall: #a94a33;
   --sign: #6f2520;
@@ -59,6 +66,10 @@
 }
 
 @media (prefers-color-scheme: dark) {
+  .sheet[data-store="clothes"] {
+    --floor: #2b2231;
+  }
+
   .sheet[data-store="outdoor"] {
     --floor: #232a1c;
   }
@@ -433,6 +444,7 @@ canvas.art {
 }
 
 /* The outdoor shop */
+[data-store="clothes"] .floor,
 [data-store="outdoor"] .floor {
   display: grid;
   gap: 1rem;
@@ -1221,6 +1233,7 @@ footer.till .soft {
   }
 
   [data-store="outdoor"] .room,
+  [data-store="clothes"] .room,
   [data-store="passport"] .room {
     display: grid;
     grid-template-rows: minmax(0, 1fr);
@@ -1240,16 +1253,19 @@ footer.till .soft {
     margin-top: auto;
   }
 
+  [data-store="clothes"] .till,
   [data-store="outdoor"] .till {
     padding-top: 0;
   }
 
+  [data-store="clothes"] .till > .shown-off,
   [data-store="outdoor"] .till > .shown-off {
     flex: none;
     height: 15rem;
     margin: 0 -1.4rem;
   }
 
+  [data-store="clothes"] .till .words,
   [data-store="outdoor"] .till .words {
     display: grid;
     gap: 0.8rem;
@@ -1282,16 +1298,19 @@ footer.till .soft {
     display: none;
   }
 
+  [data-store="clothes"] .till,
   [data-store="outdoor"] .till {
     grid-template-columns: 4.5rem minmax(0, 1fr);
     align-items: center;
   }
 
+  [data-store="clothes"] .till .shown-off,
   [data-store="outdoor"] .till .shown-off {
     height: 4.5rem;
     border-radius: 0.6rem;
   }
 
+  [data-store="clothes"] .till .pay,
   [data-store="outdoor"] .till .pay {
     grid-column: 1 / -1;
   }

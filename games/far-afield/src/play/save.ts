@@ -1,5 +1,6 @@
-import type { AchievementSeed, AnimalSeed, JobSeed } from '../seeds/types.ts'
+import type { AchievementSeed, AnimalSeed, JobSeed, KitSeed } from '../seeds/types.ts'
 import { at, hashOf } from '../world/random.ts'
+import { clothesBefore, countClothes } from './clothes.ts'
 import type { When } from './meet.ts'
 import type { Quest } from './quests.ts'
 import type { Seen } from './score.ts'
@@ -68,7 +69,10 @@ export type Save = {
   score: number
   /** Hours they've waited, on top of the clock everyone shares */
   waited: number
+  /** Everything they own, clothes too */
   kit: string[]
+  /** What they had on before clothes were things to own. It's empty for anyone who started since */
+  clothes: Looks
   camera: string
   lens: string
   /** Photos left on the roll in the film camera, and rolls not used yet */
@@ -146,7 +150,8 @@ export function newSave(looks: Looks, town: string, now: number): Save {
     earned: 0,
     score: 0,
     waited: 0,
-    kit: ['first-camera'],
+    kit: ['first-camera', 'glasses'],
+    clothes: {},
     camera: 'first-camera',
     lens: '',
     film: { left: 0, rolls: 0, shots: [] },
@@ -180,6 +185,12 @@ export function migrate(save: Save): Save {
     // They worked without being worn before, so put them on
     if (save.kit.includes('quiet-boots')) save.looks.feet = 'quiet-boots'
     if (save.kit.includes('camouflage')) save.looks.coat = 'camouflage-jacket'
+  }
+  if (!old.clothes) {
+    save.clothes = clothesBefore(save.looks)
+    save.kit.push('glasses')
+    // Scarves and beads had the same colour as a hat
+    if (save.looks.hatColour) save.looks.scarfColour ??= save.looks.hatColour
   }
   save.off ??= []
   save.taken ??= []
@@ -266,7 +277,7 @@ export function counts({ what, needs }: Rule, facts: Facts): boolean {
 export function progressOf(
   { id, rule }: Pick<AchievementSeed, 'id' | 'rule'>,
   save: Save,
-  animals: Map<string, AnimalSeed>,
+  { animals, kit }: Pick<Rules, 'animals' | 'kit'>,
 ): [number, number] {
   const parsed = ruleFrom(rule)
   const { what, of, needs, times } = parsed
@@ -290,6 +301,7 @@ export function progressOf(
       new Set(save.maps.filter((map) => map.startsWith('GB-')).map((map) => map.slice(0, 6))).size,
     stamps: () => Number(save.stamps.includes(needs.of ?? '')),
     earned: () => save.earned,
+    clothes: () => countClothes(save, kit),
   }[what]
   return [Math.min(times, n?.() ?? save.counts[what as keyof Save['counts']] ?? 0), times]
 }
@@ -299,12 +311,15 @@ export type News = {
   kind: 'job' | 'achievement' | 'quest' | 'step' | 'tenth'
   id: string
   pay: number
+  /** Clothes that came with it */
+  gift?: string
 }
 
 export type Rules = {
   jobs: JobSeed[]
   achievements: AchievementSeed[]
   animals: Map<string, AnimalSeed>
+  kit: Map<string, KitSeed>
 }
 
 export function pay(save: Save, coins: number) {
@@ -415,13 +430,21 @@ export function award(save: Save, rules: Rules, now: number): News[] {
   const news: News[] = []
   for (const each of rules.achievements) {
     if (save.done[each.id]) continue
-    const [n, times] = progressOf(each, save, rules.animals)
+    const [n, times] = progressOf(each, save, rules)
     if (n < times) continue
     save.done[each.id] = now
     delete save.tally[each.id]
-    news.push({ kind: 'achievement', id: each.id, pay: 0 })
+    const gift = giveGift(save, each)
+    news.push({ kind: 'achievement', id: each.id, pay: 0, ...(gift ? { gift } : {}) })
   }
   return news
+}
+
+/** Give them the clothes that come with an achievement, if there are any they haven't got. */
+export function giveGift(save: Save, { id, gift }: AchievementSeed): string | undefined {
+  if (!gift || !save.done[id] || save.kit.includes(gift)) return
+  save.kit.push(gift)
+  return gift
 }
 
 /** A species someone has already caught on camera earns this share of its points. */
