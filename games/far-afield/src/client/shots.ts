@@ -84,7 +84,8 @@ export class Shots {
     return { ...nothing, photo: { ...photo, n: after.me.counts.photos }, isNew: [], again }
   }
 
-  private async send() {
+  /** Send any that are waiting now, rather than with the next thing. */
+  async send() {
     clearTimeout(this.timer)
     this.timer = 0
     if (!this.waiting.length) return

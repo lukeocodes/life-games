@@ -557,6 +557,44 @@ aside > * {
   color: var(--brass);
 }
 
+/* As tall as the button that takes its place, so nothing moves */
+#loading {
+  display: grid;
+  align-content: center;
+  gap: 0.45rem;
+  width: min(20rem, 80vw);
+  min-height: 3.3rem;
+}
+
+#loading .track {
+  height: 0.9rem;
+  overflow: hidden;
+  border: 2px solid var(--thread);
+  border-radius: 1rem;
+  background: var(--canvas-low);
+}
+
+/* Nothing can measure the page's own code arriving, so it fills slowly until that's here */
+#loading .fill {
+  height: 100%;
+  background: var(--brass);
+  scale: 0.03 1;
+  transform-origin: left;
+  transition: scale 0.25s ease-out;
+  animation: arriving 5s ease-out forwards;
+}
+
+@keyframes arriving {
+  to {
+    scale: 0.4 1;
+  }
+}
+
+#loading p {
+  color: var(--thread-soft);
+  font-variant-numeric: tabular-nums;
+}
+
 #title button {
   min-width: 12rem;
   min-height: 3.3rem;

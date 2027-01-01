@@ -80,6 +80,19 @@ export function wake() {
     else level()
   })
 }
+
+/** Wake at the first press of anything, for when they're playing without having pressed Play. */
+export function wakeWhenPressed() {
+  const presses = ['pointerup', 'keydown'] as const
+  const press = () => {
+    wake()
+    // Not every key counts as a press, so keep trying until the browser lets it play
+    if (audio?.state === 'running')
+      for (const each of presses) window.removeEventListener(each, press, true)
+  }
+  for (const each of presses) window.addEventListener(each, press, true)
+}
+
 const level = () => {
   if (!audio) return
   for (const [each, percent] of [
