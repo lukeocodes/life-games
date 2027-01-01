@@ -45,6 +45,7 @@ export default defineConfig(({ command, mode }) => {
     server: { port: 5182, strictPort: true },
     plugins: [
       netlifyHeaders(lifeOrigin),
+      siteAddress(),
       seedFiles(),
       seedData(),
       keptFiles(),
@@ -76,6 +77,15 @@ export default defineConfig(({ command, mode }) => {
     ],
   }
 })
+
+/** Link previews need the page's whole address. Netlify says what it is when it builds. */
+function siteAddress(): Plugin {
+  const site = process.env.URL ?? 'http://localhost:5182'
+  return {
+    name: 'site-address',
+    transformIndexHtml: (html) => html.replaceAll('%SITE%', site),
+  }
+}
 
 /** Netlify reads a page's headers from a file called `_headers` beside it. */
 function netlifyHeaders(lifeOrigin: string): Plugin {

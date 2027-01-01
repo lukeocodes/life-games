@@ -6,7 +6,20 @@
     <meta name="theme-color" content="#22352c" />
     <meta name="color-scheme" content="light dark" />
     <title>Far Afield</title>
-    <link rel="icon" href="/icon.svg" />
+    <meta name="description" content="Find real animals in the wild, and photograph them." />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Far Afield" />
+    <meta property="og:description" content="Find real animals in the wild, and photograph them." />
+    <!-- Whoever reads these needs a whole address, so the build puts in the one it's made for -->
+    <meta property="og:url" content="%SITE%/" />
+    <meta property="og:image" content="%SITE%/link-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Someone photographing a giraffe at dawn, with a fox behind them that they haven’t noticed" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- Opened from an iPhone's Home Screen, it has the whole screen. iOS reads these when it's added -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -30,7 +43,7 @@
           <div id="messages"></div>
           <div id="title">
             <canvas id="poster" width="880" height="500" aria-hidden="true"></canvas>
-            <h2>Far Afield</h2>
+            <h2><img src="/name.svg" alt="Far Afield" width="460" height="86" /></h2>
             <p>Find real animals in the wild, and photograph them.</p>
             <div id="loading" role="progressbar" aria-label="Loading Far Afield" aria-valuemin="0" aria-valuemax="100">
               <div class="track"><div class="fill"></div></div>

@@ -9,6 +9,7 @@ import { Refusal } from '../play/refusal.ts'
 import type { News } from '../play/save.ts'
 import { createApi, problemOf } from './api.ts'
 import { createAtlas } from './atlas.ts'
+import { badge } from './badge.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
@@ -253,8 +254,8 @@ async function run() {
 
     const messages = find('#messages')
     const log = new Log()
-    const tell = (text: string, kind = '', act?: () => void) => {
-      const line = el('p', { className: kind }, act ? button(text, act, 'words') : text)
+    const tell = (text: string, kind = '', act?: () => void, picture?: Node) => {
+      const line = el('p', { className: kind }, picture, act ? button(text, act, 'words') : text)
       messages.append(line)
       for (const old of [...messages.querySelectorAll(':scope > p')].slice(0, -4)) old.remove()
       setTimeout(() => line.remove(), kind ? 7500 : 4600)
@@ -271,7 +272,7 @@ async function run() {
         tenth: `${id} species photographed. ${coins(pay)}`,
       }[kind]
       const act = achievement && kind === 'achievement' ? () => game?.showAward(id) : undefined
-      tell(words, 'good', act)
+      tell(words, 'good', act, act && badge(id, true))
       log.add(words, 'good', act)
       if (kind !== 'step') sound('good')
     }

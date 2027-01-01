@@ -89,4 +89,4 @@ Before merging anything in Far Afield, run `pnpm --filter @life-games/far-afield
 
 ## Licence
 
-The code is [MIT](LICENSE). Pictures from the [graphics maker](graphics-maker) are [CC0](graphics-maker/LICENSE), so use them for anything. A credit would be lovely, but you don't have to. The [`art`](art) folder isn't: Life's logo, Dot and everything drawn from them are [all rights reserved](art/LICENSE). Use your own art in your own game.
+The code is [MIT](LICENSE). Pictures from the [graphics maker](graphics-maker) are [CC0](graphics-maker/LICENSE), so use them for anything. A credit would be lovely, but you don't have to. The [`art`](art) folder isn't: Life's logo, Dot and everything drawn from them are [all rights reserved](art/LICENSE). So are [Far Afield's icon and drawn name](games/far-afield/public/LICENSE). Use your own art in your own game.
