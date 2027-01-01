@@ -1,7 +1,7 @@
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { guestKey, moveTo } from './providers/direct.ts'
+import { moveTo } from './providers/direct.ts'
 import type { Sheet } from './sheet.ts'
 
 const text = (words: string, className = '') => el('p', { textContent: words, className })
@@ -17,9 +17,6 @@ export function sinceThen(at: number, now: number): string {
 
 /** Copies of their game: when the last one went, sending one now, and getting one back */
 export function createBackups({ provider, api, home, now }: Context, sheet: Sheet) {
-  /** With no account, so the key to their game is theirs to look after */
-  const alone = provider.id === 'direct'
-
   async function openBackups(back?: () => void) {
     const state = text('')
     state.setAttribute('role', 'status')
@@ -33,7 +30,7 @@ export function createBackups({ provider, api, home, now }: Context, sheet: Shee
         ),
         state,
         el('div', { className: 'links' }, send),
-        ...(alone ? saveKey() : elsewhere()),
+        ...(provider.games ? saveKey(provider.games.key) : elsewhere()),
         restoring,
       ],
       { back, icon: 'backup' },
@@ -102,16 +99,16 @@ export function createBackups({ provider, api, home, now }: Context, sheet: Shee
   const elsewhere = () => [
     heading('Playing on another device'),
     text(
-      'Open the game there and sign in the same way. Your game comes with you. Back up here first, so it has everything.',
+      'Open the game there and sign in the same way. All your games come with you. Back up here first, so this one has everything.',
     ),
   ]
 
   /** Someone playing on their own takes their game to another browser with this. */
-  function saveKey(): HTMLElement[] {
+  function saveKey(keyTo: () => string): HTMLElement[] {
     const note = text('', 'soft')
     note.setAttribute('role', 'status')
     const copy = button('Copy my save key', async () => {
-      const key = guestKey.get() ?? ''
+      const key = keyTo()
       try {
         await navigator.clipboard.writeText(key)
         note.textContent = 'Copied. Anyone with it can get your game, so keep it to yourself.'
@@ -143,12 +140,14 @@ export function createBackups({ provider, api, home, now }: Context, sheet: Shee
     return [
       heading('Your save key'),
       text(
-        'It gets your game back on another device, or here if you clear this browser’s data. Copy it somewhere safe, as nobody can look it up for you.',
+        'It gets this game back on another device, or here if you clear this browser’s data. Each of your games has its own. Copy it somewhere safe, as nobody can look it up for you.',
       ),
       el('div', { className: 'links' }, copy),
       note,
       heading('Play a game from another device'),
-      text('It takes this one’s place here. Copy this game’s save key first if you want it again.'),
+      text(
+        'It joins your games here, and this one stays too. Pick between them before you press Play.',
+      ),
       form,
     ]
   }

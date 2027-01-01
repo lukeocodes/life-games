@@ -11,6 +11,8 @@ export type Who = {
 }
 
 const KEY = 'far-afield-profile'
+/** What this page's game goes by, once it's known. Another tab can have another game open */
+let mine: { name: string; changed?: ((name: string) => void) | undefined } | undefined
 
 /**
  * The profile of someone playing on their own. It's for the page to greet them with and for the
@@ -18,6 +20,7 @@ const KEY = 'far-afield-profile'
  */
 export const profile = {
   get name(): string {
+    if (mine) return mine.name
     try {
       const { name } = JSON.parse(keep.get(KEY) ?? '{}')
       return typeof name === 'string' ? nameFrom(name) : ''
@@ -26,9 +29,22 @@ export const profile = {
     }
   },
   set name(name: string) {
+    if (mine) mine.name = name
+    keep.set(KEY, JSON.stringify({ name }))
+    mine?.changed?.(name)
+  },
+  /** Greet them with this next time, without changing what this page's game goes by. */
+  next(name: string) {
     keep.set(KEY, JSON.stringify({ name }))
   },
-  forget: () => keep.remove(KEY),
+  /** Go by this from now on, and say if it changes. */
+  use(name: string, changed?: (name: string) => void) {
+    mine = { name, changed }
+  },
+  forget() {
+    mine = undefined
+    keep.remove(KEY)
+  },
 }
 
 /** Use the name that came with them, or else the one they gave this browser. */

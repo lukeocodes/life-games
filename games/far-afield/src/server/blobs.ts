@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs'
 import type { Photo, Save } from '../play/save.ts'
-import { rank, type Standing, type Store } from './store.ts'
+import { type Listed, listed, rank, type Standing, type Store } from './store.ts'
 
 /**
  * Saves in Netlify Blobs, which come with every plan. Each player has one save, and it's only
@@ -25,11 +25,23 @@ export function createBlobStore(): Store {
       if (!found.etag) throw new Error('Netlify gave a save without an etag')
       return { save: found.data as Save, version: found.etag }
     },
+    async games(players) {
+      const found = await Promise.all(
+        players.map(async (player): Promise<Listed[]> => {
+          const kept = await blobs().getWithMetadata(saveOf(player), { type: 'json' })
+          if (!kept?.etag) return []
+          const { device = '', at = 0 } = kept.metadata
+          const glance = { version: kept.etag, device: String(device) }
+          return [listed(player, glance, Number(at), kept.data as Save)]
+        }),
+      )
+      return found.flat()
+    },
     async keep(player, save, version, device = '') {
       const only = version === undefined ? { onlyIfNew: true } : { onlyIfMatch: version }
       const { modified, etag } = await blobs().setJSON(saveOf(player), save, {
         ...only,
-        metadata: { device },
+        metadata: { device, at: Date.now() },
       })
       return modified ? etag : undefined
     },
@@ -48,6 +60,14 @@ export function createBlobStore(): Store {
     },
     async setStanding(player, standing) {
       await blobs().setJSON(standingOf(player), standing)
+    },
+    async rename(players, name) {
+      await Promise.all(
+        players.map(async (player) => {
+          const standing = await this.standing(player)
+          if (standing) await this.setStanding(player, { ...standing, name })
+        }),
+      )
     },
     /** Blobs can't be sorted, so without a database people only see their own score */
     async ranking(most, player) {

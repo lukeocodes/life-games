@@ -10,7 +10,12 @@ import { moveTo } from './providers/direct.ts'
 import type { Sheet } from './sheet.ts'
 
 /** The first few minutes: what the game is, who they are, and where they start. */
-export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted> {
+export function begin(
+  context: Omit<Context, 'me'>,
+  sheet: Sheet,
+  /** They have other games, so they might change their mind about a new one */
+  hasOthers: boolean,
+): Promise<Acted> {
   const { api, home, guide, who } = context
   const looks: Looks = {}
   return new Promise((resolve) => {
@@ -34,6 +39,8 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
         who.own
           ? button('Make your profile', naming, 'main')
           : button('Make your character', character, 'main'),
+        // Nothing's been kept yet, so the title comes back with the games they had
+        hasOthers && button('Back to your games', () => location.reload()),
       ])
     }
 

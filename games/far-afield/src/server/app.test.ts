@@ -7,7 +7,7 @@ import { createSealer } from '@life-games/life/seal'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { dataOf, type Files, openBase } from '../base.ts'
 import { createApi } from '../client/api.ts'
-import { type Arrival, createHome } from '../client/home.ts'
+import { type Arrival, createHome, type Which } from '../client/home.ts'
 import { latestBase } from '../device/base.ts'
 import { type Disk, memoryDisk } from '../device/disk.ts'
 import { idOf, makeKey } from '../play/key.ts'
@@ -91,7 +91,13 @@ async function codeFor() {
 }
 
 /** Someone playing on a device, with the page's own code and the real server. */
-async function playingOn(disk: Disk, key: string, online = { is: true }, id = 'direct') {
+async function playingOn(
+  disk: Disk,
+  key: string,
+  online = { is: true },
+  id = 'direct',
+  which?: Which,
+) {
   const ask: typeof fetch = (url, init) =>
     online.is ? send(url, init) : Promise.reject(new TypeError('Offline'))
   const provider = {
@@ -104,8 +110,8 @@ async function playingOn(disk: Disk, key: string, online = { is: true }, id = 'd
   const base = await latestBase(disk, { start: () => {}, came: () => {} }, ask)
   const clash = vi.fn()
   const home = await createHome({ provider, api, disk, base, onClash: clash })
-  const arrival = await home.arrive()
-  return { home, api, arrival, online, clash, disk, id: arrival.player.id }
+  const arrival = await home.arrive(which)
+  return { home, api, arrival, online, clash, disk, id: home.id() }
 }
 type Playing = Awaited<ReturnType<typeof playingOn>>
 
@@ -509,14 +515,109 @@ describe('the leaderboard', () => {
   })
 })
 
-describe('in Postgres', () => {
-  const schema = readFileSync(`${import.meta.dirname}/../../schema.sql`, 'utf8')
-  const on = (db: PGlite): Query =>
-    makingTables(
-      async (text, values) => (await db.query<Record<string, unknown>>(text, values)).rows,
-      schema,
-    )
+const schema = readFileSync(`${import.meta.dirname}/../../schema.sql`, 'utf8')
+const on = (db: PGlite): Query =>
+  makingTables(
+    async (text, values) => (await db.query<Record<string, unknown>>(text, values)).rows,
+    schema,
+  )
 
+describe('several games for one person', () => {
+  const onLife = (disk: Disk, which?: Which) => playingOn(disk, '', undefined, 'life', which)
+  const ids = async (home: Playing['home']) => (await home.games()).map(({ id }) => id)
+
+  it('are kept apart, here and in the cloud, and the last one opens first', async () => {
+    const disk = memoryDisk()
+    const one = await onLife(disk)
+    await one.home.begin({ town: 'GB-ENG-T1', looks: {} })
+    await one.home.act('go', { by: 'walk', to: 'GB-ENG-07' })
+    later(60_000)
+    await shoot(one, 'GB-ENG-07')
+    await one.home.backUp()
+    const first = (await one.home.act('signs')).me
+
+    const two = await onLife(disk, 'new')
+    expect(two.arrival.me).toBeUndefined()
+    // Nothing's kept until it begins, so the first is still the one to open
+    expect((await onLife(disk)).id).toBe(one.id)
+    later(60_000)
+    await two.home.begin({ town: 'GB-ENG-T1', looks: {} })
+    await two.home.backUp()
+    expect(two.id).toBe(`${one.id}~2`)
+    expect((await onLife(disk)).id).toBe(two.id)
+    expect(await ids(two.home)).toEqual([two.id, one.id])
+    expect(meOf((await onLife(disk, { id: one.id })).arrival)).toEqual(first)
+
+    // A device that's never seen them has both to pick from
+    const other = memoryDisk()
+    const there = await onLife(other, { id: one.id })
+    expect(meOf(there.arrival).best).toEqual(first.best)
+    expect((await there.home.photos()).photos.length).toBeGreaterThan(0)
+    expect(await there.home.games()).toMatchObject([
+      { name: 'Game 2', about: { animals: 0 } },
+      { name: 'Game 1', about: { animals: Object.keys(first.best).length, coins: first.coins } },
+    ])
+    await two.home.remove()
+    expect(await store.load(two.id)).toBeUndefined()
+    expect(await store.load(one.id)).toBeTruthy()
+    // The number that's free again is the next one's
+    expect((await onLife(disk, 'new')).id).toBe(two.id)
+  })
+
+  it('stop at as many as there’s room for', async () => {
+    const disk = memoryDisk()
+    for (let i = 0; i < 6; i++) {
+      const { home } = await onLife(disk, 'new')
+      await home.begin({ town: 'GB-ENG-T1', looks: {} })
+    }
+    await expect(onLife(disk, 'new')).rejects.toThrow('too_many_games')
+    const { session } = await post('session', { provider: 'life', ...(await codeFor()) })
+    for (const game of [0, 7, 1.5, '2', null, '~'])
+      expect((await post('restore', { game }, session)).status).toBe(400)
+  })
+
+  const ranks = async () => {
+    const disk = memoryDisk()
+    const one = await onLife(disk)
+    await one.home.begin({ town: 'GB-ENG-T1', looks: {} })
+    await one.home.act('go', { by: 'walk', to: 'GB-ENG-07' })
+    later(60_000)
+    await shoot(one, 'GB-ENG-07')
+    await one.home.backUp()
+    await one.api.call('board', { game: 1, name: 'Foxy' })
+    const { score } = (await one.home.act('signs')).me
+    const two = await onLife(disk, 'new')
+    await two.home.begin({ town: 'GB-ENG-T1', looks: {} })
+    await two.home.backUp()
+    const line = { name: 'Foxy', platform: 'life', rank: 1, score, isYou: true }
+    const board = await two.api.call<Answer>('board', { game: 2 })
+    // One line for them, by one name, and Life never hears about the lower score
+    expect(board).toMatchObject({ name: 'Foxy', score: 0 })
+    expect(board.top).toEqual([line])
+    expect(board.scoreId).toBeUndefined()
+    await two.home.act('go', { by: 'walk', to: 'GB-ENG-07' })
+    later(60_000)
+    await shoot(two, 'GB-ENG-07')
+    await two.home.backUp()
+    await two.api.call('board', { game: 2, name: 'Vixen' })
+    const { top } = await one.api.call<Answer>('board', { game: 1 })
+    expect(top).toEqual([{ ...line, name: 'Vixen', score: expect.any(Number) }])
+    expect(top[0].score).toBeGreaterThanOrEqual(score)
+  }
+  it('have one line on the leaderboard between them, and one name', ranks)
+  it('have one line in Postgres too, and none if any of them is hidden', async () => {
+    const db = new PGlite()
+    const query = on(db)
+    store = createPostgresStore(query)
+    app = appWith(store)
+    await ranks()
+    await db.exec(`update scores set hidden = true where player like '%~2'`)
+    expect((await store.ranking(20, 'nobody')).top).toEqual([])
+    await db.close()
+  })
+})
+
+describe('in Postgres', () => {
   it('makes its own tables, plays a whole game, and hands out the base data', async () => {
     const db = new PGlite()
     // As it was before there was anything but saves

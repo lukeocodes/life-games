@@ -1,11 +1,12 @@
 import { createSealer } from '@life-games/life/seal'
 import { FORMAT, type Release } from '../base.ts'
 import { BUILD } from '../build.ts'
+import { NUMBERS, ownerOf, saveIdOf } from '../play/games.ts'
 import { nameFrom } from '../play/name.ts'
 import type { Platform } from '../play/platform.ts'
 import { Refusal } from '../play/refusal.ts'
 import type { Bases } from './bases.ts'
-import { type Backup, type Copy, createCloud, type Who } from './cloud.ts'
+import { type Backup, type CloudGame, createCloud, type Who } from './cloud.ts'
 import { createDirect } from './providers/direct.ts'
 import { createLifeProvider } from './providers/life.ts'
 import type { Person, Provider } from './providers/provider.ts'
@@ -35,13 +36,17 @@ type Session = {
   player: Person
 }
 
-/** `copy` is what the cloud has of their game, if it has one */
+/**
+ * `games` is what the cloud has of theirs. `copy` is the first of them, for pages from before there
+ * could be more than one.
+ */
 export type SignedIn = {
   session: string
   player: Person
   now: number
   build: string
-  copy?: Copy | undefined
+  games: CloudGame[]
+  copy?: CloudGame | undefined
   /** To sign in with next time, if the provider gives one */
   key?: string
 }
@@ -111,11 +116,17 @@ export function createApp(settings: Settings, options: Options) {
    * Everyone picks their own name for the leaderboard. One from a provider, such as Life, never
    * goes on it, because people didn't choose to show it here.
    */
-  const whoIs = ({ player, platform }: Session, name?: unknown): Who => ({
-    id: player.id,
+  const whoIs = ({ player, platform }: Session, game: unknown, name?: unknown): Who => ({
+    id: gameOf(player, game),
     platform,
     name: nameFrom(typeof name === 'string' ? name : ''),
   })
+
+  /** Which of their games this is about. Pages from before there were several don't say. */
+  function gameOf(player: Person, game: unknown = 1) {
+    if (!NUMBERS.some((each) => each === game)) throw new Refusal(400, 'bad_request')
+    return saveIdOf(player.id, Number(game))
+  }
 
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
     'POST /api/session': async (request): Promise<SignedIn> => {
@@ -131,11 +142,13 @@ export function createApp(settings: Settings, options: Options) {
         grant,
         player,
       }
+      const games = await cloud.games(player.id)
       return {
         session: await sealer.seal('session', session, expiresAt),
         ...(key ? { key } : {}),
         player,
-        copy: await cloud.glance(player.id),
+        games,
+        copy: games.find(({ game }) => game === 1),
         now,
         build: BUILD,
       }
@@ -144,8 +157,8 @@ export function createApp(settings: Settings, options: Options) {
     /** Keep a copy of their game, and check their new photos for the leaderboard. */
     'POST /api/backup': async (request) => {
       const session = await sessionOf(request)
-      const { name, base, build, ...body } = await bodyOf(request, LONGEST_BACKUP)
-      const done = await cloud.backUp(whoIs(session, name), body as unknown as Backup)
+      const { name, game, base, build, ...body } = await bodyOf(request, LONGEST_BACKUP)
+      const done = await cloud.backUp(whoIs(session, game, name), body as unknown as Backup)
       const latest = await bases.latest(FORMAT)
       // The page offers to load again if it's behind
       return { ...done, newer: build !== BUILD || base !== latest?.name }
@@ -153,14 +166,15 @@ export function createApp(settings: Settings, options: Options) {
 
     'POST /api/restore': async (request) => {
       const session = await sessionOf(request)
-      const { before } = await bodyOf(request)
-      return cloud.restore(whoIs(session), typeof before === 'number' ? before : undefined)
+      const { before, game } = await bodyOf(request)
+      return cloud.restore(whoIs(session, game), typeof before === 'number' ? before : undefined)
     },
 
     'POST /api/delete': async (request) => {
       const { player } = await sessionOf(request)
-      if ((await bodyOf(request)).sure !== true) throw new Refusal(400, 'bad_request')
-      await cloud.remove(player.id)
+      const { sure, game } = await bodyOf(request)
+      if (sure !== true) throw new Refusal(400, 'bad_request')
+      await cloud.remove(gameOf(player, game))
       return {}
     },
 
@@ -171,17 +185,21 @@ export function createApp(settings: Settings, options: Options) {
     },
 
     /**
-     * Everyone's scores, wherever they play. A provider with a leaderboard of its own gets theirs
+     * Everyone's scores, wherever they play, with one line for each person: their best game. A provider with a leaderboard of its own gets theirs
      * too, and only ever the one that we've checked. Ours has it first, whatever happens there.
      */
     'POST /api/board': async (request): Promise<Board> => {
       const session = await sessionOf(request)
-      const { name } = await bodyOf(request)
-      const who = whoIs(session, name)
+      const { name, game } = await bodyOf(request)
+      const who = whoIs(session, game, name)
       const { name: chosen, score, checked } = await cloud.standingOf(who)
       const { top, you } = await cloud.ranking(who, SHOWN)
-      const line = ({ player, ...rest }: Ranked): Line => ({ ...rest, isYou: player === who.id })
-      const scoreId = score ? await shared(session, score, checked.last) : undefined
+      const line = ({ player, ...rest }: Ranked): Line => ({
+        ...rest,
+        isYou: player === ownerOf(who.id),
+      })
+      const isBest = score >= (you?.score ?? 0)
+      const scoreId = score && isBest ? await shared(session, score, checked.last) : undefined
       return {
         name: chosen,
         score,

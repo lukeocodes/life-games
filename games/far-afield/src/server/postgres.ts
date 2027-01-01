@@ -1,7 +1,7 @@
 import type { Photo, Save } from '../play/save.ts'
 import type { Checked } from './check.ts'
 import { pack, unpack } from './pack.ts'
-import type { Ranked, Standing, Store } from './store.ts'
+import type { Listed, Ranked, Standing, Store } from './store.ts'
 
 /** Runs one statement and gives its rows */
 export type Query = (text: string, values: unknown[]) => Promise<Record<string, unknown>[]>
@@ -136,6 +136,18 @@ export function createPostgresStore(query: Query): PostgresStore {
       else if (last) remember(player, version, last.save)
       return { save: JSON.parse(known.get(player)?.save ?? '') as Save, version }
     },
+    async games(players) {
+      // A device can send anything as a save, so nothing here can fail on an odd one
+      const rows = await query(
+        `select player, version::text, device,
+         (extract(epoch from changed_at) * 1000)::float8 as at, save ->> 'coins' as coins,
+         case when json_typeof(save -> 'best') = 'object'
+           then (select count(*)::integer from json_object_keys(save -> 'best')) else 0 end as animals
+         from saves where player in (select json_array_elements_text($1::json))`,
+        [JSON.stringify(players)],
+      )
+      return rows.map((row) => ({ ...row, coins: Number(row.coins) || 0 }) as Listed)
+    },
     async keep(player, save, version, device = '') {
       const text = JSON.stringify(save)
       const [row] =
@@ -206,11 +218,22 @@ export function createPostgresStore(query: Query): PostgresStore {
         [player, name, platform, score, JSON.stringify(checked satisfies Checked)],
       )
     },
+    async rename(players, name) {
+      await query(
+        `update scores set name = $2
+         where player in (select json_array_elements_text($1::json)) and name <> $2`,
+        [JSON.stringify(players), name],
+      )
+    },
     async ranking(most, player) {
       const rows = (await query(
         `select player, name, platform, score, rank::integer from (
-           select player, name, platform, score, rank() over (order by score desc) from scores
-           where score > 0 and not hidden
+           select player, name, platform, score, rank() over (order by score desc) from (
+             select distinct on (owner) owner as player, name, platform, score,
+             bool_or(hidden) over (partition by owner) as hidden
+             from (select *, split_part(player, '~', 1) as owner from scores) as games
+             order by owner, score desc
+           ) as best where score > 0 and not hidden
          ) as ranked where rank <= $1::integer or player = $2
          order by score desc, name limit $1::integer + 1`,
         [most, player],

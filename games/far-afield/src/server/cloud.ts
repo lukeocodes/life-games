@@ -1,5 +1,6 @@
 import { dataOf, openBase } from '../base.ts'
 import type { Backed } from '../device/saves.ts'
+import { NUMBERS, ownerOf, saveIdOf } from '../play/games.ts'
 import { createNature, type Nature } from '../play/nature.ts'
 import type { Platform } from '../play/platform.ts'
 import type { Proof } from '../play/proof.ts'
@@ -27,6 +28,8 @@ export type Backup = {
 export type BackedUp = Omit<Backed, 'version'>
 /** What's in the cloud for someone, before they decide whether to bring it back */
 export type Copy = { rev: string; device: string }
+/** One of someone's games, with enough about it to pick it from a list */
+export type CloudGame = Copy & { game: number; at: number; coins: number; animals: number }
 /** `most` is how many numbers each page of photos covers */
 export type Restored = {
   save: Save
@@ -45,6 +48,7 @@ const PAGE = 1000
 /** Releases of the base data to remember, because one takes a moment to read */
 const REMEMBERED = 3
 
+/** `id` is the game's own. See `src/play/games.ts` */
 export type Who = { id: string; platform: Platform; name: string }
 
 export function createCloud(store: Store, bases: Bases, clock: () => number) {
@@ -73,8 +77,11 @@ export function createCloud(store: Store, bases: Bases, clock: () => number) {
    */
   async function standingOf({ id, platform, name }: Who): Promise<Standing> {
     const standing = await store.standing(id)
+    const others = NUMBERS.map((n) => saveIdOf(ownerOf(id), n)).filter((each) => each !== id)
     if (standing) {
       const now = { ...standing, platform, name: name || standing.name }
+      // They go by one name, whichever game they chose it in
+      if (now.name !== standing.name) await store.rename(others, now.name)
       if (now.platform !== standing.platform || now.name !== standing.name)
         await store.setStanding(id, now)
       return now
@@ -86,15 +93,22 @@ export function createCloud(store: Store, bases: Bases, clock: () => number) {
         checked.best[animal] = points
       checked.last = kept.save.last
     }
-    const fresh = { name, platform, score: scoreOf(checked), checked }
+    const known = name ? [] : await Promise.all(others.map((each) => store.standing(each)))
+    const called = name || (known.find((each) => each?.name)?.name ?? '')
+    const fresh = { name: called, platform, score: scoreOf(checked), checked }
     await store.setStanding(id, fresh)
     return fresh
   }
 
   return {
-    async glance(player: string): Promise<Copy | undefined> {
-      const found = await store.glance(player)
-      return found && { rev: found.version, device: found.device }
+    async games(player: string): Promise<CloudGame[]> {
+      const found = await store.games(NUMBERS.map((n) => saveIdOf(player, n)))
+      return NUMBERS.flatMap((game) => {
+        const one = found.find((each) => each.player === saveIdOf(player, game))
+        if (!one) return []
+        const { version, device, at, coins, animals } = one
+        return { game, rev: version, device, at, coins, animals }
+      })
     },
 
     async backUp(who: Who, { rev, device, save, photos, proofs }: Backup) {
@@ -160,7 +174,7 @@ export function createCloud(store: Store, bases: Bases, clock: () => number) {
     },
 
     standingOf,
-    ranking: (who: Who, most: number) => store.ranking(most, who.id),
+    ranking: (who: Who, most: number) => store.ranking(most, ownerOf(who.id)),
     remove: (player: string) => store.remove(player),
   }
 }

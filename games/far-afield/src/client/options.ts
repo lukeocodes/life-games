@@ -3,7 +3,6 @@ import { problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
-import { guestKey } from './providers/direct.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
 import {
   ACTIONS,
@@ -25,8 +24,6 @@ const heading = (words: string) => el('h3', { textContent: words })
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
   const { provider } = context
-  /** With no account, so the key to their game is theirs to look after */
-  const alone = provider.id === 'direct'
   type Switch = 'run' | 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
@@ -200,12 +197,12 @@ export function createOptions(context: Context, sheet: Sheet) {
 
   function deleting(): HTMLElement[] {
     const sure = button(
-      'Yes, delete my game',
+      'Yes, delete this game',
       async () => {
         try {
           await context.home.remove()
-          if (alone) guestKey.forget()
-          if (context.who.own) profile.forget()
+          if (provider.games) provider.games.forget()
+          else if (context.who.own) profile.forget()
           location.reload()
         } catch (error) {
           context.tell(problemOf(error))
@@ -214,14 +211,14 @@ export function createOptions(context: Context, sheet: Sheet) {
       'danger',
     )
     sure.hidden = true
-    const ask = button('Delete my game', () => {
+    const ask = button('Delete this game', () => {
       sure.hidden = false
       ask.hidden = true
       sure.focus()
     })
     return [
       text(
-        `Deleting takes your game and its photos off this device and out of the cloud, and it can’t be undone.${provider.scores ? ` Scores you’ve sent stay on ${provider.scores.at}.` : ''}`,
+        `Deleting takes this game and its photos off this device and out of the cloud, and it can’t be undone. Any other games you have stay.${provider.scores ? ` Scores you’ve sent stay on ${provider.scores.at}.` : ''}`,
       ),
       el('div', { className: 'links' }, ask, sure),
     ]

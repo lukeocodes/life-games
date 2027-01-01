@@ -52,6 +52,14 @@ const player = await life.player(accessToken)
 const { id, isBest, rank } = await life.submitScore(accessToken, 1200, playthroughId)
 ```
 
+On a phone, Life says how much of your frame the notch covers. Draw under it, and keep what's read or pressed clear:
+
+```ts
+life.onSafeArea(({ top, right, bottom, left }) => {
+  /* in pixels */
+})
+```
+
 Four things catch people out:
 
 - **Cookies don't work.** Browsers block them in a frame on another site. Keep your session in memory and send it in a header. [`seal.ts`](packages/life/src/seal.ts) makes one without a database.
