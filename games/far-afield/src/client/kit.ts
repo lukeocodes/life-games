@@ -268,7 +268,8 @@ export function createKit(context: Context, sheet: Sheet) {
     if (!picked)
       return el('div', {
         className: 'details soft',
-        textContent: 'Drag things onto your body or into a slot, or press one to see what it does.',
+        textContent:
+          'Drag things onto your body or into a slot, or press one to see what it does. A slot’s key puts it there.',
       })
     const held = picked
     const buttons: HTMLElement[] = []
@@ -434,13 +435,30 @@ export function createKit(context: Context, sheet: Sheet) {
         ),
         el('div', { className: 'slots', ariaLabel: 'Slots' }, ...me.slots.map(slot)),
       ],
-      { icon: 'kit', wide: true },
+      { icon: 'kit', wide: true, onAction },
     )
     if (!label) return
     const again = [...document.querySelectorAll<HTMLElement>('.sheet button, .sheet select')].find(
       (each) => (each.getAttribute('aria-label') ?? each.textContent) === label,
     )
     again?.focus({ preventScroll: true })
+  }
+
+  /** A slot's key puts what they've picked there, or picks up what's in it. */
+  function onAction(action: string): boolean {
+    const slot = Number(/^slot(\d)$/.exec(action)?.[1]) - 1
+    if (!(slot >= 0)) return false
+    const item = picked && picked.from !== 'wear' ? guide.kit.get(picked.id) : undefined
+    const id = context.me.slots[slot] ?? ''
+    if (picked && item && item.id !== id) {
+      if (fitsSlot(item))
+        void slotted(item.id, slot, picked.from === 'slot' ? picked.slot : undefined)
+    } else if (id) {
+      picked =
+        picked?.from === 'slot' && picked.slot === slot ? undefined : { from: 'slot', slot, id }
+      show()
+    }
+    return true
   }
 
   return () => {

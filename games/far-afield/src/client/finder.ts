@@ -117,7 +117,7 @@ export class Finder {
     }
 
     const keyed = (name: string, action: string, picture: Node, act: () => void) =>
-      tile(name, action === 'menu' ? 'Esc' : keyFor(action), picture, act)
+      tile(name, keyFor(action), picture, act)
     const drawn = (name: IconName) => icon(name)
     const other: Tool = tool === 'camera' ? 'binoculars' : 'camera'
     const canSwap = !to.held && (other === 'camera' || context.me.kit.includes('binoculars'))
@@ -163,6 +163,7 @@ export class Finder {
           el(
             'div',
             { className: 'tiles lenses', role: 'group', ariaLabel: 'Lenses' },
+            el('kbd', { className: 'cap', textContent: keyFor('lens'), ariaHidden: 'true' }),
             ...[{ id: '', name: 'No lens' }, ...lenses].map(({ id, name }) => {
               const choose = button('', () => void context.act('use', { lens: id }), 'hud-tile')
               choose.title = name
@@ -178,8 +179,8 @@ export class Finder {
     to.view.setAttribute(
       'aria-label',
       tool === 'camera'
-        ? 'Looking through your camera. Arrow keys aim, and Escape puts it down'
-        : 'Looking through your binoculars. Arrow keys aim, and Escape puts them down',
+        ? `Looking through your camera. The walking keys aim, and ${keyFor('menu')} puts it down`
+        : `Looking through your binoculars. The walking keys aim, and ${keyFor('menu')} puts them down`,
     )
     this.listen()
     to.view.focus()
@@ -218,9 +219,9 @@ export class Finder {
         const press = key === ' ' || key === 'Enter'
         if (press && (target as HTMLElement).closest?.('button')) return
         if ((target as HTMLElement).closest?.('input') && code.startsWith('Arrow')) return
-        const action = key === 'Enter' ? 'shutter' : actionFor(event)
+        const action = actionFor(event)
         if (action === 'menu') this.stop()
-        else if (action === 'shutter') void this.shoot()
+        else if (action === 'shutter' || action === 'use') void this.shoot()
         else if (action === 'closer') this.zoomBy(8)
         else if (action === 'wider') this.zoomBy(-8)
         else if (action === 'turn') this.turn()

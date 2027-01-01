@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest'
-import { ACTIONS, FIXED, rebind, settingsFrom } from './settings'
+import { ACTIONS, isFixed, rebind, second, settingsFrom } from './settings'
 
 it('starts with a different key for everything', () => {
   const { keys } = settingsFrom(null)
-  expect(new Set(Object.values(keys)).size).toBe(ACTIONS.length)
-  for (const key of Object.values(keys)) expect(FIXED).not.toContain(key)
+  const given = Object.values(keys).filter(Boolean)
+  expect(new Set(given).size).toBe(given.length)
+  for (const { id } of ACTIONS) expect(keys[id], id).toBeTruthy()
+  for (const key of given) expect(isFixed(key), key).toBe(false)
 })
 
 it('swaps keys, so nothing is left without one', () => {
@@ -12,6 +14,26 @@ it('swaps keys, so nothing is left without one', () => {
   const next = rebind(keys, 'camera', 'KeyB')
   expect(next).toMatchObject({ camera: 'KeyB', binoculars: 'KeyC' })
   expect(rebind(keys, 'camera', 'KeyX')).toMatchObject({ camera: 'KeyX', binoculars: 'KeyB' })
+  // Arrows, Enter and Escape can be changed like any other
+  expect(rebind(keys, 'menu', 'Enter')).toMatchObject({ menu: 'Enter', [second('use')]: 'Escape' })
+})
+
+it('gives something a second key, but never takes the only one something else has', () => {
+  const { keys } = settingsFrom(null)
+  expect(rebind(keys, second('camera'), 'F2')).toMatchObject({ camera: 'KeyC', 'camera:2': 'F2' })
+  expect(rebind(keys, second('camera'), 'KeyB')).toBeUndefined()
+  expect(rebind(keys, second('camera'), 'Enter')).toMatchObject({
+    'camera:2': 'Enter',
+    'use:2': '',
+  })
+})
+
+it('leaves their keys alone when something new starts with one of them', () => {
+  const { keys } = settingsFrom('{"keys":{"camera":"KeyX","fish":"ArrowUp"}}')
+  expect(keys).toMatchObject({ camera: 'KeyX', fish: 'ArrowUp', up: 'KeyW', 'up:2': '' })
+  expect(keys.labels).toBeTruthy()
+  const given = Object.values(keys).filter(Boolean)
+  expect(new Set(given).size).toBe(given.length)
 })
 
 it('keeps what was set, and ignores what makes no sense', () => {

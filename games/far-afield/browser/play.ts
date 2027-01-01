@@ -139,14 +139,16 @@ async function standing(size: number) {
   return { x: (x / 100) * size * TILE, y: (y / 100) * size * TILE }
 }
 
-/** Walk to a point with the joystick, as someone playing would: hold, drag, and turn as they go. */
+/** Walk to a point with the arrow keys, as someone playing would: hold them, and turn as they go. */
 async function walkTo(id: string, to: { x: number; y: number }, close = 40) {
   const { land } = mapOf(id)
-  const box = await view.boundingBox()
-  assert(box)
-  const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.7]
-  await page.mouse.move(x, y)
-  await page.mouse.down()
+  let down: string[] = []
+  const hold = async (keys: string[]) => {
+    for (const key of down.filter((each) => !keys.includes(each))) await page.keyboard.up(key)
+    for (const key of keys.filter((each) => !down.includes(each))) await page.keyboard.down(key)
+    down = keys
+  }
+  await view.focus()
   try {
     for (let tries = 0; tries < 900; tries++) {
       const me = await standing(land.size)
@@ -154,11 +156,15 @@ async function walkTo(id: string, to: { x: number; y: number }, close = 40) {
       const next =
         routeTo(land, me, to).find((each) => Math.hypot(each.x - me.x, each.y - me.y) > 14) ?? to
       const far = Math.hypot(next.x - me.x, next.y - me.y)
-      await page.mouse.move(x + ((next.x - me.x) / far) * 60, y + ((next.y - me.y) / far) * 60)
+      const [dx, dy] = [(next.x - me.x) / far, (next.y - me.y) / far]
+      await hold([
+        ...(dx > 0.38 ? ['ArrowRight'] : dx < -0.38 ? ['ArrowLeft'] : []),
+        ...(dy > 0.38 ? ['ArrowDown'] : dy < -0.38 ? ['ArrowUp'] : []),
+      ])
       await page.waitForTimeout(40)
     }
   } finally {
-    await page.mouse.up()
+    await hold([])
   }
   throw new Error(`Couldn't walk to ${JSON.stringify(to)} on ${id}`)
 }
