@@ -4,7 +4,7 @@ import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
 import { poseOf } from '../play/catch.ts'
 import { type Where, whereIs } from '../play/data.ts'
-import { boxAt, whenAt } from '../play/meet.ts'
+import { boxAt, sightOf, whenAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
 import { isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
@@ -860,7 +860,7 @@ export class Game {
         away: group.away,
         box: [edge(0, Math.min), edge(1, Math.min), edge(2, Math.max), edge(3, Math.max)],
         boxes,
-        reach: 420,
+        reach: Math.max(420, sightOf(group.animal.cm, group.spot.kind) + 60),
         rank: 2,
         words: 'Raise your camera',
         lit: (item) => item.group === group,
