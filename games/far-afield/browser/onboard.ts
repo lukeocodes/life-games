@@ -55,6 +55,24 @@ async function onboard(name: string, engine: BrowserType, device: string) {
     const press = (on: Locator) => (looks.hasTouch ? on.tap() : on.click())
     const button = (words: string) => page.getByRole('button', { name: words, exact: true })
 
+    /** Whether the map reaches past the window on an iPhone, with what's over the map still in it */
+    const fills = async () => {
+      await page.waitForTimeout(100)
+      const { map, where, slots, tall, whole } = await page.evaluate(() => {
+        const box = (selector: string) => {
+          const { top, bottom } = document.querySelector(selector)?.getBoundingClientRect() ?? {}
+          return { top: top ?? NaN, bottom: bottom ?? NaN }
+        }
+        const [map, where, slots] = [box('#view canvas'), box('.where'), box('.slot-bar')]
+        return { map, where, slots, tall: innerHeight, whole: screen.height }
+      })
+      const past = /iPhone/.test(looks.userAgent ?? '') ? whole - tall : 0
+      const ends = [map.top, map.bottom].map(Math.round)
+      assert.deepEqual(ends, [0 - past, tall + past], 'The map fills the screen')
+      assert(where.top >= 0 && where.top < 40, `Where they are is at ${where.top}`)
+      assert(slots.bottom <= tall && slots.bottom > tall - 90, `The slots end at ${slots.bottom}`)
+    }
+
     await page.goto(GAME)
     await press(button('Play'))
     await press(button('Make your profile'))
@@ -72,6 +90,13 @@ async function onboard(name: string, engine: BrowserType, device: string) {
     await page.locator('.sheet').waitFor({ state: 'hidden' })
     const free = await page.evaluate(() => getComputedStyle(document.body).position)
     assert.notEqual(free, 'fixed', 'The map runs under the toolbar while they play')
+    await fills()
+    // Opening a panel pins the page, and closing it has to put everything back
+    await page.keyboard.press('Escape', { delay: 60 })
+    await page.locator('.sheet .menu').waitFor()
+    await press(button('Close'))
+    await page.locator('.sheet').waitFor({ state: 'hidden' })
+    await fills()
     await page.screenshot({
       path: `${pictures}/onboard-${name.toLowerCase().replaceAll(' ', '-')}.png`,
     })

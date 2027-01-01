@@ -12,6 +12,7 @@ import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
+import { fillScreen } from './edges.ts'
 import { canAdd, showHow } from './full-screen.ts'
 import { Game } from './game.ts'
 import { type Arrival, createHome, type Home, lastPlayed, type Which } from './home.ts'
@@ -40,6 +41,7 @@ function dress() {
 dress()
 onSettings(dress)
 holdStill()
+fillScreen()
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()

@@ -1,0 +1,50 @@
+import { canAdd } from './full-screen.ts'
+
+/**
+ * Fill an iPhone's whole screen from a browser tab. iOS only draws a page under the notch once it's
+ * been scrolled there, and no page can ask how tall the notch or the toolbar is. But it can ask how
+ * much of the screen they all take together. So the game goes on that far past the window at both
+ * ends, and the page stays scrolled by as much, with the window in the middle. That's right for any
+ * iPhone without knowing which it is. `styles.css` does the rest, under `.filled`.
+ */
+export function fillScreen() {
+  const root = document.documentElement
+  if (!canAdd()) return
+  history.scrollRestoration = 'manual'
+  let over = 0
+  let gaveUp = false
+
+  const settle = () => {
+    // Pinned, so there's nowhere to scroll until whatever's open closes
+    if (!over || gaveUp || getComputedStyle(document.body).position === 'fixed') return
+    if (Math.abs(scrollY - over) < 1) return
+    scrollTo({ top: over, behavior: 'instant' })
+    if (Math.abs(scrollY - over) < 2) return
+    // It won't stay there, so go back to fitting the window
+    gaveUp = true
+    root.classList.remove('filled')
+    scrollTo({ top: 0, behavior: 'instant' })
+  }
+  const measure = () => {
+    if (gaveUp) return
+    over = overBy(screen, { width: innerWidth, height: innerHeight })
+    root.style.setProperty('--over', `${over}px`)
+    root.style.setProperty('--window', `${innerHeight}px`)
+    root.classList.toggle('filled', over > 0)
+    settle()
+  }
+  measure()
+  addEventListener('resize', measure)
+  addEventListener('pageshow', settle)
+  addEventListener('scroll', settle, { passive: true })
+  // The page grows again when a panel closes, and this is before anyone sees it
+  new ResizeObserver(settle).observe(root)
+}
+
+type Size = { width: number; height: number }
+/** How much of the screen's height isn't the page's. An iPhone's screen never says it's on its side */
+export function overBy(screen: Size, page: Size): number {
+  const sides = [screen.width, screen.height]
+  const height = page.width > page.height ? Math.min(...sides) : Math.max(...sides)
+  return Math.max(0, Math.min(300, Math.round(height - page.height)))
+}

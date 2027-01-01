@@ -26,6 +26,8 @@ export class Surface {
   readonly context: CanvasRenderingContext2D
   width = 1
   height = 1
+  /** How much of it is past each end of the window, where nothing that matters should be */
+  beyond = 0
   colours = {} as Colours
   draw: () => void = () => {}
   /** Whether it's time for another picture. If not, the last one stays and it asks again next frame */
@@ -57,6 +59,7 @@ export class Surface {
     this.canvas.height = Math.round(height * dots)
     this.context.setTransform(dots, 0, 0, dots, 0, 0)
     const style = getComputedStyle(this.canvas)
+    this.beyond = Number.parseFloat(style.getPropertyValue('--beyond')) || 0
     const names =
       'sea rim open chosen locked locked-line line ink soft halo accent by-air by-sea by-land'.split(
         ' ',
