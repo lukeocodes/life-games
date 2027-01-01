@@ -6,6 +6,7 @@ import type { Me } from '../server/play.ts'
 import type { Action, Answer, Api } from './api.ts'
 import { button, el } from './dom.ts'
 import type { Log } from './log.ts'
+import type { Who } from './profile.ts'
 import type { Shots } from './shots.ts'
 
 /** What every part of the page shares */
@@ -13,6 +14,7 @@ export type Context = {
   /** Life, unless the game's being played on its own */
   life?: LifeFrame | undefined
   api: Api
+  who: Who
   guide: Guide
   drawings: Drawings
   /** The shape of the world, then of each open place's maps */

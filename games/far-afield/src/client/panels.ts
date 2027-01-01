@@ -209,12 +209,18 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           ] as [string, string, IconName, () => void][])
         : []),
       ['How to play', 'Tips and keys', 'help', () => options.openHelp(openMenu)],
-      ['Settings', 'Keys, sound and your save', 'cog', () => options.openSettings(openMenu)],
+      [
+        'Settings',
+        context.who.own ? 'Your name, keys, sound and save' : 'Keys, sound and your save',
+        'cog',
+        () => options.openSettings(openMenu),
+      ],
       ['Credits', 'Who and what made this', 'credits', () => options.openCredits(openMenu)],
     ]
     sheet.open(
       'Menu',
       [
+        context.who.name && text(`Playing as ${context.who.name}`, 'soft'),
         list(
           'menu',
           ...open.map(([name, about, picture, act]) => {

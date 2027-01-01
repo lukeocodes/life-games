@@ -3,6 +3,7 @@ import type { Guest } from '../server/app.ts'
 import { ApiError, guestKey, problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
+import { profile, profileForm } from './profile.ts'
 import {
   ACTIONS,
   change,
@@ -99,6 +100,7 @@ export function createOptions(context: Context, sheet: Sheet) {
     sheet.open(
       'Settings',
       [
+        ...(context.who.own ? naming() : []),
         heading('Sound'),
         slider('volume', 'Everything'),
         slider('music', 'Music'),
@@ -151,6 +153,18 @@ export function createOptions(context: Context, sheet: Sheet) {
     )
   }
 
+  function naming(): HTMLElement[] {
+    const note = text('', 'soft')
+    note.setAttribute('role', 'status')
+    const form = profileForm(context.who, 'Save', () => {
+      note.textContent = 'Saved.'
+    })
+    form.oninput = () => {
+      note.textContent = ''
+    }
+    return [heading('Your profile'), form, note]
+  }
+
   /** Someone playing without Life can take their game to another browser with this. */
   function saveKey(): HTMLElement[] {
     const note = text('', 'soft')
@@ -198,6 +212,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         try {
           await context.api.call('delete', { sure: true })
           if (!context.life) guestKey.forget()
+          if (context.who.own) profile.forget()
           location.reload()
         } catch (error) {
           context.tell(problemOf(error))

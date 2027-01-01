@@ -716,6 +716,7 @@ describe('without Life', () => {
   it('plays as a guest, whose key brings them back', async () => {
     const guest = await post('guest', {}, '')
     expect(guest.player.id).toMatch(/^guest-/)
+    expect(guest.player.displayName, 'so the page knows to ask').toBe('')
     expect(guest.me).toBeNull()
     await post('start', { town: 'KE-T1' }, guest.session)
     const back = await post('guest', { key: guest.key }, '')

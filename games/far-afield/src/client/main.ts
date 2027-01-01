@@ -7,7 +7,7 @@ import { BUILD } from '../build.ts'
 import { type GameData, type Guide, guideTo } from '../play/data.ts'
 import type { News } from '../play/save.ts'
 import type { PlaceFile, WorldFile } from '../seeds/types.ts'
-import type { Acted } from '../server/app.ts'
+import type { SignedIn } from '../server/app.ts'
 import { ApiError, createApi, problemOf } from './api.ts'
 import { createAtlas, get } from './atlas.ts'
 import { Surface } from './canvas.ts'
@@ -17,6 +17,7 @@ import { Game } from './game.ts'
 import { Log } from './log.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
+import { profile, whoIs } from './profile.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
 import { Shots } from './shots.ts'
@@ -72,6 +73,8 @@ async function run() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideFrom(world, files), drawings),
   )
 
+  if (!life && profile.name) find('#title p').textContent = `Welcome back, ${profile.name}.`
+
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
   title.append(problem, play)
@@ -96,12 +99,7 @@ async function run() {
     }
   }
 
-  async function open(
-    world: WorldFile,
-    drawings: Drawings,
-    files: PlaceFile[],
-    first: { me: Acted['me'] | null; now: number },
-  ) {
+  async function open(world: WorldFile, drawings: Drawings, files: PlaceFile[], first: SignedIn) {
     const guide = guideFrom(world, files)
     const surface = new Surface(find<HTMLCanvasElement>('#view canvas'))
     let ahead = first.now - Date.now()
@@ -151,6 +149,7 @@ async function run() {
     const shared = {
       life,
       api,
+      who: whoIs(first.player.displayName),
       guide,
       drawings,
       outlines: [world, ...files].map(({ outline }) => outline),

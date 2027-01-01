@@ -4,11 +4,12 @@ import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import { dressing, portrait } from './portrait.ts'
+import { profileForm } from './profile.ts'
 import type { Sheet } from './sheet.ts'
 
 /** The first few minutes: what the game is, who they are, and where they start. */
 export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted> {
-  const { api, guide } = context
+  const { api, guide, who } = context
   const looks: Looks = {}
   return new Promise((resolve) => {
     let started = false
@@ -23,21 +24,39 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
       open('Welcome to Far Afield', [
         el('div', { className: 'mirror' }, portrait(looks)),
         el('p', {
-          textContent:
-            'You’re a wildlife photographer with a simple camera, a hundred coins and a lot of ground to cover. Find animals in the UK and Kenya, photograph them, and sell your pictures to pay for better kit and longer journeys.',
+          textContent: `${who.own ? '' : `Hello, ${who.name}. `}You’re a wildlife photographer with a simple camera, a hundred coins and a lot of ground to cover. Find animals in the UK and Kenya, photograph them, and sell your pictures to pay for better kit and longer journeys.`,
         }),
         el('p', {
           textContent: 'It’s free, there’s nothing to buy with real money, and it saves as you go.',
         }),
-        button('Make your character', character, 'main'),
+        who.own
+          ? button('Make your profile', naming, 'main')
+          : button('Make your character', character, 'main'),
       ])
+    }
+
+    /** Only for someone playing on their own. Anyone who signed in brought a name with them. */
+    function naming() {
+      open(
+        'Make your profile',
+        [
+          el('p', { textContent: 'What should we call you?' }),
+          profileForm(who, 'Make your character', character),
+          el('p', {
+            className: 'soft',
+            textContent:
+              'There’s no account, email or password. Your name stays in this browser, and you can change it in the settings.',
+          }),
+        ],
+        welcome,
+      )
     }
 
     function character() {
       open(
         'Make your character',
         dressing(looks, [], [button('Choose where to start', town, 'main')], character),
-        welcome,
+        who.own ? naming : welcome,
       )
     }
 

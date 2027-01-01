@@ -211,7 +211,8 @@ export function createApp(settings: Settings, options: Options) {
       const known = typeof key === 'string' ? await sealer.open<string>('guest', key, now) : ''
       // Never the shape of an id from Life, so one can't be mistaken for the other
       const id = known || `guest-${crypto.randomUUID()}`
-      const player: Player = { id, displayName: 'Guest' } as Player
+      // No name, so the page asks for one and keeps it to itself
+      const player: Player = { id, displayName: '' } as Player
       const session: Session = { player }
       return {
         session: await sealer.seal('session', session, now + 12 * HOUR),
