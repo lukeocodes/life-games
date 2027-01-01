@@ -39,8 +39,8 @@ export type Settings = {
   arrow: boolean
   motion: 'system' | 'less' | 'full'
   text: 'normal' | 'large' | 'largest'
-  /** Fewer and softer pictures, so a phone runs cooler and lasts longer */
-  cool: boolean
+  /** How good the graphics are, from 1 to 5, or 0 to let the game choose. See `quality.ts` */
+  quality: number
 }
 
 const KEY = 'far-afield-settings'
@@ -54,7 +54,7 @@ const starting = (): Settings => ({
   arrow: true,
   motion: 'system',
   text: 'normal',
-  cool: false,
+  quality: 0,
 })
 
 /** Browsers can refuse to keep anything, and the game works all the same. */
@@ -85,6 +85,8 @@ export function settingsFrom(text: string | null): Settings {
     // These two were only on or off at first
     for (const name of ['effects', 'ambience'])
       if (typeof kept[name] === 'boolean') kept[name] = kept[name] ? 100 : 0
+    // At first there was only a switch to run cooler
+    if (kept.cool === true) kept.quality ??= 2
     for (const name of Object.keys(fresh) as (keyof Settings)[])
       if (name !== 'keys' && typeof kept[name] === typeof fresh[name])
         Object.assign(fresh, { [name]: kept[name] })

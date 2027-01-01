@@ -19,6 +19,8 @@ export function drawGround(
   py: number,
   /** How deep the snow is, from 0 to 1 */
   deep = 0,
+  /** How many of the small plants to draw, out of 100 */
+  lush = 100,
 ) {
   const colour = (name: string) => palette[name] ?? '#f0f'
   const long = PIECE * TILE
@@ -59,10 +61,13 @@ export function drawGround(
     }
 
   // Deep snow buries most of what's small
+  const isBare = (x: number, y: number) => roll(seed + 89, x, y, 100) >= lush
   const buried = (x: number, y: number) => roll(seed + 99, x, y, 100) < deep * 85
   for (const [x, y, tile] of tilesIn(land, px, py, 1)) {
     if (land.path[tile] || paved?.[tile] || buried(x, y)) continue
     const kind = roll(seed + 90, x, y, 100)
+    // Rocks stay, whatever grows
+    if (kind < 14 && isBare(x, y)) continue
     const tx = x * TILE + roll(seed + 91, x, y, TILE)
     const ty = y * TILE + roll(seed + 92, x, y, TILE)
     if (kind < 12) tuft(context, tx, ty, at(seed + 93, x, y), colour(kind < 6 ? 'g4' : 'g3'))
@@ -83,7 +88,7 @@ export function drawGround(
     }
   }
 
-  const open = [...tilesIn(land, px, py, 1)].filter(([x, y]) => !buried(x, y))
+  const open = [...tilesIn(land, px, py, 1)].filter(([x, y]) => !buried(x, y) && !isBare(x, y))
   drawLow(context, land, seed, season, open, colour('g3'))
 
   const trails = trailsOf(land)
