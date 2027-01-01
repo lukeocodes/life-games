@@ -10,6 +10,8 @@ import type { Keep } from './keep.ts'
  * and nothing that could be a link or a tag.
  */
 
+export type Kept = { at: number; facts: Facts }
+
 export type Facts = {
   title: string
   /** Paragraphs from the top of the article */
@@ -17,14 +19,21 @@ export type Facts = {
   parts: { name: string; words: string[] }[]
   /** How threatened it is, in words */
   status?: string
+  /** The picture at the top of the article, or null if it hasn't one. Older answers don't say */
+  picture?: Picture | null
   /** Where the words came from, which their licence asks us to say */
   source: string
 }
 
-const WIKIPEDIA = 'https://en.wikipedia.org'
+/** A picture's name on Wikipedia, and where there's a small copy */
+export type Picture = { file: string; url: string }
+
+export const WIKIPEDIA = 'https://en.wikipedia.org'
 const GBIF = 'https://api.gbif.org/v1/species'
 const PATIENCE = 6000
 const PARAGRAPHS = 3
+/** How wide to have pictures. Wikipedia only makes certain sizes */
+const PICTURE = 500
 /** Articles change, so ask again once an answer's this old */
 const FRESH = 30 * 24 * 60 * 60_000
 
@@ -73,57 +82,84 @@ export function readArticle(text: string): Pick<Facts, 'intro' | 'parts'> {
   return { intro: tidy(top).slice(0, PARAGRAPHS), parts }
 }
 
-type Page = { title: string; missing?: boolean; extract?: string }
+type Page = {
+  title: string
+  missing?: boolean
+  extract?: string
+  pageimage?: string
+  thumbnail?: { source: string }
+}
+
+/** Ask for some data, without waiting too long for it */
+export async function ask<T>(
+  get: typeof fetch,
+  url: string,
+  query: Record<string, string>,
+): Promise<T> {
+  // No headers of our own, because the browser would have to ask permission to send them
+  const answer = await get(`${url}?${new URLSearchParams(query)}`, {
+    signal: AbortSignal.timeout(PATIENCE),
+  })
+  if (!answer.ok) throw new Error(`${new URL(url).host} answered ${answer.status}`)
+  return (await answer.json()) as T
+}
+
+/** Ask Wikipedia about one page */
+export const askWikipedia = <T>(get: typeof fetch, query: Record<string, string>) =>
+  ask<{ query?: { pages?: T[] } }>(get, `${WIKIPEDIA}/w/api.php`, {
+    action: 'query',
+    format: 'json',
+    formatversion: '2',
+    redirects: '1',
+    // Lets a page on another site read it, without saying who's asking
+    origin: '*',
+    // The browser can keep it for a day
+    maxage: '86400',
+    smaxage: '86400',
+    ...query,
+  }).then(({ query }) => query?.pages?.[0])
 
 export function createLibrary(
   /** What to look each thing up as, by `animal/red-fox` or `habitat/savanna` */
   articles: () => Promise<Record<string, Article>>,
   get: typeof fetch = (...args) => fetch(...args),
-  keep?: Keep,
+  keep?: Keep<Kept>,
   now = Date.now,
 ) {
   const kept = new Map<string, Promise<Facts>>()
 
-  async function ask<T>(url: string, query: Record<string, string>): Promise<T> {
-    // No headers of our own, because the browser would have to ask permission to send them
-    const answer = await get(`${url}?${new URLSearchParams(query)}`, {
-      signal: AbortSignal.timeout(PATIENCE),
-    })
-    if (!answer.ok) throw new Error(`${new URL(url).host} answered ${answer.status}`)
-    return (await answer.json()) as T
-  }
-
   async function wordsOn(title: string) {
-    const { query } = await ask<{ query?: { pages?: Page[] } }>(`${WIKIPEDIA}/w/api.php`, {
-      action: 'query',
-      format: 'json',
-      formatversion: '2',
-      redirects: '1',
-      prop: 'extracts',
+    const page = await askWikipedia<Page>(get, {
+      prop: 'extracts|pageimages',
       explaintext: '1',
       exsectionformat: 'wiki',
+      piprop: 'name|thumbnail',
+      pithumbsize: `${PICTURE}`,
+      // Some articles borrow a picture that nobody else may show
+      pilicense: 'free',
       titles: title,
-      // Lets a page on another site read it, without saying who's asking
-      origin: '*',
-      // The browser can keep it for a day
-      maxage: '86400',
-      smaxage: '86400',
     })
-    const page = query?.pages?.[0]
     if (!page || page.missing) throw new ApiError('nothing_known')
     const read = readArticle(page.extract ?? '')
     if (!read.intro.length && !read.parts.length) throw new ApiError('nothing_known')
     const source = `${WIKIPEDIA}/wiki/${encodeURIComponent(page.title.replaceAll(' ', '_'))}`
-    return { title: page.title, ...read, source }
+    const { pageimage: file, thumbnail } = page
+    const picture = file && thumbnail ? { file, url: thumbnail.source } : null
+    return { title: page.title, ...read, picture, source }
   }
 
   async function statusOf(scientific: string): Promise<string | undefined> {
-    const { usageKey, rank } = await ask<{ usageKey?: number; rank?: string }>(`${GBIF}/match`, {
-      name: scientific,
-      kingdom: 'Animalia',
-    })
+    const { usageKey, rank } = await ask<{ usageKey?: number; rank?: string }>(
+      get,
+      `${GBIF}/match`,
+      {
+        name: scientific,
+        kingdom: 'Animalia',
+      },
+    )
     if (!usageKey || rank !== 'SPECIES') return
     const { category = '' } = await ask<{ category?: string }>(
+      get,
       `${GBIF}/${usageKey}/iucnRedListCategory`,
       {},
     )
@@ -139,10 +175,12 @@ export function createLibrary(
     return { ...words, ...(status ? { status } : {}) }
   }
 
-  async function find(id: string, ask: boolean): Promise<Facts> {
+  async function find(id: string, asking: boolean): Promise<Facts> {
     const before = await keep?.get(id)
-    if (before && now() - before.at < FRESH) return before.facts
-    if (!ask) {
+    // What was kept before there were pictures is worth asking for again
+    const isWhole = before?.facts.picture !== undefined
+    if (before && isWhole && now() - before.at < FRESH) return before.facts
+    if (!asking) {
       if (before) return before.facts
       throw new ApiError('no_answer')
     }
@@ -160,9 +198,9 @@ export function createLibrary(
     }
   }
 
-  /** What's known about one thing in the game. Without `ask`, only if it's been read before */
-  return async function about(id: string, ask = true): Promise<Facts> {
-    const facts = kept.get(id) ?? find(id, ask)
+  /** What's known about one thing in the game. Without `asking`, only if it's been read before */
+  return async function about(id: string, asking = true): Promise<Facts> {
+    const facts = kept.get(id) ?? find(id, asking)
     kept.set(id, facts)
     try {
       return await facts

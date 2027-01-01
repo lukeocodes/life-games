@@ -1,9 +1,10 @@
 import type { Article } from '../seeds/types.ts'
+import { createAlbum, type Stuck } from './album.ts'
 import { ApiError, problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { browserKeep } from './keep.ts'
-import { createLibrary, type Facts } from './library.ts'
+import { createLibrary, type Facts, type Kept } from './library.ts'
 import { whenSeen } from './when-seen.ts'
 
 type Here = Pick<Context, 'provider'>
@@ -14,7 +15,8 @@ let articles: Record<string, Article> = {}
 export const readAbout = (found: typeof articles) => {
   articles = found
 }
-const about = createLibrary(async () => articles, undefined, browserKeep())
+const about = createLibrary(async () => articles, undefined, browserKeep<Kept>())
+const album = createAlbum(about, undefined, browserKeep<Stuck>())
 
 const paragraphs = (words: string[]) => words.map((each) => el('p', { textContent: each }))
 const statusLine = (status: string) =>
@@ -82,6 +84,46 @@ export function learnMore({ provider }: Here, kind: Kind, id: string, name: stri
 const REST = 60_000
 const GLANCE = 350
 let tiredAt = 0
+
+/** Do something once someone's stopped at a page. Flicking past doesn't count. */
+export const whenStopped = (page: HTMLElement, still: () => Promise<void>, act: () => void) =>
+  whenSeen(page, async () => {
+    await still()
+    await new Promise((resolve) => setTimeout(resolve, GLANCE))
+    // They've turned over already, so wait until they come back
+    if (page.isConnected) act()
+    else whenStopped(page, still, act)
+  })
+
+/**
+ * The photo of something in real life, such as `animal/red-fox`, and the credit to put by it. Only
+ * if there is one, and Wikipedia's left alone when it's had enough.
+ */
+export async function realPhoto(
+  { provider }: Here,
+  id: string,
+): Promise<{ picture: HTMLCanvasElement; credit: HTMLElement } | undefined> {
+  const photo = await album(id, Date.now() - tiredAt > REST)
+  if (!photo) return
+  const { bytes, type, by, licence, source } = photo
+  const picture = el('canvas')
+  try {
+    const image = await createImageBitmap(new Blob([bytes], { type }))
+    picture.width = image.width
+    picture.height = image.height
+    picture.getContext('2d')?.drawImage(image, 0, 0)
+    image.close()
+  } catch {
+    return
+  }
+  const credit = el(
+    'p',
+    { className: 'soft credit' },
+    `Real photo${by && ` by ${by}`}, ${licence}, cropped, from `,
+    linkTo(provider, 'Wikimedia Commons', source),
+  )
+  return { picture, credit }
+}
 
 /**
  * A page of a book to read, which looks itself up once someone's stopped at it. Flicking past
@@ -157,14 +199,6 @@ export function readingPage(
   }
 
   page.append(...lines(8))
-  const look = () =>
-    whenSeen(page, async () => {
-      await still()
-      await new Promise((resolve) => setTimeout(resolve, GLANCE))
-      // They've turned over already, so wait until they come back
-      if (page.isConnected) void load()
-      else look()
-    })
-  look()
+  whenStopped(page, still, () => void load())
   return page
 }

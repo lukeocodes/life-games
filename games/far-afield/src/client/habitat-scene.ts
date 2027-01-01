@@ -147,7 +147,8 @@ export function habitatScene(
         ...here.map(({ animal, x: ax, y: ay, size }) => {
           const across = Math.max(44, (size * width) / wide)
           const picture = el('canvas', { width: across * dots, height: across * dots })
-          const found = known(animal.id) > 0
+          // Only its shape, until they've a photo of it
+          const found = known(animal.id) === 2
           cutOut(picture, animal, drawings, found ? undefined : '#1c2a22')
           const button = el(
             'button',

@@ -8,7 +8,7 @@ export const headersFor = (lifeOrigin: string) => ({
     "img-src 'self'",
     "manifest-src 'self'",
     // Players look up animals and habitats for themselves
-    "connect-src 'self' https://en.wikipedia.org https://api.gbif.org",
+    "connect-src 'self' https://en.wikipedia.org https://thumb.wikimedia.org https://upload.wikimedia.org https://api.gbif.org",
     "base-uri 'none'",
     "form-action 'none'",
     `frame-ancestors ${lifeOrigin}`,

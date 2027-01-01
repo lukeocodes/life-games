@@ -47,10 +47,10 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
 
   // Pictures
 
+  /** An animal, or only its shape if it isn't `known` */
   function animalPicture(animal: AnimalSeed, known: boolean, size = 88): HTMLCanvasElement {
     const canvas = el('canvas', { width: size * 2, height: size * 2, className: 'animal' })
     canvas.setAttribute('aria-hidden', 'true')
-    // Only its outline, until they've seen one
     whenSeen(canvas, () =>
       cutOut(canvas, animal, context.drawings, known ? undefined : getComputedStyle(canvas).color),
     )

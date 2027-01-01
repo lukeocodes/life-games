@@ -9,9 +9,9 @@ import { Book, type Spread } from './book.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
 import { habitatScene } from './habitat-scene.ts'
-import { readingPage } from './learn.ts'
+import { readingPage, realPhoto, whenStopped } from './learn.ts'
 import { drawPhoto } from './photo.ts'
-import { stuckIn } from './polaroid.ts'
+import { stuckIn, tuckedIn } from './polaroid.ts'
 import type { Sheet } from './sheet.ts'
 import { whenSeen } from './when-seen.ts'
 
@@ -181,7 +181,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       el(
         'button',
         { type: 'button', onclick: () => openAnimal(animal.id) },
-        picture(animal, known(animal.id) > 0),
+        picture(animal, Boolean(best)),
         el('span', { textContent: animal.name }),
         (best || note) &&
           el('span', { className: 'soft', textContent: best ? stars(best.stars) : note }),
@@ -387,12 +387,12 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const best = context.me.best[animal.id]
     // The one they pressed is here even if they've a better one
     const pressed = from?.id === animal.id && from.photo.n !== best?.n ? from.photo : undefined
-    const space = el('div', { className: 'space' }, picture(animal, known(animal.id) > 0))
-    const words = text('Space for your photo')
-    space.append(words)
-    if (!best) return space
-    words.textContent = 'Finding your photo…'
+    // Only its shape, which stays on the page behind the photo
+    const space = el('div', { className: 'space' }, picture(animal, false))
     const holder = el('div', { className: 'holder' }, space)
+    if (!best) return holder
+    const words = text('Finding your photo…')
+    space.append(words)
     whenSeen(holder, async () => {
       try {
         const [photo] = await Promise.all([pressed ?? photoOf(best.n), book.still()])
@@ -409,14 +409,30 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
             'aria-label',
             `Your ${pressed ? '' : 'best '}photo of ${animal.name}, with ${count(got, 'star')}`,
           )
-        holder.replaceChildren(stuck)
+        words.remove()
+        holder.append(stuck)
         const also = alsoIn(photo, animal)
         if (also) holder.after(also)
+        whenStopped(
+          holder,
+          () => book.still(),
+          () => void addReal(animal, holder),
+        )
       } catch (error) {
         words.textContent = problemOf(error)
       }
     })
     return holder
+  }
+
+  /** Put the animal in real life beside their photo, a little behind it. Not every one has a photo */
+  async function addReal({ id, name, group: kind }: AnimalSeed, holder: HTMLElement) {
+    if (kind === 'Legendary') return
+    const real = await realPhoto(context, `animal/${id}`)
+    if (!real) return
+    holder.append(tuckedIn(name, real.picture, () => holder.classList.toggle('swapped')))
+    holder.classList.add('both')
+    holder.after(real.credit)
   }
 
   function livesIn(id: string): string {
@@ -456,7 +472,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
               {},
               fact('Look', capital(whereWords(animal))),
               fact('Found in', capital(livesIn(id))),
-              fact('Size', `About ${cm.toLocaleString('en-GB')} cm`),
+              best && fact('Size', `About ${cm.toLocaleString('en-GB')} cm`),
               fact(
                 'You',
                 best
