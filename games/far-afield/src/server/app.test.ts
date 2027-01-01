@@ -30,7 +30,7 @@ const SETTINGS = {
 }
 const VERIFIER = 'a-verifier-that-is-long-enough-for-the-standard'
 const MINE = '7KQ2M-XW4RT-9BHCE-0ZNVA'
-const THEIRS = '8KQ2M-XW4RT-9BHCE-0ZNVA'
+const THEIRS = '9KQ2M-XW4RT-9BHCE-0ZNVA'
 const files = baseFiles(readSeeds())
 const nature = createNature(dataOf(openBase(files)))
 const START = Date.UTC(2026, 5, 1, 12)
@@ -696,7 +696,7 @@ describe('in Postgres', () => {
 })
 
 it('hands out base data that can be kept, and only in a layout the page can read', async () => {
-  const latest = await send('/api/base?format=1')
+  const latest = await send('/api/base?format=2')
   expect(latest.headers.get('netlify-cdn-cache-control')).toContain('durable')
   const release = await latest.json()
   const file = await send(`/api/base/${release.files.world.hash}`)

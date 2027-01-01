@@ -223,3 +223,7 @@ export function walkable({ size, solid, start }: Land): Uint8Array {
   }
   return seen
 }
+
+/** Whether they'd be able to walk from there to everywhere else, and not be shut in. */
+export const canReach = (land: Land, x: number, y: number) =>
+  walkable(land)[Math.floor(y / TILE) * land.size + Math.floor(x / TILE)] === 1

@@ -6,7 +6,7 @@ import { poseOf } from '../play/catch.ts'
 import { type Where, whereIs } from '../play/data.ts'
 import { boxAt, whenAt } from '../play/meet.ts'
 import { SWITCHED } from '../play/save.ts'
-import { isSong, isWater, type Spot } from '../play/spots.ts'
+import { canReach, isSong, isWater, type Spot } from '../play/spots.ts'
 import type { Side } from '../seeds/types.ts'
 import { hoursUntil, lightAt, type Moment, momentAt } from '../world/clock.ts'
 import { blocked, type Land, TILE } from '../world/land.ts'
@@ -347,7 +347,8 @@ export class Game {
       this.me.y = (way.y + 0.5 + inward[1]) * TILE
       this.me.facing = facingOf(...inward)
     } else if (door) Object.assign(this.me, { x: door.x, y: door.y + 10, facing: 'S' })
-    else if (!from && at && !blocked(land, x, y)) Object.assign(this.me, { x, y })
+    else if (!from && at && !blocked(land, x, y) && canReach(land, x, y))
+      Object.assign(this.me, { x, y })
     else Object.assign(this.me, land.start)
     this.name.textContent = where.name
     this.scene.dress(this.moment().day)
