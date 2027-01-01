@@ -16,6 +16,7 @@ import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import { canInstall, install, onOffer } from './full-screen.ts'
 import { Game } from './game.ts'
+import { holdKeys } from './grip.ts'
 import { type Arrival, createHome, type Home, lastPlayed, type Which } from './home.ts'
 import { readAbout } from './learn.ts'
 import { loadingBar, meter } from './loading.ts'
@@ -58,6 +59,7 @@ async function run() {
   const api = createApi(provider)
   const view = find('#view')
   view.tabIndex = 0
+  holdKeys(view)
   const sheet = new Sheet()
   const title = find('#title')
   const status = find('[role=status]')
@@ -295,7 +297,7 @@ async function run() {
       }[kind]
       const act = achievement && kind === 'achievement' ? () => game?.showAward(id) : undefined
       tell(words, 'good', act, act && badge(id, true))
-      log.add(words, 'good', act)
+      log.add(words, 'good', { act })
       if (kind !== 'step') sound('good')
     }
 

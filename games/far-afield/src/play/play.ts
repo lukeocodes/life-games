@@ -1,6 +1,7 @@
 import { dressed, looksFrom, piecesOf, startersIn } from './clothes.ts'
 import type { GameData } from './data.ts'
 import { timesFor, wantsAt } from './desk.ts'
+import { sightOf } from './meet.ts'
 import {
   createNature,
   type Found,
@@ -110,8 +111,9 @@ export function createPlay(data: GameData) {
     const me = standAt(turn)
     const spot = here.spots.find(({ i }) => i === turn.body.spot)
     if (!spot) throw new Refusal(400, 'bad_request')
-    if (Math.hypot(spot.x - me.x, spot.y - me.y) > reach) throw new Refusal(400, 'too_far')
-    return { ...here, spot, me }
+    const away = Math.hypot(spot.x - me.x, spot.y - me.y)
+    if (away > reach) throw new Refusal(400, 'too_far')
+    return { ...here, spot, me, away }
   }
 
   const isPlace = (id: string) => guide.maps.has(id) || guide.towns.has(id)
@@ -160,17 +162,22 @@ export function createPlay(data: GameData) {
 
     /**
      * Come close enough to a spot to see what's there. It says what's at the others in the area
-     * too, so that the page needn't ask again for each of them.
+     * too, so that the page needn't ask again for each of them. A small animal isn't seen from as
+     * far off as a big one. Until they're near enough they've only been told about it, and that
+     * leaves the save as it was.
      */
     async find(turn: Turn) {
       const { save } = turn
-      const { where, spot, spots, me } = spotFor(turn, REACH)
+      const stood = save.spot
+      const { where, spot, spots, me, away } = spotFor(turn, REACH)
       if (isSong(spot.kind) && !save.kit.includes('binoculars'))
         throw new Refusal(400, 'needs_binoculars')
       const found = await whatsAt(turn, where, spot)
       if (!found) throw new Refusal(404, 'nothing_there')
       if (found.animal.seen === 'rod') throw new Refusal(400, 'needs_rod')
-      meet(save, found.animal.id)
+      if (isSong(spot.kind) || away <= sightOf(found.animal.cm, spot.kind))
+        meet(save, found.animal.id)
+      else save.spot = stood
       const birds = save.kit.includes('binoculars')
       const others = spots.filter(
         ({ i, kind, x, y }) =>

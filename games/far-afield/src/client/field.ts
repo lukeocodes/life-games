@@ -1,6 +1,6 @@
 import type { Where } from '../play/data.ts'
 import { fearAfter } from '../play/fear.ts'
-import { boxAt, type Member, membersOf } from '../play/meet.ts'
+import { boxAt, FURTHEST, type Member, membersOf, sightOf } from '../play/meet.ts'
 import type { Note } from '../play/nature.ts'
 import type { Subject } from '../play/score.ts'
 import { isSong, isWater, type Spot, type SpotKind, spotsOn } from '../play/spots.ts'
@@ -29,14 +29,6 @@ const HINTS: Record<SpotKind, string> = {
   shoal: 'A shoal of fish',
   town: 'Something in the street',
 }
-/** How close someone has to come before an animal shows itself */
-const CLOSE: Partial<Record<SpotKind, number>> = {
-  inshore: 230,
-  offshore: 260,
-  open: 190,
-  water: 180,
-}
-const CLOSE_ENOUGH = 150
 
 export type Group = {
   spot: Spot
@@ -62,6 +54,8 @@ type Sign = {
   /** Which bird is singing, once they're near enough to hear it */
   singer?: AnimalSeed
   listened?: number
+  /** How close they have to come to see what's there, once the page knows what it is */
+  sight?: number
 }
 /** Which spots are busy, as the server says it */
 export type Signs = Omit<Answer<'signs'>, 'me' | 'now' | 'build' | 'news'>
@@ -130,6 +124,14 @@ export class Field {
     for (const { spot } of this.groups) this.signs.delete(spot.i)
   }
 
+  /** How close they have to come to see what's at a spot. It's the furthest until the page knows what it is. */
+  private sightAt(sign: Sign): number {
+    const told = sign.sight === undefined && this.told.get(sign.spot.i)
+    const animal = told && this.animal(told.animal)
+    if (animal) sign.sight = sightOf(animal.cm, sign.spot.kind)
+    return sign.sight ?? FURTHEST
+  }
+
   private recent = ({ since }: Group) => performance.now() - since < 60_000
 
   /** Move time on. `speed` is how fast they're moving, from 0. */
@@ -138,7 +140,7 @@ export class Field {
     for (const sign of this.signs.values()) {
       const { spot } = sign
       if (sign.asked || isSong(spot.kind) || isWater(spot.kind)) continue
-      if (Math.hypot(spot.x - me.x, spot.y - me.y) > (CLOSE[spot.kind] ?? CLOSE_ENOUGH)) continue
+      if (Math.hypot(spot.x - me.x, spot.y - me.y) > this.sightAt(sign)) continue
       void this.find(sign, me)
     }
     const now = performance.now()
@@ -204,7 +206,8 @@ export class Field {
       'too_far',
     ])
     // Unless everything moved on while it was asking
-    if (until === this.until) for (const each of answer?.near ?? []) this.told.set(each.spot, each)
+    if (answer && until === this.until)
+      for (const each of [answer, ...answer.near]) this.told.set(each.spot, each)
     return answer
   }
 
@@ -233,12 +236,18 @@ export class Field {
     if (sign.asked) return
     sign.asked = true
     const { spot } = sign
+    const away = Math.hypot(spot.x - me.x, spot.y - me.y)
     const answer = this.known(spot) ?? (await this.ask(spot, me))
     if (!answer) {
       // It may work from nearer, or a moment later, but don't keep asking
       sign.tried = (sign.tried ?? 0) + 1
       if (sign.tried > 2) this.signs.delete(spot.i)
       else setTimeout(() => (sign.asked = false), 1500)
+      return
+    }
+    // Something small that they can't see from here. They will once they're closer
+    if (!isSong(spot.kind) && away > this.sightAt(sign)) {
+      sign.asked = false
       return
     }
     this.signs.delete(spot.i)
@@ -280,6 +289,7 @@ export class Field {
     const { strong, rain, snow, fog } = this.weather()
     group.fear = fearAfter(group.fear, seconds, {
       shy: animal.shy,
+      cm: animal.cm,
       singing: isSong(group.spot.kind),
       away: group.away,
       speed,
@@ -291,7 +301,8 @@ export class Field {
       hide: has('hide'),
     })
     // Nothing stays for ever
-    if (now - group.since > 120_000 && group.away > 260) group.fear = 1
+    const far = Math.max(260, sightOf(animal.cm, group.spot.kind) + 40)
+    if (now - group.since > 120_000 && group.away > far) group.fear = 1
     if (group.fear < 1) return
     group.fled = now
     play('gone')
