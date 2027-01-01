@@ -10,6 +10,7 @@ import type {
   RouteSeed,
   SeaSeed,
   Side,
+  SoundSeed,
   Topology,
   TownSeed,
   ViewSeed,
@@ -48,6 +49,7 @@ export function readSeeds(folder = BASE) {
     routes: csv('routes'),
     animals: csv('animals'),
     wild: csv('wild'),
+    sounds: csv('sounds'),
     plants: csv('plants'),
     kit: csv('kit'),
     prices: csv('prices'),
@@ -213,11 +215,13 @@ export function articlesFile(seeds: Seeds): Record<string, Article> {
 /** The wild animals of one place, with what the big list says about each. */
 function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {
   const all = new Map(seeds.animals.map((animal) => [animal.id, animal]))
+  const sounds = new Map(seeds.sounds.map((row) => [row.id, soundOf(row)]))
   return seeds.wild
     .filter((row) => row.place === place)
     .map((row) => {
       const animal = all.get(row.id)
       if (!animal) throw new Error(`${row.id} isn't in animals.csv`)
+      const sound = sounds.get(row.id)
       return {
         id: row.id ?? '',
         place,
@@ -238,9 +242,21 @@ function animalsOf(seeds: Seeds, place: string): AnimalSeed[] {
         look: row.look ?? '',
         colours: words(row.colours),
         maps: words(row.maps),
+        ...(sound && { sound }),
       }
     })
 }
+
+const soundOf = (row: Record<string, string>): SoundSeed => ({
+  notes: row.notes ?? '',
+  base: Number(row.base),
+  times: Number(row.times),
+  rest: Number(row.rest),
+  pure: Number(row.pure),
+  rough: Number(row.rough),
+  ...(row.varies && { varies: true }),
+  ...(row.far && { far: Number(row.far) }),
+})
 
 /** `red-deer@60:-24:W` is a red deer to the right of the middle and a little up, facing west. */
 const viewOf = (row: Record<string, string>): ViewSeed => ({
