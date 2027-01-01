@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ACTIONS, isFixed, rebind, second, settingsFrom } from './settings'
+import { ACTIONS, ariaKey, isFixed, rebind, second, settingsFrom } from './settings'
 
 it('starts with a different key for everything', () => {
   const { keys } = settingsFrom(null)
@@ -57,4 +57,16 @@ it('the switch to run cooler becomes the low graphics quality', () => {
   expect(settingsFrom('{"cool":true}').quality).toBe(2)
   expect(settingsFrom('{"cool":false}').quality).toBe(0)
   expect(settingsFrom('{"cool":true,"quality":4}').quality).toBe(4)
+})
+
+it('names keys as a screen reader expects them', () => {
+  const codes = ['KeyE', 'Escape', 'Backspace', 'Equal', 'Minus', 'BracketLeft', 'ShiftLeft']
+  expect(codes.map(ariaKey)).toEqual(['E', 'Escape', 'Backspace', '=', '-', '[', 'Shift'])
+  expect(['ArrowLeft', 'Space', 'PageUp', 'Digit1', 'NumpadAdd'].map(ariaKey)).toEqual([
+    'ArrowLeft',
+    'Space',
+    'PageUp',
+    '1',
+    'Plus',
+  ])
 })

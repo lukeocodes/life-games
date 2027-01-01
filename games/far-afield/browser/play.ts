@@ -924,6 +924,21 @@ try {
     await picture('20-book-phone-reading')
     await sheet.locator('.edges').getByText('Broadleaf woodland').click()
     await goToArea('The Weald')
+    // With one page showing, every animal's on it, and none is cut off or under the name
+    const onPage = await sheet.locator('.page.scene').evaluate((scene) => {
+      const edge = scene.getBoundingClientRect()
+      const name = scene.querySelector('.plaque')?.getBoundingClientRect() as DOMRect
+      const all = [...scene.querySelectorAll('.lives canvas')].map((one) =>
+        one.getBoundingClientRect(),
+      )
+      const isOn = ({ left, right, top, bottom }: DOMRect) =>
+        left >= edge.left - 1 &&
+        right <= edge.right + 1 &&
+        bottom <= edge.bottom + 1 &&
+        (top >= name.bottom - 4 || left >= name.right - 4)
+      return { all: all.length, on: all.filter(isOn).length }
+    })
+    assert.deepEqual(onPage, { all: shown, on: shown }, 'Every animal is on the one page')
     await picture('20-book-phone-scene')
     // It's clear there's more: the page number and both ways to turn
     const [back, next] = ['Back', 'Next'].map((words) =>

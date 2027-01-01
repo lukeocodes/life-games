@@ -13,19 +13,25 @@ const weald = living('GB', 'GB-ENG-07')
 
 describe('what an area is known for', () => {
   it('is a few of its animals, and not all of one kind', () => {
-    const some = specialsOf(weald, () => 0.5)
+    const some = specialsOf('weald', weald, () => 0.5)
     expect(new Set(some).size).toBe(IN_VIEW)
     expect(new Set(some.map(({ group }) => group)).size).toBeGreaterThan(3)
   })
   it('has what lives nowhere else before what lives everywhere', () => {
     const [only] = weald.filter(({ rarity }) => rarity === 'Common')
     if (!only) throw new Error('Nothing common lives there')
-    expect(specialsOf(weald, ({ length }) => (length ? 1 : 0))).not.toContain(only)
-    expect(specialsOf(weald, (id) => (id === only.id ? 0 : 1))).toContain(only)
+    expect(specialsOf('weald', weald, ({ length }) => (length ? 1 : 0))).not.toContain(only)
+    expect(specialsOf('weald', weald, (id) => (id === only.id ? 0 : 1))).toContain(only)
+  })
+  it('is not the same everywhere that has the same animals', () => {
+    const [one, other] = ['a', 'b'].map((area) => specialsOf(area, weald, () => 0.5))
+    const same = one?.filter((animal) => other?.includes(animal)) ?? []
+    expect(same.length).toBeLessThan(IN_VIEW * 0.75)
+    expect(specialsOf('a', weald, () => 0.5)).toEqual(one)
   })
   it('is all of them when there are only a few', () => {
     const few = weald.slice(0, IN_VIEW)
-    expect(specialsOf(few, () => 1)).toEqual(few)
+    expect(specialsOf('weald', few, () => 1)).toEqual(few)
   })
 })
 

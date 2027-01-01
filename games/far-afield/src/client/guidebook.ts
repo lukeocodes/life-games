@@ -7,7 +7,7 @@ import { placeName, whereWords } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
 import { areaScene, drawArea } from './area-scene.ts'
-import { Book, type Spread } from './book.ts'
+import { Book, oneAtATime, type Spread } from './book.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
 import { icon } from './icons.ts'
@@ -68,6 +68,14 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   const living = new Map<string, AnimalSeed[]>()
 
   const edges = el('nav', { className: 'edges', ariaLabel: 'Chapters' })
+  /** Fade whichever end has more habitats past it */
+  const fade = () => {
+    const { scrollTop, scrollHeight, clientHeight } = edges
+    edges.classList.toggle('more-above', scrollTop > 4)
+    edges.classList.toggle('more-below', scrollTop + clientHeight < scrollHeight - 4)
+  }
+  edges.onscroll = fade
+  new ResizeObserver(fade).observe(edges)
   const look = el('input', {
     type: 'search',
     placeholder: 'fox, bird, rare, night',
@@ -370,7 +378,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     const name = nameOf(id)
     const here = living.get(id) ?? []
     const everywhere = placesIn(guide, country).length
-    const specials = specialsOf(here, (each) => (homes.get(each)?.length ?? 0) / everywhere)
+    const specials = specialsOf(id, here, (each) => (homes.get(each)?.length ?? 0) / everywhere)
     const isAll = specials.length === here.length
     const kinds = isAll ? [] : pagesOf(kindsOf(here))
     const leave = (spread: string, side: number, scroll: number) => (animal: AnimalSeed) => {
@@ -383,6 +391,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
         title: name,
         pages: () =>
           areaScene(guide, drawings, id, specials, {
+            pages: oneAtATime.matches ? 1 : 2,
             plaque: el(
               'div',
               { className: 'plaque' },
@@ -763,9 +772,12 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     return ['about', 'list'].includes(kind) ? `about/${of}` : 'contents'
   }
   function markEdge(id: string) {
-    for (const edge of edges.children)
-      if ((edge as HTMLElement).dataset.to === chapterAt(id)) edge.ariaCurrent = 'true'
-      else edge.ariaCurrent = null
+    for (const edge of edges.children) {
+      const isOpen = (edge as HTMLElement).dataset.to === chapterAt(id)
+      edge.ariaCurrent = isOpen ? 'true' : null
+      // A country with many habitats has more of them than fit
+      if (isOpen) edge.scrollIntoView({ block: 'nearest' })
+    }
   }
   function drawEdges() {
     const edge = (name: string, to: string, colour: string) => {
@@ -818,7 +830,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       icon: 'guide',
       book: true,
       onAction: book.onAction,
-      inOrder: true,
+      past: book.past,
       tool: el('label', { className: 'look-up' }, 'Look up ', look),
       tabs: world.places
         .filter((place) => place.open)
@@ -833,6 +845,9 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
           },
         })),
     })
+    // It couldn't scroll to the right habitat before it was on show
+    if (book.open) markEdge(book.open.id)
+    fade()
   }
 
   return {

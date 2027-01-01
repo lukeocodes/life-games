@@ -4,6 +4,7 @@ import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
+import { hasVimium } from './reach.ts'
 import {
   ACTIONS,
   change,
@@ -176,6 +177,14 @@ export function createOptions(context: Context, sheet: Sheet) {
           'Everything in the game has a key, and you can change them all. Press one here, then the key you want, or Tab to leave it. If that key’s in use, the two swap. Anything can have a second key.',
           'soft',
         ),
+        ...(hasVimium()
+          ? [
+              text(
+                'You have Vimium. While you walk, every key here works. In a screen like this one Vimium has the letters first: the arrows, Enter and Escape still work, its F shows a key on everything, and its X closes the tab.',
+                'soft',
+              ),
+            ]
+          : []),
         toggle('labels', `Show a key on everything in a screen (${keyFor('labels')})`),
         ...[...new Set(ACTIONS.map(({ group }) => group))].map((group) =>
           el(
@@ -261,6 +270,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Finding animals',
           'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',
+          'Big animals can be seen from a long way off, and small ones only once you’re close. Big ones want more room too, and small ones let you nearer.',
           'Cycling scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
         ),
         ...part(

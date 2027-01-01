@@ -2,6 +2,7 @@ import type { Drawn } from '../play/trips.ts'
 import type { LonLat, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Surface } from './canvas.ts'
 import { between, Globe, type Point, wrap } from './projection.ts'
+import { towards, type Way } from './reach.ts'
 import { contains, type Shape } from './shapes.ts'
 
 /** Close enough to pick out a small country. Going closer is what opening a place is for. */
@@ -55,7 +56,7 @@ export class GlobeView {
       context.fill('evenodd')
       // A border nobody has settled is dotted
       context.setLineDash(place ? [] : [2, 3])
-      const outlined = !place || (chosen && place.open)
+      const outlined = !place || chosen
       context.lineWidth = outlined ? (place ? 1.8 : 1.1) : 0.6
       context.strokeStyle = colours[outlined ? 'ink' : 'locked-line']
       context.stroke()
@@ -163,6 +164,17 @@ export class GlobeView {
     if (near && near.far < 10) return { place: near.place }
     const place = shape && this.places.get(shape.id)
     return place && { place }
+  }
+
+  /** The next place that way from the one they've chosen, or the one nearest the middle */
+  next(way: Way): PlaceSeed | undefined {
+    const from = this.places.get(this.chosen ?? '')
+    const [lon, lat] = from?.at ?? this.globe.centre
+    const spots = this.world.places.flatMap((it) => {
+      const narrow = Math.cos((((lat + it.at[1]) / 2) * Math.PI) / 180)
+      return it === from ? [] : [{ it, x: wrap(it.at[0] - lon) * narrow, y: lat - it.at[1] }]
+    })
+    return towards(spots, from && way)
   }
 
   turn(dx: number, dy: number) {

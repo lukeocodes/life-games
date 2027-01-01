@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { codesFor, farTo } from './reach.ts'
+import { codesFor, farTo, towards } from './reach.ts'
 
 const box = (left: number, top: number, wide = 40, tall = 20) => ({
   left,
@@ -24,4 +24,17 @@ it('makes a different code for everything, as short as they can be', () => {
   const many = codesFor(70)
   expect(new Set(many).size).toBe(70)
   expect(new Set(many.map((each) => each.length))).toEqual(new Set([3]))
+})
+
+it('goes to the nearest thing that way on a map, and to the nearest of all at first', () => {
+  const spots = [
+    { it: 'near', x: 2, y: -4 },
+    { it: 'right', x: 10, y: 1 },
+    { it: 'far right', x: 30, y: 0 },
+    { it: 'below', x: 1, y: 8 },
+  ]
+  expect(towards(spots, 'right')).toBe('right')
+  expect(towards(spots, 'down')).toBe('below')
+  expect(towards(spots, 'left')).toBeUndefined()
+  expect(towards(spots, undefined)).toBe('near')
 })

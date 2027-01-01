@@ -1698,6 +1698,15 @@ canvas.animal {
   color: #fffaf0;
 }
 
+.open-book .tabs > select {
+  max-width: 16rem;
+  margin-bottom: 0.35rem;
+  border-color: var(--tile);
+  background: #7b3b1a;
+  color: #fffaf0;
+  font-weight: 650;
+}
+
 .look-up {
   display: flex;
   align-items: center;
@@ -1863,6 +1872,23 @@ canvas.animal {
   overflow-y: auto;
 }
 
+/* There's more this way */
+.edges.more-above {
+  --above: 2.5rem;
+}
+
+.edges.more-below {
+  --below: 2.5rem;
+}
+
+.edges:is(.more-above, .more-below) {
+  mask-image: linear-gradient(
+    transparent,
+    #000 var(--above, 0rem) calc(100% - var(--below, 0rem)),
+    transparent
+  );
+}
+
 .edges button {
   flex: none;
   width: 2.6rem;
@@ -2008,7 +2034,7 @@ canvas.animal {
 .lives {
   position: absolute;
   display: grid;
-  place-items: center;
+  place-content: center;
   min-height: 0;
   padding: 0;
   border: 0;
@@ -2035,6 +2061,13 @@ canvas.animal {
 .lives:focus-visible canvas {
   filter: drop-shadow(0 0 5px #fffaf0);
   scale: 1.25;
+}
+
+/* A small phone has no room for the words as well as the animals */
+@media (max-width: 44rem) and (max-height: 40rem) {
+  .plaque p {
+    display: none;
+  }
 }
 
 /* Every animal of a kind, in rows */

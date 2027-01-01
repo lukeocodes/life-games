@@ -1,5 +1,5 @@
 import { el } from './dom.ts'
-import { actionFor, change, keyFor, onSettings, settings } from './settings.ts'
+import { actionFor, ariaKeyFor, change, keyFor, onSettings, settings } from './settings.ts'
 
 /**
  * Reaching everything with keys, for anyone without a mouse. The walking keys move between whatever
@@ -14,8 +14,8 @@ const WAYS = {
   up: [0, -1],
   down: [0, 1],
 } as const
-type Way = keyof typeof WAYS
-const isWay = (action: string): action is Way => action in WAYS
+export type Way = keyof typeof WAYS
+export const isWay = (action: string): action is Way => action in WAYS
 
 // Keys that press one button
 
@@ -24,7 +24,7 @@ function cap(button: HTMLElement) {
   const { action = '' } = button.dataset
   const key = button.querySelector(':scope > .cap')
   if (key) key.textContent = keyFor(action)
-  button.setAttribute('aria-keyshortcuts', keyFor(action))
+  button.setAttribute('aria-keyshortcuts', ariaKeyFor(action))
 }
 /** Let an action's key press this button whenever it's on show, and write the key on it. */
 export function keyed<T extends HTMLElement>(button: T, action: string): T {
@@ -107,38 +107,76 @@ export function farTo(from: Box, to: Box, way: Way): number | undefined {
   return Math.max(0, gap) + aside * (dx ? 6 : 2) + off * 0.2
 }
 
+/** Whichever's nearest that way on a map, where things can be any way at all from each other */
+export function towards<T>(
+  spots: { it: T; x: number; y: number }[],
+  way: Way | undefined,
+): T | undefined {
+  const [dx, dy] = way ? WAYS[way] : [0, 0]
+  return spots
+    .flatMap(({ it, x, y }) => {
+      if (!way) return [{ it, far: Math.hypot(x, y) }]
+      const ahead = x * dx + y * dy
+      const aside = Math.abs(x * dy) + Math.abs(y * dx)
+      return ahead > 0 && aside <= ahead * 1.5 ? [{ it, far: ahead + aside * 1.5 }] : []
+    })
+    .sort((a, b) => a.far - b.far)[0]?.it
+}
+
+/** What they last moved to, for when a press somewhere empty has taken the focus off it */
+let last: HTMLElement | undefined
 function focusOn(element: HTMLElement) {
+  last = element
   element.focus({ preventScroll: true, focusVisible: true } as FocusOptions)
   const label = element.closest('label')
   ;(label ?? element).scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
-/** Move to whatever's that way. `inOrder` goes through them as they're written instead. */
-function move(root: HTMLElement, way: Way, inOrder: boolean): boolean {
+const firstOf = (all: HTMLElement[]) =>
+  all.find((each) => !each.closest('header, .tabs') && !each.matches('.corner')) ?? all[0]
+
+/** Whether the last thing they used was a key */
+let byKey = false
+if (typeof addEventListener !== 'undefined') {
+  addEventListener('keydown', () => (byKey = true), true)
+  addEventListener('pointerdown', () => (byKey = false), true)
+}
+/** Pick out the first thing for anyone using keys, so they can see that there's something to move. */
+export function pickFirst(root: HTMLElement): boolean {
+  const first = byKey ? firstOf(controlsIn(root)) : undefined
+  // In a field the other keys would be typed, and what's out of sight would be a surprise
+  if (!first || isField(first) || first.closest('header') || !inView(first, root)) return false
+  focusOn(first)
+  return true
+}
+
+/** Move to whatever's that way. `past` is what's beyond the sides of a book. */
+function move(root: HTMLElement, way: Way, past?: (action: string) => boolean): boolean {
   const all = controlsIn(root)
-  const on = all.find((each) => each === document.activeElement)
+  const at = document.activeElement
+  const lost = !at || at === document.body || at === root
+  const on = all.find((each) => each === (lost ? last : at))
   const [dx, dy] = WAYS[way]
   // Something to read scrolls to its end before they leave it
   if (on && dy && scrolls(on) && scrollBy(on, dy * 60)) return true
+  const book = on?.closest('.book')
   if (!on) {
-    const first =
-      all.find((each) => !each.closest('header, .tabs') && !each.matches('.corner')) ?? all[0]
+    if (dx && past?.(way)) return true
+    const first = firstOf(all)
     if (first) focusOn(first)
     return Boolean(first)
-  }
-  if (inOrder) {
-    const next = all[all.indexOf(on) + dx + dy]
-    if (next) focusOn(next)
-    return Boolean(next)
   }
   const from = boxOf(on)
   const [nearest] = all
     .flatMap((each) => {
-      const far = each === on ? undefined : farTo(from, boxOf(each), way)
+      // Sideways stays on the pages of a book, until there's nothing more that way
+      const off = past && dx && book && (!book.contains(each) || each.matches('.corner'))
+      const far = each === on || off ? undefined : farTo(from, boxOf(each), way)
       return far === undefined ? [] : [{ each, far }]
     })
     .sort((a, b) => a.far - b.far)
   const scroller = scrollerOf(root, on)
+  if (!nearest && dx && book && past?.(way)) return true
   if (!nearest) return dy !== 0 && scrollBy(scroller, dy * 120)
   // Don't jump over words that haven't been on the screen yet
   if (dy && scroller?.contains(nearest.each)) {
@@ -206,6 +244,15 @@ function press(root: HTMLElement): boolean {
 /** The tabs on show, and a step along them */
 function turnTab(root: HTMLElement, by: number): boolean {
   const all = controlsIn(root).filter((each) => each.closest('.tabs, .switch, [role=tablist]'))
+  // With too many to show, they're a list
+  const list = all.find((each) => each.matches('.tabs > select')) as HTMLSelectElement | undefined
+  if (list) {
+    const { length } = list.options
+    keeping(root, () =>
+      adjust(list, ((list.selectedIndex + by + length) % length) - list.selectedIndex),
+    )
+    return true
+  }
   const group = all[0]?.closest('.tabs, .switch, [role=tablist]')
   const tabs = all.filter((each) => each.matches('button') && group?.contains(each))
   const on = tabs.findIndex((each) =>
@@ -297,7 +344,7 @@ function stopLabels() {
 export function label(root: HTMLElement | undefined) {
   if (labelling === root) return root && redraw()
   stopLabels()
-  if (!root || !settings.labels) return
+  if (!root || !settings.labels || hasVimium()) return
   labelling = root
   watcher?.observe(root, {
     childList: true,
@@ -344,14 +391,15 @@ export function meant(event: KeyboardEvent): string {
 /**
  * Do what a key asks for with whatever's in here. Says whether it did anything.
  * `first` is for anything that has its own use for a key, and comes after typing and sliders.
+ * `past` is for going left or right when there's nothing more that way.
  */
 export function reach(
   root: HTMLElement,
   event: KeyboardEvent,
-  {
-    first,
-    inOrder = false,
-  }: { first?: ((action: string) => boolean) | undefined; inOrder?: boolean } = {},
+  { first, past }: Record<'first' | 'past', ((action: string) => boolean) | undefined> = {
+    first: undefined,
+    past: undefined,
+  },
 ): boolean {
   const action = meant(event)
   if (!action) return false
@@ -364,7 +412,7 @@ export function reach(
     if (first?.(action)) return true
     if (isWay(action)) {
       // Done even if there's nowhere to go, or the browser would change which radio's chosen
-      move(root, action, inOrder)
+      move(root, action, past)
       return true
     }
     const scroller = scrollerOf(root, root.contains(on) ? (on as HTMLElement) : undefined)
@@ -385,8 +433,27 @@ export function reach(
   return pressFor(action, root)
 }
 
+/**
+ * Whether Vimium's here, which puts a style of its own on every page. In a panel it has most letters
+ * before we do, X included, which closes the tab. It shows a key on everything with F.
+ */
+export const hasVimium = () => {
+  const probe = el('span', { className: 'vimiumReset', hidden: true })
+  document.body.append(probe)
+  const { zIndex } = getComputedStyle(probe)
+  probe.remove()
+  return zIndex !== 'auto'
+}
+
 /** A button that shows a key on everything, which says that there are any */
 export const labelsButton = (root: () => HTMLElement) => {
+  if (hasVimium())
+    return el(
+      'p',
+      { className: 'show-keys', title: 'Vimium’s F shows a key on everything here' },
+      el('kbd', { className: 'cap', textContent: 'F' }),
+      'Keys',
+    )
   const button = el('button', {
     type: 'button',
     className: 'show-keys',
