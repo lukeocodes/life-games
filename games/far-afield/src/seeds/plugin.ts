@@ -15,6 +15,15 @@ export function filesFrom(seeds: Seeds): Map<string, string> {
   return files
 }
 
+/** What the page needs before anyone can play */
+const FIRST = ['world', 'drawings', 'GB', 'KE']
+
+/** How many bytes that is, so the page can show how much of it has come. */
+export function bytesFirst(): number {
+  const files = filesFrom(readSeeds())
+  return FIRST.reduce((sum, id) => sum + Buffer.byteLength(files.get(`seeds/${id}.json`) ?? ''), 0)
+}
+
 /** Lets the server import the seeds as `virtual:game-data`, so a build has them inside it. */
 export function seedData(): Plugin {
   const id = 'virtual:game-data'

@@ -9,6 +9,7 @@ import { button, count, el, tile } from './dom.ts'
 import { type Found, GlobeView, type Travels } from './globe.ts'
 import { icon } from './icons.ts'
 import { learnMore } from './learn.ts'
+import { getFile } from './loading.ts'
 import type { Point } from './projection.ts'
 import { actionFor } from './settings.ts'
 import { shapesOf } from './shapes.ts'
@@ -19,12 +20,6 @@ const SOURCES = [
   ['Ecoregions2017 by RESOLVE', 'https://ecoregions.appspot.com'],
   ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'],
 ] as const
-
-export async function get<T>(name: string): Promise<T> {
-  const response = await fetch(`/seeds/${name}.json`)
-  if (!response.ok) throw new Error(`Couldn't get ${name}`)
-  return response.json()
-}
 
 type Atlas = {
   life: LifeFrame | undefined
@@ -196,7 +191,7 @@ export function createAtlas({ life, world, surface, say, been, close }: Atlas) {
   async function showPlace(place: PlaceSeed) {
     let file: PlaceFile
     try {
-      file = await get<PlaceFile>(place.id)
+      file = await getFile<PlaceFile>(place.id)
     } catch {
       say(`${place.name} didn't load. Try again.`)
       panel.prepend(

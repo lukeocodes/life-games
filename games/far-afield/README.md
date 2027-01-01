@@ -56,6 +56,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Graphics quality has five levels**, all in `src/client/quality.ts`: how sharp and how smooth it is, and how much of the plants, shadows and weather is drawn. Until someone moves the slider, the game chooses. It starts from what the browser says about the device, with phones at Medium because they have no fan, and goes down a level if pictures keep coming late while they walk. A level can change only how things look, never what can be found, walked into or hidden behind, and photos are always drawn in full.
 
+**Loading.** The title's bar counts the bytes of the files needed before anyone can play, listed as `FIRST` in `src/seeds/plugin.ts`, so add to both that and `load` in `src/client/main.ts`. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
+
 **Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
 
 **Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, so keep it that way when adding anything over the map.

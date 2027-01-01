@@ -9,18 +9,20 @@ import type { News } from '../play/save.ts'
 import type { PlaceFile, WorldFile } from '../seeds/types.ts'
 import type { Acted } from '../server/app.ts'
 import { ApiError, createApi, problemOf } from './api.ts'
-import { createAtlas, get } from './atlas.ts'
+import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import { Game } from './game.ts'
+import { getFile, loadingBar, meter } from './loading.ts'
 import { Log } from './log.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
+import { reloadInto, returning, type Standing } from './return.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
 import { Shots } from './shots.ts'
-import { play as sound, wake } from './sound.ts'
+import { play as sound, wake, wakeWhenPressed } from './sound.ts'
 import { begin } from './start.ts'
 import { holdStill } from './touch.ts'
 
@@ -60,32 +62,62 @@ async function run() {
     status.textContent = text
   }
 
-  // Everything loads while they read the title
-  const loading = Promise.all([
-    get<WorldFile>('world'),
-    get<Drawings>('drawings'),
-    get<PlaceFile>('GB'),
-    get<PlaceFile>('KE'),
-  ])
-
-  void loading.then(([world, drawings, ...files]) =>
-    drawPoster(find<HTMLCanvasElement>('#poster'), guideFrom(world, files), drawings),
-  )
-
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
-  title.append(problem, play)
+  const again = button('Try again', () => void load(), 'main')
+  title.append(problem)
+  const bar = find('#loading')
+  const loading = loadingBar(bar)
 
-  /** They pressed Play: sign in, and make a character if it's their first time. */
-  async function start() {
+  type Files = [WorldFile, Drawings, PlaceFile, PlaceFile]
+  let files: Files
+  // They pressed Reload in the middle of a game, so they go straight back to it
+  const back = returning()
+  void load()
+
+  /** Get everything the game needs, then offer to play. */
+  async function load() {
+    problem.textContent = ''
+    again.replaceWith(bar)
+    const { came, done } = meter(__TO_LOAD__, loading.show)
+    try {
+      files = await Promise.all([
+        getFile<WorldFile>('world', came),
+        getFile<Drawings>('drawings', came),
+        getFile<PlaceFile>('GB', came),
+        getFile<PlaceFile>('KE', came),
+      ])
+    } catch {
+      problem.textContent = 'The game didn’t load. Check your connection, then try again.'
+      bar.replaceWith(again)
+      return
+    }
+    done()
+    if (back) {
+      wakeWhenPressed()
+      loading.say('Going back to your game…')
+      return void start(false)
+    }
+    offerPlay()
+  }
+
+  function offerPlay() {
+    const [world, drawings, ...places] = files
+    drawPoster(find<HTMLCanvasElement>('#poster'), guideFrom(world, places), drawings)
+    bar.replaceWith(play)
+  }
+
+  /** Sign in, and make a character if it's their first time. */
+  async function start(pressed = true) {
     play.disabled = true
     problem.textContent = ''
-    wake()
+    if (pressed) wake()
     play.textContent = life ? 'Signing in with Life…' : 'Loading…'
     try {
-      const [[world, drawings, ...places], signedIn] = await Promise.all([loading, api.signIn()])
+      const signedIn = await api.signIn()
+      const [world, drawings, ...places] = files
       title.hidden = true
-      open(world, drawings, places, signedIn)
+      open(world, drawings, places, signedIn, back?.standing)
     } catch (error) {
       const denied = !(error instanceof ApiError) && (error as { code?: string }).code
       problem.textContent = denied
@@ -93,6 +125,8 @@ async function run() {
         : problemOf(error)
       play.textContent = 'Play'
       play.disabled = false
+      // Pressing Play from here still goes back to where they were
+      if (!pressed) offerPlay()
     }
   }
 
@@ -101,6 +135,7 @@ async function run() {
     drawings: Drawings,
     files: PlaceFile[],
     first: { me: Acted['me'] | null; now: number },
+    standing?: Standing,
   ) {
     const guide = guideFrom(world, files)
     const surface = new Surface(find<HTMLCanvasElement>('#view canvas'))
@@ -136,14 +171,14 @@ async function run() {
       if (offered) return
       offered = true
       const words = 'There’s a new version of the game.'
-      messages.prepend(
-        el(
-          'div',
-          { className: 'newer' },
-          el('p', { textContent: words }),
-          button('Reload', () => location.reload(), 'main'),
-        ),
-      )
+      const reload = button('Reload', () => void renew(), 'main')
+      const renew = async () => {
+        reload.disabled = true
+        // Photos that haven't been sent would be lost, but don't wait for them for ever
+        await Promise.race([shots.send(), new Promise((done) => setTimeout(done, 4000))])
+        reloadInto(game?.standing())
+      }
+      messages.prepend(el('div', { className: 'newer' }, el('p', { textContent: words }), reload))
       say(words)
     }
 
@@ -196,9 +231,10 @@ async function run() {
       context.me = begun.me
       ahead = begun.now - Date.now()
     }
-    game = new Game(context, surface, view, sheet, () => {
+    const atlas = () => {
       game?.pause()
       showAtlas()
-    })
+    }
+    game = new Game(context, surface, view, sheet, atlas, standing)
   }
 }

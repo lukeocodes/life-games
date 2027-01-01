@@ -192,7 +192,20 @@ async function standBy(id: string, kind: SpotKind, busy: number[] | undefined, a
 
 try {
   await step('starts with a title, and signs in with Life', async () => {
+    // Hold one file back to see the bar part full, then lose it, and try again
+    let lost = false
+    await page.route('**/seeds/KE.json', async (route) => {
+      if (lost) return route.continue()
+      lost = true
+      await page.waitForTimeout(900)
+      await picture('0-loading')
+      const full = Number(await game.getByRole('progressbar').getAttribute('aria-valuenow'))
+      assert(full > 40 && full < 100, `The bar says ${full}% with one file to come`)
+      assert.equal(await game.getByRole('button', { name: 'Play' }).count(), 0)
+      await route.abort()
+    })
     await page.goto(`${LIFE}/games/far-afield`)
+    await press('Try again')
     await game.getByRole('button', { name: 'Play' }).waitFor()
     await page.waitForTimeout(700)
     await picture('1-title')
@@ -1036,6 +1049,40 @@ try {
     assert(!(await moves('.sheet header')), 'and its heading doesn’t')
     await tap('Escape')
     await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
+  await step('goes straight back to the same spot when they reload for a new version', async () => {
+    // Pretend that the server has moved on, which the page hears when it asks what's about
+    await page.route('**/api/signs', async (route) => {
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), build: 'newer' } })
+    })
+    await skip((save) => {
+      save.place = 'GB-ENG-07'
+      save.spot = [0, 0, 0]
+    })
+    const { land } = mapOf('GB-ENG-07')
+    const reload = game.getByRole('button', { name: 'Reload' })
+    await reload.waitFor()
+    const first = await standing(land.size)
+    for (const way of ['ArrowDown', 'ArrowRight']) {
+      await page.keyboard.down(way)
+      await page.waitForTimeout(700)
+      await page.keyboard.up(way)
+    }
+    await page.waitForTimeout(200)
+    const before = await standing(land.size)
+    assert(Math.hypot(before.x - first.x, before.y - first.y) > 40, 'They walked')
+    await picture('26-new-version')
+    await reload.click()
+    // No title to press Play on, and they haven't moved
+    await game.getByText('Going back to your game').waitFor()
+    await place.getByText('The Weald').waitFor()
+    await page.waitForTimeout(300)
+    await picture('26-reloaded')
+    const after = await standing(land.size)
+    assert(Math.hypot(after.x - before.x, after.y - before.y) < 6, 'They’re where they were')
+    await page.unroute('**/api/signs')
   })
 
   await step('plays on its own away from Life, and comes back to the same game', async () => {

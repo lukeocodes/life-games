@@ -24,6 +24,7 @@ import { isCold, sceneOf } from './photo.ts'
 import type { Point } from './projection.ts'
 import { Pace, quality, turnDown } from './quality.ts'
 import { wayTo } from './quests.ts'
+import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
 import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
@@ -179,6 +180,7 @@ export class Game {
     view: HTMLElement,
     sheet: Sheet,
     atlas: () => void,
+    standing?: Standing,
   ) {
     this.context = context
     this.surface = surface
@@ -258,7 +260,17 @@ export class Game {
     view.after(this.hud)
     this.listen()
     this.enter(context.me.place)
+    if (standing?.place === this.where.id && !blocked(this.land, standing.x, standing.y)) {
+      const { x, y, facing } = standing
+      Object.assign(this.me, { x, y, facing })
+    }
     this.resume()
+  }
+
+  /** Exactly where they are, which the server only hears now and then */
+  standing(): Standing {
+    const { x, y, facing } = this.me
+    return { place: this.where.id, x, y, facing }
   }
 
   /** Stop drawing and listening for a while, such as when the world map's open. */
