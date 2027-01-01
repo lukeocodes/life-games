@@ -289,7 +289,8 @@ export function createOptions(context: Context, sheet: Sheet) {
         ...part(
           'Towns',
           'To go into a shop, walk up to its door, then push up again.',
-          'Boots and jackets only work while you’re wearing them. Put them on in your kit.',
+          'Clothes only work while you’re wearing them, such as quiet boots or a rain jacket. Change in your kit, or at home.',
+          'The clothes shop sells outfits and single pieces. Some clothes aren’t for sale, and come with an achievement.',
         ),
         ...part(
           'Time',

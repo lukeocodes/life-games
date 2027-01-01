@@ -1,5 +1,4 @@
-import { CHOICES, isMany } from '../art/person.ts'
-import type { AnimalSeed } from '../seeds/types.ts'
+import { dressed, looksFrom, piecesOf, startersIn } from './clothes.ts'
 import type { GameData } from './data.ts'
 import { timesFor, wantsAt } from './desk.ts'
 import {
@@ -19,6 +18,7 @@ import {
   award,
   dayOf,
   fitsSlot,
+  giveGift,
   type Looks,
   migrate,
   type News,
@@ -76,7 +76,9 @@ export function createPlay(data: GameData) {
     jobs: world.jobs,
     achievements: world.achievements,
     animals: guide.animals,
+    kit: guide.kit,
   }
+  const clothesOf = (save: Save) => piecesOf(save, guide.kit)
 
   const asking = (save: Save, player: string) => ({ guide, save, player, kindsOn })
   const happened = ({ save, player, now }: Turn, what: Happened = {}) =>
@@ -355,7 +357,7 @@ export function createPlay(data: GameData) {
       if (item.kind !== 'film') {
         save.kit = save.kit.filter((id) => id !== item.id)
         save.slots = save.slots.map((id) => (id === item.id ? '' : id))
-        save.looks = looksFrom(save.looks, save.kit)
+        save.looks = looksFrom(save.looks, clothesOf(save))
       }
       if (save.camera === item.id) save.camera = 'first-camera'
       if (save.lens === item.id) save.lens = ''
@@ -497,8 +499,9 @@ export function createPlay(data: GameData) {
       return { paid: price, news, signs: await signsFor(turn) }
     },
 
+    /** Change into other clothes that they have. */
     async looks({ save, body }: Turn) {
-      save.looks = looksFrom(body.looks, save.kit)
+      save.looks = dressed(save.looks, body.looks, clothesOf(save))
       return {}
     },
 
@@ -533,7 +536,17 @@ export function createPlay(data: GameData) {
     begin(body: Record<string, unknown>, player: string, now: number): Save {
       const town = String(body.town)
       if (!guide.towns.has(town)) throw new Refusal(400, 'bad_request')
-      const save = newSave(looksFrom(body.looks, []), town, now)
+      const save = newSave({}, town, now)
+      const asked = (body.looks && typeof body.looks === 'object' ? body.looks : {}) as Looks
+      // They keep the outfit they chose, or else the first
+      const starters = startersIn(world.kit)
+      const outfit =
+        starters.find(({ wear }) =>
+          Object.entries(wear).every(([part, id]) => asked[part] === id),
+        ) ?? starters[0]
+      if (outfit) save.kit.push(outfit.id)
+      const wear = { ...asked, hat: 'none', ...outfit?.wear }
+      save.looks = looksFrom(wear, clothesOf(save))
       // Everyone begins on a bright morning
       const { hour } = momentOf(now, save, placeOf(town).where)
       save.waited = Math.round(((MORNING - hour + 24) % 24) * 100) / 100
@@ -547,7 +560,9 @@ export function createPlay(data: GameData) {
       // A device's clock can be put back, and nobody should have to wait for it to catch up
       if (save.last > now) save.last = 0
       if (save.spot[2] > now) save.spot[2] = 0
-      save.looks = looksFrom(save.looks, save.kit)
+      // An achievement can get its clothes after someone's earned it
+      for (const each of world.achievements) giveGift(save, each)
+      save.looks = looksFrom(save.looks, clothesOf(save))
       const { quest } = save
       if (!quest.now && !quest.offers.length) {
         // Someone from before there were quests, who may know their way about already
@@ -555,7 +570,7 @@ export function createPlay(data: GameData) {
         else quest.now = opening(asking(save, player))
       }
       if (save.today.day !== dayOf(now)) save.today = { day: dayOf(now), sold: {}, jobs: {} }
-      if (!['buy', 'refund', 'use'].includes(action)) save.receipt = []
+      if (!['buy', 'refund', 'use', 'looks'].includes(action)) save.receipt = []
     },
 
     view(save: Save): Me {
@@ -583,17 +598,4 @@ export function aimFrom(asked: Record<string, unknown>, isHeld: boolean): Aim {
   }
   if (Math.hypot(aim.cx - aim.x, aim.cy - aim.y) > 900) throw new Refusal(400, 'too_far')
   return aim
-}
-
-/** Only choices that exist and that they have, with the first of each for anything missing. */
-export function looksFrom(value: unknown, kit: string[]): Looks {
-  const asked = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
-  return Object.fromEntries(
-    Object.entries(CHOICES).map(([part, { options }]) => {
-      const can = options.filter(({ needs }) => !needs || kit.includes(needs))
-      const chosen = String(asked[part] ?? '').split(' ')
-      const some = can.filter(({ id }) => chosen.includes(id)).map(({ id }) => id)
-      return [part, isMany(part) ? some.join(' ') : (some[0] ?? can[0]?.id ?? '')]
-    }),
-  )
 }

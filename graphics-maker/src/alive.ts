@@ -1,4 +1,3 @@
-import { OUTFITS } from '../../games/far-afield/src/art/person.ts'
 import type { Seeds } from '../../games/far-afield/src/seeds/read.ts'
 
 /** Something alive in the game, and the recipe that draws it */
@@ -51,8 +50,10 @@ export function everythingAlive(seeds: Seeds): Alive[] {
       recipe: `${look} ${colours}`.trim(),
     }),
   )
-  const people = OUTFITS.map(({ name, looks }, i): Alive => {
-    const worn = Object.entries(looks).map(([part, choice]) => `${part}=${choice}`)
+  const outfits = seeds.kit.filter(({ wear = '' }) => /\btop=.*\blegs=/.test(wear))
+  const people = outfits.map(({ name = '', wear = '' }, i): Alive => {
+    // Someone with no hat in their outfit has none on
+    const worn = [...(wear.includes('hat=') ? [] : ['hat=none']), wear]
     return {
       id: `person-${name.toLowerCase().replaceAll(' ', '-')}`,
       name: `Person: ${name}`,

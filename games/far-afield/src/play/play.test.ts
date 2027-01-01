@@ -247,6 +247,7 @@ describe('jobs and achievements', () => {
       'earned',
       'rolls',
       'stamps',
+      'clothes',
     ]
     const save = newSave({}, 'GB-ENG-T1', 0)
     for (const { id, rule } of [...guide.world.jobs, ...guide.world.achievements]) {
@@ -254,7 +255,7 @@ describe('jobs and achievements', () => {
       expect(known, id).toContain(parsed.what)
       expect(parsed.times, id).toBeGreaterThan(0)
       for (const each of parsed.of) expect(guide.animals.has(each), `${id} ${each}`).toBe(true)
-      expect(progressOf({ id, rule }, save, guide.animals)[0], id).toBeLessThan(parsed.times)
+      expect(progressOf({ id, rule }, save, guide)[0], id).toBeLessThan(parsed.times)
     }
   })
 
@@ -346,7 +347,7 @@ describe('photos of a catch', () => {
 })
 
 describe('taking the same animals again', () => {
-  const rules = { jobs: [], achievements: [], animals: guide.animals }
+  const rules = { jobs: [], achievements: [], animals: guide.animals, kit: guide.kit }
   const facts = { seen: [], when: 'day' as const, home: '', season: '', place: '' }
   /** Take some photos, each of some animals worth 100, and sell them all. */
   function earn(...photos: string[]) {

@@ -1,5 +1,6 @@
 import type { Photo } from '../../play/save.ts'
 import { openCamera } from './camera.ts'
+import { openClothes } from './clothes.ts'
 import { openDesk } from './desk.ts'
 import { openHarbour } from './harbour.ts'
 import { openOutdoor } from './outdoor.ts'
@@ -15,6 +16,7 @@ export const storesFor = (
   openPage: (photo: Photo, back: () => void) => void,
 ): Record<string, () => void> => ({
   camera: () => openCamera(shop),
+  clothes: () => openClothes(shop),
   outdoor: () => openOutdoor(shop),
   picture: () => openDesk({ ...shop, developed, openPage }),
   passport: () => openPassport(shop),

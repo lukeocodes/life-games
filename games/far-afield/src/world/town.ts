@@ -14,6 +14,7 @@ export const BUILDINGS: Record<string, { wide: number; door: number }> = {
   camera: { wide: 350, door: 259 },
   outdoor: { wide: 310, door: 76 },
   passport: { wide: 330, door: 165 },
+  clothes: { wide: 270, door: 196 },
   home: { wide: 230, door: 145 },
   station: { wide: 330, door: 165 },
   airport: { wide: 360, door: 180 },
@@ -108,7 +109,7 @@ export function growTown(
   build('passport', 5, 25)
   build(trains ? 'station' : 'house', 14, 25)
   build('airport', 5, 38)
-  build('house', 15, 38)
+  build('clothes', 15, 38)
   if (port) build('harbour', 27, 38)
   else build('house', 26, 38)
 

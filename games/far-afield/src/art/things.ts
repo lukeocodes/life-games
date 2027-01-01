@@ -72,6 +72,22 @@ const coat = (colour: string, extra: Mark[] = [], long = 0): Mark[] => {
   ]
 }
 
+/** A coat with patches all over it */
+const patchy = (cloth: string, colours: string[], k = 1): Mark[] =>
+  coat(
+    cloth,
+    [
+      [22, 24, 6, 4],
+      [40, 30, 7, 4],
+      [42, 48, 6, 4],
+      [25, 42, 6, 5],
+      [18, 52, 5, 3],
+      [32, 54, 5, 4],
+    ].map(([x = 0, y = 0, rx = 0, ry = 0], i) =>
+      dot(x, y, rx * k, colours[i % colours.length] ?? cloth, ry * k),
+    ),
+  )
+
 const KIT: Record<string, () => Mark[]> = {
   'first-camera': () => camera('#d9663f', '#8f3f26', 10),
   'everyday-camera': () => camera('#3f4650', '#23272e', 12),
@@ -101,15 +117,6 @@ const KIT: Record<string, () => Mark[]> = {
     dot(18, 52, 6.4, GLASS, 2.6),
     dot(46, 52, 6.4, GLASS, 2.6),
   ],
-  'quiet-boots': () => boots('#6b5a48', 26),
-  camouflage: () =>
-    coat('#7c8556', [
-      dot(22, 24, 6, '#4f5b3a', 4),
-      dot(40, 30, 7, '#a89a6a', 4),
-      dot(25, 42, 6, '#a89a6a', 5),
-      dot(42, 48, 6, '#4f5b3a', 4),
-      dot(18, 52, 5, '#4f5b3a', 3),
-    ]),
   hide: () => [
     body('M32 9L6 54h52z', '#7c8556', '#59633d', -3, -2),
     dot(22, 40, 5, '#a89a6a', 3),
@@ -229,6 +236,65 @@ const WEAR: Record<string, (colour: string) => Mark[]> = {
   shoes: (c) => [...boots(c, 11)],
   'walking-boots': (c) => boots(c, 21),
   wellies: (c) => boots(c, 32),
+  'quiet-boots': () => boots('#6b5a48', 26),
+  waders: () => [
+    line('M23 7l2 12M41 7l-2 12', '#4b5638', 4),
+    body('M18 15h28l2 41h-13l-3 -22l-3 22h-13z', '#66734d', '#4b5638', -2, -2),
+    box(12, 52, 19, 7, INK, 3),
+    box(33, 52, 19, 7, INK, 3),
+  ],
+  'camouflage-jacket': () => patchy('#7c8556', ['#4f5b3a', '#a89a6a']),
+  'spotted-jacket': () => patchy('#e3ae55', ['#5b3a22'], 0.6),
+  'patchwork-jacket': () => patchy('#33415f', ['#e8553b', '#f3c145', '#5f8f45', '#d96f83']),
+  'rain-jacket': (c) => [
+    dot(32, 13, 13, shade(c, -0.36), 9),
+    ...coat(c, [], 3),
+    dot(36, 30, 1.5, shade(c, -0.45)),
+    dot(36, 42, 1.5, shade(c, -0.45)),
+  ],
+  'bucket-hat': (c) => [
+    fill('M6 48q4 -14 12 -16h28q8 2 12 16q-26 9 -52 0z', shade(c, -0.24)),
+    body('M17 38l3 -20q12 -6 24 0l3 20q-15 6 -30 0z', c, shade(c, -0.24), -2, -2),
+    dot(24, 33, 2.4, '#e8553b'),
+    dot(34, 35, 2.4, '#f3c145'),
+  ],
+  'feather-hat': (c) => [
+    dot(32, 44, 27, shade(c, -0.24), 9),
+    dot(32, 42, 27, c, 8),
+    fill('M17 41q0 -22 15 -22t15 22q-15 6 -30 0z', c),
+    line('M17.500 39q14.500 6 29 0', '#5b3f2a', 4),
+    fill('M44 38q-1 -18 12 -30q5 18 -6 30z', '#e8553b'),
+    line('M46 37q2 -14 8 -24', '#fbf0d4', 1.6),
+  ],
+  'captains-cap': (c) => [
+    body('M5 32q-1 -16 27 -16t27 16l-10 7h-34z', c, shade(c, -0.24), -2, -3),
+    fill('M14 36h36v9h-36z', '#33415f'),
+    fill('M14 45q18 -4 36 0q2 9 -18 9t-18 -9z', '#22283a'),
+    dot(32, 36, 4, '#dfae3c'),
+  ],
+  'top-hat': (c) => [
+    dot(32, 49, 27, shade(c, -0.24), 7),
+    body('M17 10h30l-3 38q-12 5 -24 0z', c, shade(c, -0.24), -3, -2),
+    fill('M19.400 38q12.600 5 25.200 0l-.5 8q-12 5 -24 0z', '#c8431f'),
+  ],
+  crown: () => [
+    body('M12 50L8 20l12 12l12 -18l12 18l12 -12l-4 30z', '#e9b44f', '#c98f2a', -2, -2),
+    ...[21, 32, 43].map((x, i) => dot(x, 43, 2.8, i % 2 ? '#3f7fb0' : '#c8431f')),
+  ],
+  'star-glasses': () => [
+    ...[17, 47].flatMap((x) =>
+      [[15, INK] as const, [10, '#f3c145'] as const].map(([r, colour]) =>
+        fill(
+          `M${Array.from({ length: 10 }, (_, i) => {
+            const [angle, far] = [(i * Math.PI) / 5, i % 2 ? r / 2 : r]
+            return `${x + Math.sin(angle) * far} ${33 - Math.cos(angle) * far}`
+          }).join('L')}z`,
+          colour,
+        ),
+      ),
+    ),
+    line('M28 31q4 -3 8 0', INK, 3),
+  ],
   rucksack: (c) => [
     line('M22 14q10 -12 20 0', shade(c, -0.4), 4),
     body('M14 24q0 -14 18 -14t18 14v30q-18 5 -36 0z', c, shade(c, -0.24), -3, -2),
@@ -257,8 +323,6 @@ export const kitPicture = (id: string): Mark[] => KIT[id]?.() ?? []
 
 /** A hat, a coat or a pair of boots, in the colour they've chosen for it */
 export function wearPicture(part: string, id: string, looks: Looks): Mark[] {
-  const needs = CHOICES[part]?.options.find((each) => each.id === id)?.needs
-  if (needs) return kitPicture(needs)
   const options = CHOICES[DYES[part] ?? '']?.options ?? []
   const colour =
     options.find((each) => each.id === looks[DYES[part] ?? ''])?.colour ?? options[0]?.colour

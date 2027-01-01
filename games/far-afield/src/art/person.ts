@@ -18,8 +18,6 @@ type Option = {
   id: string
   name: string
   colour?: string
-  /** The thing from a shop that they have to own to choose this */
-  needs?: string
 }
 const idOf = (name: string) => name.toLowerCase().replaceAll(' ', '-')
 const colours = (text: string): Option[] =>
@@ -30,7 +28,7 @@ const colours = (text: string): Option[] =>
 const named = (text: string): Option[] => text.split(', ').map((name) => ({ id: idOf(name), name }))
 
 const CLOTH =
-  'Red #e8553b, Yellow #f3c145, Green #5f8f45, Teal #2f7a68, Blue #3f7fb0, Navy #33415f, Purple #7d5a9c, Pink #d96f83, White #f4eee2, Grey #8b9094, Black #2f2d35, Brown #8a5a3c, Khaki #b9a36b, Orange #e58a3c'
+  'Red #e8553b, Yellow #f3c145, Green #5f8f45, Teal #2f7a68, Blue #3f7fb0, Navy #33415f, Purple #7d5a9c, Pink #d96f83, White #f4eee2, Grey #8b9094, Black #2f2d35, Brown #8a5a3c, Khaki #b9a36b, Orange #e58a3c, Gold #dfae3c'
 
 type Choice = {
   name: string
@@ -40,7 +38,10 @@ type Choice = {
   many?: true
 }
 
-/** Everything someone can choose about how they look. The first of each is where they start. */
+/**
+ * Every way someone can look. They choose all but their clothes when they start, and clothes are
+ * things to own, which `seeds/base/kit.csv` lists.
+ */
 export const CHOICES: Record<string, Choice> = {
   shape: {
     name: 'Build',
@@ -80,6 +81,11 @@ export const CHOICES: Record<string, Choice> = {
       'Black #241c1a, Dark brown #45302b, Brown #7a4f33, Ginger #c2622d, Blond #dcb264, Grey #a5a5a3, White #ece8e0, Blue #3f7fb0, Pink #d96f83, Green #5f8f45',
     ),
   },
+  scarfColour: {
+    name: 'Scarf or bead colour',
+    group: 'Head',
+    options: colours(`Straw #f3e2b8, ${CLOTH}`),
+  },
   face: {
     name: 'Face, as many as you like',
     group: 'Head',
@@ -88,11 +94,21 @@ export const CHOICES: Record<string, Choice> = {
       'Freckles, Rosy cheeks, Stubble, Moustache, Beard, Long beard, Bold brows, Lashes, Lipstick, Laughter lines, Scar, Vitiligo',
     ),
   },
-  glasses: { name: 'Glasses', group: 'Clothes', options: named('None, Glasses, Sunglasses') },
+  glasses: {
+    name: 'Glasses',
+    group: 'Clothes',
+    options: named('None, Glasses, Sunglasses, Star glasses'),
+  },
   hat: {
     name: 'Hat',
     group: 'Clothes',
-    options: named('Sun hat, None, Cap, Woolly hat, Flat cap'),
+    options: [
+      ...named('Sun hat, None, Cap, Woolly hat, Flat cap'),
+      { id: 'bucket-hat', name: 'Fishing hat' },
+      { id: 'feather-hat', name: 'Feathered hat' },
+      { id: 'captains-cap', name: 'Captain’s cap' },
+      ...named('Top hat, Crown'),
+    ],
   },
   hatColour: {
     name: 'Hat colour',
@@ -103,10 +119,9 @@ export const CHOICES: Record<string, Choice> = {
   coat: {
     name: 'Coat',
     group: 'Clothes',
-    options: [
-      ...named('None, Waistcoat, Jacket, Warm coat'),
-      { id: 'camouflage-jacket', name: 'Camouflage jacket', needs: 'camouflage' },
-    ],
+    options: named(
+      'None, Waistcoat, Jacket, Warm coat, Camouflage jacket, Rain jacket, Spotted jacket, Patchwork jacket',
+    ),
   },
   coatColour: { name: 'Coat colour', group: 'Clothes', options: colours(CLOTH) },
   legs: { name: 'Bottoms', group: 'Clothes', options: named('Trousers, Shorts, Skirt') },
@@ -118,56 +133,13 @@ export const CHOICES: Record<string, Choice> = {
   feet: {
     name: 'Shoes',
     group: 'Clothes',
-    options: [
-      ...named('Shoes, Walking boots, Wellies'),
-      { id: 'quiet-boots', name: 'Quiet boots', needs: 'quiet-boots' },
-    ],
+    options: named('Shoes, Walking boots, Wellies, Quiet boots, Waders'),
   },
   shoes: { name: 'Shoe colour', group: 'Clothes', options: colours(`Dark #241f2b, ${CLOTH}`) },
   bag: { name: 'Bag', group: 'Clothes', options: named('Rucksack, None, Satchel') },
   bagColour: { name: 'Bag colour', group: 'Clothes', options: colours(`Moss #2f7a68, ${CLOTH}`) },
 }
 export const isMany = (part: string) => CHOICES[part]?.many === true
-
-const outfit = (name: string, text: string) => ({
-  name,
-  looks: Object.fromEntries(text.split(' ').map((each) => each.split('='))) as Looks,
-})
-/** Whole outfits to start from */
-export const OUTFITS = [
-  outfit(
-    'Safari',
-    'hat=sun-hat hatColour=straw top=white coat=waistcoat coatColour=khaki legs=shorts legsColour=khaki feet=walking-boots shoes=brown bag=satchel bagColour=brown glasses=none',
-  ),
-  outfit(
-    'Hillwalker',
-    'hat=none top=orange coat=jacket coatColour=teal legs=trousers legsColour=slate feet=walking-boots shoes=dark bag=rucksack bagColour=red glasses=none',
-  ),
-  outfit(
-    'Birder',
-    'hat=flat-cap hatColour=brown top=green coat=waistcoat coatColour=brown legs=trousers legsColour=khaki feet=walking-boots shoes=brown bag=satchel bagColour=green glasses=glasses',
-  ),
-  outfit(
-    'Rainy day',
-    'hat=none top=navy coat=warm-coat coatColour=yellow legs=trousers legsColour=navy feet=wellies shoes=red bag=rucksack bagColour=navy glasses=none',
-  ),
-  outfit(
-    'City',
-    'hat=cap hatColour=black top=white coat=jacket coatColour=black legs=trousers legsColour=slate feet=shoes shoes=white bag=satchel bagColour=black glasses=sunglasses',
-  ),
-  outfit(
-    'Seaside',
-    'hat=sun-hat hatColour=straw top=blue coat=none legs=skirt legsColour=white feet=shoes shoes=orange bag=satchel bagColour=orange glasses=sunglasses',
-  ),
-  outfit(
-    'Midwinter',
-    'hat=woolly-hat hatColour=red top=white coat=warm-coat coatColour=navy legs=trousers legsColour=grey feet=walking-boots shoes=dark bag=rucksack bagColour=moss glasses=none',
-  ),
-  outfit(
-    'All the colours',
-    'hat=woolly-hat hatColour=yellow top=pink coat=waistcoat coatColour=purple legs=skirt legsColour=teal feet=wellies shoes=yellow bag=rucksack bagColour=orange glasses=none',
-  ),
-]
 
 const colourOf = (looks: Looks, part: string) => {
   const options = CHOICES[part]?.options ?? []
@@ -248,18 +220,23 @@ export function person(
   dye('skin', colourOf(looks, 'skin'))
   dye('hair', colourOf(looks, 'hairColour'))
   dye('hat', colourOf(looks, 'hatColour'))
+  // It was the same as a hat's once, and old photos still say so
+  dye('scarf', colourOf(looks, looks.scarfColour ? 'scarfColour' : 'hatColour'))
   dye('top', colourOf(looks, 'top'))
-  const camouflage = has('coat') === 'camouflage-jacket'
+  const patched = PATCHED[has('coat')]
   dye(
     'coat',
-    camouflage
-      ? '#7c8556'
+    patched
+      ? patched.cloth
       : cold && has('coat') === 'none'
         ? '#3f7fb0'
         : colourOf(looks, 'coatColour'),
   )
   dye('legs', colourOf(looks, 'legsColour'))
-  dye('shoe', has('feet') === 'quiet-boots' ? '#6b5a48' : colourOf(looks, 'shoes'))
+  dye('shoe', OWN_SHADE[has('feet')] ?? colourOf(looks, 'shoes'))
+  // Waders go over whatever's on their legs, and up to their chest
+  const waders = has('feet') === 'waders'
+  const bottoms = waders ? 'trousers' : has('legs')
   dye('bag', colourOf(looks, 'bagColour'))
 
   const turn = (TURN[facing] * Math.PI) / 180
@@ -279,8 +256,7 @@ export function person(
     return [x, y, wide]
   }
 
-  const coat =
-    cold && !['jacket', 'camouflage-jacket'].includes(has('coat')) ? 'warm-coat' : has('coat')
+  const coat = cold && ['none', 'waistcoat'].includes(has('coat')) ? 'warm-coat' : has('coat')
   const seated = wears('aid', 'wheelchair')
   const swing = seated ? 0 : (STEPS[step] ?? 0)
   const lower = seated ? 12 : 0
@@ -305,7 +281,8 @@ export function person(
 
   const leg = (left: number, out: number) => {
     const away = near(left, 0) < -1
-    const [cloth, skin, shoe] = away ? ['legsS', 'skinS', 'shoeS'] : ['legs', 'skin', 'shoe']
+    const [trousers, skin, shoe] = away ? ['legsS', 'skinS', 'shoeS'] : ['legs', 'skin', 'shoe']
+    const cloth = waders ? shoe : trousers
     const wide = 8.5 + hips * 0.36
     const on = pedals ? pedalling(view, left, ride) : undefined
     const joints: Joint[] = on
@@ -322,8 +299,8 @@ export function person(
             joint(left, 4, out, 9, 0.35),
           ]
     const [a, b, c] = joints as [Joint, Joint, Joint]
-    const kind = has('legs')
-    const metal = wears('aid', 'prosthetic-leg') && left > 0
+    const kind = bottoms
+    const metal = wears('aid', 'prosthetic-leg') && left > 0 && !waders
     const marks: Mark[] = []
     if (kind === 'trousers' && !metal)
       marks.push(
@@ -357,7 +334,7 @@ export function person(
         ),
       )
     const boots = has('feet')
-    const high = boots === 'wellies' ? 14 : boots === 'shoes' ? 0 : 8
+    const high = boots === 'wellies' || waders ? 14 : boots === 'shoes' ? 0 : 8
     const [foot, tilt] = seated ? [SEATED_FOOT, 0.28] : [out, 0.35]
     const heel = on
       ? on.joint({ ...on.foot, out: on.foot.out - 4 }, 2.5, 7.5)
@@ -377,14 +354,14 @@ export function person(
     }
     const sole = (down: number, colour: string) =>
       line(`M${heel[0]} ${heel[1] + down}L${toe[0]} ${toe[1] + down}`, colour, 7.6)
-    if (boots === 'quiet-boots') marks.push(sole(1, '#2f2d35'))
+    if (boots === 'quiet-boots' || waders) marks.push(sole(1, '#2f2d35'))
     marks.push(sole(-0.6, shoe))
     if (seated || pedals) legs.push({ near: near(left, 3), marks })
     else put(near(left, out / 2) - 20, ...marks)
   }
   leg(hips * 0.48 + 0.6, -swing)
   leg(-hips * 0.48 - 0.6, swing)
-  if (seated && has('legs') === 'skirt') {
+  if (seated && bottoms === 'skirt') {
     // Over their lap and both knees
     const half = Math.max(hips * 0.85, 12.5)
     const corners = [
@@ -399,7 +376,7 @@ export function person(
     })
   }
 
-  if (pedals && has('legs') === 'skirt') {
+  if (pedals && bottoms === 'skirt') {
     // From their hips over both knees
     const half = Math.max(hips * 0.85, 9)
     const corners = [half, -half].flatMap((left) => {
@@ -440,7 +417,7 @@ export function person(
     return curve([...right, ...left])
   }
   const trunk: Mark[] = []
-  if (has('legs') === 'skirt' && !seated && !pedals) {
+  if (bottoms === 'skirt' && !seated && !pedals) {
     const top = across(hips, hipsDeep)
     trunk.push(
       body(
@@ -465,9 +442,25 @@ export function person(
     )
   }
   trunk.push(body(outline(0, 34), 'top', 'topS', -3, -3, folds))
+  if (waders) {
+    const wide = across(chest, chestDeep + bust) + 2
+    const braces = [-7, 7].flatMap((left) => {
+      const [x] = at(left, 0, front > 0 ? 8 : -8)
+      return [line(`M${x} -80V-62`, 'shoeS', 3)]
+    })
+    trunk.push({
+      clip: [outline(0.6, 34)],
+      marks: [
+        ...braces,
+        body(`M${-wide} -63h${wide * 2}v32h${-wide * 2}z`, 'shoe', 'shoeS', -3, 0),
+      ],
+    })
+  }
   // Patches go round them, so they turn when they do
-  const camo = (x: number, y: number, r: number, i: number, thin = 1) =>
-    dot(x, y, r * thin, i % 2 ? '#4f5b3a' : '#a89a6a', r * 0.7)
+  const patch = (x: number, y: number, r: number, i: number, thin = 1) => {
+    const { colours = [], size = 1 } = patched ?? {}
+    return dot(x, y, r * size * thin, colours[i % colours.length] ?? 'coatS', r * size * 0.7)
+  }
   const opening = (wide: number, colour: string, foot: number): Mark[] => {
     if (front < 0.3) return []
     const [x] = at(0, 70, chestDeep)
@@ -480,24 +473,43 @@ export function person(
   }
   if (coat !== 'none') {
     const warm = coat === 'warm-coat'
+    const rain = coat === 'rain-jacket'
     const shell = outline(
-      warm ? 3 : 1.4,
-      warm && !seated && !pedals ? 22 : 34,
-      warm && !seated ? 2 : 0,
+      warm ? 3 : rain ? 2.2 : 1.4,
+      (warm || rain) && !seated && !pedals ? (rain ? 27 : 22) : 34,
+      (warm || rain) && !seated ? 2 : 0,
     )
-    const patches = camouflage
-      ? CAMOUFLAGE.flatMap(([round, up, r], i) => {
+    const patches = patched
+      ? PATCHES.flatMap(([round, up, r], i) => {
           const angle = turn + (round * Math.PI) / 180
           const facing = Math.cos(angle)
           if (facing < 0.1) return []
           const x = Math.sin(angle) * across(Math.max(chest, waist), Math.max(chestDeep, waistDeep))
-          return [camo(x, -up, r, i, Math.max(0.5, facing))]
+          return [patch(x, -up, r, i, Math.max(0.5, facing))]
         })
       : []
     // Whatever's on a coat is cut off at its edges
     const inside =
-      coat === 'waistcoat' ? opening(13, 'top', 33) : opening(6, warm ? 'coatS' : 'top', 20)
+      coat === 'waistcoat'
+        ? opening(13, 'top', 33)
+        : opening(rain ? 3 : 6, warm || rain ? 'coatS' : 'top', 20)
     trunk.push(body(shell, 'coat', 'coatS', -3, -3, [...patches, ...inside]))
+    if (rain) {
+      // Its hood's down
+      const half = across(9.5, 8)
+      const [x] = at(0, 0, -3)
+      put(
+        neck - 0.15,
+        fill(
+          limb([
+            [x - half, -77, 8],
+            [x, front > 0.3 ? -75 : -73, front > 0.3 ? 7 : 13],
+            [x + half, -77, 8],
+          ]),
+          'coatS',
+        ),
+      )
+    }
     if (warm) {
       const half = across(9, 8)
       put(
@@ -616,13 +628,13 @@ export function person(
       armDepth(left),
       // A shade darker than their body, or they'd vanish against it
       fill(shape, `${sleeve}S`),
-      ...(camouflage
+      ...(patched
         ? [
             {
               clip: [shape],
               marks: joints.flatMap(([x, y], i) => [
-                camo(x - 2, y - 2, 4, i),
-                camo(x + 3, y + 6, 4, i + 1),
+                patch(x - 2, y - 2, 4, i),
+                patch(x + 3, y + 6, 4, i + 1),
               ]),
             },
           ]
@@ -702,8 +714,19 @@ export function person(
 
 /** How far in front of them their feet are, sitting down */
 const SEATED_FOOT = 15
-/** Patches on a camouflage jacket: how far round, how high and how big */
-const CAMOUFLAGE: [number, number, number][] = [
+/** Shoes that only come in one colour */
+const OWN_SHADE: Record<string, string> = { 'quiet-boots': '#6b5a48', waders: '#66734d' }
+/** Coats with patches all over them, which only come in their own colours */
+const PATCHED: Record<string, { cloth: string; colours: string[]; size?: number }> = {
+  'camouflage-jacket': { cloth: '#7c8556', colours: ['#a89a6a', '#4f5b3a'] },
+  'spotted-jacket': { cloth: '#e3ae55', colours: ['#5b3a22'], size: 0.6 },
+  'patchwork-jacket': {
+    cloth: '#33415f',
+    colours: ['#e8553b', '#f3c145', '#5f8f45', '#d96f83', '#3f9c98'],
+  },
+}
+/** Patches on a coat: how far round, how high and how big */
+const PATCHES: [number, number, number][] = [
   [-75, 72, 5],
   [-50, 50, 5],
   [-35, 65, 6],
@@ -884,7 +907,7 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
   const scarf = hair === 'headscarf'
   const covered = hat !== 'none'
   // Under a hat of the same colour, a headscarf is a shade darker
-  const [cloth, fold] = covered ? ['hatS', 'hat'] : ['hat', 'hatS']
+  const [cloth, fold] = covered ? ['scarfS', 'scarf'] : ['scarf', 'scarfS']
 
   // The face shows through the hair, further round the more they turn
   const window: Mark[] =
@@ -988,7 +1011,7 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       if (far && side * s > 0.9) continue
       ;(far ? below : loose).push(
         line(`M${x} -85Q${x + Math.sign(x) * 2} -74 ${x + Math.sign(x)} -60`, 'hair', 5),
-        dot(x + Math.sign(x), -61, 2.9, 'hat'),
+        dot(x + Math.sign(x), -61, 2.9, 'scarf'),
       )
     }
   if (scarf) {
@@ -1251,13 +1274,20 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       .map((round) => [...on(round, 91.5, 10.8), 3.9 * Math.max(0.6, thin(round))] as const)
     for (const [x, y, half] of eyes)
       specs.push(
-        dark
-          ? dot(x, y, half, '#2f2d35', 3.4)
-          : {
-              stroke: '#2f2d35',
-              d: `M${x - half} ${y}a${half} 3.6 0 1 0 ${half * 2} 0a${half} 3.6 0 1 0 ${-half * 2} 0`,
-              width: 1.3,
-            },
+        ...(has('glasses') === 'star-glasses'
+          ? [
+              fill(star(x, y, half * 1.75, 6.6), '#2f2d35'),
+              fill(star(x, y, half * 1.2, 4.6), '#f3c145'),
+            ]
+          : [
+              dark
+                ? dot(x, y, half, '#2f2d35', 3.4)
+                : {
+                    stroke: '#2f2d35',
+                    d: `M${x - half} ${y}a${half} 3.6 0 1 0 ${half * 2} 0a${half} 3.6 0 1 0 ${-half * 2} 0`,
+                    width: 1.3,
+                  },
+            ]),
       )
     const [one, two] = eyes
     if (one && two)
@@ -1286,6 +1316,11 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       ]),
       'hat',
     )
+  /** A point on the side of a hat, which is straighter than a head */
+  const onHat = (round: number, up: number): [number, number] => {
+    const angle = angleOf(round)
+    return [cx + Math.sin(angle) * 12, -up + Math.cos(angle) * 1.8]
+  }
   if (hat === 'sun-hat')
     hats.push(
       dot(cx, -101, 24, 'hatS', 6),
@@ -1314,6 +1349,80 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       line(`M${cx - 12.6} -100.6Q${cx} -98 ${cx + 12.6} -100.6`, 'hatS', 5.6),
       dot(cx, -118, 5, 'hatS'),
     )
+  if (hat === 'bucket-hat')
+    hats.push(
+      dot(cx, -100, 18, 'hatS', 6),
+      dome(13.6, 13, 102),
+      line(`M${cx - 13.2} -103.4Q${cx} -99.4 ${cx + 13.2} -103.4`, 'hatS', 2.4),
+      // Flies, for fishing with
+      ...[-50, 10, 65, 130, 200, 260]
+        .filter((round) => seen(round))
+        .map((round, i) => dot(...onHat(round, 106), 1.7, i % 2 ? '#f3c145' : '#e8553b')),
+    )
+  if (hat === 'feather-hat') {
+    const angle = angleOf(75)
+    const x = cx + Math.sin(angle) * 12.5
+    const lean = Math.sign(Math.sin(angle) || 1)
+    const feather = [
+      fill(`M${x} -103q${lean * 1} -13 ${lean * 9} -21q${lean * 2} 13 ${lean * -5} 21z`, '#e8553b'),
+      line(`M${x} -102q${lean * 3} -11 ${lean * 8} -18`, '#fbf0d4', 1),
+    ]
+    const behindIt = Math.cos(angle) < 0
+    hats.push(
+      dot(cx, -101, 20, 'hatS', 5.4),
+      dot(cx, -102, 20, 'hat', 5),
+      ...(behindIt ? feather : []),
+      dome(13.4, 15, 102),
+      line(`M${cx - 13} -103.4Q${cx} -99.4 ${cx + 13} -103.4`, '#5b3f2a', 3.2),
+      ...(behindIt ? [] : feather),
+    )
+  }
+  if (hat === 'captains-cap') {
+    const peak = dot(
+      cx + side * 14,
+      -99 + front * 2.4,
+      6 + 6 * Math.abs(front),
+      '#22283a',
+      2.6 + Math.max(0, front) * 1.6,
+    )
+    if (front < -0.3) hats.push(peak)
+    hats.push(
+      dome(16.4, 12, 103),
+      line(`M${cx - 12.4} -101.6Q${cx} -98.6 ${cx + 12.4} -101.6`, '#33415f', 5),
+    )
+    if (front >= -0.3) hats.push(peak)
+    if (seen(0)) hats.push(dot(...onHat(0, 105.5), 2.5 * thin(0), '#dfae3c', 2.5))
+  }
+  if (hat === 'top-hat')
+    hats.push(
+      dot(cx, -101, 18.5, 'hatS', 4.6),
+      dot(cx, -101.8, 18.5, 'hat', 4.2),
+      fill(
+        `M${cx - 11.6} -102L${cx - 12.8} -124H${cx + 12.8}L${cx + 11.6} -102Q${cx} -98.400 ${cx - 11.6} -102z`,
+        'hat',
+      ),
+      dot(cx, -124, 12.8, 'hatS', 2.6),
+      line(`M${cx - 11.7} -104.6Q${cx} -101 ${cx + 11.7} -104.6`, '#c8431f', 4),
+    )
+  if (hat === 'crown') {
+    const points = [-12.5, -6.2, 0, 6.2, 12.5]
+    const top = points
+      .map(
+        (x, i) => `L${cx + x * 1.12} ${i % 2 ? -113 : -118}${i < 4 ? `L${cx + x + 3.1} -109` : ''}`,
+      )
+      .join('')
+    hats.push(
+      dot(cx, -106, 12.6, '#a97519', 3.4),
+      fill(
+        `M${cx - 12.8} -101${top}L${cx + 12.8} -101Q${cx} -96.500 ${cx - 12.8} -101z`,
+        '#e9b44f',
+      ),
+      line(`M${cx - 12.4} -101.6Q${cx} -97.600 ${cx + 12.4} -101.6`, '#c98f2a', 2.4),
+      ...[-60, 0, 60, 120, 180, 240]
+        .filter((round) => seen(round))
+        .map((round, i) => dot(...onHat(round, 105), 1.9, i % 2 ? '#c8431f' : '#3f7fb0')),
+    )
+  }
 
   const nape = fill(`M${side - 4.6} -85h9.2v9.5q-4.6 4.5 -9.2 0z`, 'skinS')
   return {
@@ -1334,6 +1443,14 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
     ],
   }
 }
+
+/** A five-pointed star, as wide and as tall as it's told */
+const star = (x: number, y: number, wide: number, tall: number) =>
+  `M${Array.from({ length: 10 }, (_, i) => {
+    const angle = (i * Math.PI) / 5
+    const r = i % 2 ? 0.5 : 1
+    return `${x + Math.sin(angle) * wide * r} ${y - Math.cos(angle) * tall * r}`
+  }).join('L')}z`
 
 /** How far a drawing of someone reaches: left, up, right and down. */
 export const PERSON_REACH: [number, number, number, number] = [52, 142, 52, 12]

@@ -123,6 +123,7 @@ export function worldFile(seeds: Seeds): WorldFile {
       about: row.about ?? '',
       mm: [Number(row.from_mm), Number(row.to_mm)],
       strength: Number(row.strength),
+      wear: Object.fromEntries(words(row.wear).map((each) => each.split('='))),
     })),
     prices: Object.fromEntries(seeds.prices.map((row) => [row.id, Number(row.coins)])),
     jobs: seeds.jobs.map(({ id = '', text = '', rule = '', pay }) => ({
@@ -131,12 +132,15 @@ export function worldFile(seeds: Seeds): WorldFile {
       rule,
       pay: Number(pay),
     })),
-    achievements: seeds.achievements.map(({ id = '', name = '', about = '', rule = '' }) => ({
-      id,
-      name,
-      about,
-      rule,
-    })),
+    achievements: seeds.achievements.map(
+      ({ id = '', name = '', about = '', rule = '', gift = '' }) => ({
+        id,
+        name,
+        about,
+        rule,
+        gift,
+      }),
+    ),
     outline: seeds.world,
     minutesPerGameDay: seeds.settings.minutesPerGameDay,
   }
