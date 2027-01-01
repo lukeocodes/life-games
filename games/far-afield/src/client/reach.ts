@@ -206,6 +206,15 @@ function press(root: HTMLElement): boolean {
 /** The tabs on show, and a step along them */
 function turnTab(root: HTMLElement, by: number): boolean {
   const all = controlsIn(root).filter((each) => each.closest('.tabs, .switch, [role=tablist]'))
+  // With too many to show, they're a list
+  const list = all.find((each) => each.matches('.tabs > select')) as HTMLSelectElement | undefined
+  if (list) {
+    const { length } = list.options
+    keeping(root, () =>
+      adjust(list, ((list.selectedIndex + by + length) % length) - list.selectedIndex),
+    )
+    return true
+  }
   const group = all[0]?.closest('.tabs, .switch, [role=tablist]')
   const tabs = all.filter((each) => each.matches('button') && group?.contains(each))
   const on = tabs.findIndex((each) =>
