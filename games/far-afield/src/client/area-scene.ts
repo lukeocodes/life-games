@@ -130,8 +130,8 @@ function place(animals: AnimalSeed[], cells: Cell[], land: Land, at: (cell: Cell
     dry.filter((animal) => !isIn(animal, IN_TREES)),
     (a, b) => a.wet - b.wet,
   )
-  // Whoever's lowest on the page is in front
-  return placed.sort((a, b) => a.y - b.y)
+  // Whoever's lowest on the page is in front, and keys go along each row
+  return placed.sort((a, b) => a.y - b.y || a.x - b.x)
 }
 
 /** Where someone had got to on an area's pages */
