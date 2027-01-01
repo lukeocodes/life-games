@@ -12,6 +12,9 @@ const BATCH = 50
 export function createMovingStore(old: Store, now: PostgresStore): Store {
   return {
     ...now,
+    async glance(player) {
+      return (await now.glance(player)) ?? ((await this.load(player)) && now.glance(player))
+    },
     async load(player) {
       const kept = await now.load(player)
       if (kept) return kept

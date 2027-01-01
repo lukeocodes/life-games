@@ -1,18 +1,21 @@
 /**
  * Plays the game in a real browser, inside pretend Life: makes a character, finds an animal,
  * photographs and sells it, buys kit, spots a bird, catches a fish, flies to Kenya, goes to
- * sea, follows a quest, and plays again without Life. It runs the finished build, with saves kept in memory so that it can skip ahead.
+ * sea, follows a quest, and plays again without Life and on another device. It runs the finished build, and
+ * changes the save in the browser's database to skip ahead.
  */
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { pretendLife } from '@life-games/dev/pretend-life'
-import { chromium } from 'playwright'
+import { chromium, type Locator, type Page } from 'playwright'
+import { dataOf, hashOf, openBase } from '../src/base.ts'
 import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
 import type { Save } from '../src/play/save.ts'
 import { type SpotKind, spotsOn } from '../src/play/spots.ts'
 import { newTrips, travelled } from '../src/play/trips.ts'
-import { gameData, readSeeds } from '../src/seeds/read.ts'
+import { baseFiles } from '../src/seeds/plugin.ts'
+import { readSeeds } from '../src/seeds/read.ts'
 import { TILE } from '../src/world/land.ts'
 import { routeTo } from './route.ts'
 import { serveOutput } from './serve.ts'
@@ -43,11 +46,30 @@ const pretend = pretendLife({
 const { server, store } = await serveOutput(5192)
 const servers = [await pretend.listen(4412), server]
 const browser = await chromium.launch()
-const page = await browser.newPage({
+const looks = {
   viewport: { width: 1200, height: 860 },
   deviceScaleFactor: 1,
   reducedMotion: 'reduce',
+} as const
+const device = await browser.newContext(looks)
+// Lets a step hold up what's about, as a slow phone would
+await device.addInitScript(() => {
+  try {
+    if (!localStorage.getItem('hold')) return
+  } catch {
+    return
+  }
+  const digest = crypto.subtle.digest.bind(crypto.subtle)
+  const held = new Promise((done) =>
+    addEventListener('message', ({ data }) => data === 'go' && done(0)),
+  )
+  crypto.subtle.digest = async (kind, text) => {
+    // Signing in with Life needs one of these too, so only hold the ones about animals
+    if (new TextDecoder().decode(text).includes('|spot|')) await held
+    return digest(kind, text)
+  }
 })
+const page = await device.newPage()
 page.setDefaultTimeout(8000)
 // Stands in for Wikipedia and GBIF, so the test needs neither. The first answer is a refusal
 let looked = 0
@@ -99,7 +121,7 @@ const step = async (name: string, run: () => Promise<void>) => {
   console.log(`✓ ${name}`)
 }
 
-const guide = guideTo(gameData(readSeeds()))
+const guide = guideTo(dataOf(openBase(baseFiles(readSeeds()))))
 const mapOf = (id: string) => {
   const where = whereIs(guide, id) as Where
   const land = landAt(guide, where)
@@ -143,18 +165,42 @@ async function open() {
   await page.goto(`${LIFE}/games/far-afield`)
   await press('Play')
 }
+/** A page from the same place as the game, but without the game in it, to reach what it keeps */
+const aside = await device.newPage()
+await aside.goto(`${GAME}/seeds/FR.json`)
+const SAVE = `save/${YOU}`
+/** Read something from the browser's database, or put something there */
+const onDisk = <T>(name: string, value?: unknown) =>
+  aside.evaluate(
+    ([name, value]) =>
+      new Promise<T>((resolve, reject) => {
+        const opening = indexedDB.open('far-afield')
+        opening.onerror = () => reject(opening.error)
+        opening.onsuccess = () => {
+          const work = opening.result.transaction('things', 'readwrite')
+          const things = work.objectStore('things')
+          const asked = value === undefined ? things.get(name) : things.put(value, name)
+          work.onerror = () => reject(work.error)
+          work.oncomplete = () => {
+            opening.result.close()
+            resolve(asked.result as T)
+          }
+        }
+      }),
+    [name, value] as [string, unknown],
+  )
 /** Change the save, then load the game again. */
 async function skip(change: (save: Save) => void) {
   // Leave first, or a page that's still looking for animals can put them back where they were
   await page.goto('about:blank')
-  const kept = await store.load(YOU)
+  const kept = await onDisk<{ version: number; save: Save }>(SAVE)
   assert(kept)
   change(kept.save)
-  await store.keep(YOU, kept.save, kept.version)
+  await onDisk(SAVE, { ...kept, version: kept.version + 1 })
   await open()
   await place.waitFor()
 }
-const saved = async () => (await store.load(YOU))?.save as Save
+const saved = async () => (await onDisk<{ save: Save }>(SAVE))?.save as Save
 
 /** Stand at a shop's door, then push up into it. */
 async function goIn(town: string, id: string, change: (save: Save) => void = () => {}) {
@@ -194,7 +240,8 @@ try {
   await step('starts with a title, and signs in with Life', async () => {
     // Hold one file back to see the bar part full, then lose it, and try again
     let lost = false
-    await page.route('**/seeds/KE.json', async (route) => {
+    const { files } = await (await fetch(`${GAME}/api/base?format=1`)).json()
+    await page.route(`**/api/base/${files['place-KE'].hash}`, async (route) => {
       if (lost) return route.continue()
       lost = true
       await page.waitForTimeout(900)
@@ -219,11 +266,32 @@ try {
 
   await step('makes a character and picks a town', async () => {
     await press('Make your character')
-    await sheet.getByRole('radio', { name: 'Curly' }).check({ force: true })
-    await sheet.getByRole('radio', { name: 'Purple' }).first().check({ force: true })
+    const tab = (name: string) => sheet.getByRole('tab', { name }).click()
     await picture('2-character')
+    // A surprise can be undone, and there's nothing to undo before it
+    const undo = sheet.getByRole('button', { name: 'Undo' })
+    assert(await undo.isDisabled())
+    await press('Surprise me')
+    await undo.click()
+    assert(await undo.isDisabled())
+    assert(await sheet.getByRole('radio', { name: 'Tone 3' }).isChecked())
+    await tab('Hair')
+    await sheet.getByRole('radio', { name: 'Curly' }).check({ force: true })
+    await picture('2-hair')
+    await tab('Top')
+    await sheet.getByRole('radio', { name: 'Purple' }).first().check({ force: true })
+    await tab('Face')
     await sheet.getByRole('checkbox', { name: 'Beard', exact: true }).check({ force: true })
     await sheet.getByRole('checkbox', { name: 'Freckles' }).check({ force: true })
+    // An outfit changes their clothes and nothing else
+    await tab('Outfit')
+    await press('Midwinter')
+    await page.setViewportSize({ width: 390, height: 780 })
+    await page.waitForTimeout(400)
+    await picture('2-character-phone')
+    const wide = await sheet.evaluate((each) => each.scrollWidth - each.clientWidth)
+    assert(wide <= 0, 'Making a character fits across a phone')
+    await page.setViewportSize({ width: 1200, height: 860 })
     await press('Choose where to start')
     await picture('3-towns')
     await press('Start in London')
@@ -234,6 +302,7 @@ try {
     await page.setViewportSize({ width: 1200, height: 860 })
     const { looks } = await saved()
     assert.equal(looks.hair, 'curly')
+    assert.equal(looks.hat, 'woolly-hat')
     assert.equal(looks.face?.split(' ').length, 2, 'Freckles and a beard go together')
     await page.waitForTimeout(500)
     await picture('4-town')
@@ -270,6 +339,12 @@ try {
       }
       await tap('Escape')
     }
+    await goIn('GB-ENG-T1', 'home')
+    await page.waitForTimeout(400)
+    await picture('5-home-phone')
+    const done = await sheet.getByRole('button', { name: 'Done' }).boundingBox()
+    assert(done && done.y + done.height <= 780, 'Done is off the screen at home')
+    await tap('Escape')
     await page.setViewportSize({ width: 1200, height: 860 })
     // Walking up to a door and stopping doesn't go in, and tapping the building does
     const door = mapOf('GB-ENG-T1').land.doors?.find(({ id }) => id === 'camera')
@@ -565,22 +640,17 @@ try {
     await game.getByText('Waiting for a bite').waitFor({ state: 'hidden' })
     // A button does what it said when they pressed it, even if an animal turns up under their finger
     if (loud) {
-      let hold = () => {}
-      const held = new Promise<void>((done) => (hold = done))
-      await page.route('**/api/signs', async (route) => {
-        await held
-        await route.continue()
-      })
+      await aside.evaluate(() => localStorage.setItem('hold', 'yes'))
       await standBy('GB-ENG-07', 'river', [loud[0]], loud[1])
       await page.waitForTimeout(900)
       await game.getByRole('button', { name: 'Fish here' }).hover()
       await page.mouse.down()
-      hold()
+      await game.locator('body').evaluate(() => postMessage('go', '*'))
+      await aside.evaluate(() => localStorage.removeItem('hold'))
       await game.getByRole('button', { name: 'Fish here' }).waitFor({ state: 'hidden' })
       await page.waitForTimeout(500)
       await page.mouse.up()
       await game.getByText('Waiting for a bite').waitFor()
-      await page.unroute('**/api/signs')
       await tap('d')
     }
   })
@@ -633,7 +703,7 @@ try {
       spot: ['grass', 1010, 1600],
     }))
     const photo = { n, map: 'GB-ENG-07', ...at, camera: 'phone', film: false, points: 1, seen }
-    await store.addPhotos(YOU, [photo as never])
+    await onDisk(`photo/${YOU}/${String(n).padStart(9, '0')}`, photo)
     await tap('p')
     await sheet.locator('.photo').first().click()
     const [animal, habitat] = [sheet.locator('.learn').first(), sheet.locator('.learn').last()]
@@ -775,6 +845,7 @@ try {
       ['Leaderboard', '.board li'],
       ['How to play', 'h3'],
       ['Credits', '.links button'],
+      ['Backup and restore', 'h3'],
       ['Settings', '.keys li'],
     ] as const) {
       await press('Menu')
@@ -1156,10 +1227,10 @@ try {
   })
 
   await step('goes straight back to the same spot when they reload for a new version', async () => {
-    // Pretend that the server has moved on, which the page hears when it asks what's about
-    await page.route('**/api/signs', async (route) => {
+    // Pretend that the server has moved on, which the page hears when it sends a backup
+    await page.route('**/api/backup', async (route) => {
       const response = await route.fetch()
-      await route.fulfill({ response, json: { ...(await response.json()), build: 'newer' } })
+      await route.fulfill({ response, json: { ...(await response.json()), newer: true } })
     })
     await skip((save) => {
       save.place = 'GB-ENG-07'
@@ -1167,6 +1238,19 @@ try {
     })
     const { land } = mapOf('GB-ENG-07')
     const reload = game.getByRole('button', { name: 'Reload' })
+    await press('Menu')
+    await press('Leaderboard')
+    await sheet.locator('.board li').first().waitFor()
+    // Their name on Life stays there, so they pick one for here
+    await sheet.getByText('You', { exact: true }).waitFor()
+    assert.equal(await sheet.getByText('Sam Rivers').count(), 0)
+    await picture('26-board-naming')
+    await sheet.getByLabel('Name on the leaderboard').fill('Foxy')
+    await sheet.getByRole('button', { name: 'Use this name' }).click()
+    await sheet.locator('.board li', { hasText: 'Foxy' }).waitFor()
+    await sheet.getByRole('button', { name: 'Change my name here' }).waitFor()
+    await tap('Escape')
+    if (await sheet.isVisible()) await tap('Escape')
     await reload.waitFor()
     const first = await standing(land.size)
     for (const way of ['ArrowDown', 'ArrowRight']) {
@@ -1180,13 +1264,14 @@ try {
     await picture('26-new-version')
     await reload.click()
     // No title to press Play on, and they haven't moved
+    // It can be too quick to see, as everything's here already, but it's never Play
     await game.getByText('Going back to your game').waitFor({ state: 'attached' })
     await place.getByText('The Weald').waitFor()
     await page.waitForTimeout(300)
     await picture('26-reloaded')
     const after = await standing(land.size)
     assert(Math.hypot(after.x - before.x, after.y - before.y) < 6, 'They’re where they were')
-    await page.unroute('**/api/signs')
+    await page.unroute('**/api/backup')
   })
 
   await step('plays on its own away from Life, and comes back to the same game', async () => {
@@ -1203,6 +1288,7 @@ try {
     await page.setViewportSize({ width: 1200, height: 860 })
     await picture('27-profile')
     await page.getByLabel('Your name').press('Enter')
+    await page.getByRole('tab', { name: 'Outfit' }).click()
     await page.getByRole('button', { name: 'Birder' }).click()
     await page.getByRole('button', { name: 'Choose where to start' }).click()
     await page.getByRole('button', { name: 'Start in Edinburgh' }).click()
@@ -1211,7 +1297,6 @@ try {
     await picture('28-alone')
     await tap('Escape')
     await page.locator('.menu').waitFor()
-    assert.equal(await page.getByText('Leaderboard').count(), 0)
     assert.equal(await page.getByText(/on Life/).count(), 0)
     await page.getByText('Playing as Sam Fox').waitFor()
     await page.getByRole('button', { name: 'Settings' }).click()
@@ -1222,6 +1307,130 @@ try {
     await page.getByText('Welcome back, Robin.').waitFor()
     await page.getByRole('button', { name: 'Play' }).click()
     await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
+  })
+
+  /** Minutes past midnight, from the corner of the screen */
+  const onClock = async (where: Locator) => {
+    const [, hours, minutes] = /(\d\d):(\d\d)/.exec(await where.innerText()) ?? []
+    return Number(hours) * 60 + Number(minutes)
+  }
+
+  /** Someone playing away from Life, on this page */
+  const alone = (page: Page) => ({
+    play: async () => {
+      await page.goto(GAME)
+      await page.getByRole('button', { name: 'Play' }).click()
+    },
+    arrives: () => page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor(),
+    async menu(name: string | RegExp) {
+      // Escape closes whatever's open, and opens the menu if nothing is
+      for (let i = 0; i < 4 && !(await page.locator('.menu').isVisible()); i++) {
+        await page.keyboard.press('Escape', { delay: 60 })
+        await page.waitForTimeout(300)
+      }
+      await page.locator('.menu').getByRole('button', { name }).click()
+    },
+    /** Looking at the leaderboard sends a backup first */
+    async scores() {
+      await this.menu('Leaderboard')
+      await page.getByText('Everyone’s here, wherever they play').waitFor()
+    },
+    async wait(how: string) {
+      await this.menu(/^Wait/)
+      await page.getByRole('button', { name: how }).click()
+      await page.locator('.sheet').waitFor({ state: 'hidden' })
+    },
+  })
+
+  await step('shows everyone on one leaderboard, and where they play', async () => {
+    await alone(page).scores()
+    await page.locator('.board li', { hasText: 'Life' }).getByText('Foxy').waitFor()
+    await picture('29-leaderboard')
+    await page.setViewportSize({ width: 390, height: 780 })
+    await picture('29-leaderboard-phone')
+    await page.setViewportSize({ width: 1200, height: 860 })
+  })
+
+  await step('brings the game back on another device, and asks which to keep', async () => {
+    const key = await aside.evaluate(() => localStorage.getItem('far-afield-guest') ?? '')
+    const other = await (await browser.newContext(looks)).newPage()
+    other.setDefaultTimeout(8000)
+    const [here, there] = [alone(page), alone(other)]
+    await there.play()
+    await other.getByRole('button', { name: 'Make your profile' }).click()
+    await other.getByRole('button', { name: 'I already have a game' }).click()
+    await other.getByLabel('Your save key').fill('not a key')
+    await other.getByRole('button', { name: 'Get my game' }).click()
+    await other.getByText('That isn’t a save key').waitFor()
+    await other.screenshot({ path: `${pictures}/30-save-key.png` })
+    await other.getByLabel('Your save key').fill(key.replaceAll('"', '').toLowerCase())
+    await other.getByRole('button', { name: 'Get my game' }).click()
+    await other.getByText('Welcome to Far Afield').waitFor({ state: 'hidden' })
+    await other.getByRole('button', { name: 'Play' }).click()
+    await there.arrives()
+    // Going back to the last backup drops what's been done here since
+    const clock = other.locator('.where')
+    await there.menu('Backup and restore')
+    await other.getByText('There’s nothing new to send').waitFor()
+    await other.keyboard.press('Escape')
+    const before = await onClock(clock)
+    await there.wait('12 hours')
+    await there.menu('Backup and restore')
+    await other.getByText('You’ve done more since').waitFor()
+    await other.screenshot({ path: `${pictures}/30-backups.png` })
+    await other.setViewportSize({ width: 390, height: 780 })
+    await other.screenshot({ path: `${pictures}/30-backups-phone.png` })
+    await other.setViewportSize({ width: 1200, height: 860 })
+    await other.getByRole('button', { name: 'Restore from the cloud' }).click()
+    await other.getByRole('button', { name: 'Yes, restore it' }).click()
+    await other.getByRole('button', { name: 'Play' }).click()
+    await there.arrives()
+    const gone = ((await onClock(clock)) - before + 24 * 60) % (24 * 60)
+    assert(gone < 180, `${gone} minutes have gone by, so the wait is still there`)
+    // Both go on from there, and neither knows about the other
+    await there.wait('3 hours')
+    await there.scores()
+    await here.wait('3 hours')
+    await here.menu('Leaderboard')
+    await page.getByText('You’ve played on another device since').first().waitFor()
+    await here.play()
+    await page.getByText('You’ve also played on another device').waitFor()
+    await picture('30-two-games')
+    await page.getByRole('button', { name: 'The game from the other device' }).click()
+    await here.arrives()
+    await here.scores()
+    await other.context().close()
+  })
+
+  await step('gets new base data while it loads, and plays without a connection', async () => {
+    const release = await (await fetch(`${GAME}/api/base?format=1`)).json()
+    const world = JSON.parse(
+      await (await fetch(`${GAME}/api/base/${release.files.world.hash}`)).text(),
+    )
+    for (const town of world.towns) if (town.name === 'Edinburgh') town.name = 'Auld Reekie'
+    const text = JSON.stringify(world)
+    const hash = await hashOf(text)
+    const files = { ...release.files, world: { hash, bytes: Buffer.byteLength(text) } }
+    await page.route('**/api/base?*', (route) => route.fulfill({ json: { name: 'newer', files } }))
+    const asked: string[] = []
+    await page.route('**/api/base/*', async (route) => {
+      asked.push(route.request().url())
+      await page.waitForTimeout(600)
+      await picture('31-updating')
+      await route.fulfill({ body: text })
+    })
+    const updating = page.getByText('Updating…').waitFor()
+    await page.goto(GAME)
+    await updating
+    await page.getByRole('button', { name: 'Play' }).click()
+    await page.locator('.where h2', { hasText: 'Auld Reekie' }).waitFor()
+    assert.equal(asked.length, 1, 'It only gets what changed')
+    await page.route('**/api/**', (route) => route.abort())
+    await alone(page).play()
+    await page.locator('.where h2', { hasText: 'Auld Reekie' }).waitFor()
+    await alone(page).wait('3 hours')
+    await alone(page).menu('Leaderboard')
+    await page.getByText('You seem to be offline').waitFor()
   })
 
   assert.deepEqual(problems, [])

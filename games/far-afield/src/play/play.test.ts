@@ -105,9 +105,10 @@ it('never leaves a kind of spot with nothing to live there, but for flowers in w
   expect(empty).toEqual([])
 })
 
-it('can always be photographed well by someone who gets close, whatever it’s under or behind', () => {
-  const hidden: string[] = []
-  for (const where of everywhere) {
+// A test for each place, as all of them in one can take too long on a slow machine
+describe('animals can always be photographed well by someone who gets close, whatever they’re under or behind', () => {
+  it.each(everywhere)('$kind $id', (where) => {
+    const hidden: string[] = []
     const land = lands.get(where.id) as ReturnType<typeof landAt>
     const animals = guide.animalsIn(guide.placeOf(where.id))
     for (const spot of spots.get(where.id) ?? []) {
@@ -130,8 +131,8 @@ it('can always be photographed well by someone who gets close, whatever it’s u
           hidden.push(`${where.id} ${spot.kind} ${animal.id}`)
       }
     }
-  }
-  expect(hidden).toEqual([])
+    expect(hidden).toEqual([])
+  })
 })
 
 describe('towns', () => {

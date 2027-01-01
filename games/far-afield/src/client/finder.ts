@@ -1,6 +1,7 @@
 import { frameFor, isCloseUp, widthAt, zoomOf } from '../play/camera.ts'
 import { awayFrom, middleOf, type Pose } from '../play/catch.ts'
 import { boxAt } from '../play/meet.ts'
+import type { Landed } from '../play/nature.ts'
 import { CLEAR, shownOf, sizeIn } from '../play/score.ts'
 import type { Caught } from '../play/shoot.ts'
 import { isSong } from '../play/spots.ts'
@@ -10,12 +11,12 @@ import type { Context } from './context.ts'
 import { button, el, tile } from './dom.ts'
 import type { Field, Group } from './field.ts'
 import { listenForHands, type Move, wheelTimes } from './gestures.ts'
+import type { Answer } from './home.ts'
 import { type IconName, icon, thingIcon } from './icons.ts'
 import { FAINT, warm } from './photo.ts'
 import { quality } from './quality.ts'
 import type { Item, Scene } from './scene.ts'
 import { actionFor, isCalm, keyFor } from './settings.ts'
-import type { Taken } from './shots.ts'
 import { play } from './sound.ts'
 
 const AIMS: Record<string, [number, number]> = {
@@ -27,10 +28,12 @@ const AIMS: Record<string, [number, number]> = {
 /** Binoculars show this much, however far away it is */
 const BINOCULARS = 300
 
+/** What came of pressing the shutter */
+export type Taken = Answer<'photo'>
 export type Tool = 'camera' | 'binoculars'
 /** A fish they're holding up, which is all the camera's for until it's put away */
 export type Held = {
-  caught: Caught & { note: string }
+  caught: Caught & { note: Landed }
   pose: Pose
   items: Item[]
   at: { x: number; y: number }
@@ -331,25 +334,18 @@ export class Finder {
           (each) => Math.hypot(each.x - this.aim.x, each.y - this.aim.y) < this.wide + 80,
         ),
       )
-    const { where, land } = this.to.scene
-    const answer = await context.shots.take(
-      {
-        aim: {
-          x: me.x,
-          y: me.y,
-          away: this.away,
-          mm: this.mm,
-          cx: this.aim.x,
-          cy: this.aim.y,
-          portrait,
-        },
-        found: held ? [] : near.slice(0, 8),
-        held: held?.caught,
-      },
-      { where, land, moment: this.to.moment() },
-    )
+    const answer = await context.act('photo', {
+      x: me.x,
+      y: me.y,
+      away: this.away,
+      mm: this.mm,
+      cx: this.aim.x,
+      cy: this.aim.y,
+      portrait,
+      ...(held ? { catch: held.caught.note } : { notes: near.slice(0, 8).map(({ note }) => note) }),
+    })
     if (answer) taken(answer)
-    // The server won't take two in a second
+    // The rules won't take two in a second
     setTimeout(() => (this.busy = false), 950)
   }
 

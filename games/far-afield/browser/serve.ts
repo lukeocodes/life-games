@@ -24,9 +24,11 @@ export async function serveOutput(port: number): Promise<{ server: Server; store
       return name && value ? [[name, value]] : []
     })
   // The build Netlify runs, but with saves in memory. By a name TypeScript can't follow
-  const { createApp, createMemoryStore, data } = await import(`${output}/../server/app.js`)
+  const { bundledBases, createApp, createMemoryStore, files } = await import(
+    `${output}/../server/app.js`
+  )
   const store = createMemoryStore()
-  const api: Handler = createApp(process.env, { data, store })
+  const api: Handler = createApp(process.env, { bases: bundledBases(files), store })
 
   const handle: Handler = async (request) => {
     const { pathname } = new URL(request.url)

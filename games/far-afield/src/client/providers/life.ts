@@ -12,6 +12,7 @@ export const createLifeProvider = (life: LifeFrame): Provider => {
   life.onSafeArea(keepClear)
   return {
     id: 'life',
+    platform: 'life',
     signingIn: 'Signing in with Life…',
     denied: 'Far Afield needs you to sign in with Life, so it can save your game.',
     signIn: () => life.authorize('player:read scores:write'),

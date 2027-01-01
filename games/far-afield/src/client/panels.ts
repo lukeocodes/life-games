@@ -1,10 +1,12 @@
-import type { Leaderboard } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
 import { habitatOf, whereIs } from '../play/data.ts'
+import { PLATFORMS } from '../play/platform.ts'
 import { jobsOn, type Photo, progressOf, progressOfJob } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
+import type { Board, Line } from '../server/app.ts'
 import { problemOf } from './api.ts'
+import { createBackups } from './backups.ts'
 import type { Context } from './context.ts'
 import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
@@ -12,9 +14,10 @@ import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon } from './icons.ts'
 import { createKit } from './kit.ts'
 import { learnMore } from './learn.ts'
+import { maker } from './maker.ts'
 import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
-import { dressing } from './portrait.ts'
+import { profileForm } from './profile.ts'
 import { createQuests } from './quests.ts'
 import type { Sheet } from './sheet.ts'
 import { indoors, play } from './sound.ts'
@@ -153,17 +156,9 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       },
       'main',
     )
-    const show = () =>
-      sheet.open(
-        'Home',
-        [
-          ...dressing(looks, context.me.kit, [save], show),
-          el('h3', { textContent: 'Rest' }),
-          waits(['dawn', 'dusk']),
-        ],
-        { wide: true },
-      )
-    show()
+    const rest = el('div', { className: 'rest' }, el('strong', { textContent: 'Rest' }))
+    rest.append(waits(['dawn', 'dusk']))
+    sheet.open('Home', [maker(context, looks, context.me.kit, [rest, save])], { wide: true })
   }
 
   /** Buttons that move time on */
@@ -199,20 +194,24 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       ['Wait', 'For an hour, or until dark', 'wait', () => openWait(openMenu)],
       ['World map', 'Where you’ve been', 'map', doing.atlas],
       ['Jobs', 'Three new ones each day', 'jobs', () => openJobs(openMenu)],
-      ...(scores
-        ? ([
-            [
-              'Leaderboard',
-              `Your score: ${context.me.score.toLocaleString('en-GB')}`,
-              'board',
-              () => void openBoard(),
-            ],
-          ] as [string, string, IconName, () => void][])
-        : []),
+      [
+        'Leaderboard',
+        `Your score: ${context.me.score.toLocaleString('en-GB')}`,
+        'board',
+        () => void openBoard(),
+      ],
       ['How to play', 'Tips and keys', 'help', () => options.openHelp(openMenu)],
       [
+        'Backup and restore',
+        context.provider.id === 'direct'
+          ? 'Your save key, and other devices'
+          : 'Copies of your game',
+        'backup',
+        () => void openBackups(openMenu),
+      ],
+      [
         'Settings',
-        context.who.own ? 'Your name, keys, sound and save' : 'Keys, sound and your save',
+        context.who.own ? 'Your name, keys and sound' : 'Keys and sound',
         'cog',
         () => options.openSettings(openMenu),
       ],
@@ -335,7 +334,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     const load = async () => {
       more.disabled = true
       try {
-        const answer = await api.call<{ photos: Photo[]; more: boolean }>('photos', { before })
+        const answer = await context.home.photos({ before })
         const photos = answer.photos.toSorted((a, b) => b.n - a.n)
         before = photos.at(-1)?.n
         page.append(...photos.map((photo) => albumPhoto(photo, () => void openAlbum())))
@@ -355,35 +354,67 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   const quests = createQuests(context, sheet)
   const openKit = createKit(context, sheet)
   const options = createOptions(context, sheet)
+  const openBackups = createBackups(context, sheet)
 
   // Everyone else
 
-  async function openBoard() {
-    const words = text(`Asking ${scores?.at} for the scores…`, 'soft')
+  /** The leaderboard. Give it a name to go by there, if they've just picked one. */
+  async function openBoard(picked?: string) {
+    const words = text('Getting the scores…', 'soft')
     sheet.open('Leaderboard', [words], { back: openMenu, icon: 'cog' })
     try {
-      const { board, scoreId } = await api.call<{ board: Leaderboard; scoreId?: string }>('board')
-      const line = ({ rank, score, player }: Leaderboard['entries'][number]) => {
+      // So that their newest photos count
+      await context.home.backUp()
+      const { name, top, you, score, scoreId } = await api.call<Board>('board', {
+        name: picked ?? (context.who.own ? context.who.name : ''),
+      })
+      const line = ({ rank, score, name, platform, isYou }: Line) => {
         const item = row(
           el('span', { textContent: `${rank}` }),
-          el('strong', { textContent: player.displayName }),
+          el('strong', { textContent: name || (isYou ? 'You' : 'No name yet') }),
+          el('span', { className: 'platform', textContent: PLATFORMS[platform] }),
           el('span', { textContent: score.toLocaleString('en-GB') }),
         )
-        if (player.id === board.you?.player.id) item.setAttribute('aria-current', 'true')
+        if (isYou) item.setAttribute('aria-current', 'true')
         return item
       }
-      const shown = board.entries.some(({ rank }) => rank === board.you?.rank)
+      const naming = () => [
+        text(
+          context.who.own
+            ? 'Pick a name for everyone to see here.'
+            : `Pick a name for everyone to see here. Your name on ${scores?.at ?? 'your account'} only goes there, with your score.`,
+        ),
+        profileForm(
+          context.who.own ? context.who : { name, own: false },
+          'Use this name',
+          (given) => void openBoard(given),
+          {
+            label: 'Name on the leaderboard',
+            // Someone on their own goes by it everywhere, and everyone else only here
+            save: context.who.own,
+          },
+        ),
+      ]
+      const rename = el('div', {}, ...(name ? [] : naming()))
+      if (name && !context.who.own)
+        rename.append(button('Change my name here', () => rename.replaceChildren(...naming())))
+      const shown = top.some(({ isYou }) => isYou)
       sheet.open(
         'Leaderboard',
         [
-          text('Your score is your best photo of every species, added up.', 'soft'),
-          board.entries.length
-            ? list(
-                'board',
-                ...board.entries.map(line),
-                ...(shown || !board.you ? [] : [line(board.you)]),
-              )
+          text(
+            'Your score is your best photo of every species, added up. Everyone’s here, wherever they play.',
+            'soft',
+          ),
+          score < context.me.score &&
+            text(
+              `${score.toLocaleString('en-GB')} of your ${context.me.score.toLocaleString('en-GB')} points count here. We check every photo first, and some of yours couldn’t be checked. A better one of the same species will put that right.`,
+              'soft',
+            ),
+          top.length
+            ? list('board', ...top.map(line), ...(shown || !you ? [] : [line(you)]))
             : text('Nobody has a score yet.'),
+          rename,
           scoreId !== undefined &&
             scores &&
             button(
