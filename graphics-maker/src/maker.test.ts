@@ -2,8 +2,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts'
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
+import { CLIMBERS } from '../../games/far-afield/src/art/climbers'
+import * as fishes from '../../games/far-afield/src/art/fishes'
 import * as furry from '../../games/far-afield/src/art/furry'
+import * as giants from '../../games/far-afield/src/art/giants'
 import * as hoofed from '../../games/far-afield/src/art/hoofed'
+import { INSECTS } from '../../games/far-afield/src/art/insects'
 import {
   falcon,
   groundHornbill,
@@ -20,10 +24,10 @@ import {
   rabbit,
   rhino,
   seal,
-  whale,
 } from '../../games/far-afield/src/art/mammals'
 import { PATTERNS } from '../../games/far-afield/src/art/patterns'
 import type { Mark } from '../../games/far-afield/src/art/pen'
+import { REPTILES } from '../../games/far-afield/src/art/reptiles'
 import * as seabirds from '../../games/far-afield/src/art/seabirds'
 import { EXTRAS, SHAPES } from '../../games/far-afield/src/art/shapes'
 import * as small from '../../games/far-afield/src/art/small'
@@ -46,22 +50,23 @@ const alive = everythingAlive(readSeeds())
 const svgOf = (text: string) => toSvg(draw(readRecipe(text).recipe, drawings))
 
 describe('the list of shapes', () => {
-  const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
+  const { snake, butterfly, insect, spider, snail, crab } = small
   const { slinky, ...furryShapes } = furry
   const { beeEater, ...trees } = treebirds
+  const { whaleShark, baskingShark, ...swimmers } = giants
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
     ...hoofed,
     ...furryShapes,
     ...{ weasel: slinky, mongoose: slinky, genet: slinky },
-    ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal, whale, dolphin: whale },
+    ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
     ...{ ...seabirds, ...trees, 'bee-eater': beeEater, ...waterbirds },
     ...{ 'ground-hornbill': groundHornbill, sandgrouse, guineafowl, vulture, falcon },
-    ...{ snake, lizard, newt: lizard, croc: lizard, frog, turtle },
-    ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },
+    ...{ ...REPTILES, ...INSECTS, ...CLIMBERS, snake, butterfly, bee: insect, hopper: insect },
     ...{ ant: insect, mantis: insect, beetle: insect, spider, snail, crab },
     ...{ fish: small.fish, eel: small.eel, flatfish: small.flatfish },
-    ...{ shark: small.shark, ray: small.ray },
+    ...{ shark: small.shark, ray: small.ray, ...fishes, ...swimmers },
+    ...{ 'whale-shark': whaleShark, 'basking-shark': baskingShark },
   }
 
   it.each(Object.keys(drawnBy))('offers every word that %s looks for, and no others', (shape) => {
@@ -110,18 +115,18 @@ describe('building up from a base', () => {
     expect(new Set(BASES.map(({ name }) => name)).size).toBe(BASES.length)
   })
 
-  it('puts every pattern on every animal', () => {
-    for (const { recipe, group } of BASES) {
-      const [shape = ''] = recipe.split(' ')
-      if (SHAPES[shape]?.kind !== 'animal') continue
-      const plain = svgOf(`${shape} pattern=plain`)
-      for (const pattern of PATTERNS) {
-        const text = `${shape} pattern=${pattern} pattern-colour=#12ab34`
-        const svg = svgOf(text)
-        expect(svg, text).not.toBe(plain)
-        expect(svg, text).toContain('#12ab34')
-        expect(svg, `${text}, ${group}`).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
-      }
+  // One at a time, because all of them together take longer than a test may
+  const animals = BASES.map(({ recipe }) => recipe.split(' ')[0] ?? '').filter(
+    (shape) => SHAPES[shape]?.kind === 'animal',
+  )
+  it.each(animals)('puts every pattern on %s', (shape) => {
+    const plain = svgOf(`${shape} pattern=plain`)
+    for (const pattern of PATTERNS) {
+      const text = `${shape} pattern=${pattern} pattern-colour=#12ab34`
+      const svg = svgOf(text)
+      expect(svg, text).not.toBe(plain)
+      expect(svg, text).toContain('#12ab34')
+      expect(svg, text).not.toMatch(/NaN|undefined|Infinity|#ff00ff/)
     }
   })
 

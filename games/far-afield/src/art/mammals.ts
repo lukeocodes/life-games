@@ -748,40 +748,18 @@ export function horns(kind: string, dark: string): Mark[] {
 }
 
 export function monkey(
-  look: Look,
+  _look: Look,
   [coat = '#765', pale = '#cba', face = '#222']: string[],
 ): Mark[] {
   const under = shade(coat, -0.28)
-  const heavy = look.has('baboon')
-  const big = look.has('big-eyes')
-  const eyes: Mark[] = big
-    ? [
-        dot(100, -106, 9, face),
-        dot(118, -106, 9, face),
-        dot(100, -106, 5, INK),
-        dot(118, -106, 5, INK),
-      ]
-    : [dot(108, -106, 3.2, big ? INK : '#c9812f'), dot(108, -106, 1.8, INK)]
-  const ears = look.has('ears')
-    ? [dot(84, -130, 13, under, 16), dot(116, -132, 13, coat, 16)]
-    : [dot(84, -108, 9, face, 11)]
   return [
     body(
-      limb(
-        heavy
-          ? [
-              [16, -62, 11],
-              [-16, -92, 9],
-              [-38, -52, 8],
-              [-34, -20, 5],
-            ]
-          : [
-              [16, -40, 11],
-              [-22, -44, 9],
-              [-50, -84, 9],
-              [-36, -118, 8],
-            ],
-      ),
+      limb([
+        [16, -40, 11],
+        [-22, -44, 9],
+        [-50, -84, 9],
+        [-36, -118, 8],
+      ]),
       coat,
       under,
       -1,
@@ -854,7 +832,7 @@ export function monkey(
       -2,
     ),
     line('M22 -3h16M76 -3h14', face, 8),
-    ...ears,
+    dot(84, -108, 9, face, 11),
     body(
       curve([
         [80, -92],
@@ -880,39 +858,22 @@ export function monkey(
           ]),
           pale,
         ),
-        ...(big
-          ? []
-          : [
-              fill(
-                curve([
-                  [100, -112],
-                  [120, -114],
-                  [134, -96],
-                  [120, -84],
-                  [102, -90],
-                ]),
-                face,
-              ),
-            ]),
+
+        fill(
+          curve([
+            [100, -112],
+            [120, -114],
+            [134, -96],
+            [120, -84],
+            [102, -90],
+          ]),
+          face,
+        ),
       ],
     ),
-    ...(heavy
-      ? [
-          body(
-            limb([
-              [112, -98, 24],
-              [132, -90, 18],
-              [148, -84, 14],
-            ]),
-            face,
-            INK,
-            -1,
-            -2,
-          ),
-          dot(150, -86, 3, INK),
-        ]
-      : [dot(126, -96, 2.6, INK)]),
-    ...eyes,
+    dot(126, -96, 2.6, INK),
+    dot(108, -106, 3.2, '#c9812f'),
+    dot(108, -106, 1.8, INK),
   ]
 }
 
@@ -1042,93 +1003,4 @@ export function seal(look: Look, [coat = '#778', pale = '#aab', dark = '#334']: 
     dot(189, -64, 3.4, INK),
     line('M178 -58l16 4M178 -56l13 8', GLINT, 1),
   ]
-}
-
-/** Dolphins and whales, coming up for air. The sea hides everything below 0. */
-export function whale(look: Look, [coat = '#456', pale = '#ccd', dark = '#234']: string[]): Mark[] {
-  const small = look.shape === 'dolphin'
-  const under = shade(coat, -0.3)
-  const on: Mark[] = [
-    fill(
-      curve([
-        [20, 0],
-        [90, -8],
-        [170, -6],
-        [214, -14],
-        [210, 16],
-        [20, 16],
-      ]),
-      pale,
-    ),
-  ]
-  if (look.has('side'))
-    on.push(
-      fill(
-        curve([
-          [40, -22],
-          [96, -26],
-          [150, -20],
-          [110, -8],
-          [60, -8],
-        ]),
-        dark,
-      ),
-    )
-  if (look.has('patch')) on.push(dot(170, -28, 11, pale, 6), dot(84, -10, 26, pale, 8))
-  if (look.has('scars'))
-    on.push(line('M50 -40l30 8M90 -50l26 18M120 -46l22 4M70 -24l34 -6', pale, 2))
-  const top = small ? -56 : -44
-  const back = curve([
-    [-6, 4],
-    [34, top * 0.6],
-    [92, top],
-    [150, top * 0.94],
-    [190, top * 0.62],
-    small && !look.has('blunt') && !look.has('short') ? [232, -14] : [212, -16],
-    [208, 2],
-    [120, 8],
-  ])
-  const fin: Joint[] = look.has('patch')
-    ? [
-        [96, top + 6, 26],
-        [84, top - 34, 14],
-        [70, top - 70, 3],
-      ]
-    : small
-      ? [
-          [96, top + 6, 26],
-          [84, top - 14, 14],
-          [66, top - 26, 3],
-        ]
-      : [
-          [62, top + 10, 18],
-          [54, top - 8, 9],
-          [44, top - 14, 2],
-        ]
-  const marks: Mark[] = [
-    fill(limb(fin), under),
-    body(back, coat, under, -2, -8, on),
-    dot(small ? 186 : 178, small ? -20 : -14, 3, INK),
-  ]
-  if (look.has('long-fin'))
-    marks.push(
-      body(
-        limb([
-          [146, -10, 22],
-          [124, -46, 18],
-          [92, -62, 6],
-        ]),
-        pale,
-        coat,
-        -1,
-        -2,
-      ),
-    )
-  if (!small)
-    marks.push(
-      line('M168 -48q-4 -34 -20 -48M172 -48q2 -34 18 -50M170 -48v-54', '#e9f3f5', 6),
-      dot(170, -108, 24, '#e9f3f5', 12),
-    )
-  marks.push(line('M-22 5q12 -8 24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0t24 0', '#e9f3f5', 4))
-  return marks
 }

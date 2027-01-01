@@ -1,6 +1,8 @@
 import { bird, duck, fowl, marabou, owl, pelican, raptor, wader } from './birds.ts'
 import { type Box, boxOf } from './box.ts'
+import { CLIMBERS } from './climbers.ts'
 import { COATS } from './coats.ts'
+import * as fishes from './fishes.ts'
 import {
   beaver,
   cat,
@@ -14,12 +16,15 @@ import {
   shrew,
   slinky,
 } from './furry.ts'
+import * as giants from './giants.ts'
 import { antelope, cow, goat, pig, wildebeest } from './hoofed.ts'
+import { INSECTS } from './insects.ts'
 import { falcon, groundHornbill, guineafowl, sandgrouse, vulture } from './landbirds.ts'
 import { type Look, readLook } from './look.ts'
-import { aardvark, bat, hippo, horns, monkey, rabbit, rhino, seal, whale } from './mammals.ts'
+import { aardvark, bat, hippo, horns, monkey, rabbit, rhino, seal } from './mammals.ts'
 import { hornsOn, patterned } from './patterns.ts'
 import { fill, line, type Mark, type Palette, shade } from './pen.ts'
+import { REPTILES } from './reptiles.ts'
 import * as seabirds from './seabirds.ts'
 import {
   butterfly,
@@ -28,10 +33,8 @@ import {
   eel,
   fish,
   flatfish,
-  frog,
   insect,
   jelly,
-  lizard,
   lobster,
   ray,
   shark,
@@ -39,7 +42,6 @@ import {
   snake,
   spider,
   sunfish,
-  turtle,
   unicorn,
 } from './small.ts'
 import * as treebirds from './treebirds.ts'
@@ -182,6 +184,7 @@ for (const [id, dyes] of Object.entries(MORE_DYES))
     }),
   )
 
+const { whaleShark, baskingShark, ...swimmers } = giants
 const { beeEater, ...trees } = treebirds
 const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   antelope,
@@ -209,8 +212,9 @@ const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   monkey,
   bat,
   seal,
-  whale,
-  dolphin: whale,
+  ...swimmers,
+  'whale-shark': whaleShark,
+  'basking-shark': baskingShark,
   bird,
   wader,
   duck,
@@ -230,14 +234,11 @@ const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   pelican,
   marabou,
   snake,
-  lizard,
-  newt: lizard,
-  croc: lizard,
-  frog,
+  ...REPTILES,
+  ...INSECTS,
+  ...CLIMBERS,
   butterfly,
-  moth: butterfly,
   bee: insect,
-  dragonfly: insect,
   hopper: insect,
   ant: insect,
   mantis: insect,
@@ -247,8 +248,8 @@ const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
   crab,
   lobster: (_, colours) => lobster(colours),
   jelly: (_, colours) => jelly(colours),
-  turtle,
   fish,
+  ...fishes,
   eel,
   flatfish,
   shark,
