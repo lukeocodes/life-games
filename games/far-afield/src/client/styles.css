@@ -118,10 +118,25 @@ body,
   margin: 0;
 }
 
+/*
+ * iOS 26 makes an installed app's window too short, by the height of its clock, and cuts off anything
+ * below that. It gives the whole screen only to a page that's at least as tall, so the page is, while
+ * the game in it stays pinned to the window. A page that's hidden past its window can't grow.
+ * See https://github.com/frappe/frappe-ui/pull/1289
+ */
 @media (display-mode: standalone), (display-mode: fullscreen) {
-  body,
+  html {
+    min-height: min(100lvh, calc(100% + var(--safe-top)));
+    overflow: visible;
+  }
+
+  body {
+    inset: 0;
+    height: auto;
+  }
+
   #game {
-    height: 100lvh;
+    height: 100%;
   }
 }
 
