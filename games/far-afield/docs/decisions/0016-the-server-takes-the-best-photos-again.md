@@ -39,7 +39,7 @@ It stops edited saves, made-up photos, other people's photos and impossible spee
 
 - Good, because honest players never notice it.
 - Good, because it needs no extra requests. Proofs go with the backup.
-- Bad, because changing how photos are scored changes scores already on the leaderboard as they're checked again.
+- Bad, because a photo is only checked once. If the way photos are scored changes, scores already on the leaderboard keep what the old way gave them.
 - Bad, because the whole scoring code has to give the same answer on the page and on the server.
 
 ### Confirmation
