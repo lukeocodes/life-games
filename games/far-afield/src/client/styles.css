@@ -142,20 +142,21 @@ body:has(> #game:not(.walking)) {
 }
 
 .filled body:has(> #game.walking) {
-  --beyond: var(--over);
-  --clear-top: calc(var(--over) + var(--safe-top));
-  --clear-bottom: calc(var(--over) + var(--safe-bottom));
+  --past-top: var(--above);
+  --past-bottom: var(--below);
+  --clear-top: calc(var(--above) + var(--safe-top));
+  --clear-bottom: calc(var(--below) + var(--safe-bottom));
 
   top: 0;
 }
 
 .filled body:has(> #game > .sheet[open]) {
-  top: calc(-1 * var(--beyond, 0px));
+  top: calc(-1 * var(--past-top, 0px));
 }
 
 .filled body:has(> #game.walking),
 .filled #game.walking {
-  height: calc(var(--window) + 2 * var(--over));
+  height: calc(var(--above) + var(--window) + var(--below));
 }
 
 body,

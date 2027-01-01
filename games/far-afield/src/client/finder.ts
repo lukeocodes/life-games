@@ -312,13 +312,13 @@ export class Finder {
   }
   /** How tall a space there is for the view */
   private get room() {
-    const { height, beyond } = this.to.surface
-    return height - beyond - this.low
+    const { height, above } = this.to.surface
+    return height - above - this.low
   }
   /** The middle of the view, on the screen */
   private get middle(): [number, number] {
-    const { width, beyond } = this.to.surface
-    return [width / 2, beyond + this.room / 2]
+    const { width, above } = this.to.surface
+    return [width / 2, above + this.room / 2]
   }
   /** Pixels for each unit of the map */
   private scale() {

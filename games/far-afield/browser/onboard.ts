@@ -68,7 +68,11 @@ async function onboard(name: string, engine: BrowserType, device: string) {
       })
       const past = /iPhone/.test(looks.userAgent ?? '') ? whole - tall : 0
       const ends = [map.top, map.bottom].map(Math.round)
-      assert.deepEqual(ends, [0 - past, tall + past], 'The map fills the screen')
+      assert.deepEqual(
+        ends,
+        [0 - Math.min(past, 80), tall + Math.max(0, past - 20)],
+        'The map fills the screen',
+      )
       assert(where.top >= 0 && where.top < 40, `Where they are is at ${where.top}`)
       assert(slots.bottom <= tall && slots.bottom > tall - 90, `The slots end at ${slots.bottom}`)
     }
