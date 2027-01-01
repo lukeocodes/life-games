@@ -9,6 +9,7 @@ import { createMemoryStore } from '../server/store.ts'
 import { momentAt } from '../world/clock.ts'
 import { createApi } from './api.ts'
 import type { Context } from './context.ts'
+import { createDirect } from './providers/direct.ts'
 import { Shots } from './shots.ts'
 
 const data = gameData(readSeeds())
@@ -43,7 +44,7 @@ async function playing() {
   }
   const app = createApp(settings, { data, store: createMemoryStore() })
   const asked: string[] = []
-  const api = createApi(undefined, async (url, init) => {
+  const api = createApi(createDirect(), async (url, init) => {
     asked.push(String(url).slice(5))
     return app(new Request(`https://game.test${url}`, init))
   })

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { nameFrom, profile, whoIs } from './profile.ts'
+import { nameFrom } from '../play/name.ts'
+import { profile, whoIs } from './profile.ts'
 
 beforeEach(() => {
   const kept = new Map<string, string>()
@@ -14,7 +15,7 @@ afterEach(() => vi.unstubAllGlobals())
 it('tidies a name, and never cuts an emoji in half', () => {
   expect(nameFrom('  Sam\n  Fox ')).toBe('Sam Fox')
   expect(nameFrom(' \t ')).toBe('')
-  expect(nameFrom('🦊'.repeat(40))).toBe('🦊'.repeat(30))
+  expect(nameFrom('🦊'.repeat(40))).toBe('🦊'.repeat(24))
 })
 
 it('keeps the name of someone playing on their own', () => {

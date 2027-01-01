@@ -6,7 +6,7 @@ import { browserKeep } from './keep.ts'
 import { createLibrary, type Facts } from './library.ts'
 import { whenSeen } from './when-seen.ts'
 
-type Life = Pick<Context, 'life'>
+type Here = Pick<Context, 'provider'>
 type Kind = 'animal' | 'habitat'
 
 let articles: Promise<Record<string, Article>> | undefined
@@ -36,12 +36,12 @@ const statusLine = (status: string) =>
     el('span', { className: 'soft', textContent: ' (IUCN Red List, from GBIF)' }),
   )
 /** The licence asks for this much. It's the only link, and the words themselves have none */
-const credit = (life: Life['life'], source: string) =>
+const credit = (provider: Here['provider'], source: string) =>
   el(
     'p',
     { className: 'soft credit' },
     'Shortened from ',
-    linkTo(life, 'Wikipedia', source),
+    linkTo(provider, 'Wikipedia', source),
     ', CC BY-SA 4.0',
   )
 const lines = (many: number) => [
@@ -50,7 +50,7 @@ const lines = (many: number) => [
 ]
 
 /** Something to open and read more about, which asks for the words the first time it's opened. */
-export function learnMore({ life }: Life, kind: Kind, id: string, name: string): HTMLElement {
+export function learnMore({ provider }: Here, kind: Kind, id: string, name: string): HTMLElement {
   const body = el('div', { className: 'facts' })
   const summary = el('summary', { textContent: 'Learn more' })
   summary.append(el('span', { className: 'unseen', textContent: ` about ${name}` }))
@@ -64,7 +64,7 @@ export function learnMore({ life }: Life, kind: Kind, id: string, name: string):
       ...parts.map(({ name: part, words }) =>
         el('details', {}, el('summary', { textContent: part }), ...paragraphs(words)),
       ),
-      credit(life, source),
+      credit(provider, source),
     )
 
   async function load() {
@@ -98,7 +98,7 @@ let tiredAt = 0
  * asks for nothing.
  */
 export function readingPage(
-  { life }: Life,
+  { provider }: Here,
   kind: Kind,
   id: string,
   still: () => Promise<void>,
@@ -128,7 +128,7 @@ export function readingPage(
     page.replaceChildren(
       words,
       ...(choices.length > 1 ? [el('div', { className: 'parts' }, ...choices)] : []),
-      credit(life, source),
+      credit(provider, source),
     )
   }
 

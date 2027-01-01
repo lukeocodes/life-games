@@ -1,4 +1,3 @@
-import type { LifeFrame } from '@life-games/life/frame'
 import type { Drawings } from '../art/beasts.ts'
 import type { Guide } from '../play/data.ts'
 import type { Topology } from '../seeds/types.ts'
@@ -7,12 +6,13 @@ import type { Action, Answer, Api } from './api.ts'
 import { button, el } from './dom.ts'
 import type { Log } from './log.ts'
 import type { Who } from './profile.ts'
+import type { Provider } from './providers/provider.ts'
 import type { Shots } from './shots.ts'
 
 /** What every part of the page shares */
 export type Context = {
-  /** Life, unless the game's being played on its own */
-  life?: LifeFrame | undefined
+  /** Where they're playing, such as Life or on its own */
+  provider: Provider
   api: Api
   who: Who
   guide: Guide
@@ -38,9 +38,9 @@ export type Context = {
   log: Log
 }
 
-/** A link to somewhere else. In a frame, only Life can open one. */
-export function linkTo(life: LifeFrame | undefined, name: string, url: string): HTMLElement {
-  return life
-    ? button(name, () => void life.open(url).catch(() => {}))
+/** A link to somewhere else. In a frame, only the page around it can open one. */
+export function linkTo({ open }: Provider, name: string, url: string): HTMLElement {
+  return open
+    ? button(name, () => void open(url).catch(() => {}))
     : el('a', { textContent: name, href: url, target: '_blank', rel: 'noopener noreferrer' })
 }

@@ -1,3 +1,4 @@
+import { LONGEST_NAME, nameFrom } from '../play/name.ts'
 import { button, el } from './dom.ts'
 import { keep } from './settings.ts'
 
@@ -10,14 +11,6 @@ export type Who = {
 }
 
 const KEY = 'far-afield-profile'
-const LONGEST = 30
-
-/** A name as it's kept: one line, with no spaces to spare, and not too long */
-export const nameFrom = (text: string) =>
-  Array.from(text.replace(/[\p{Cc}\s]+/gu, ' ').trim())
-    .slice(0, LONGEST)
-    .join('')
-    .trim()
 
 /**
  * The profile of someone playing on their own. It's only for the page to greet them with, so it
@@ -48,7 +41,7 @@ export function profileForm(who: Who, words: string, done: () => void): HTMLForm
     type: 'text',
     value: who.name,
     required: true,
-    maxLength: LONGEST,
+    maxLength: LONGEST_NAME,
     autocomplete: 'nickname' as AutoFill,
   })
   const problem = el('p', { className: 'problem' })
@@ -60,6 +53,9 @@ export function profileForm(who: Who, words: string, done: () => void): HTMLForm
     problem,
     button(words, () => form.requestSubmit(), 'main'),
   )
+  name.oninput = () => {
+    problem.textContent = ''
+  }
   // Enter does the same as the button
   form.onsubmit = (event) => {
     event.preventDefault()

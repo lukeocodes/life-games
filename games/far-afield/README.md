@@ -30,7 +30,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/art`           | Every drawing, and the colours for each season                         |
 | `src/play`          | The rules, which the page and the server share                         |
 | `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, guests, saves, and the last word on every rule             |
+| `src/server`        | Signing in, saves, and the last word on every rule                     |
 | `netlify`, `*.toml` | What Netlify needs                                                     |
 | `browser`           | Plays the whole game in a real browser                                 |
 
@@ -38,7 +38,9 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
 
-**A profile comes with the player, or the game asks for one.** Signing in gives an `id`, which their save belongs to, and a `displayName`. Life sends both, so its players go straight to making a character. Without a name, the page asks for one (`src/client/profile.ts`). To run the game on another service that knows its players, add a way to sign in that gives the same two things in `src/server/app.ts` and `src/client/api.ts`, and the step is skipped there too.
+**Whoever runs the game says who's playing.** Each way in is a provider, with a file in `src/client/providers` for the page and one in `src/server/providers` for the server. Life is one, and it also has the leaderboard. Direct is the other, for anyone who opens the game's own address. To add another service, write its two files, then add it to `here.ts`, to `createApp` and, if it puts the game in a frame, to `frame-ancestors` in `src/server/headers.ts`. Put its name in front of its players' ids, because a save belongs to an id.
+
+**Playing directly needs no account.** The page makes a save key such as `7KQ2M-XW4RT-9BHCE-0ZNVA`, and `src/play/key.ts` works out the player's id from it. Whoever has the key has the game, so the server never stores it. When a provider gives no name, the page asks for one (`src/client/profile.ts`) and keeps it in the browser.
 
 **The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
 
@@ -55,6 +57,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 **The weather is worked out, never saved.** `src/world/weather.ts` turns a day, an hour and a place into wind, cloud, rain, snow, fog and storms, and how much snow is lying. Everyone somewhere shares it, and a photo is drawn again in the weather it was taken in, so changing those sums changes old photos.
 
 **Phones stay cool.** Every dot drawn is heat, so the game draws at most 60 pictures a second, 30 while only the wind moves, and none behind an open panel. It draws at most two dots for each pixel. In `src/client/scene.ts`, things are drawn once and kept, with their empty edges cut off, and anything out of view is left out. Blurs are slow, so never draw one every frame. The shadows of what stands still are drawn about ten times a second and kept in between, and each call to the canvas is work for a phone's processor, so make as few as you can. A setting lowers the rates and the sharpness further.
+
+**Loading.** The title's bar counts the bytes of the files needed before anyone can play, listed as `FIRST` in `src/seeds/plugin.ts`, so add to both that and `load` in `src/client/main.ts`. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
 
 **Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
 

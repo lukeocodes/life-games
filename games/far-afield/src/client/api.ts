@@ -1,10 +1,7 @@
-import type { LifeFrame } from '@life-games/life/frame'
 import { withChanges } from '../play/changes.ts'
-import type { Acted, Guest, Sent, SignedIn } from '../server/app.ts'
+import type { Acted, Sent, SignedIn } from '../server/app.ts'
 import type { Me, Playing } from '../server/play.ts'
-import { keep } from './settings.ts'
-
-const SCOPE = 'player:read scores:write'
+import type { Provider } from './providers/provider.ts'
 
 export class ApiError extends Error {
   readonly code: string
@@ -25,20 +22,12 @@ type Waiting = { collect: () => object[]; sent: (many: number) => void }
 /** Sending the same photos again would only get the same answer */
 const HOPELESS = ['no_save', 'too_long', 'bad_request']
 
-/** Where a guest's key is kept. It's the only way back to their game. */
-const KEY = 'far-afield-guest'
-export const guestKey = {
-  get: () => keep.get(KEY),
-  set: (key: string) => keep.set(KEY, key),
-  forget: () => keep.remove(KEY),
-}
-
 /**
- * Our own server, with a session that lives only as long as this page. Without Life, people play
- * as guests.
+ * Our own server, with a session that lives only as long as this page. The
+ * provider says who's playing.
  */
 export function createApi(
-  life: LifeFrame | undefined,
+  provider: Pick<Provider, 'id' | 'signIn' | 'keep'>,
   send: typeof fetch = (...args) => fetch(...args),
 ) {
   let session = ''
@@ -69,13 +58,11 @@ export function createApi(
   }
 
   async function signIn(): Promise<SignedIn> {
-    let signedIn: SignedIn
-    if (life) signedIn = await once<SignedIn>('session', await life.authorize(SCOPE))
-    else {
-      const guest = await once<Guest>('guest', { key: guestKey.get() })
-      guestKey.set(guest.key)
-      signedIn = guest
-    }
+    const signedIn = await once<SignedIn>('session', {
+      ...(await provider.signIn()),
+      provider: provider.id,
+    })
+    if (signedIn.key) provider.keep?.(signedIn.key)
     session = signedIn.session
     known = signedIn.me
     rev = signedIn.rev
@@ -167,7 +154,7 @@ export const PROBLEMS: Record<string, string> = {
   have_it: 'You already have that.',
   nothing_there: 'Whatever it was has gone.',
   got_away: 'It got away.',
-  only_on_life: 'That’s only there when you play on Life.',
+  no_board: 'There’s no leaderboard where you’re playing.',
   new_list: 'The picture desk has just put up a new list, so the prices have changed.',
   too_soon: 'Give it a second.',
   life_unavailable: 'Life isn’t answering. Try again in a minute.',

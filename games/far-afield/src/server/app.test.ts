@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { pretendLife } from '@life-games/dev/pretend-life'
 import { challengeFor } from '@life-games/life/frame'
+import { createSealer } from '@life-games/life/seal'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { withPhoto } from '../client/shots.ts'
 import { middleOf, poseOf } from '../play/catch'
 import { withChanges } from '../play/changes.ts'
 import { guideTo, landAt, whereIs } from '../play/data'
 import { timesFor, wantsAt } from '../play/desk'
+import { idOf, makeKey } from '../play/key.ts'
 import { boxAt, membersOf } from '../play/meet'
 import { worthOf } from '../play/save'
 import type { Save } from '../play/save.ts'
@@ -728,10 +730,36 @@ describe('without Life', () => {
     expect((await post('guest', { key: `guest-${YOU}` }, '')).me).toBeNull()
   })
 
+  it('takes a key the page made, and always finds the same game with it', async () => {
+    const key = makeKey()
+    const first = await post('session', { provider: 'direct', key }, '')
+    expect(first.player).toEqual({ id: await idOf(key), displayName: '' })
+    expect(first.key).toBe(key)
+    await post('start', { town: 'KE-T1' }, first.session)
+    const typed = key.toLowerCase().replaceAll('-', ' ')
+    expect((await post('session', { provider: 'direct', key: typed }, '')).me.place).toBe('KE-T1')
+    // Knowing someone's id isn't enough
+    const { id } = first.player
+    expect((await post('session', { provider: 'direct', key: id }, '')).me).toBeNull()
+  })
+
+  it('still takes the keys that were sealed notes, and keeps whose they are', async () => {
+    const sealer = createSealer(SETTINGS.SESSION_SECRET)
+    const old = await sealer.seal('guest', 'guest-from-before', now + 1000)
+    const back = await post('session', { provider: 'direct', key: old }, '')
+    expect(back.player.id).toBe('guest-from-before')
+    expect(await sealer.open('guest', back.key, now + 1000)).toBe('guest-from-before')
+  })
+
+  it('knows no other way in', async () => {
+    for (const provider of ['made-up', 'constructor', 1, null])
+      expect((await post('session', { provider }, '')).status).toBe(400)
+  })
+
   it('never reaches Life', async () => {
     const { session: mine } = await post('guest', {}, '')
     await post('start', { town: 'KE-T1' }, mine)
-    expect(await post('board', {}, mine)).toMatchObject({ status: 403, error: 'only_on_life' })
+    expect(await post('board', {}, mine)).toMatchObject({ status: 403, error: 'no_board' })
   })
 })
 

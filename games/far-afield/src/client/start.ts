@@ -45,7 +45,7 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
           el('p', {
             className: 'soft',
             textContent:
-              'There’s no account, email or password. Your name stays in this browser, and you can change it in the settings.',
+              'A nickname is best. There’s no account, email or password, and you can change your name later in the settings.',
           }),
         ],
         welcome,

@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { createApi } from './api.ts'
 
 type Reply = { status?: number; [name: string]: unknown }
+const alone = { id: 'direct', signIn: async () => ({ key: 'k' }) }
 /** An api whose server gives these answers in turn, and what it was asked */
 function withReplies(...replies: Reply[]) {
   const asked: { name: string; rev?: string }[] = []
-  const api = createApi(undefined, async (url, init) => {
+  const api = createApi(alone, async (url, init) => {
     asked.push({ name: String(url).slice(5), ...JSON.parse(String(init?.body)) })
     const { status = 200, ...reply } = replies.shift() ?? {}
     return Response.json(reply, { status })

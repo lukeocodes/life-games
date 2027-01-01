@@ -1,10 +1,12 @@
 import { createSealer } from '@life-games/life/seal'
-import { createLife, LifeError, type Player } from '@life-games/life/server'
 import { BUILD } from '../build.ts'
 import { type Changes, changesTo } from '../play/changes.ts'
 import type { GameData } from '../play/data.ts'
 import type { News, Photo, Save } from '../play/save.ts'
 import { createPlay, type Me, type Turn } from './play.ts'
+import { createDirect } from './providers/direct.ts'
+import { createLifeProvider } from './providers/life.ts'
+import type { Person, Provider } from './providers/provider.ts'
 import { Refusal } from './refusal.ts'
 import type { Store } from './store.ts'
 
@@ -24,15 +26,13 @@ export type Settings = {
   LIFE_TOKEN_URL?: string | undefined
 }
 
-/** A guest has no `accessToken`, so nothing they do can reach Life. */
-type Session = { accessToken?: string; player: Player }
+/** Who signed them in, and what it gave us to act for them, if anything */
+type Session = { provider: string; grant?: string | undefined; player: Person }
 
 /** `me` is null until they've made a character. */
-export type SignedIn = { session: string; player: Player; now: number } & Latest
+export type SignedIn = { session: string; player: Person; now: number; key?: string } & Latest
 /** Their game, and which version of it this is. The page says which one it has when it asks again. */
 type Latest = { me: Me | null; rev: string }
-/** For playing without Life. The key is all that brings them back to their save. */
-export type Guest = SignedIn & { key: string }
 /** What every action answers with, besides its own news */
 export type Acted = {
   me: Me
@@ -56,9 +56,6 @@ const WITH_PHOTOS = 40_000
 const MOST_PHOTOS = 12
 const LATE = 30 * 60_000
 const PAGE = 24
-const HOUR = 3_600_000
-/** How long a guest's key is good for after they last played */
-const KEY_LASTS = 2 * 365 * 24 * HOUR
 
 export type Options = {
   data: GameData
@@ -79,18 +76,27 @@ export function createApp(settings: Settings, options: Options) {
   const { data, store, clock = Date.now } = options
   const sealer = createSealer(settings.SESSION_SECRET)
   const play = createPlay(data, sealer, settings.SESSION_SECRET)
-  const life = createLife({
-    api: settings.LIFE_API,
-    clientId: settings.LIFE_CLIENT_ID,
-    clientSecret: settings.LIFE_CLIENT_SECRET,
-    tokenUrl: settings.LIFE_TOKEN_URL || undefined,
-    ...(options.fetch ? { fetch: options.fetch } : {}),
-  })
+  /** Every way in. The page says which one it's using. */
+  const providers: Record<string, Provider> = {
+    direct: createDirect(sealer),
+    life: createLifeProvider(
+      {
+        api: settings.LIFE_API,
+        clientId: settings.LIFE_CLIENT_ID,
+        clientSecret: settings.LIFE_CLIENT_SECRET,
+        tokenUrl: settings.LIFE_TOKEN_URL || undefined,
+        ...(options.fetch ? { fetch: options.fetch } : {}),
+      },
+      clock,
+    ),
+  }
+  const providerOf = (name: unknown) =>
+    typeof name === 'string' && Object.hasOwn(providers, name) ? providers[name] : undefined
 
   async function sessionOf(request: Request): Promise<Session> {
     const sealed = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
     const session = await sealer.open<Session>('session', sealed, clock())
-    if (!session) throw new Refusal(401, 'signed_out')
+    if (!session?.provider) throw new Refusal(401, 'signed_out')
     return session
   }
 
@@ -187,41 +193,29 @@ export function createApp(settings: Settings, options: Options) {
     return { me: play.view(kept.save), rev }
   }
 
+  async function signIn(name: unknown, credentials: Record<string, unknown>): Promise<SignedIn> {
+    const provider = providerOf(name)
+    if (!provider) throw new Refusal(400, 'bad_request')
+    const { player, grant, key, expiresAt } = await provider.signIn(credentials, clock())
+    const session: Session = { provider: String(name), grant, player }
+    return {
+      session: await sealer.seal('session', session, expiresAt),
+      player,
+      ...(key ? { key } : {}),
+      ...(await gameOf(player.id)),
+      now: clock(),
+    }
+  }
+
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
-    'POST /api/session': async (request): Promise<SignedIn> => {
-      const { code, codeVerifier } = await bodyOf(request)
-      if (typeof code !== 'string' || typeof codeVerifier !== 'string')
-        throw new Refusal(400, 'bad_request')
-      const token = await life.exchangeCode(code, codeVerifier)
-      const player = await life.player(token.accessToken)
-      const session: Session = { accessToken: token.accessToken, player }
-      const expiresAt = clock() + token.expiresInSeconds * 1000
-      return {
-        session: await sealer.seal('session', session, expiresAt),
-        player,
-        ...(await gameOf(player.id)),
-        now: clock(),
-      }
+    'POST /api/session': async (request) => {
+      // Pages from before there were providers don't say, and only Life signed in here
+      const { provider = 'life', ...credentials } = await bodyOf(request)
+      return signIn(provider, credentials)
     },
 
-    /** Play without Life: carry on with a key from last time, or start afresh with a new one. */
-    'POST /api/guest': async (request): Promise<Guest> => {
-      const { key } = await bodyOf(request)
-      const now = clock()
-      const known = typeof key === 'string' ? await sealer.open<string>('guest', key, now) : ''
-      // Never the shape of an id from Life, so one can't be mistaken for the other
-      const id = known || `guest-${crypto.randomUUID()}`
-      // No name, so the page asks for one and keeps it to itself
-      const player: Player = { id, displayName: '' } as Player
-      const session: Session = { player }
-      return {
-        session: await sealer.seal('session', session, now + 12 * HOUR),
-        key: await sealer.seal('guest', id, now + KEY_LASTS),
-        player,
-        ...(await gameOf(id)),
-        now,
-      }
-    },
+    /** How those pages sign in without Life */
+    'POST /api/guest': async (request) => signIn('direct', await bodyOf(request)),
 
     'POST /api/start': async (request): Promise<Sent> => {
       const { player } = await sessionOf(request)
@@ -264,14 +258,15 @@ export function createApp(settings: Settings, options: Options) {
 
     /** Everyone's scores. It sends ours first, so that the board is never behind. */
     'POST /api/board': async (request) => {
-      const { player, accessToken } = await sessionOf(request)
-      if (!accessToken) throw new Refusal(403, 'only_on_life')
+      const { player, provider, grant } = await sessionOf(request)
+      const scores = providerOf(provider)?.scores
+      if (!scores || !grant) throw new Refusal(403, 'no_board')
       const kept = await store.load(player.id)
       const score = kept?.save.score ?? 0
       const saved = score
-        ? await life.submitScore(accessToken, score, `far-afield-${kept?.save.began}-${score}`)
+        ? await scores.submit(grant, score, `far-afield-${kept?.save.began}-${score}`)
         : undefined
-      return { board: await life.leaderboard(accessToken, 20), scoreId: saved?.id }
+      return { board: await scores.board(grant), scoreId: saved?.id }
     },
   }
   for (const [name, run] of Object.entries(play.actions))
@@ -287,17 +282,6 @@ export function createApp(settings: Settings, options: Options) {
       return answer(200, await route(request))
     } catch (error) {
       if (error instanceof Refusal) return answer(error.status, { error: error.code })
-      if (error instanceof LifeError) {
-        // A code or token Life no longer takes: the page asks Life for a new one.
-        if (
-          (error.status === 401 && error.code !== 'invalid_client') ||
-          error.code === 'invalid_grant'
-        )
-          return answer(401, { error: 'signed_out' })
-        if (error.status === 429) return answer(429, { error: 'rate_limited' })
-        console.error(error.message)
-        return answer(502, { error: 'life_unavailable' })
-      }
       console.error(error)
       return answer(500, { error: 'server_error' })
     }
