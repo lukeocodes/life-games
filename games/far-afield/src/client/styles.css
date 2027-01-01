@@ -1222,6 +1222,17 @@ canvas.thing {
   color: var(--brass);
 }
 
+/* A photo to press, which looks like any other */
+.shown button {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+}
+
 canvas.print {
   display: block;
   width: 100%;
@@ -1265,6 +1276,31 @@ canvas.print.upright {
   padding: 0.45rem 0.9rem;
   text-align: center;
   text-wrap: balance;
+}
+
+/* Words to press. All of the line they're on counts */
+button.words {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  pointer-events: auto;
+}
+
+button.words::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+p:has(> .words) {
+  position: relative;
 }
 
 #messages .good {
@@ -1437,6 +1473,13 @@ canvas.print.upright {
   border: 1px solid var(--edge);
   border-radius: 0.6rem;
   background: var(--card);
+}
+
+/* The one they came to see */
+.inside li.sought {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  outline: none;
 }
 
 .inside li > div {
@@ -2038,6 +2081,15 @@ canvas.animal {
 
 .animal-page dd {
   margin: 0;
+}
+
+.also {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
 }
 
 /* Something to read on the other page */
@@ -3284,5 +3336,12 @@ button.pick {
   input,
   select {
     font-size: max(1rem, 16px);
+  }
+}
+
+/* Under any messages rather than behind them, so that a thumb can reach the photo */
+@media (max-width: 44rem) {
+  .map:has(#messages > *) .looking .shown {
+    top: 8rem;
   }
 }

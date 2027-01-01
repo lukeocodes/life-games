@@ -22,6 +22,8 @@ async function fetchPhotos({ home }: Shop['context'], numbers: number[]) {
 type Desk = Shop & {
   /** Show them what came out of the developing tank */
   developed: (photos: Photo[], back: () => void) => void
+  /** Open the guidebook where a photo is */
+  openPage: (photo: Photo, back: () => void) => void
 }
 
 export function openDesk(shop: Desk, sort: keyof typeof SORTS = 'best') {
@@ -122,7 +124,14 @@ export function openDesk(shop: Desk, sort: keyof typeof SORTS = 'best') {
     )
     const show = () => {
       const whole = fetched.get(photo.n)
-      if (whole) frame.prepend(printOf(context, whole, name))
+      if (whole)
+        frame.prepend(
+          el(
+            'button',
+            { type: 'button', onclick: () => shop.openPage(whole, again) },
+            printOf(context, whole, name),
+          ),
+        )
       return Boolean(whole)
     }
     if (!show()) later.push([photo.n, show])

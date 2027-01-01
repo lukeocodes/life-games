@@ -12,10 +12,11 @@ import './stores.css'
 export const storesFor = (
   shop: Shop,
   developed: (photos: Photo[], back: () => void) => void,
+  openPage: (photo: Photo, back: () => void) => void,
 ): Record<string, () => void> => ({
   camera: () => openCamera(shop),
   outdoor: () => openOutdoor(shop),
-  picture: () => openDesk({ ...shop, developed }),
+  picture: () => openDesk({ ...shop, developed, openPage }),
   passport: () => openPassport(shop),
   airport: () => openAirport(shop),
   station: () => openStation(shop),
