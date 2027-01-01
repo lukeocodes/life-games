@@ -9,7 +9,7 @@ import { boxAt, livesAt, livesOn, type Member, membersOf, tierOf, type When } fr
 import { createPlay } from './play'
 import { counts, jobsOn, newSave, progressOf, record, ruleFrom, worthOf } from './save'
 import { bonusOf, fullShare, judge, shownOf } from './score'
-import { type SpotKind, spotsOn, walkable } from './spots'
+import { isWater, type SpotKind, spotsOn, walkable } from './spots'
 
 const data = gameData(readSeeds())
 const guide = guideTo(data)
@@ -43,6 +43,13 @@ describe('birds', () => {
 })
 
 describe('spots', () => {
+  it('has more water than there are fish for, in most places', () => {
+    const many = everywhere
+      .filter(({ kind }) => kind !== 'town')
+      .map(({ id }) => spots.get(id)?.filter(({ kind }) => isWater(kind)).length ?? 0)
+    expect(many.filter((each) => each > 5).length / many.length).toBeGreaterThan(0.8)
+  })
+
   it('has plenty on every map, in every town and at sea', () => {
     for (const where of everywhere) {
       const all = spots.get(where.id) ?? []
