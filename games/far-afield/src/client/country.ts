@@ -4,9 +4,15 @@ import type { Travels } from './globe.ts'
 import { type Flat, flatten, type Point, shortWay } from './projection.ts'
 import { boundsOf, type Shape, shapesOf } from './shapes.ts'
 
+/** Close enough to press the smallest map with a thumb */
+const CLOSEST = 8
+
 /** One place laid flat and cut into its maps. A locked one is all grey, with nothing to pick. */
 export class CountryView {
   chosen: string | undefined
+  zoom = 1
+  /** How far it's been dragged from the middle, in pixels */
+  private shift: Point = [0, 0]
   private readonly surface: Surface
   private readonly world: WorldFile
   private readonly around: Shape[]
@@ -44,7 +50,8 @@ export class CountryView {
     const { context, colours, width, height } = surface
     const rings = mainland(this.shapes.flatMap((shape) => shape.rings))
     const bounds = shortWay(rings, boundsOf(rings))
-    this.flat = flatten(bounds, { width, height, edge: Math.min(width, height) * 0.09 })
+    const edge = Math.min(width, height) * 0.09
+    this.flat = flatten(bounds, { width, height, edge, zoom: this.zoom, shift: this.shift })
     context.fillStyle = colours.sea
     context.fillRect(0, 0, surface.canvas.width, surface.canvas.height)
 
@@ -127,10 +134,31 @@ export class CountryView {
   find([x, y]: Point): string | undefined {
     if (!this.file.open) return
     const { context } = this.surface
-    const dots = devicePixelRatio || 1
+    // How many dots there are to a pixel, which the graphics quality can lower
+    const dots = context.getTransform().a
     for (const [id, path] of this.paths)
       if (context.isPointInPath(path, x * dots, y * dots, 'evenodd')) return id
     return
+  }
+
+  turn(dx: number, dy: number) {
+    const { width, height } = this.surface
+    const keep = (at: number, size: number) => {
+      const most = (size * (this.zoom - 1)) / 2
+      return Math.max(-most, Math.min(most, at))
+    }
+    this.shift = [keep(this.shift[0] + dx, width), keep(this.shift[1] + dy, height)]
+    this.surface.redraw()
+  }
+
+  /** Closer or further, keeping what's at a point on the screen where it is. */
+  zoomBy(times: number, at?: Point) {
+    const { width, height } = this.surface
+    const before = this.zoom
+    this.zoom = Math.max(1, Math.min(CLOSEST, before * times))
+    const more = this.zoom / before - 1
+    const [x, y] = at ? [at[0] - width / 2, at[1] - height / 2] : [0, 0]
+    this.turn((this.shift[0] - x) * more, (this.shift[1] - y) * more)
   }
 
   choose(id: string | undefined) {

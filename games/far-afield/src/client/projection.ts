@@ -75,7 +75,7 @@ export type Flat = {
 /** One place laid flat to fill a box, with north at the top. */
 export function flatten(
   bounds: Bounds,
-  box: { width: number; height: number; edge: number },
+  box: { width: number; height: number; edge: number; zoom?: number; shift?: Point },
 ): Flat {
   const [west, south, east, north] = bounds
   // Antarctica is all the way round the pole, so look down on it
@@ -92,13 +92,13 @@ export function flatten(
   const turns = (lon: number) => (polar ? 0 : 360 * Math.round((middle[0] - lon) / 360))
   const width = polar ? 2 * (90 + north) : (east - west) * squash
   const height = polar ? width : north - south
-  const scale = Math.min(
-    (box.width - 2 * box.edge) / (width || 1),
-    (box.height - 2 * box.edge) / (height || 1),
-  )
+  const { zoom = 1, shift = [0, 0] } = box
+  const scale =
+    zoom *
+    Math.min((box.width - 2 * box.edge) / (width || 1), (box.height - 2 * box.edge) / (height || 1))
   const onPage = (lon: number, lat: number): Point => {
     const [x, y] = place(lon, lat)
-    return [box.width / 2 + x * scale, box.height / 2 - y * scale]
+    return [box.width / 2 + shift[0] + x * scale, box.height / 2 + shift[1] - y * scale]
   }
   return {
     project: (lon, lat) => onPage(lon + turns(lon), lat),

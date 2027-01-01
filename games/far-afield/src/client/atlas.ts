@@ -5,13 +5,14 @@ import { type Surface, WAYS, wayColour } from './canvas.ts'
 import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
 import { button, count, el, tile } from './dom.ts'
+import { listenForHands, wheelTimes } from './gestures.ts'
 import { type Found, GlobeView, type Travels } from './globe.ts'
 import { icon } from './icons.ts'
 import { learnMore } from './learn.ts'
 import { getFile } from './loading.ts'
 import type { Point } from './projection.ts'
 import type { Provider } from './providers/provider.ts'
-import { actionFor } from './settings.ts'
+import { actionFor, isCalm } from './settings.ts'
 import { shapesOf } from './shapes.ts'
 
 const SIDES: Record<string, string> = { N: 'north', E: 'east', S: 'south', W: 'west' }
@@ -51,8 +52,25 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   const biomes = new Map(world.biomes.map((biome) => [biome.id, biome]))
   let country: CountryView | undefined
   let open = false
+  /** Whichever they're looking at */
+  const shown = () => country ?? globe
+
+  let moving = 0
+  const still = () => cancelAnimationFrame(moving)
+  /** Do something every frame until it says to stop, or they put a finger on it */
+  const keepMoving = (step: (time: number) => boolean) => {
+    still()
+    let last = performance.now()
+    const next = (now: number) => {
+      const time = Math.max(0, Math.min(40, now - last))
+      last = now
+      if (step(time)) moving = requestAnimationFrame(next)
+    }
+    moving = requestAnimationFrame(next)
+  }
 
   const back = () => {
+    still()
     open = false
     zoom.hidden = true
     surface.covered = () => [0, 0]
@@ -84,6 +102,7 @@ export function createAtlas({ provider, world, places, surface, say, been, close
   }
 
   function showFound(found?: Found) {
+    still()
     const place = found && 'place' in found ? found.place : undefined
     globe.travels = travels()
     globe.chosen = place?.id ?? (found && 'area' in found ? `area:${found.area.id}` : undefined)
@@ -201,8 +220,8 @@ export function createAtlas({ provider, world, places, surface, say, been, close
       return
     }
     const opened = new CountryView(surface, world, shapes, place, file, travels())
+    still()
     country = opened
-    zoom.hidden = true
     view.setAttribute('aria-label', `Map of ${place.name}`)
     surface.draw = opened.draw
     surface.redraw()
@@ -317,45 +336,43 @@ export function createAtlas({ provider, world, places, surface, say, been, close
 
   // Hands
 
-  const pointers = new Map<number, Point>()
-  let moved = 0
-  const at = (event: MouseEvent): Point => {
-    const box = canvas.getBoundingClientRect()
-    return [event.clientX - box.left, event.clientY - box.top]
-  }
-  const spread = () => {
-    const [a, b] = [...pointers.values()]
-    return a && b ? Math.hypot(a[0] - b[0], a[1] - b[1]) : 0
-  }
-  canvas.addEventListener('pointerdown', (event) => {
-    if (!open) return
-    if (!pointers.size) moved = 0
-    pointers.set(event.pointerId, at(event))
-    canvas.setPointerCapture(event.pointerId)
+  listenForHands(canvas, {
+    ready: () => open,
+    hold: still,
+    move({ dx, dy, times, at }) {
+      shown().turn(dx, dy)
+      if (times !== 1) shown().zoomBy(times, at)
+    },
+    press: pick,
+    twice(at) {
+      const view = shown()
+      if (isCalm()) return view.zoomBy(2, at)
+      let left = 220
+      keepMoving((time) => {
+        const some = Math.min(left, time)
+        view.zoomBy(2 ** (some / 220), at)
+        left -= some
+        return left > 0
+      })
+    },
+    flick(vx, vy) {
+      if (isCalm()) return
+      let [x, y] = [vx, vy]
+      keepMoving((time) => {
+        shown().turn(x * time, y * time)
+        const less = 0.996 ** time
+        x *= less
+        y *= less
+        return Math.hypot(x, y) > 0.02
+      })
+    },
   })
-  canvas.addEventListener('pointermove', (event) => {
-    const before = pointers.get(event.pointerId)
-    if (!before) return
-    const now = at(event)
-    const wide = spread()
-    pointers.set(event.pointerId, now)
-    moved += Math.hypot(now[0] - before[0], now[1] - before[1])
-    if (country) return
-    if (pointers.size > 1) globe.zoomBy(spread() / (wide || 1))
-    else if (moved > 4) globe.turn(now[0] - before[0], now[1] - before[1])
-  })
-  const lift = (event: PointerEvent) => {
-    const tapped = pointers.delete(event.pointerId) && event.type === 'pointerup' && moved <= 4
-    if (tapped && !pointers.size) pick(at(event))
-  }
-  canvas.addEventListener('pointerup', lift)
-  canvas.addEventListener('pointercancel', lift)
   canvas.addEventListener(
     'wheel',
     (event) => {
-      if (country || !open) return
+      if (!open) return
       event.preventDefault()
-      globe.zoomBy(Math.exp(-event.deltaY * 0.0015))
+      shown().zoomBy(wheelTimes(event), [event.offsetX, event.offsetY])
     },
     { passive: false },
   )
@@ -370,13 +387,10 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     if (!open || event.defaultPrevented) return
     const typing = event.target instanceof HTMLInputElement
     const leaving = event.key === 'Escape'
-    if (country) {
-      if (leaving) panel.querySelector('button')?.click()
-      return
-    }
+    if (country && leaving) return panel.querySelector('button')?.click()
     // The keys that open the menu and the map also close this
     const action = typing ? '' : actionFor(event)
-    if (been() && !event.repeat && (leaving || action === 'map' || action === 'menu')) {
+    if (!country && been() && !event.repeat && (leaving || action === 'map' || action === 'menu')) {
       event.stopImmediatePropagation()
       return back()
     }
@@ -387,13 +401,13 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     if (event.key.startsWith('Arrow') && panel.contains(document.activeElement)) return
     const step = 40
     const keys: Record<string, () => void> = {
-      ArrowLeft: () => globe.turn(step, 0),
-      ArrowRight: () => globe.turn(-step, 0),
-      ArrowUp: () => globe.turn(0, step),
-      ArrowDown: () => globe.turn(0, -step),
-      '+': () => globe.zoomBy(1.3),
-      '=': () => globe.zoomBy(1.3),
-      '-': () => globe.zoomBy(1 / 1.3),
+      ArrowLeft: () => shown().turn(step, 0),
+      ArrowRight: () => shown().turn(-step, 0),
+      ArrowUp: () => shown().turn(0, step),
+      ArrowDown: () => shown().turn(0, -step),
+      '+': () => shown().zoomBy(1.3),
+      '=': () => shown().zoomBy(1.3),
+      '-': () => shown().zoomBy(1 / 1.3),
       Enter: () => pick([surface.width / 2, surface.height / 2]),
     }
     const act = keys[event.key]
@@ -402,8 +416,8 @@ export function createAtlas({ provider, world, places, surface, say, been, close
     act()
   })
   zoom.replaceChildren(
-    tile('Zoom in', '+', icon('plus'), () => globe.zoomBy(1.4)),
-    tile('Zoom out', '−', icon('minus'), () => globe.zoomBy(1 / 1.4)),
+    tile('Zoom in', '+', icon('plus'), () => shown().zoomBy(1.4)),
+    tile('Zoom out', '−', icon('minus'), () => shown().zoomBy(1 / 1.4)),
   )
 
   return () => {

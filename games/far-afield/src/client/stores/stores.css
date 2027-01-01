@@ -9,8 +9,8 @@
   --wall-ink: #fff;
   --floor: var(--paper);
   --pressed: var(--wall);
-  width: min(74rem, 100vw - 1.5rem);
-  max-height: min(56rem, 100dvh - 1.5rem);
+  width: min(74rem, 100vw - 1.5rem - var(--clear-across));
+  max-height: min(56rem, 100dvh - 1.5rem - var(--clear-down));
   background: var(--floor);
 }
 
@@ -1448,7 +1448,7 @@ footer.till .soft {
     width: 100vw;
     height: 100dvh;
     max-height: none;
-    padding: var(--clear-top) 0 env(safe-area-inset-bottom, 0px);
+    padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
     border: 0;
     border-radius: 0;
   }

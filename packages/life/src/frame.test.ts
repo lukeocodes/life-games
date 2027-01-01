@@ -19,7 +19,9 @@ function frame(answer: (message: Record<string, unknown>) => Partial<MessageEven
     },
   }
   const page = Object.assign(events, { parent }) as unknown as Window
-  return { page, asked, life: connectToLife(LIFE, page) }
+  const say = (data: unknown, origin = LIFE) =>
+    events.dispatchEvent(Object.assign(new Event('message'), { origin, source: parent, data }))
+  return { page, asked, say, life: connectToLife(LIFE, page) }
 }
 
 const result = (message: Record<string, unknown>, rest: object) => ({
@@ -75,6 +77,18 @@ it('refuses a code with someone else’s state', async () => {
 it('passes on Life’s own error', async () => {
   const { life } = frame((m) => [result(m, { ok: false, error: 'access_denied' })])
   await expect(life.authorize('player:read')).rejects.toMatchObject({ code: 'access_denied' })
+})
+
+it('hears what the notch covers, before it asks and after, and only from Life', () => {
+  const { life, say } = frame(() => [])
+  const area = { top: 0, right: 0, bottom: 21, left: 59 }
+  say({ life: 1, type: 'safe-area', ...area })
+  const heard: unknown[] = []
+  life.onSafeArea((now) => heard.push(now))
+  say({ life: 1, type: 'safe-area', ...area, left: 400 }, 'https://evil.test')
+  say({ life: 1, type: 'safe-area', ...area, left: '59px' })
+  say({ life: 1, type: 'safe-area', ...area, left: 0, right: 59 })
+  expect(heard).toEqual([area, { ...area, left: 0, right: 59 }])
 })
 
 it('knows whether it is in a frame', () => {

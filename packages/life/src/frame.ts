@@ -1,7 +1,7 @@
 /**
  * The browser half. A game runs in a frame on Life's page and asks that page for three
  * things: a code to sign the player in with, a dialog to share a score, and to open
- * another site.
+ * another site. Life's page also says how much of the frame a phone's notch covers.
  */
 
 export type LifeFrameError =
@@ -25,6 +25,9 @@ export class FrameError extends Error {
 
 export type Authorization = { code: string; codeVerifier: string }
 
+/** How far in from each edge of the frame a phone's notch, corners and home bar reach, in pixels */
+export type SafeArea = { top: number; right: number; bottom: number; left: number }
+
 export type LifeFrame = {
   /**
    * Ask for the player's permission. Life asks them the first time and answers at once
@@ -38,12 +41,41 @@ export type LifeFrame = {
    * Call it when they press something.
    */
   open(url: string): Promise<'opened' | 'cancelled'>
+  /**
+   * Hear what's covered now, if Life has said, and whenever it changes. Draw under it, and keep
+   * what's read or pressed clear. In a frame, CSS's `env(safe-area-inset-*)` can be wrong or 0.
+   */
+  onSafeArea(hear: (area: SafeArea) => void): void
 }
 
 /** False when someone opens the game's own address, outside Life. */
 export const isFramed = (page: Window = window) => page.parent !== page
 
+const SIDES = ['top', 'right', 'bottom', 'left'] as const
+
+function safeAreaIn(data: Record<string, unknown>): SafeArea | undefined {
+  const area = { top: 0, right: 0, bottom: 0, left: 0 }
+  for (const side of SIDES) {
+    const size = data[side]
+    if (typeof size !== 'number' || !Number.isFinite(size) || size < 0) return
+    area[side] = size
+  }
+  return area
+}
+
 export function connectToLife(lifeOrigin: string, page: Window = window): LifeFrame {
+  // Life says it as soon as the frame has loaded, which can be before the game is ready to hear
+  let area: SafeArea | undefined
+  const hearing: ((area: SafeArea) => void)[] = []
+  page.addEventListener('message', ({ origin, source, data }: MessageEvent) => {
+    if (origin !== lifeOrigin || source !== page.parent) return
+    if (data?.life !== 1 || data.type !== 'safe-area') return
+    const now = safeAreaIn(data)
+    if (!now) return
+    area = now
+    for (const hear of hearing) hear(now)
+  })
+
   function ask(message: Record<string, unknown>): Promise<Record<string, unknown>> {
     const id = crypto.randomUUID()
     return new Promise((resolve, reject) => {
@@ -85,6 +117,11 @@ export function connectToLife(lifeOrigin: string, page: Window = window): LifeFr
     async open(url) {
       const answer = await ask({ type: 'open', url })
       return answer.outcome === 'opened' ? 'opened' : 'cancelled'
+    },
+
+    onSafeArea(hear) {
+      hearing.push(hear)
+      if (area) hear(area)
     },
   }
 }
