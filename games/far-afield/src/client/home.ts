@@ -201,7 +201,9 @@ export async function createHome({ provider, api, disk, base, onNewer, onClash }
       if (!known || !(error instanceof Refusal)) throw error
       player = known
       await open(pick, [])
-      return { player, me: (await saves.load(mine))?.me }
+      const here = await saves.load(mine)
+      if (here?.isNew) soon(FIRST)
+      return { player, me: here?.me }
     }
     const here = await saves.load(mine)
     // A page that closes can't always send its last backup, so catch up before long
@@ -305,6 +307,10 @@ export async function createHome({ provider, api, disk, base, onNewer, onClash }
     /** They're leaving, and may not be back, so send what there is. */
     leaving() {
       if (timer && Date.now() - sentAt > LATELY) void backUp().catch(() => {})
+    },
+    /** There's a connection again, so send whatever's been waiting for one. */
+    reached() {
+      if (timer) void backUp().catch(() => {})
     },
     /** When the cloud last had a copy from here, by its clock, and whether there's more since */
     async backup(): Promise<{ at: number; isNew: boolean }> {

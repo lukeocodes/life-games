@@ -1,6 +1,7 @@
 import { idOf, makeKey, readKey } from '../../play/key.ts'
 import type { SignedIn } from '../../server/app.ts'
 import { type Api, ApiError } from '../api.ts'
+import { canAdd, isAdded } from '../full-screen.ts'
 import { profile } from '../profile.ts'
 import { keep } from '../settings.ts'
 import type { Provider } from './provider.ts'
@@ -25,14 +26,59 @@ const all = (): Mine[] => {
     return []
   }
 }
-const put = (mine: Mine) =>
+const put = (mine: Mine) => {
   keep.set(ALL, JSON.stringify([mine, ...all().filter(({ id }) => id !== mine.id)]))
+  pack()
+}
+
+/**
+ * On an iPhone, a page added to the Home Screen starts with nothing that the browser kept for it,
+ * except its cookies. So the keys go in one, the last game first, and the cloud has the rest.
+ */
+const LUGGAGE = 'far-afield-luggage'
+/** Browsers drop a cookie of more than 4 KB */
+const ROOM = 3500
+
+function setLuggage(text: string, seconds: number) {
+  // biome-ignore lint/suspicious/noDocumentCookie: Safari has no other way to set one in time
+  document.cookie = `${LUGGAGE}=${text}; Max-Age=${seconds}; Path=/; Secure; SameSite=Strict`
+}
+
+function pack() {
+  if (!canAdd()) return
+  const last = keep.get(KEY)
+  const list = all().sort((a, b) => Number(b.key === last) - Number(a.key === last))
+  let text = encodeURIComponent(JSON.stringify(list))
+  while (text.length > ROOM) {
+    list.pop()
+    text = encodeURIComponent(JSON.stringify(list))
+  }
+  setLuggage(text, list.length ? 365 * 86_400 : 0)
+}
+
+/** The first time it's opened from the Home Screen, take out what came with it. */
+function unpack() {
+  if (!isAdded()) return
+  const found = document.cookie.split('; ').find((each) => each.startsWith(`${LUGGAGE}=`))
+  if (!found) return
+  // Only once, or a game that's deleted here would come back
+  setLuggage('', 0)
+  if (keep.get(KEY) || all().length) return
+  try {
+    const list = JSON.parse(decodeURIComponent(found.slice(LUGGAGE.length + 1)))
+    const mine = Array.isArray(list) ? list.filter(isMine) : []
+    if (!mine[0]) return
+    keep.set(ALL, JSON.stringify(mine))
+    next(mine[0])
+  } catch {}
+}
 
 /** Open this one next time. */
 function next({ id, key, name }: Mine) {
   keep.set(KEY, key)
   keep.set(ID, id)
   profile.next(name)
+  pack()
 }
 
 /** Load the page again with the game that this key is for, next to any others that are here. */
@@ -52,6 +98,8 @@ export async function moveTo(api: Api, text: string) {
 
 /** Playing on its own, with a key instead of an account. Each game has a key, and is its own player */
 export function createDirect(): Provider {
+  unpack()
+  pack()
   // Another tab can have another game open, so this page goes by its own key and not the last one
   let key = keep.get(KEY) ?? ''
   let id = ''
@@ -125,6 +173,7 @@ export function createDirect(): Provider {
         keep.remove(ID)
         profile.forget()
         if (left[0]) next(left[0])
+        else pack()
       },
     },
   }

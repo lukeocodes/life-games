@@ -85,6 +85,8 @@ When it's ready, submit it from your settings on Life. Someone at Life plays it 
 
 `pnpm check` runs the linter, types, tests and builds. `pnpm test:browser` plays the games in a real browser. GitHub runs `pnpm check` on each pull request, and never the browser checks, so run those on your own machine and merge only when they pass. For one game, run `pnpm --filter @life-games/far-afield test:browser`. They need Chromium once: `pnpm --filter @life-games/solitaire exec playwright install chromium`.
 
+Before merging anything in Far Afield, run `pnpm --filter @life-games/far-afield test:onboarding`. It takes seconds, and gets from the title into a new game in Safari's engine and Chrome, as a phone, a tablet and a computer. It also needs `playwright install webkit` once. An iPhone's keyboard and toolbars aren't in there, so try changes to either on a real one.
+
 ## Licence
 
 The code is [MIT](LICENSE). Pictures from the [graphics maker](graphics-maker) are [CC0](graphics-maker/LICENSE), so use them for anything. A credit would be lovely, but you don't have to. The [`art`](art) folder isn't: Life's logo, Dot and everything drawn from them are [all rights reserved](art/LICENSE). Use your own art in your own game.

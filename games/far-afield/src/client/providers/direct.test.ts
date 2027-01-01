@@ -101,3 +101,68 @@ it('adds a game from another device to the ones here, and lets go of one that’
   expect(next.games.key()).toBe(sam.key)
   expect(await names(next)).toEqual(['Sam'])
 })
+
+/** An iPhone, in its browser or opened from the Home Screen. Its cookies are all that the two share */
+function iPhone(cookies: Map<string, string>, standalone: boolean) {
+  const page = {}
+  vi.stubGlobal('window', Object.assign(page, { parent: page }))
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone)', standalone })
+  vi.stubGlobal('document', {
+    get cookie() {
+      return [...cookies].map(([name, value]) => `${name}=${value}`).join('; ')
+    },
+    set cookie(text: string) {
+      const [, name = '', value = '', age] = /^([^=]+)=([^;]*); Max-Age=(\d+)/.exec(text) ?? []
+      if (Number(age)) cookies.set(name, value)
+      else cookies.delete(name)
+    },
+  })
+}
+
+it('brings every game along when it’s added to the Home Screen, but only once', async () => {
+  const cookies = new Map<string, string>()
+  iPhone(cookies, false)
+  const sam = await begin(load(), 'Sam')
+  const page = load()
+  page.games.fresh()
+  await begin(page, 'Zoë; fox')
+  const back = load()
+  back.games.use(sam.id)
+  await back.games.begun()
+
+  kept.clear()
+  iPhone(cookies, true)
+  const added = load()
+  expect(added.games.key()).toBe(sam.key)
+  expect(await names(added)).toEqual(['Sam', 'Zoë; fox'])
+  expect(cookies.size).toBe(0)
+
+  // Deleted there, so it stays deleted
+  await added.direct.whoHere?.()
+  added.games.forget()
+  expect(await names(load())).toEqual(['Zoë; fox'])
+})
+
+it('packs no more than a cookie can hold, and the last game played first', async () => {
+  const cookies = new Map<string, string>()
+  const mine = Array.from({ length: 60 }, (_, i) => ({
+    id: `guest-${i}`,
+    key: makeKey(),
+    name: '',
+  }))
+  kept.set('far-afield-guests', JSON.stringify(mine))
+  kept.set('far-afield-guest', mine[59]?.key ?? '')
+  iPhone(cookies, false)
+  load()
+  const packed = cookies.get('far-afield-luggage') ?? ''
+  expect(packed.length).toBeLessThan(3600)
+  expect(JSON.parse(decodeURIComponent(packed))[0]).toEqual(mine[59])
+})
+
+it('leaves no keys in a cookie anywhere else', async () => {
+  const cookies = new Map<string, string>()
+  iPhone(cookies, false)
+  vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Macintosh)' })
+  await begin(load(), 'Sam')
+  expect(cookies.size).toBe(0)
+})

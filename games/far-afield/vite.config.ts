@@ -1,5 +1,6 @@
 import { gameApi, pretendLifePlugin } from '@life-games/dev/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { keptFiles } from './src/offline/kept.ts'
 import { buildName } from './src/seeds/build.ts'
 import { baseFiles, seedData, seedFiles } from './src/seeds/plugin.ts'
 import { readSeeds } from './src/seeds/read.ts'
@@ -30,12 +31,23 @@ export default defineConfig(({ command, mode }) => {
       __BUILD__: JSON.stringify(buildName()),
     },
     // The page's security policy allows files, not data in the styles, so inline nothing.
-    build: { outDir: 'dist/page', assetsInlineLimit: 0 },
+    build: {
+      outDir: 'dist/page',
+      assetsInlineLimit: 0,
+      rolldownOptions: {
+        input: { index: 'index.html', sw: 'src/offline/sw.ts' },
+        // Browsers look for a new one where they found the last, so its name can't change
+        output: {
+          entryFileNames: ({ name }) => (name === 'sw' ? 'sw.js' : 'assets/[name]-[hash].js'),
+        },
+      },
+    },
     server: { port: 5182, strictPort: true },
     plugins: [
       netlifyHeaders(lifeOrigin),
       seedFiles(),
       seedData(),
+      keptFiles(),
       gameApi(async (load) => {
         const { createApp } = (await load(
           '/src/server/app.ts',
