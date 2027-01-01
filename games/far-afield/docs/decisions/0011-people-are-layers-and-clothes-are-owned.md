@@ -38,7 +38,7 @@ Chosen option: "Things to buy or earn" ([#57](https://github.com/lukeocodes/life
 - [`src/art/person.ts`](../../src/art/person.ts) has every choice in `CHOICES`, and [`src/art/bike.ts`](../../src/art/bike.ts) has the bicycle.
 - **The editor never asks for a gender** (Luke's decision). It has builds, heights, faces and hair, and any of them go together. Using a wheelchair or a stick is a choice like the others, and a wheelchair gets a wheel turned by hand where others get a bicycle.
 - Choices are shown as pictures of the player with each one on, not as names ([#29](https://github.com/lukeocodes/life-games/pull/29)).
-- **Body, hair and face are chosen once**, when a game begins. After that only clothes change.
+- **Body, hair and face are chosen once**, when a game begins, to make creating a character meaningful (Luke, 2027-01-01). After that only clothes change.
 - A piece of clothing is a line of kind `wear` in [`kit.csv`](../../seeds/base/kit.csv). Some can't be bought, and come with an achievement.
 - Clothes that do something, such as a rain jacket, only do it while they're worn.
 
@@ -46,7 +46,7 @@ Chosen option: "Things to buy or earn" ([#57](https://github.com/lukeocodes/life
 
 - Good, because a new hat is one line and one drawing.
 - Good, because clothes give coins and achievements a purpose.
-- Bad, because someone who regrets their hair has to start a new game. Nobody wrote down why it can't be changed later.
+- Bad, because someone who regrets their hair has to start a new game.
 - Bad, because every new part has to be given a depth from each side.
 
 ### Confirmation
@@ -64,3 +64,7 @@ Chosen option: "Things to buy or earn" ([#57](https://github.com/lukeocodes/life
 
 - Good, because people could change their minds about anything.
 - Bad, because there was nothing to buy or earn.
+
+## Still open
+
+- There may be a hairdresser's later, where people could change their hair (Luke, 2027-01-01). It's only an idea, and nobody has decided to build it.

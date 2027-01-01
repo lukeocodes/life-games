@@ -23,7 +23,7 @@ The page has to draw hundreds of plants, animals and shadows, and also shops, a 
 
 ## Decision Outcome
 
-Chosen option: the only one recorded. The earlier game in the repository, Dot and the Endless Scroll, was already a canvas with no libraries, and Far Afield carried on the same way. **Nobody wrote down a comparison with an engine or a framework.**
+Chosen option: the only one recorded. The earlier game in the repository, Dot and the Endless Scroll, was already a canvas with no libraries, and Far Afield carried on the same way. **There's no recorded reason.** Nobody compared it with an engine or a framework, and Luke doesn't know of one (Luke, 2027-01-01).
 
 - [`src/client`](../../src/client) draws the world on a canvas. Panels are real buttons, links and fields, which is what lets the keyboard and screen readers reach them ([0023](0023-keys-on-a-computer-a-joystick-on-touch.md)).
 - The page ships no library. The four packages in `dependencies` are for the server or are our own: `@life-games/life`, `@neondatabase/serverless`, `@netlify/blobs` and `@resvg/resvg-wasm`.

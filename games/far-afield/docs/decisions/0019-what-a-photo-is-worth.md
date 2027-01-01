@@ -35,7 +35,7 @@ Chosen options: "A viewfinder that someone aims" (Luke, 2026-12-30) and "Nothing
 
 - [`src/play/score.ts`](../../src/play/score.ts) goes by how much of the frame the animal fills, how much of it shows and how near the middle it is. How much counts as full depends on its real size. Several species together earn more, and so does film.
 - The first photo of a species pays a bonus. After that the species earns 30% of its points, and less again after five in a day.
-- **Points aren't shown until the picture desk.** The reason wasn't written down.
+- **Points aren't shown until the picture desk**, to make going back to town more fun (Luke, 2027-01-01).
 - Each country's desk wants three species and one group, and pays three times and one and a half times as much for them. The list changes every game day by the real clock and is the same for everyone ([`src/play/desk.ts`](../../src/play/desk.ts)).
 - Whatever a player is standing under or behind doesn't get in their way.
 
