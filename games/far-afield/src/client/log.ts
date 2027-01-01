@@ -1,7 +1,10 @@
 import { button, el } from './dom.ts'
 
-/** What a line's about, which gives it its colour */
-export type LogKind = 'sense' | 'found' | 'risk' | 'photo' | 'good' | 'plain'
+/**
+ * What kind of line it is, which gives it its colour. `state` is for what's happening to them, such as
+ * getting wet or waiting for a bite.
+ */
+export type LogKind = 'sense' | 'found' | 'risk' | 'photo' | 'good' | 'state' | 'plain'
 
 const MOST = 40
 /** How long a line stays, and how long it takes to go, in milliseconds */
@@ -15,8 +18,20 @@ export class Log {
   /** The time in the game */
   clock = () => ''
 
-  add(text: string, kind: LogKind = 'plain', act?: () => void) {
-    const { view } = this
+  /** The last line about each thing that changes */
+  private readonly latest = new Map<string, HTMLElement>()
+
+  /**
+   * Write a line. One that says what it's `about` takes the place of the last about the same thing, so
+   * that something that keeps changing, such as how wet they are, has one line and not ten. `act` makes
+   * it something to press.
+   */
+  add(
+    text: string,
+    kind: LogKind = 'plain',
+    { about, act }: { about?: string; act?: (() => void) | undefined } = {},
+  ) {
+    const { view, latest } = this
     const line = el(
       'p',
       { className: `log-${kind}` },
@@ -24,6 +39,10 @@ export class Log {
       ' ',
       act ? button(text, act, 'words') : text,
     )
+    if (about) {
+      latest.get(about)?.remove()
+      latest.set(about, line)
+    }
     view.append(line)
     while (view.children.length > MOST) view.firstElementChild?.remove()
     setTimeout(() => line.classList.add('going'), STAYS)
