@@ -108,6 +108,7 @@ export const PROBLEMS: Record<string, string> = {
   too_late: 'You’ve left the shop, so it can’t go back now.',
   have_it: 'You already have that.',
   nothing_there: 'Whatever it was has gone.',
+  no_fish: 'The fish have moved on. Look for rings somewhere else.',
   got_away: 'It got away.',
   new_list: 'The picture desk has just put up a new list, so the prices have changed.',
   too_soon: 'Give it a second.',
