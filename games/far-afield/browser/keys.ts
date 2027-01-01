@@ -84,7 +84,7 @@ async function byLabel(name: string | RegExp) {
 }
 
 /** Everything in the panel that the walking keys never get to */
-async function unreached(inOrder = false): Promise<string[]> {
+async function unreached(inBook = false): Promise<string[]> {
   const all = () =>
     sheet.evaluate((dialog) =>
       [
@@ -109,9 +109,7 @@ async function unreached(inOrder = false): Promise<string[]> {
   while (left.length && seen.size < names.length) {
     const from = left.pop() as string
     // A field or a slider keeps left and right for itself
-    for (const key of inOrder
-      ? ['ArrowDown', 'ArrowUp']
-      : ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
+    for (const key of ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']) {
       await sheet.evaluate((dialog, n) => {
         const each = dialog.querySelector<HTMLElement>(`[data-n="${n}"]`)
         each?.focus()
@@ -125,6 +123,12 @@ async function unreached(inOrder = false): Promise<string[]> {
       for (let tries = 0; tries < 12; tries++) {
         await page.keyboard.press(key)
         const now = await at()
+        // Past the edge of a page is the next one, so go back
+        if (inBook && (await sheet.locator('.number').textContent()) !== 'Page 1') {
+          await tap('PageUp')
+          assert.deepEqual(await all(), names)
+          break
+        }
         if (now === undefined || now === from) continue
         if (!seen.has(now)) left.push(now)
         seen.add(now)
@@ -148,7 +152,11 @@ try {
     assert.equal(await on(), 'Play')
     await tap('e')
     await titled('Welcome to Far Afield')
-    await tap('s', 'e')
+    assert(
+      await page.evaluate(() => document.activeElement?.matches('.sheet button:focus-visible')),
+      'Something’s picked out already',
+    )
+    await tap('e')
     await titled('Make your profile')
     await tap('ArrowDown')
     await page.keyboard.type('Wes')
@@ -184,6 +192,15 @@ try {
     await page.waitForTimeout(200)
     assert.notEqual(await marker(), before, 'Keys walk')
     await picture('town')
+  })
+
+  await step('takes an Escape that another tool kept', async () => {
+    // Vimium takes the focus away for Escape, and never passes it on
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await titled('Menu')
+    await tap('Escape')
+    await sheet.waitFor({ state: 'hidden' })
+    assert(await page.evaluate(() => document.activeElement?.matches('#view object')))
   })
 
   await step('raises the camera and takes a photo', async () => {
@@ -323,15 +340,26 @@ try {
     await tap('n')
     await page.locator('#panel header').waitFor()
     await page.waitForTimeout(200)
-    await tap('a', '=', ']')
+    await tap('ArrowLeft')
+    const place = () => page.locator('#panel .card h2').textContent()
+    const first = await place()
+    await tap('d', 'd')
+    assert.notEqual(await place(), first, 'The arrows go from one country to another')
+    await tap('=', ']')
     // Through the field to search with, where letters are for typing
     await tap('s', 'ArrowDown')
     assert(await page.evaluate(() => document.activeElement?.closest('#panel')))
     if (!(await page.locator('.labels kbd').count())) await tap('x')
     await page.locator('.labels kbd').first().waitFor()
     await picture('world')
-    await byLabel(/^Open /)
+    await byLabel(/^United Kingdom/)
+    await tap('[', 'Enter')
     await page.locator('.maps').first().waitFor()
+    await tap('ArrowUp')
+    const map = () => page.locator('#chosen h3').textContent()
+    const one = await map()
+    await tap('ArrowDown', 'ArrowDown')
+    assert.notEqual(await map(), one, 'The arrows go from one map to another')
     await picture('country')
     await tap('Backspace')
     await page.locator('.places').waitFor()

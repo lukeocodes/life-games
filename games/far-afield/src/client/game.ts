@@ -28,7 +28,7 @@ import { wayTo } from './quests.ts'
 import { keyed, pressFor } from './reach.ts'
 import type { Standing } from './return.ts'
 import { catchItems, type Item, personItem, type Scene, sailorItem, type View } from './scene.ts'
-import { actionFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
+import { actionFor, ariaKeyFor, isCalm, keyFor, onSettings, settings } from './settings.ts'
 import type { Sheet } from './sheet.ts'
 import { around, play } from './sound.ts'
 import { Stick } from './stick.ts'
@@ -213,7 +213,7 @@ export class Game {
     this.prompt.addEventListener('keydown', () => (this.pressed = undefined))
     this.port.prepend(icon('port'))
     this.small.setAttribute('aria-label', 'Map from above')
-    this.small.setAttribute('aria-keyshortcuts', keyFor('map'))
+    this.small.setAttribute('aria-keyshortcuts', ariaKeyFor('map'))
     this.small.onclick = () => {
       this.spread()
     }
@@ -992,7 +992,7 @@ export class Game {
     window.addEventListener(
       'keydown',
       (event) => {
-        if (busy() || this.sheet.isOpen) return
+        if (busy() || this.sheet.isOpen || event.defaultPrevented) return
         const on = event.target as HTMLElement
         if (on.closest?.('input, select')) return
         const press = event.key === 'Enter' || event.key === ' '

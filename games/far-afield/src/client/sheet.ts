@@ -1,6 +1,6 @@
 import { button, el } from './dom.ts'
 import { type IconName, icon } from './icons.ts'
-import { findSame, keyed, label, labelsButton, meant, reach, sameAs } from './reach.ts'
+import { findSame, keyed, label, labelsButton, meant, pickFirst, reach, sameAs } from './reach.ts'
 import { keyFor } from './settings.ts'
 import { indoors, play } from './sound.ts'
 
@@ -30,8 +30,8 @@ type Options = {
   store?: Store
   /** Anything it has its own use for a key for, such as turning a page. Says whether it did anything */
   onAction?: (action: string) => boolean
-  /** Up and down go through everything as it's written, rather than to what's above or below */
-  inOrder?: boolean
+  /** What left and right do when there's nothing more that way, such as turning a page */
+  past?: (action: string) => boolean
 }
 
 /** The key that goes to the tab before or after */
@@ -40,10 +40,10 @@ const cap = (action: string) =>
 
 /** One panel at a time, over whatever's behind it. Escape closes it, and focus stays inside. */
 export class Sheet {
-  private readonly dialog = el('dialog', { className: 'sheet' })
+  private readonly dialog = el('dialog', { className: 'sheet', tabIndex: -1 })
   private closed: (() => void) | undefined
   private first: Options['onAction']
-  private inOrder = false
+  private past: Options['past']
   /** What a key does while a panel's open. Says whether it did anything */
   onAction: (action: string) => boolean = () => false
 
@@ -59,16 +59,15 @@ export class Sheet {
     })
     this.dialog.addEventListener('keydown', (event) => {
       event.stopPropagation()
+      // Something else had a use for it, such as another tool they move about with
+      if (event.defaultPrevented) return
       // The browser closes a panel with Escape, and they may have given that to something else
       if (event.code === 'Escape') event.preventDefault()
       const action = meant(event)
       if (!action) return
-      const { dialog, first, inOrder } = this
+      const { dialog, first, past } = this
       if (action === 'menu') event.repeat || this.close()
-      else if (
-        !reach(dialog, event, { first, inOrder }) &&
-        (event.repeat || !this.onAction(action))
-      )
+      else if (!reach(dialog, event, { first, past }) && (event.repeat || !this.onAction(action)))
         return
       event.preventDefault()
     })
@@ -95,7 +94,7 @@ export class Sheet {
     if (options.closed) this.closed = options.closed
     const on = same ? sameAs(this.dialog) : undefined
     this.first = options.onAction
-    this.inOrder = options.inOrder === true
+    this.past = options.past
     if (!this.isOpen) play('open')
     const heading = el('h2', { textContent: title, tabIndex: -1 })
     const close = el('button', { type: 'button', className: 'close', onclick: () => this.close() })
@@ -134,7 +133,8 @@ export class Sheet {
     const again = held
       ? this.dialog.querySelector<HTMLElement>(`[data-keep="${held}"]`)
       : on && findSame(this.dialog, on)
-    ;(again || heading).focus({ preventScroll: true })
+    if (again || same || options.past || !pickFirst(this.dialog))
+      (again || heading).focus({ preventScroll: true })
     label(this.dialog)
   }
 

@@ -4,6 +4,7 @@ import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
+import { hasVimium } from './reach.ts'
 import {
   ACTIONS,
   change,
@@ -176,6 +177,14 @@ export function createOptions(context: Context, sheet: Sheet) {
           'Everything in the game has a key, and you can change them all. Press one here, then the key you want, or Tab to leave it. If that key’s in use, the two swap. Anything can have a second key.',
           'soft',
         ),
+        ...(hasVimium()
+          ? [
+              text(
+                'You have Vimium. While you walk, every key here works. In a screen like this one Vimium has the letters first: the arrows, Enter and Escape still work, its F shows a key on everything, and its X closes the tab.',
+                'soft',
+              ),
+            ]
+          : []),
         toggle('labels', `Show a key on everything in a screen (${keyFor('labels')})`),
         ...[...new Set(ACTIONS.map(({ group }) => group))].map((group) =>
           el(

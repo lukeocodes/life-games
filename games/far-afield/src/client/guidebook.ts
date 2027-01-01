@@ -723,7 +723,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       icon: 'guide',
       book: true,
       onAction: book.onAction,
-      inOrder: true,
+      past: book.past,
       tool: el('label', { className: 'look-up' }, 'Look up ', look),
       tabs: world.places
         .filter((place) => place.open)
