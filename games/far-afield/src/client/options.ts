@@ -269,7 +269,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Finding animals',
-          'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',
+          'A map looks empty when you arrive. Look for grass and trees that rustle, tracks, and splashes, then walk up slowly. Once you’re near, a small badge shows what it might be. An orange one is for your quest, and a faint one needs kit you don’t have yet. An arrow at the edge of the screen points to the nearest thing you have the kit for.',
           'Big animals can be seen from a long way off, and small ones only once you’re close. Big ones want more room too, and small ones let you nearer.',
           'Cycling scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
         ),
@@ -293,7 +293,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Birds and fish',
-          'Bigger birds are easy to see on the ground. Small ones sing from the treetops and the water’s edge, where you’ll see a note over them. Go nearer, raise your binoculars and hold the bird in the ring. Then switch to your camera without moving.',
+          'Bigger birds are easy to see on the ground. Small ones sing from the treetops and the water’s edge, where you’ll see a bird’s badge. Go nearer, raise your binoculars and hold the bird in the ring. Then switch to your camera without moving.',
           'With a rod, you can fish wherever there are rings on the water. Cast, and in a few seconds a fish comes up. Then take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
         ),
         ...part(
