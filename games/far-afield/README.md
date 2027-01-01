@@ -59,6 +59,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Quests are made for each player.** `src/play/quests.ts` writes them from where someone is, what they've photographed and what they own, so no two people follow the same line. Any fare is paid for, and the animal they're looking for will be there.
 
+**Distances go by an animal's size.** A big one shows itself from further off, which `sightOf` in `src/play/meet.ts` works out, and it wants more room before it runs, which is in `src/play/fear.ts`. How much of a photo it has to fill goes by its size too, in `src/play/score.ts`. The server works out every photo's score again with that, so changing it changes old scores.
+
 **Photos aren't pictures.** A saved photo is a few hundred bytes: where, when, how wide, and which animals. The page draws it again whenever you look. In Postgres they're packed together, 128 to a row, which `src/server/pack.ts` gets down to about 35 bytes each.
 
 **Photos lead to the guidebook.** Pressing one, wherever it is, opens the first page it's on, which `pageFor` in `src/play/chapters.ts` works out. The page links to everything else in the photo, and pressing the photo there shows it larger, with when and how it was taken. An animal's page has the best photo of it, so a photo that isn't anyone's best goes on the first page of an animal in it until they leave.

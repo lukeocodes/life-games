@@ -3,6 +3,7 @@ import { type Approach, fearAfter } from './fear'
 
 const plain: Approach = {
   shy: 1,
+  cm: 175,
   singing: false,
   away: 0,
   speed: 0,
@@ -44,6 +45,20 @@ it('lets people closer into the wind, and in the right clothes', () => {
   expect(nearest({ downwind: 1 })).toBeGreaterThan(nearest({}))
   expect(nearest({ downwind: -1 })).toBeLessThan(nearest({}))
   expect(nearest({ downwind: -1, boots: true, camouflage: true })).toBe(0)
+})
+
+it('lets people closer to small animals than to big ones', () => {
+  const [mouse, fox, deer, giraffe] = [9, 70, 175, 480].map((cm) => nearest({ cm })) as [
+    number,
+    number,
+    number,
+    number,
+  ]
+  expect(mouse).toBeLessThan(fox)
+  expect(fox).toBeLessThan(deer)
+  expect(deer).toBeLessThan(giraffe)
+  // And never so far that a big one can't fill a photo
+  expect(giraffe).toBeLessThan(75)
 })
 
 it('leaves time for a photo from a sensible distance', () => {

@@ -1,5 +1,10 @@
-/** How close, in the open and with no wind, someone can walk to an ordinary animal before it minds */
+import { reachOf } from '../art/beasts.ts'
+
+/** How close, in the open and with no wind, someone can walk to an animal as big as them before it minds */
 const NERVE = 62
+/** An animal that big, and how much less or more room the smallest and biggest want */
+const ORDINARY = reachOf(175)
+const ROOM = [0.6, 1.5] as const
 /** Someone going faster than this is on a bicycle or in a boat, and slower than this is standing still */
 const FAST = 200
 const STILL = 5
@@ -11,6 +16,8 @@ const CALM = 0.2
 export type Approach = {
   /** How shy the animal is, about 0.1 to 1.4 */
   shy: number
+  /** How long or tall it is. Small ones let people closer, which they have to be for a photo */
+  cm: number
   /** Birds singing in a tree see further */
   singing: boolean
   away: number
@@ -34,7 +41,8 @@ export type Approach = {
 export function fearAfter(fear: number, seconds: number, how: Approach): number {
   const { speed, away } = how
   const still = speed < STILL
-  let near = NERVE * Math.max(0.25, how.shy) * (how.singing ? 1.35 : 1)
+  const room = Math.max(ROOM[0], Math.min(ROOM[1], Math.sqrt(reachOf(how.cm) / ORDINARY)))
+  let near = NERVE * room * Math.max(0.25, how.shy) * (how.singing ? 1.35 : 1)
   if (how.boots) near *= 0.72
   if (how.camouflage) near *= 0.78
   if (speed > FAST) near *= 1.8
