@@ -35,6 +35,7 @@ Chosen options: "Written for each player" and "Real flights, trains and boats".
 
 - [`src/play/quests.ts`](../../src/play/quests.ts) makes them. They're never a delivery and never ten of anything. When one ends, people choose from three more.
 - **Any fare a quest needs is paid, and the animal it's about will be there.**
+- **Each mythical official animal gets a quest of its own** (Luke, 2027-01-01), because ordinary quests leave out anything that rare ([0036](0036-official-animals-and-both-sexes.md)). It isn't built yet.
 - Walking goes from one map to the next where they really meet. Flights and trains are in [`routes.csv`](../../seeds/base/routes.csv), with a source where we have one, and each trip costs what [`prices.csv`](../../seeds/base/prices.csv) says.
 - **The bus is free, so nobody is ever stuck.**
 - Going abroad takes a passport. Each area of sea is reached from a real port, in a boat that's big enough.

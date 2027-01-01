@@ -28,6 +28,7 @@ Chosen option: "Change data so that older saves still fit, and convert them on t
 
 - Changes to data are backwards compatible whenever they can be. Nothing should need to know which version it is.
 - When one can't be, it's a major version, and its release says that the data has changed.
+- Releases are numbered, so a major one can be told from the rest ([0038](0038-number-the-releases.md)).
 - The first time the new version loads, it converts the save by itself and shows that it's doing it, in words such as "Converting your save data to a new version".
 - **The conversion lives by itself**, and is only called then. It's never a condition in the core code. Each step from one version to the next may be a package of its own.
 

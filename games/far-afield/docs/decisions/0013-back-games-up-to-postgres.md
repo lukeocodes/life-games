@@ -37,7 +37,8 @@ Chosen option: "Postgres on Neon, and Netlify Blobs for anyone without it". Blob
 - Backup and restore has a page of its own in the menu ([`src/client/backups.ts`](../../src/client/backups.ts)).
 - The server makes the tables in [`schema.sql`](../../schema.sql) itself when it first needs them, and only ever adds to them. A release never waits for someone to change the database.
 - Any other storage is another `Store`, like those in [`src/server`](../../src/server).
-- People can delete a game, and its copy goes too.
+- **One older copy is kept as well as the latest** (Luke, 2027-01-01), so that a bad backup can't replace the only good one. It isn't built yet.
+- People can delete a game, and every copy goes too.
 
 ### Consequences
 
@@ -56,3 +57,7 @@ Chosen option: "Postgres on Neon, and Netlify Blobs for anyone without it". Blob
 
 - Good, because Blobs need no setting up, which is why they're still there for anyone running their own copy.
 - Bad, because Blobs can't be sorted. Why Luke preferred Neon to Netlify's own database wasn't written down.
+
+## Still open
+
+- **Keep the older copy.** Today each backup takes the place of the last one. How old the second copy should be, and how someone gets it back, haven't been decided.

@@ -36,6 +36,7 @@ Each country should have its own music, and hundreds of animals make sounds. Rec
 Chosen options: "A small one of our own" and "Described in numbers" ([#17](https://github.com/lukeocodes/life-games/pull/17), [#37](https://github.com/lukeocodes/life-games/pull/37)).
 
 - **Music starts from words.** Each part of a country is described in [`briefs.ts`](../../src/client/music/briefs.ts), with what it should never sound like, and that becomes a recipe in [`traditions.ts`](../../src/client/music/traditions.ts). Tests hold the recipe to the description. Luke suggested starting from a description.
+- **Someone from the place listens to it before it opens** (Luke, 2027-01-01). The guide in [`src/client/music`](../../src/client/music) already suggests it, and now it's a rule ([0006](0006-places-open-one-at-a-time.md)).
 - It writes a new tune each time and then rests for a minute or more.
 - **Calls are lines in [`sounds.csv`](../../seeds/base/sounds.csv).** An AI described 1,329 animals, and the pitch of 343 was moved to match real recordings. Those were only measured, and none is in the repository. A few that people know best are tuned by ear.
 - A bird that can be found sings clearly from one side. Animals far off are faint and echoing and come from nowhere in particular, so nobody goes looking for them.

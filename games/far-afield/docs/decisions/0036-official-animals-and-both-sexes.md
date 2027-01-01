@@ -29,6 +29,11 @@ It's a game about real animals, but some countries' official animals are mythica
 - Both for any species, above all where they look different
 - One drawing for each species
 
+**Finding an official animal that's mythical**
+
+- A quest of its own for each
+- Luck alone
+
 ## Decision Outcome
 
 Chosen option: "Include mythical and extinct ones, and say which they are" (Luke, 2027-01-01).
@@ -37,9 +42,12 @@ Chosen option: "Include mythical and extinct ones, and say which they are" (Luke
 - Three are in the places open now: the unicorn, the Welsh dragon and the heraldic lion. None of the extinct ones are.
 - A mythical animal has no real photo beside it in the guidebook.
 
+Chosen option: "A quest of its own for each" (Luke, 2027-01-01). By luck alone, one turns up in about 1 in 670 finds at best, and ordinary quests leave out anything that rare.
+
 Chosen option: "Both for any species" (Luke, 2027-01-01). Where they differ, as mallards do, it's useful to know and gives people more to look for.
 
-- Both still count as one species, as they do today. Luke didn't say otherwise.
+- **Only species whose males and females look different have a separate photo of each** in the guidebook (Luke, 2027-01-01).
+- Both still count as one species, and finding both earns no extra points (Luke, 2027-01-01).
 
 ### Consequences
 
@@ -57,6 +65,11 @@ Chosen option: "Both for any species" (Luke, 2027-01-01). Where they differ, as 
 - Good, because everything in the game would be real.
 - Bad, because Scotland and Wales would have no official animal to find.
 
+### Luck alone
+
+- Good, because meeting one stays a surprise.
+- Bad, because most people would never see their country's animal.
+
 ### One drawing for each species
 
 - Good, because it's less to draw.
@@ -66,4 +79,5 @@ Chosen option: "Both for any species" (Luke, 2027-01-01). Where they differ, as 
 
 - **Say plainly in the guidebook which animals are mythical or extinct.** Today a mythical one only has the word "legendary" after its rarity, and nothing marks an extinct one.
 - **Draw more females.** Only lions and some deer have them, and only as company for a male (`partnerOf` in [`src/play/meet.ts`](../../src/play/meet.ts)).
-- Whether finding both should earn a bonus, or have its own space in the guidebook. An early design had both, and neither was built.
+- **Keep a photo of each in the guidebook.** It has room for one best photo of each species, and a photo doesn't record which sex is in it.
+- **Write the quests** for the unicorn, the Welsh dragon and the heraldic lion.

@@ -49,7 +49,7 @@ Rules:
 
 ### How the baseline was made
 
-The first records, 0000 to 0031, were written together from the code on `main` at `c8b5fa3`, pull requests 1 to 60, and the project's conversations. Where an old discussion and the code differ, they follow the code. They only list options that were really considered or used, so some have just one. Records 0032 to 0036 followed the same day, from questions the code left open and Luke then answered.
+The first records, 0000 to 0031, were written together from the code on `main` at `c8b5fa3`, pull requests 1 to 60, and the project's conversations. Where an old discussion and the code differ, they follow the code. They only list options that were really considered or used, so some have just one. Records 0032 to 0040 followed the same day, from questions the code left open and Luke then answered.
 
 ### Consequences
 

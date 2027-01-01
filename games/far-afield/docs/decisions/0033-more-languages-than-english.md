@@ -25,7 +25,7 @@ The game covers the whole world, and is for people of any age. Its words are all
 
 Chosen option: "English now, and other languages later". English only is "not planned to stay that way at all" (Luke, 2027-01-01).
 
-Which languages, in what order, and who translates them haven't been decided.
+It stays English until the full release, and the languages are planned after that (Luke, 2027-01-01).
 
 ### Consequences
 
@@ -44,6 +44,8 @@ Nothing yet. It isn't built.
 - Bad, because it shuts out most of the places the game is about.
 
 ## Still open
+
+Which languages come first and who checks them are for that plan. What counts as the full release isn't written down.
 
 What stands in the way today:
 

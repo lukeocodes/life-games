@@ -39,6 +39,7 @@ Chosen options: "The player's own browser asks" and "A book with scenes of each 
 
 - [`src/client/library.ts`](../../src/client/library.ts) asks Wikipedia by an animal's scientific name, and GBIF for its conservation status. [`articles.csv`](../../seeds/base/articles.csv) has the article for each area and habitat. It keeps plain text, drops links and footnotes, and remembers it for 30 days.
 - **These are the facts people read**, and they're always Wikipedia's, loaded when the page opens (Luke, 2027-01-01).
+- **Sections on breeding and hunting are left out**, because people of any age play. **So are politics and controversy about places**, for the reason in [0005](0005-names-and-borders-follow-iso-and-the-un.md) (Luke, 2027-01-01).
 - Each entry credits Wikipedia with one link, as its licence asks.
 - Real photos come from the article, with who took them and the licence ([`src/client/album.ts`](../../src/client/album.ts)). Maps, flags and drawings are left out.
 - **An animal is only a shape until the player has photographed it.** Their photo then goes on top of the real one ([#42](https://github.com/lukeocodes/life-games/pull/42)).
@@ -76,3 +77,8 @@ Chosen options: "The player's own browser asks" and "A book with scenes of each 
 ### Scenes only, and cards
 
 - They were drawn for Luke to compare, and he picked the book.
+
+## Still open
+
+- **Leave those sections out.** `WORTH_READING` in [`src/client/library.ts`](../../src/client/library.ts) still lets in an animal's breeding, reproduction and hunting, and `WORTH_READING_OF_PLACES` lets in a place's history and culture.
+- Which headings count as political hasn't been decided. Choosing by heading also can't catch a sentence in an article's opening, which is always shown.

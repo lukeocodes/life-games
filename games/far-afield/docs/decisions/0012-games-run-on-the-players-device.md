@@ -30,6 +30,7 @@ Chosen option: "The device runs the game, and the server keeps a copy", because 
 - [`src/play`](../../src/play) is every rule. [`src/device/saves.ts`](../../src/device/saves.ts) runs them and keeps the result in the browser's own database.
 - Everything goes through the small `Disk` in [`src/device/disk.ts`](../../src/device/disk.ts). A phone app could give it SQLite instead of IndexedDB, and nothing else would change.
 - **Several games.** The title lists them and starts new ones, and a new one never touches another ([#32](https://github.com/lukeocodes/life-games/pull/32)). Someone signed in with Life has up to six, and someone playing directly has a save key for each.
+- **Apps for the App Store and Google Play come later** (Luke, 2027-01-01). Until then, people can install the page ([0024](0024-fit-phones-the-way-browsers-expect.md)).
 - The cloud's copy is in [0013](0013-back-games-up-to-postgres.md), and how scores stay honest in [0016](0016-the-server-takes-the-best-photos-again.md).
 
 ### Consequences

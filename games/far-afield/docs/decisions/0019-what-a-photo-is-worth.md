@@ -37,6 +37,7 @@ Chosen options: "A viewfinder that someone aims" (Luke, 2026-12-30) and "Nothing
 - The first photo of a species pays a bonus. After that the species earns 30% of its points, and less again after five in a day.
 - **Points aren't shown until the picture desk**, to make going back to town more fun (Luke, 2027-01-01).
 - Each country's desk wants three species and one group, and pays three times and one and a half times as much for them. The list changes every game day by the real clock and is the same for everyone ([`src/play/desk.ts`](../../src/play/desk.ts)).
+- **Farm animals and pets count as species and earn points**, like anything wild (Luke, 2027-01-01).
 - Whatever a player is standing under or behind doesn't get in their way.
 
 ### Consequences

@@ -32,6 +32,9 @@ Chosen option: "CSV and JSON files in the repository", which is what Luke asked 
 - **What people read about an animal or a place isn't in the seeds.** It's loaded from Wikipedia when they open the page (Luke, 2027-01-01). See [0028](0028-look-facts-up-in-the-players-browser.md). The seeds hold what the game needs to run: where an animal lives, when it's about, how big and how shy it is.
 - A row marked `draft` was named by a script. In `decisions.csv` and `routes.csv`, `checked` says whether someone has compared it with its source.
 - Sources have to allow it. Outlines are Natural Earth's (public domain), landscapes are from Ecoregions2017 (CC BY 4.0), names are Unicode CLDR's, and only GBIF records under CC0 or CC BY are used. The list is in the seeds' README.
+- **Someone checks a country's animals against a source before it opens**, and goes back over the UK and Kenya (Luke, 2027-01-01). This is about the numbers and habits in `wild.csv`.
+- **Nothing is ever removed. It's only updated or fixed** (Luke, 2027-01-01). When a fact is corrected, people keep the photos and points they have.
+- **Data that's only free for non-commercial use stays out of the repository** (Luke, 2027-01-01). Anyone may sell what's in here, so the game can link to such data or load it live, and never copy it in.
 - Players' devices get the seeds as releases, which needn't wait for a build ([0014](0014-base-data-comes-in-releases.md)).
 
 ### Consequences
@@ -47,5 +50,6 @@ Chosen option: "CSV and JSON files in the repository", which is what Luke asked 
 
 ## Still open
 
-- **Nobody has checked the habits in `wild.csv`**, and Wikipedia doesn't correct them. The lengths, habits and homes are from general knowledge, they decide where and when an animal is found, and the guidebook shows the length. The seeds' README says to check a place's rows before opening it, and that wasn't done for the UK or Kenya. Whether it has to be hasn't been decided. So are the maps, flowering times and how common each plant is in `plants.csv`.
+- **Nobody has checked the habits in `wild.csv`**, and Wikipedia doesn't correct them. The lengths, habits and homes are from general knowledge, they decide where and when an animal is found, and the guidebook shows the length. They have to be checked before a place opens, and the UK's and Kenya's still have to be. The maps, flowering times and how common each plant is in `plants.csv` are from general knowledge too.
+- No test checks that an id which has been in a release is never taken out.
 - Nothing in `decisions.csv` or `routes.csv` is marked as checked yet.

@@ -44,6 +44,7 @@ Chosen option: "One Netlify project, with separate values for Deploy Previews", 
 - `DATABASE_URL`, `SESSION_SECRET` and `LIFE_CLIENT_SECRET` each have a value for live and another for previews. Previews use the database's `staging` branch.
 - [`netlify.toml`](../../netlify.toml) skips a release when nothing the game is made of has changed, because each one uses up the plan. **A new folder the game is built from has to be added there.**
 - There are three functions: [`api.mjs`](../../netlify/functions/api.mjs) for most of the server, [`games.mjs`](../../netlify/functions/games.mjs) for signing in and backups, which has a tighter rate limit, and [`invites.mjs`](../../netlify/functions/invites.mjs) for sharing. Invites are apart because drawing a PNG adds about 3 MB that nothing else needs ([#40](https://github.com/lukeocodes/life-games/pull/40)).
+- `GET /api/health` says whether the server can read saves, so that something outside can call it and tell Luke when it can't ([0032](0032-track-nobody-and-delete-everything.md)).
 - Everything else is written for any host. The server is one function from a web `Request` to a `Response` ([`src/server/app.ts`](../../src/server/app.ts)), and only `netlify.ts` files know about Netlify.
 
 ### Consequences

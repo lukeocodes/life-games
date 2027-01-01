@@ -32,6 +32,7 @@ Chosen option: "Random waits, and fish that move about and run out" (Luke, 2027-
 - It lands by itself. Then the player holds it up, and takes a photo of themselves with it ([`src/play/catch.ts`](../../src/play/catch.ts)). Bigger fish pay more.
 - After two to four fish, a spot is empty for two of the game's days of real time, so waiting from the menu doesn't refill it.
 - **Every fish goes back** (Luke, 2027-01-01). See [0035](0035-nobody-and-nothing-gets-hurt.md).
+- **Nothing longer than 1.5 m is caught** (Luke, 2027-01-01). Those are seen from a boat. This isn't built yet, and [0035](0035-nobody-and-nothing-gets-hurt.md) has the list.
 - **A spot with a quest's fish never runs out.**
 - The sea needs a boat and a stronger rod.
 
