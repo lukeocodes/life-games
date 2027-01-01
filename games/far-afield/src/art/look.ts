@@ -1,6 +1,6 @@
 /**
  * How an animal looks, as written in the seeds: a shape, then what's different about it.
- * `quad long=1.2 stripes` is a four-legged animal with a long body and stripes.
+ * `weasel long=1.2 tip` is a weasel with a long body and a dark end to its tail.
  */
 export type Look = {
   shape: string

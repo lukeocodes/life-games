@@ -8,7 +8,6 @@ const PATTERNED = ['giraffe', 'cheetah']
 const NAMES: Record<string, string> = {
   lioness: 'Big cat',
   cheetah: 'Slim cat',
-  quad: 'Any four legs',
 }
 
 export type Base = Pick<Alive, 'name' | 'group' | 'recipe'>

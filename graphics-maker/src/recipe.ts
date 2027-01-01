@@ -8,7 +8,7 @@ import { type Part, SHAPES, type Shape } from '../../games/far-afield/src/art/sh
 
 /**
  * One drawing, as a line of text: a shape, what's different about it, its colours in order, then
- * any one colour to swap for another. `quad cat stripes tail=1.2 #998877 #ddccbb #241f2b=#000000`
+ * any one colour to swap for another. `cat tufts tail=1.2 #998877 #ddccbb #241f2b=#000000`
  */
 export type Recipe = {
   shape: string
@@ -63,9 +63,9 @@ export function readRecipe(text: string): { recipe: Recipe; problems: string[] }
   const problems: string[] = []
   const found = shapeOf(name)
   if (!found) problems.push(`There's no shape called “${name}”.`)
-  const shape = found ?? (SHAPES.quad as Shape)
+  const shape = found ?? (SHAPES.fox as Shape)
   const recipe: Recipe = {
-    shape: found ? name : 'quad',
+    shape: found ? name : 'fox',
     parts: {},
     colours: [],
     swaps: {},
