@@ -210,7 +210,7 @@ const BUILDS: Record<string, [number, number, number, number, number, number, nu
   big: [18, 21.5, 24.5, 22, 13.5, 19, 16],
 }
 const CHESTS: Record<string, number> = { flat: 0, small: 1.8, medium: 3.4, full: 5.2 }
-const HEIGHTS: Record<string, number> = {
+export const HEIGHTS: Record<string, number> = {
   shorter: 0.86,
   short: 0.93,
   tall: 1.06,
@@ -459,7 +459,8 @@ export function person(
     const [x, y] = at(0, 57, -chestDeep - 6)
     const half = across(11.5, 7)
     put(
-      near(0, -13),
+      // Wherever they turn, it's behind a seat's back and never mistaken for their legs
+      seated && front > 0 ? -7.9 : near(0, -13),
       body(
         curve([
           [x - half, y - 14],
@@ -678,7 +679,7 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
   }
   const patch = (points: [number, number][], colour: string, r?: number): Mark =>
     fill(curve(points.map(([round, up]): Spot => on(round, up, r))), colour)
-  const facing = front > -0.8
+  const facing = front > -0.5
 
   // The face shows through the hair, further round the more they turn
   const window = facing
@@ -822,7 +823,8 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
   // Ears, and what's in them
   const ears: Mark[] = []
   for (const s of [-1, 1]) {
-    const show = Math.sin(turn) * -s > 0.4 || Math.abs(front) > 0.6
+    // Turned even halfway, their far ear's behind their head
+    const show = Math.abs(side) > 0.6 ? side * s < 0 : true
     if (!show || ['headscarf', 'long', 'bob', 'afro', 'wavy', 'locs'].includes(hair)) continue
     const [x, y] = on(s * 88, 90, 11.8)
     const flat = Math.abs(side) > 0.6

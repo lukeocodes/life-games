@@ -3,7 +3,8 @@ import type { Looks } from '../play/save.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
-import { dressing, portrait } from './portrait.ts'
+import { maker } from './maker.ts'
+import { portrait } from './portrait.ts'
 import { profileForm } from './profile.ts'
 import { moveTo } from './providers/direct.ts'
 import type { Sheet } from './sheet.ts'
@@ -89,7 +90,7 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
     function character() {
       open(
         'Make your character',
-        dressing(looks, [], [button('Choose where to start', town, 'main')], character),
+        [maker(context, looks, [], [button('Choose where to start', town, 'main')])],
         who.own ? naming : welcome,
       )
     }

@@ -79,6 +79,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Every shop has its own look.** They're in `src/client/stores`, one file each, and share the pieces in `pieces.ts`. Nothing in them is a picture file: `views.ts` draws the fronts, the goods and the animals with the game's own drawings, and `route-map.ts` zooms the world map to fit a journey. `seeds/base/views.csv` says what's in the picture of each town and sea, so a new one needs a line there.
 
+**Choices are shown, not named.** `src/client/maker.ts` is where someone chooses how they look, both at the start and at home. Every choice is drawn on them as they are now, and the view moves in on whichever part they're changing. To add a choice, add it to `CHOICES` in `src/art/person.ts` and draw it. A new part also needs a tab in `TABS` and a place to look in `CROPS`.
+
 **Names and borders are a judgement.** `seeds/base/decisions.csv` lists each one with our reason. If you think one is wrong, open an issue.
 
 **You can use the drawings too.** The [graphics maker](../../graphics-maker) draws anything alive in the game, or something new, as an SVG or a PNG that's free to use for anything.

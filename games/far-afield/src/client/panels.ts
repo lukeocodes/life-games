@@ -14,9 +14,9 @@ import { createGuidebook } from './guidebook.ts'
 import { type IconName, icon } from './icons.ts'
 import { createKit } from './kit.ts'
 import { learnMore } from './learn.ts'
+import { maker } from './maker.ts'
 import { createOptions } from './options.ts'
 import { drawPhoto } from './photo.ts'
-import { dressing } from './portrait.ts'
 import { profileForm } from './profile.ts'
 import { createQuests } from './quests.ts'
 import type { Sheet } from './sheet.ts'
@@ -156,17 +156,9 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       },
       'main',
     )
-    const show = () =>
-      sheet.open(
-        'Home',
-        [
-          ...dressing(looks, context.me.kit, [save], show),
-          el('h3', { textContent: 'Rest' }),
-          waits(['dawn', 'dusk']),
-        ],
-        { wide: true },
-      )
-    show()
+    const rest = el('div', { className: 'rest' }, el('strong', { textContent: 'Rest' }))
+    rest.append(waits(['dawn', 'dusk']))
+    sheet.open('Home', [maker(context, looks, context.me.kit, [rest, save])], { wide: true })
   }
 
   /** Buttons that move time on */
