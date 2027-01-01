@@ -289,6 +289,10 @@ export function person(
   type Layer = { near: number; marks: Mark[] }
   const layers: Layer[] = []
   const put = (depth: number, ...marks: Mark[]) => layers.push({ near: depth, marks })
+  // Sitting down, their legs stay on the seat while the rest of them sinks into it
+  const legs: Layer[] = []
+  // What hangs from the back of a wheelchair
+  const hung: Mark[] = []
 
   // Legs and feet
 
@@ -298,9 +302,9 @@ export function person(
     const wide = 8.5 + hips * 0.36
     const joints: Joint[] = seated
       ? [
-          joint(left, 34 - lower + 2, 0, 14),
-          joint(left, 32 - lower + 2, 17, 12),
-          joint(left, 5, 19, 9, 0.3),
+          joint(left, 26, 1, wide),
+          joint(left, 25, 16, wide - 1),
+          joint(left, 5, SEATED_FOOT, 9, 0.28),
         ]
       : [
           joint(left * 0.9, 37, 0, wide + 1),
@@ -311,8 +315,13 @@ export function person(
     const kind = has('legs')
     const metal = wears('aid', 'prosthetic-leg') && left > 0
     const marks: Mark[] = []
-    if (kind === 'trousers' && !metal) marks.push(fill(limb(joints, true), cloth))
-    else {
+    if (kind === 'trousers' && !metal)
+      marks.push(
+        ...(seated
+          ? [fill(limb([b, [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2, 10.5], c], true), cloth)]
+          : [fill(limb(joints, true), cloth)]),
+      )
+    else
       marks.push(
         metal
           ? line(`M${b[0]} ${b[1]}L${c[0]} ${c[1]}`, '#a9b1b5', 4)
@@ -325,39 +334,56 @@ export function person(
               skin,
             ),
       )
-      if (kind !== 'skirt' || seated)
-        marks.push(
-          fill(
-            limb([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, wide], [b[0], b[1] + 3, wide]], true),
-            cloth,
-          ),
-        )
-    }
-    const boots = has('feet')
-    const high = boots === 'wellies' ? 14 : boots === 'shoes' ? 0 : 8
-    const foot = seated ? 19 : out
-    const heel = joint(left, 2.5, foot - 3, 7.5, 0.35)
-    const toe = joint(left * 1.05, 2, foot + 7.5, 7, 0.35)
-    if (high)
+    // Their thighs lie along the seat
+    if (seated) marks.push(line(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, cloth, wide))
+    else if (kind === 'shorts' || (kind === 'trousers' && metal))
       marks.push(
         fill(
-          limb(
-            [
-              [(c[0] * 2 + b[0]) / 3, c[1] - high + 2, 10.5],
-              [heel[0], heel[1] - 1, 9.5],
-            ],
-            true,
-          ),
-          shoe,
+          limb([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, wide], [b[0], b[1] + 3, wide]], true),
+          cloth,
         ),
       )
-    marks.push(line(`M${heel[0]} ${heel[1] - 0.6}L${toe[0]} ${toe[1] - 0.6}`, shoe, 7.6))
-    if (boots === 'quiet-boots')
-      marks.push(line(`M${heel[0] - 3} ${heel[1] + 2.6}L${toe[0]} ${toe[1] + 2.4}`, '#2f2d35', 1.6))
-    put(near(left, seated ? 14 : out / 2) - 20, ...marks)
+    const boots = has('feet')
+    const high = boots === 'wellies' ? 14 : boots === 'shoes' ? 0 : 8
+    const [foot, tilt] = seated ? [SEATED_FOOT, 0.28] : [out, 0.35]
+    const heel = joint(left, 2.5, foot - 3, 7.5, tilt)
+    const toe = joint(left * 1.05, 2, foot + 7.5, 7, tilt)
+    if (high) {
+      // Up the leg from the heel, and wide enough to tuck what they're wearing into
+      const t = high / 15
+      const [x, y] = [c[0] + (b[0] - c[0]) * t, c[1] + (b[1] - c[1]) * t]
+      const tucked = kind === 'trousers' && !metal ? 9 + (b[2] - 9) * t : 8.5
+      const half = Math.max(10.5, tucked + 1.2) / 2
+      marks.push(
+        fill(`M${x - half} ${y}H${x + half}L${heel[0] + 4.4} ${heel[1]}H${heel[0] - 4.4}Z`, shoe),
+      )
+    }
+    const sole = (down: number, colour: string) =>
+      line(`M${heel[0]} ${heel[1] + down}L${toe[0]} ${toe[1] + down}`, colour, 7.6)
+    if (boots === 'quiet-boots') marks.push(sole(1, '#2f2d35'))
+    marks.push(sole(-0.6, shoe))
+    if (seated) legs.push({ near: near(left, 0), marks })
+    else put(near(left, out / 2) - 20, ...marks)
   }
   leg(hips * 0.48 + 0.6, -swing)
   leg(-hips * 0.48 - 0.6, swing)
+  if (seated && has('legs') === 'skirt') {
+    // Over their lap and both knees
+    const half = Math.max(hips * 0.85, 12.5)
+    const corners = [
+      [half, 32, -5],
+      [half, 22, -5],
+      [half, 31, 17],
+      [half + 0.5, 13, 19],
+    ].flatMap(([left = 0, up = 0, out = 0]) => [at(left, up, out), at(-left, up, out)])
+    legs.push({
+      near: 99,
+      marks: [body(curve(around(corners), true, 0.35), 'legs', 'legsS', -2, -2)],
+    })
+  }
+
+  // Hair and hoods go over whatever's on their back
+  const neck = front < -0.3 && has('bag') === 'rucksack' ? near(0, -13) + 0.5 : 5
 
   // Body: an outline through the shoulders, chest, waist and hips
 
@@ -391,11 +417,11 @@ export function person(
       ),
     )
   }
-  trunk.push(body(outline(0, 34), 'top', 'topS', -3, -3))
+  const folds: Mark[] = []
   if (bust && front > 0.3 && ['none', 'waistcoat'].includes(coat)) {
     const [x, y] = at(0, 60, chestDeep)
     const half = chest * 0.72 * front
-    trunk.push(
+    folds.push(
       line(
         `M${x - half} ${y - 1}q${half / 2} ${bust * 0.8} ${half} 0q${half / 2} ${bust * 0.8} ${half} 0`,
         'topS',
@@ -403,6 +429,10 @@ export function person(
       ),
     )
   }
+  trunk.push(body(outline(0, 34), 'top', 'topS', -3, -3, folds))
+  // Patches go round them, so they turn when they do
+  const camo = (x: number, y: number, r: number, i: number, thin = 1) =>
+    dot(x, y, r * thin, i % 2 ? '#4f5b3a' : '#a89a6a', r * 0.7)
   const opening = (wide: number, colour: string, foot: number): Mark[] => {
     if (front < 0.3) return []
     const [x] = at(0, 70, chestDeep)
@@ -415,29 +445,28 @@ export function person(
   }
   if (coat !== 'none') {
     const warm = coat === 'warm-coat'
-    const shell = outline(warm ? 3 : 1.4, warm ? 22 : 34, warm ? 2 : 0)
-    const patches =
-      camouflage && coat === 'camouflage-jacket'
-        ? [
-            [-9, -70, 5],
-            [4, -64, 6],
-            [-4, -54, 5],
-            [10, -48, 5],
-            [-12, -44, 5],
-            [2, -40, 4],
-            [9, -74, 4],
-          ].map(([x = 0, y = 0, r = 0], i) => dot(x, y, r, i % 2 ? '#4f5b3a' : '#a89a6a', r * 0.7))
-        : []
-    trunk.push(body(shell, 'coat', 'coatS', -3, -3, patches))
-    if (coat === 'waistcoat') trunk.push(...opening(13, 'top', 34))
-    else trunk.push(...opening(6, warm ? 'coatS' : 'top', warm ? 24 : 35))
+    const shell = outline(warm ? 3 : 1.4, warm && !seated ? 22 : 34, warm && !seated ? 2 : 0)
+    const patches = camouflage
+      ? CAMOUFLAGE.flatMap(([round, up, r], i) => {
+          const angle = turn + (round * Math.PI) / 180
+          const facing = Math.cos(angle)
+          if (facing < 0.1) return []
+          const x = Math.sin(angle) * across(Math.max(chest, waist), Math.max(chestDeep, waistDeep))
+          return [camo(x, -up, r, i, Math.max(0.5, facing))]
+        })
+      : []
+    // Whatever's on a coat is cut off at its edges
+    const inside =
+      coat === 'waistcoat' ? opening(13, 'top', 33) : opening(6, warm ? 'coatS' : 'top', 20)
+    trunk.push(body(shell, 'coat', 'coatS', -3, -3, [...patches, ...inside]))
     if (warm) {
       const half = across(9, 8)
-      trunk.push(
+      put(
+        neck - 0.15,
         fill(
           limb([
             [-half, -77, 9],
-            [0, front > 0 ? -74 : -79, 9],
+            [0, front > 0.3 ? -73.5 : -76.5, 9],
             [half, -77, 9],
           ]),
           '#f4eee2',
@@ -447,66 +476,77 @@ export function person(
   }
   put(0, ...trunk)
 
+  // Arms hang clear of their sides, whatever shape those are
+  const reach = shoulders + 1
+  const elbow = Math.max(reach + 2.6, waist + 3)
+  const wrist = Math.max(reach + 2, hips + 1.5, waist + 1)
+  const armDepth = (left: number) => {
+    const depth = near(left, arms ? 14 : seated ? 4 : 0)
+    return arms ? depth + (front > 0.3 ? 6 : 0) : Math.abs(depth) < 1.5 ? 1.5 : depth
+  }
+
   // What they carry
 
   const bag = has('bag')
   if (bag === 'rucksack') {
-    if (front > 0.3)
+    if (front > 0.3 && !seated)
       for (const left of [-7.5, 7.5]) {
         const [x] = at(left, 0, 8)
-        put(1.2, line(`M${x} -78Q${x + side * 3} -64 ${x + left * 0.25} -52`, 'bagS', 3.4))
+        put(1.2, {
+          // Cut off where they go over the shoulder
+          clip: [outline(1.4, 34)],
+          marks: [line(`M${x} -78Q${x + side * 3} -64 ${x + left * 0.25} -52`, 'bagS', 3.4)],
+        })
       }
-    const [x, y] = at(0, 57, -chestDeep - 6)
+    const [x, y] = at(0, 57 - lower, seated ? -18 : -chestDeep - 6)
     const half = across(11.5, 7)
-    put(
-      // Wherever they turn, it's behind a seat's back and never mistaken for their legs
-      seated && front > 0 ? -7.9 : near(0, -13),
-      body(
-        curve([
-          [x - half, y - 14],
-          [x - half * 0.7, y - 20],
-          [x + half * 0.7, y - 20],
-          [x + half, y - 14],
-          [x + half, y + 16],
-          [x, y + 19],
-          [x - half, y + 16],
-        ]),
-        'bag',
-        'bagS',
-        -2,
-        -3,
-        front < 0
-          ? [
-              line(`M${x - half} ${y - 7}h${half * 2}`, 'bagS', 2),
-              body(
-                `M${x - half * 0.6} ${y + 2}h${half * 1.2}v11h${-half * 1.2}z`,
-                'bagS',
-                'bagS',
-                0,
-                0,
-              ),
-            ]
-          : [],
-      ),
+    const pack = body(
+      curve([
+        [x - half, y - 14],
+        [x - half * 0.7, y - 20],
+        [x + half * 0.7, y - 20],
+        [x + half, y - 14],
+        [x + half, y + 16],
+        [x, y + 19],
+        [x - half, y + 16],
+      ]),
+      'bag',
+      'bagS',
+      -2,
+      -3,
+      front < 0
+        ? [
+            line(`M${x - half} ${y - 7}h${half * 2}`, 'bagS', 2),
+            body(
+              `M${x - half * 0.6} ${y + 2}h${half * 1.2}v11h${-half * 1.2}z`,
+              'bagS',
+              'bagS',
+              0,
+              0,
+            ),
+          ]
+        : [],
     )
+    if (seated) hung.push(pack)
+    else put(near(0, -13), pack)
   } else if (bag === 'satchel') {
     const [x, y] = at(-waist - 3, 41, -1)
     const [sx, sy] = at(shoulders * 0.7, 77, 0)
     const half = across(3.5, 9)
-    if (Math.abs(front) > 0.3) put(1.3, line(`M${sx} ${sy}L${x} ${y - 7}`, 'bagS', 3.6))
+    // It hangs behind their arm, so they never lose a hand
+    const depth = armDepth(-reach) - 0.3
     put(
-      near(-waist - 3, 0) + 2,
-      body(`M${x - half} ${y - 8}h${half * 2}v17h${-half * 2}z`, 'bag', 'bagS', -2, -3),
+      Math.abs(front) > 0.3 ? 1.1 : depth,
+      Math.abs(front) > 0.3
+        ? line(`M${sx} ${sy}L${x} ${y - 7}`, 'bagS', 3.6)
+        : line(`M${x - 5} ${y - 7}L${side} -77L${x + 5} ${y - 7}`, 'bagS', 3),
     )
+    put(depth, body(`M${x - half} ${y - 8}h${half * 2}v17h${-half * 2}z`, 'bag', 'bagS', -2, -3))
   }
 
   // Arms
 
   const sleeve = coat === 'none' || coat === 'waistcoat' ? 'top' : 'coat'
-  // Arms hang clear of their sides, whatever shape those are
-  const reach = shoulders + 1
-  const elbow = Math.max(reach + 2.6, waist + 3)
-  const wrist = Math.max(reach + 2, hips + 1.5, waist + 1)
   const arm = (left: number, forward: number) => {
     const s = Math.sign(left)
     const joints: Joint[] =
@@ -523,15 +563,22 @@ export function person(
               ]
     const hand = joints.at(-1) as Joint
     const away = near(left, 0) < -4
-    const depth = near(left, arms ? 14 : seated ? 4 : 0)
+    const shape = limb(joints)
     put(
-      arms ? depth + (front > 0.3 ? 6 : 0) : Math.abs(depth) < 1.5 ? 1.5 : depth,
-      fill(
-        limb(joints),
-        away || (left < 0 && front > 0.3) || (left > 0 && front < -0.3)
-          ? `${sleeve}S`
-          : `${sleeve}S`,
-      ),
+      armDepth(left),
+      // A shade darker than their body, or they'd vanish against it
+      fill(shape, `${sleeve}S`),
+      ...(camouflage
+        ? [
+            {
+              clip: [shape],
+              marks: joints.flatMap(([x, y], i) => [
+                camo(x - 2, y - 2, 4, i),
+                camo(x + 3, y + 6, 4, i + 1),
+              ]),
+            },
+          ]
+        : []),
       dot(hand[0], hand[1], 4.8, away ? 'skinS' : 'skin'),
     )
   }
@@ -551,39 +598,88 @@ export function person(
     }
   }
 
-  if (wears('aid', 'walking-stick') && !seated) {
-    const [x, y] = at(-reach - 3, 41, 6 - swing * 0.9)
-    const [fx, fy] = at(-reach - 4, 0, 8 - swing * 0.6, 0.35)
-    put(near(-reach, 4) + 0.5, line(`M${x - 4} ${y + 1}q3 -6 7 -1L${fx} ${fy}`, '#7d5533', 3.2))
+  // Both hands are busy with a fish or a camera
+  if (wears('aid', 'walking-stick') && !seated && !arms) {
+    const [x, y] = at(-wrist, 42, 2 - swing * 0.9)
+    const [fx, fy] = at(-wrist - 1, 2, 5 - swing * 0.6, 0.35)
+    put(
+      armDepth(-reach) - 0.1,
+      line(`M${x - 7} ${y - 1}q1 -6 5 -5q3 1 3 5L${fx} ${fy}`, '#7d5533', 3.2),
+    )
   }
 
   // Head, and the chair, then everything from the furthest to the nearest
 
   const top = headOf({ has, wears, cold, front, side, at, near })
-  const neck = front < -0.3 && bag === 'rucksack' ? near(0, -13) + 0.5 : 5
   // Long hair falls behind them when they face us, and down their back when they don't
   if (top.behind.length) put(front > 0.3 ? -30 : neck - 0.1, ...top.behind)
   put(neck - 0.2, top.neck)
+  if (top.below.length) put(neck - 0.1, ...top.below)
   put(neck, ...top.marks)
+  // Braids hang over their shoulders
+  if (top.front.length) put(20, ...top.front)
 
-  layers.sort((a, b) => a.near - b.near)
-  const legs = layers.filter((each) => each.near < -8 && each.near > -29.9)
-  const rest = layers.filter((each) => !legs.includes(each))
-  const upper = rest.flatMap(({ marks }) => marks)
+  const sorted = (some: Layer[]) =>
+    some.sort((a, b) => a.near - b.near).flatMap(({ marks }) => marks)
   const all: Mark[] = seated
     ? [
+        ...(front > -0.3 ? hung : []),
         ...chair(front, side, at, false),
-        ...(front > -0.3 ? [] : legs.flatMap(({ marks }) => marks)),
-        { move: [1, 0, 0, 1, 0, lower], marks: upper },
-        ...(front > -0.3 ? legs.flatMap(({ marks }) => marks) : []),
+        ...(front > -0.3 ? [] : sorted(legs)),
+        { move: [1, 0, 0, 1, 0, lower], marks: sorted(layers) },
+        ...(front > -0.3 ? sorted(legs) : []),
         ...chair(front, side, at, true),
+        ...(front > -0.3 ? [] : hung),
       ]
-    : layers.flatMap(({ marks }) => marks)
+    : sorted(layers)
   const tall = HEIGHTS[has('height')] ?? 1
   return {
     marks: tall === 1 ? all : [{ move: [(1 + tall) / 2, 0, 0, tall, 0, 0], marks: all }],
     palette,
   }
+}
+
+/** How far in front of them their feet are, sitting down */
+const SEATED_FOOT = 15
+/** Patches on a camouflage jacket: how far round, how high and how big */
+const CAMOUFLAGE: [number, number, number][] = [
+  [-75, 72, 5],
+  [-50, 50, 5],
+  [-35, 65, 6],
+  [-15, 42, 5],
+  [15, 73, 4],
+  [30, 55, 6],
+  [55, 69, 5],
+  [60, 42, 5],
+  [95, 58, 5],
+  [115, 71, 5],
+  [135, 47, 6],
+  [160, 62, 5],
+  [185, 74, 4],
+  [195, 45, 5],
+  [215, 59, 6],
+  [240, 71, 5],
+  [250, 43, 5],
+  [265, 60, 5],
+]
+
+/** The outline around some points, as a stretched band would lie */
+function around(points: [number, number][]): Spot[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (some: [number, number][]) => {
+    const kept: [number, number][] = []
+    for (const point of some) {
+      for (;;) {
+        const [a, b] = [kept.at(-2), kept.at(-1)]
+        if (!a || !b) break
+        if ((b[0] - a[0]) * (point[1] - a[1]) > (b[1] - a[1]) * (point[0] - a[0])) break
+        kept.pop()
+      }
+      kept.push(point)
+    }
+    return kept.slice(0, -1)
+  }
+  return [...half(sorted), ...half(sorted.reverse())]
 }
 
 type At = (left: number, up: number, out: number, tilt?: number) => [number, number]
@@ -614,22 +710,22 @@ function chair(front: number, side: number, at: At, over: boolean): Mark[] {
   const [bx] = at(0, 0, -11)
   const half = Math.hypot(14 * front, 3 * side)
   const back: Mark[] = [
-    fill(`M${bx - half} -63h${half * 2}v33h${-half * 2}z`, '#4a5056'),
-    line(`M${bx - half} -66v38M${bx + half} -66v38`, '#2f2d35', 3.4),
+    fill(`M${bx - half} -63h${half * 2}v40h${-half * 2}z`, '#4a5056'),
+    line(`M${bx - half} -66v43M${bx + half} -66v43`, '#2f2d35', 3.4),
   ]
-  const [a, b] = [at(-9, 3, 21, 0.3), at(9, 3, 21, 0.3)]
-  const rest = line(`M${a[0] - 3} ${a[1] + 2}L${b[0] + 3} ${b[1] + 2}`, '#4a5056', 4)
+  const [a, b] = [at(-9, 0, SEATED_FOOT + 2, 0.28), at(9, 0, SEATED_FOOT + 2, 0.28)]
+  const rest = line(`M${a[0] - 3} ${a[1]}L${b[0] + 3} ${b[1]}`, '#4a5056', 4)
   if (over)
     return [
       ...(front < -0.3 ? back : []),
       ...(nearest ? wheel(nearest * 16) : [...wheel(-16), ...wheel(16)]),
-      ...(front > -0.3 ? [rest] : []),
     ]
   const [sx, sy] = at(0, 24, 3)
   const seat = Math.hypot(14 * front, 15 * side)
   return [
     ...(nearest ? wheel(-nearest * 16) : []),
-    ...(front < -0.3 ? [rest] : back),
+    rest,
+    ...(front < -0.3 ? [] : back),
     fill(`M${sx - seat} ${sy - 3}h${seat * 2}v6h${-seat * 2}z`, '#4a5056'),
   ]
 }
@@ -657,69 +753,123 @@ type Heads = {
   near: (left: number, out: number) => number
 }
 
+/** Half as wide as a head is, at each height: round on top, with a squarer jaw. */
+const HEAD = 12.2
+const headWide = (up: number) => {
+  const [high, k] = up > 90 ? [13.2, 2] : [12.9, 2.4]
+  return HEAD * (1 - Math.min(0.98, Math.abs(up - 90) / high) ** k) ** (1 / k)
+}
+const HIDES_EARS = ['headscarf', 'long', 'bob', 'afro', 'wavy', 'locs']
+
 /** A head is a ball. Things on it are placed by how far round and how high they are. */
 function headOf({ has, wears, cold, front, side, at }: Heads): {
   marks: Mark[]
+  /** Behind all of them, or down their back */
   behind: Mark[]
+  /** Under their chin, and over their clothes */
+  below: Mark[]
+  /** In front of their shoulders */
+  front: Mark[]
   neck: Mark
 } {
   const [cx, cy] = [side * 1.5, -91]
   const hair = has('hair')
   const hat = cold && has('hat') === 'none' ? 'woolly-hat' : has('hat')
   const turn = Math.atan2(side, front)
-  /** A point on the face, in degrees round from the nose. Kept at the edge once it's out of sight. */
+  /** How far round from us, from -180 to 180 degrees but in radians. Past 90, it's out of sight. */
+  const angleOf = (round: number) => {
+    const angle = turn + (round * Math.PI) / 180
+    return Math.atan2(Math.sin(angle), Math.cos(angle))
+  }
+  /** A point on the head, in degrees round from the nose. Kept at the edge once it's out of sight. */
   const on = (round: number, up: number, r = 11.4): [number, number] => {
-    const angle = turn + (round * Math.PI) / 180
+    const angle = angleOf(round)
     const kept = Math.max(-1.52, Math.min(1.52, angle))
-    return [cx + Math.sin(kept) * r, -up + Math.cos(angle) * 0.6]
+    return [cx + (Math.sin(kept) * r * headWide(up)) / HEAD, -up + Math.cos(angle) * 0.6]
   }
-  const seen = (round: number, limit = 80) => {
-    const angle = turn + (round * Math.PI) / 180
-    return Math.cos(angle) > Math.cos((limit * Math.PI) / 180)
-  }
-  const patch = (points: [number, number][], colour: string, r?: number): Mark =>
-    fill(curve(points.map(([round, up]): Spot => on(round, up, r))), colour)
-  const facing = front > -0.5
+  const seen = (round: number, limit = 80) =>
+    Math.cos(angleOf(round)) > Math.cos((limit * Math.PI) / 180)
+  /** How narrow something flat on the head looks from here */
+  const thin = (round: number) => Math.max(0.5, Math.cos(angleOf(round)))
 
-  // The face shows through the hair, further round the more they turn
-  const window = facing
-    ? patch(
-        [
-          [-62, 97],
-          [-30, 100.5],
-          [0, 101.5],
-          [30, 100.5],
-          [62, 97],
-          [66, 88],
-          [48, 80],
-          [0, 77.5],
-          [-48, 80],
-          [-66, 88],
-        ],
-        'skin',
-        12.2,
-      )
-    : undefined
+  const heights = [103, 102, 100, 96, 90, 85, 81, 78.5, 77.4]
+  const skull = curve([
+    ...heights.map((up): Spot => [cx + headWide(up), -up]),
+    ...heights.toReversed().map((up): Spot => [cx - headWide(up), -up]),
+  ])
+  /** A patch of colour on the head, which stops at its edge as they turn */
+  const patch = (points: [number, number][], colour: string, alpha?: number): Mark => ({
+    clip: [skull],
+    marks: [
+      {
+        ...fill(
+          curve(
+            points.map(([round, up]): Spot => {
+              const angle = angleOf(round)
+              return Math.abs(angle) > Math.PI / 2
+                ? [cx + Math.sign(angle) * 18, -up]
+                : [cx + Math.sin(angle) * HEAD, -up]
+            }),
+          ),
+          colour,
+        ),
+        ...(alpha === undefined ? {} : { alpha }),
+      } as Mark,
+    ],
+  })
+  const facing = front > -0.5
   const bald = hair === 'none'
   const scalp = hair === 'buzz-cut' || hair === 'mohawk'
+  const scarf = hair === 'headscarf'
+  const covered = hat !== 'none'
+  // Under a hat of the same colour, a headscarf is a shade darker
+  const [cloth, fold] = covered ? ['hatS', 'hat'] : ['hat', 'hatS']
+
+  // The face shows through the hair, further round the more they turn
+  const window: Mark[] =
+    facing && !bald
+      ? [
+          patch(
+            [
+              [-60, 97],
+              [-30, 100.5],
+              [0, 101.5],
+              [30, 100.5],
+              [60, 97],
+              [66, 88],
+              [68, 79],
+              [0, 74],
+              [-68, 79],
+              [-66, 88],
+            ],
+            'skin',
+          ),
+        ]
+      : []
 
   const behind: Mark[] = []
+  const below: Mark[] = []
+  const loose: Mark[] = []
   const under: Mark[] = []
   const over: Mark[] = []
   const back = front < -0.3
+  /** Hair down to `foot`, which hangs further back than the head it grows from */
   const long = (foot: number, wide: number) => {
-    const x = cx - side * 5
     const half = wide * (0.72 + 0.28 * Math.abs(front))
+    const x = cx - side * 5
+    const [l, r] = back ? [cx - side - 13.2, cx - side + 13.2] : [x - half, x + half]
     return fill(
       curve([
-        [x - half * 0.85, -101],
-        [x, -106],
-        [x + half * 0.85, -101],
-        [x + half, -84],
+        [l + 3.6, -100.5],
+        [cx - side * 3, -105.6],
+        [r - 3.6, -100.5],
+        [r, -88],
+        [x + half * 0.95, -(84 + foot) / 2],
         [x + half * 0.9, -foot],
         [x, -foot + 2],
         [x - half * 0.9, -foot],
-        [x - half, -84],
+        [x - half * 0.95, -(84 + foot) / 2],
+        [l, -88],
       ]),
       'hair',
     )
@@ -735,13 +885,17 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
     )
   if (hair === 'bob') behind.push(long(77, 14.5))
   if (hair === 'locs')
-    for (const left of [-11, -6, 0, 6, 11]) {
-      const [x] = at(left, 90, -6)
-      behind.push(line(`M${x} -98Q${x * 1.15} -80 ${x * 1.1} -64`, 'hair', 5))
+    for (const round of [80, 113, 146, 180, 214, 247, 280]) {
+      const angle = angleOf(round)
+      const x = cx + Math.sin(angle) * 12
+      // The ones on our side of their head fall over their clothes
+      ;(Math.cos(angle) > 0 ? below : behind).push(
+        line(`M${x} -91Q${x * 1.12} -78 ${x * 1.08} -64`, 'hair', 4.8),
+      )
     }
   if (hair === 'ponytail') {
-    const [x, y] = at(0, 98, -12)
-    behind.push(
+    const [x, y] = at(0, 97, -12)
+    ;(back ? over : behind).push(
       fill(
         limb([
           [x, y, 7],
@@ -750,56 +904,70 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
         ]),
         'hair',
       ),
+      dot(x, y + 2, 3, 'hairS'),
     )
   }
   if (hair === 'bun') {
-    const [x, y] = at(0, 104, -10)
-    ;(back ? over : under).push(dot(x, y, 7, 'hair'))
+    // A hat leaves room for one only at the nape
+    const [x, y] = covered ? at(0, 86, -13) : at(0, 104, -10)
+    ;(back ? over : under).push(dot(x, y, 7, 'hairS'), dot(x - 0.6, y - 0.8, 6.2, 'hair'))
   }
-  if (hair === 'afro') under.push(dot(cx - side * 2, -97, 19, 'hair', 18))
+  if (hair === 'afro')
+    under.push(
+      covered
+        ? dot(cx - side * (back ? 2 : 7), -88, 18, 'hair', 14)
+        : dot(cx - side * (back ? 2 : 6), -97, 19, 'hair', 18),
+    )
   if (hair === 'braids')
-    for (const left of [-11, 11]) {
-      const [x] = at(left, 90, -2)
-      ;(back || front > 0.3 ? over : behind).push(
-        line(`M${x} -88Q${x * 1.3} -74 ${x * 1.15} -58`, 'hair', 5),
+    for (const s of [-1, 1]) {
+      const angle = angleOf(s * 98)
+      const x = cx + Math.sin(angle) * 12.6
+      // The far one comes out from under their chin
+      const far = !back && side * s > 0.3
+      if (far && side * s > 0.9) continue
+      ;(far ? below : loose).push(
+        line(`M${x} -85Q${x + Math.sign(x) * 2} -74 ${x + Math.sign(x)} -60`, 'hair', 5),
+        dot(x + Math.sign(x), -61, 2.9, 'hat'),
       )
-      ;(back || front > 0.3 ? over : behind).push(dot(x * 1.15, -60, 2.6, 'hat'))
     }
-  if (hair === 'headscarf') {
-    const x = cx - side * 3
-    behind.push(
+  if (scarf) {
+    // Wrapped under their chin, or down their back
+    const x = cx - side * 2
+    const foot = back ? 62 : 68
+    below.push(
       fill(
         curve([
-          [x - 14, -96],
-          [x, -106],
-          [x + 14, -96],
-          [x + 15, -78],
-          [x, -66],
-          [x - 15, -78],
+          [x - 13.2, -90],
+          [x, -96],
+          [x + 13.2, -90],
+          [x + 13.6, -76],
+          [x + 6, -foot - 2],
+          [x, -foot],
+          [x - 6, -foot - 2],
+          [x - 13.6, -76],
         ]),
-        'hatS',
+        cloth,
       ),
+      line(`M${x - 11.5} -78Q${x} -69 ${x + 11.5} -79`, fold, 1.3),
+      line(`M${x - 8} -73.5Q${x + 1} -${foot} ${x + 10} -75.5`, fold, 1.3),
     )
   }
 
-  const crown = bald ? 'skin' : hair === 'headscarf' ? 'hat' : 'hair'
-  const ball: Mark[] = [
-    ...(bald || scalp
+  const crown = scarf ? cloth : 'hair'
+  const ball: Mark[] =
+    bald || scalp
       ? [
-          dot(cx, cy, 12.2, 'skin', 12.7),
+          fill(skull, 'skin'),
           ...(scalp
-            ? [
-                {
-                  ...dot(cx, cy - 0.6, 12.4, 'hair', 12.8),
-                  alpha: hair === 'mohawk' ? 0.3 : 0.8,
-                } as Mark,
-              ]
+            ? [{ ...fill(skull, 'hair'), alpha: hair === 'mohawk' ? 0.3 : 0.8 } as Mark]
             : []),
         ]
-      : [dot(cx, cy - 1, 13, crown, 13.4)]),
-  ]
-  if (back && !bald && !scalp) ball.push(dot(cx, cy + 5, 11.6, crown, 10))
-  if (hair === 'mohawk')
+      : [
+          // A little further back than their face, so none of it's in front of their nose
+          dot(cx - side * 1.3, cy - 1, scarf ? 13.8 : 13, crown, scarf ? 14 : 13.4),
+          ...(back ? [dot(cx, cy + 5, 11.6, crown, 10)] : []),
+        ]
+  if (hair === 'mohawk' && !covered)
     ball.push(
       fill(
         limb([
@@ -812,65 +980,69 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       dot(cx, cy - 15, 4 + 5 * Math.abs(side), 'hair', 6),
     )
   if (hair === 'curly')
-    ball.push(
-      ...[-70, -40, -10, 20, 50, 80].map((angle) => {
-        const a = ((angle - 90) * Math.PI) / 180
-        return dot(cx + Math.cos(a) * 11.5, cy - 1 + Math.sin(a) * 11.5, 5.6, 'hair')
-      }),
-      ...(back ? [dot(cx - 6, cy + 7, 6, 'hair'), dot(cx + 6, cy + 7, 6, 'hair')] : []),
-    )
+    for (const degrees of [-112, -84, -56, -28, 0, 28, 56, 84, 112]) {
+      const a = (degrees * Math.PI) / 180
+      // None in front of their face, and none coming through a hat
+      if (Math.sin(a) * side > 0.65 || (covered && Math.abs(degrees) < 70)) continue
+      if (Math.abs(degrees) > 90 && Math.sin(a) * side > -0.5 && !back) continue
+      ball.push(dot(cx - side * 2 + Math.sin(a) * 11.5, cy - 1 - Math.cos(a) * 11.5, 5.6, 'hair'))
+    }
 
   // Ears, and what's in them
   const ears: Mark[] = []
+  const flat = Math.abs(side) > 0.6
+  const aided = side > 0.2 ? -1 : 1
+  const aid = wears('aid', 'hearing-aid')
   for (const s of [-1, 1]) {
     // Turned even halfway, their far ear's behind their head
-    const show = Math.abs(side) > 0.6 ? side * s < 0 : true
-    if (!show || ['headscarf', 'long', 'bob', 'afro', 'wavy', 'locs'].includes(hair)) continue
+    if (flat && side * s > 0) continue
+    // Long hair's tucked behind an ear with a hearing aid in it
+    if (HIDES_EARS.includes(hair) && !(aid && s === aided && !scarf)) continue
     const [x, y] = on(s * 88, 90, 11.8)
-    const flat = Math.abs(side) > 0.6
-    ears.push(dot(flat ? x - side * 1 : x, y, flat ? 2.8 : 2.2, 'skinS', 3.4))
+    ears.push(dot(flat ? x - side : x, y, flat ? 2.8 : 2.2, 'skinS', 3.4))
   }
-  if (wears('aid', 'hearing-aid')) {
-    const s = side > 0.2 ? -1 : 1
-    const [x, y] = on(s * 86, 91, 12)
+  if (aid) {
+    const [x, y] = on(aided * 86, 91, 12)
     ears.push(line(`M${x} ${y - 3}q${x > cx ? 3 : -3} 4 0 7`, '#e8553b', 2.6))
   }
 
   const face: Mark[] = []
   if (facing) {
     const feature = (id: string) => wears('face', id)
-    if (feature('vitiligo'))
+    const bearded = feature('beard') || feature('long-beard')
+    if (feature('vitiligo')) {
+      const pale = has('skin') === 'tone-8' ? '#fffaf4' : '#f8dcc6'
       face.push(
-        {
-          ...patch(
-            [
-              [28, 97],
-              [50, 95],
-              [52, 88],
-              [34, 86],
-              [24, 91],
-            ],
-            '#f8dcc6',
-          ),
-          alpha: 0.75,
-        } as Mark,
-        {
-          ...patch(
-            [
-              [-24, 83],
-              [-6, 82],
-              [-8, 79],
-              [-28, 79.5],
-            ],
-            '#f8dcc6',
-          ),
-          alpha: 0.75,
-        } as Mark,
+        patch(
+          [
+            [28, 97],
+            [50, 95],
+            [52, 88],
+            [34, 86],
+            [24, 91],
+          ],
+          pale,
+          0.75,
+        ),
+        patch(
+          [
+            [-24, 83],
+            [-6, 82],
+            [-8, 79],
+            [-28, 79.5],
+          ],
+          pale,
+          0.75,
+        ),
       )
+    }
     if (feature('rosy-cheeks'))
       for (const round of [-42, 42])
         if (seen(round))
-          face.push({ ...dot(...on(round, 86), 3.2, '#e2694a', 2.6), alpha: 0.45 } as Mark)
+          face.push({
+            ...dot(...on(round, 86), 3.2 * thin(round), '#e2694a', 2.6),
+            alpha: 0.45,
+          } as Mark)
     if (feature('freckles'))
       for (const [round, up] of [
         [-44, 88],
@@ -880,10 +1052,10 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
         [34, 86],
         [44, 88],
       ] as const)
-        if (seen(round, 86)) face.push(dot(...on(round, up), 0.9, 'skinS'))
+        if (seen(round)) face.push(dot(...on(round, up), 0.9, 'skinS'))
     if (feature('laughter-lines'))
       for (const s of [-1, 1])
-        if (seen(s * 30, 86)) {
+        if (seen(s * 30)) {
           const [[ax, ay], [bx, by]] = [on(s * 20, 87), on(s * 28, 82.5)]
           face.push(line(`M${ax} ${ay}Q${bx} ${ay + 1} ${bx} ${by}`, 'skinS', 1))
         }
@@ -892,61 +1064,77 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       face.push(line(`M${ax} ${ay}L${bx} ${by}`, '#d98d78', 1.4))
     }
     if (feature('stubble'))
-      face.push({
-        ...patch(
+      face.push(
+        patch(
           [
             [-64, 88],
             [-30, 84.5],
             [0, 85.5],
             [30, 84.5],
             [64, 88],
-            [46, 79.5],
-            [0, 77.6],
-            [-46, 79.5],
-          ],
-          'hair',
-          12.1,
-        ),
-        alpha: 0.32,
-      } as Mark)
-    if (feature('beard') || feature('long-beard')) {
-      const down = feature('long-beard') ? 65 : 74.5
-      face.push(
-        patch(
-          [
-            [-66, 90],
-            [-34, 84.5],
-            [0, 85.5],
-            [34, 84.5],
-            [66, 90],
             [52, 79],
-            [16, down],
-            [-16, down],
+            [0, 75],
             [-52, 79],
           ],
           'hair',
-          12.4,
+          0.32,
+        ),
+      )
+    if (bearded) {
+      const [down, chin] = feature('long-beard') ? [65, 42] : [74.5, 24]
+      // It stands out from their chin, and it's narrower the further down it goes
+      const points: [number, number][] = [
+        [-66, 90],
+        [-34, 84.5],
+        [0, 85.5],
+        [34, 84.5],
+        [66, 90],
+        [70, 79],
+        [chin, down],
+        [0, down - 0.6],
+        [-chin, down],
+        [-70, 79],
+      ]
+      face.push(
+        fill(
+          curve(
+            points
+              .filter(([round]) => Math.abs(angleOf(round)) < 1.6)
+              .map(([round, up]): Spot => {
+                const r = 12.5 - Math.max(0, 79 - up) * 0.42
+                return [cx + Math.sin(angleOf(round)) * r, -up]
+              }),
+          ),
+          'hair',
         ),
       )
     }
     for (const round of [-30, 30]) {
       if (!seen(round)) continue
       const [x, y] = on(round, 91.5, 10.4)
-      face.push(dot(x, y, 1.65, '#241c1a', 2))
+      const k = thin(round)
+      face.push(dot(x, y, 1.65 * Math.max(0.75, k), '#241c1a', 2))
       if (feature('lashes')) {
         const s = Math.sign(x - cx - side * 6) || 1
         face.push(
           line(
-            `M${x - 2} ${y - 1.4}Q${x} ${y - 3.6} ${x + 2} ${y - 1.4}M${x + s * 1.6} ${y - 2}l${s * 1.8} -1.4`,
+            `M${x - 2 * k} ${y - 1.4}Q${x} ${y - 3.6} ${x + 2 * k} ${y - 1.4}M${x + s * 1.6 * k} ${y - 2}l${s * 1.8 * k} -1.4`,
             '#241c1a',
             1,
           ),
         )
       }
-      const bold = feature('bold-brows')
-      face.push(
-        line(`M${x - 2.4} ${y - 4.6}q2.4 -1.6 4.8 0`, bald ? '#5a4238' : 'hair', bold ? 2.2 : 1),
-      )
+      const wide = 2.4 * k
+      face.push({
+        clip: [skull],
+        marks: [
+          line(
+            `M${x - wide} ${y - 4.6}q${wide} -1.6 ${wide * 2} 0`,
+            bald || scarf ? '#5a4238' : 'hair',
+            feature('bold-brows') ? 2.2 : 1,
+          ),
+        ],
+      })
     }
     // The nose sticks out from the side, and it's only a shadow from the front
     const [nx, ny] = on(0, 88.5, 11.8)
@@ -969,38 +1157,38 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
             [-14, 83.6],
           ],
           'hair',
-          12,
         ),
       )
-    const [[ma, mb], [mc, md], [me, mf]] = [on(-17, 82.6), on(17, 82.6), on(0, 80.6)]
+    // From the side, we see one corner of their mouth and the middle
+    const profile = Math.abs(side) > 0.9
+    const [from, to] = profile ? [-38 * side, -4 * side] : [-17, 17]
+    const [[ma, mb], [mc, md]] = [on(from, 82.6), on(to, profile ? 82 : 82.6)]
+    const [me, mf] = on((from + to) / 2, profile ? 81.4 : 80.6)
     if (feature('lipstick'))
-      face.push(
-        fill(
-          curve([
-            [ma, mb],
-            [me, mb - 1.2],
-            [mc, md],
-            [me, mf + 1],
-          ]),
-          '#b8354a',
-        ),
-      )
-    else
-      face.push(
-        line(
-          `M${ma} ${mb}Q${me} ${mf} ${mc} ${md}`,
-          feature('beard') || feature('long-beard') ? 'skin' : 'skinS',
-          1.5,
-        ),
-      )
+      face.push({
+        clip: [skull],
+        marks: [
+          fill(
+            curve([
+              [ma, mb],
+              [me, mb - 1.2],
+              [mc, md],
+              [me, mf + 1],
+            ]),
+            '#b8354a',
+          ),
+        ],
+      })
+    else face.push(line(`M${ma} ${mb}Q${me} ${mf} ${mc} ${md}`, bearded ? 'skin' : 'skinS', 1.5))
   }
 
   const specs: Mark[] = []
   if (facing && has('glasses') !== 'none') {
     const dark = has('glasses') === 'sunglasses'
-    const eyes = [-30, 30].filter((round) => seen(round, 88)).map((round) => on(round, 91.5, 10.8))
-    for (const [x, y] of eyes) {
-      const half = 3.9 * Math.max(0.6, 1 - Math.abs(x - cx) / 22)
+    const eyes = [-30, 30]
+      .filter((round) => seen(round))
+      .map((round) => [...on(round, 91.5, 10.8), 3.9 * Math.max(0.6, thin(round))] as const)
+    for (const [x, y, half] of eyes)
       specs.push(
         dark
           ? dot(x, y, half, '#2f2d35', 3.4)
@@ -1010,13 +1198,16 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
               width: 1.3,
             },
       )
-    }
     const [one, two] = eyes
     if (one && two)
-      specs.push(line(`M${one[0] + 3} ${one[1]}L${two[0] - 3} ${two[1]}`, '#2f2d35', 1.3))
-    if (Math.abs(side) > 0.6 && eyes[0]) {
-      const [x, y] = eyes[side > 0 ? 0 : eyes.length - 1] as [number, number]
-      specs.push(line(`M${x} ${y - 1}L${cx - side * 2} ${y - 2}`, '#2f2d35', 1.3))
+      specs.push(line(`M${one[0] + one[2]} ${one[1]}L${two[0] - two[2]} ${two[1]}`, '#2f2d35', 1.3))
+    const nearest = side > 0 ? one : eyes.at(-1)
+    if (flat && nearest) {
+      // Back to their ear, or to where it goes under their hair
+      const [x, y, half] = nearest
+      const s = Math.sign(side)
+      const [end] = on(s * (HIDES_EARS.includes(hair) ? -62 : -84), 92, HEAD)
+      specs.push(line(`M${x - s * half} ${y - 0.6}L${end} ${y - 1}`, '#2f2d35', 1.3))
     }
   }
 
@@ -1063,15 +1254,17 @@ function headOf({ has, wears, cold, front, side, at }: Heads): {
       dot(cx, -118, 5, 'hatS'),
     )
 
-  const neck = fill(`M${side - 4.6} -85h9.2v12h-9.2z`, 'skinS')
+  const nape = fill(`M${side - 4.6} -85h9.2v9.5q-4.6 4.5 -9.2 0z`, 'skinS')
   return {
-    neck,
+    neck: nape,
     behind,
+    below,
+    front: loose,
     marks: [
       ...under,
       ...(Math.abs(side) > 0.6 ? [] : ears),
       ...ball,
-      ...(window && !bald ? [window] : []),
+      ...window,
       ...face,
       ...(Math.abs(side) > 0.6 ? ears : []),
       ...over,

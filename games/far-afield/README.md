@@ -61,6 +61,8 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **So is everything that grows.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. Grasses and flowers have base blades, stems and heads. The season changes them all. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
 
+**People are layers.** `src/art/person.ts` draws someone from any of eight sides. Each part says how near it is from there and the nearest is drawn last, so give anything new a depth and don't rely on the order of the code. In a wheelchair, legs are kept apart because the rest of them sits lower. `person.test.ts` checks that left and right match, and that nothing covers a hand or a face.
+
 **The weather is worked out, never saved.** `src/world/weather.ts` turns a day, an hour and a place into wind, cloud, rain, snow, fog and storms, and how much snow is lying. Everyone somewhere shares it, and a photo is drawn again in the weather it was taken in, so changing those sums changes old photos.
 
 **Phones stay cool.** Every dot drawn is heat, so the game draws no more pictures or dots than the graphics quality allows, and none behind an open panel. In `src/client/scene.ts`, things are drawn once and kept, with their empty edges cut off, and anything out of view is left out. Blurs are slow, so never draw one every frame. The shadows of what stands still are drawn about ten times a second and kept in between, and each call to the canvas is work for a phone's processor, so make as few as you can.
