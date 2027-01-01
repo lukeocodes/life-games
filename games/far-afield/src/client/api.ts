@@ -91,6 +91,7 @@ export const PROBLEMS: Record<string, string> = {
   offline: 'You seem to be offline. Try again in a moment.',
   no_save: 'There’s no game for that key.',
   bad_key: 'That isn’t a save key. It has 20 letters and numbers.',
+  too_many_games: 'You have as many games as there’s room for. Delete one from its settings first.',
   newer_copy: 'You’ve played on another device since. Load the game again to choose which to keep.',
   busy: 'That clashed with another tab. Try again.',
   not_enough: 'You don’t have enough coins for that yet.',

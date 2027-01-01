@@ -11,9 +11,9 @@ import { createApi, problemOf } from './api.ts'
 import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
-import { button, count, el } from './dom.ts'
+import { button, el } from './dom.ts'
 import { Game } from './game.ts'
-import { type Arrival, createHome, type Home } from './home.ts'
+import { type Arrival, createHome, type Home, lastPlayed, type Which } from './home.ts'
 import { readAbout } from './learn.ts'
 import { loadingBar, meter } from './loading.ts'
 import { Log } from './log.ts'
@@ -22,6 +22,7 @@ import { drawPoster } from './photo.ts'
 import { profile, whoIs } from './profile.ts'
 import { providerHere } from './providers/here.ts'
 import { reloadInto, returning, type Standing } from './return.ts'
+import { aboutGame, savedGames } from './saved.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
 import { play as sound, wake, wakeWhenPressed } from './sound.ts'
@@ -60,6 +61,7 @@ async function run() {
 
   const problem = el('p', { className: 'problem' })
   const play = button('Play', () => void start(), 'main')
+  const pick = button('Your games', () => void showGames(), 'quiet')
   const again = button('Try again', () => void load(), 'main')
   title.append(problem)
   const bar = find('#loading')
@@ -99,49 +101,99 @@ async function run() {
     if (back) {
       wakeWhenPressed()
       loading.say('Going back to your game…')
+      wanted = back.id ? { id: back.id } : undefined
       return void start(false)
     }
-    offerPlay()
+    await offerPlay()
   }
 
-  function offerPlay() {
+  async function offerPlay() {
     drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
+    // Signing in says what there is, if that's who knows. Otherwise it's only offered if there's any
+    const listed = async () => (await (await atHome()).games()).length > 0
+    const some = !provider.games || (await listed().catch(() => false))
+    if (some && play.isConnected) play.after(pick)
+  }
+
+  /** Which game to play, if they've chosen one */
+  let wanted: Which
+  let hasOthers = false
+  /** Pick another game, or begin one, in place of the buttons. */
+  async function showGames() {
+    problem.textContent = ''
+    play.disabled = true
+    pick.disabled = true
+    pick.textContent = provider.signingIn
+    const reset = () => {
+      play.disabled = false
+      pick.disabled = false
+      pick.textContent = 'Your games'
+    }
+    try {
+      const games = await (await atHome()).games()
+      hasOthers = games.length > 0
+      const list = savedGames(games, !!provider.games, (which) => {
+        list.replaceWith(play)
+        title.classList.remove('picking')
+        reset()
+        if (!which) return play.after(pick)
+        wanted = which
+        void start()
+      })
+      pick.remove()
+      play.replaceWith(list)
+      title.classList.add('picking')
+      list.querySelector('button')?.focus()
+    } catch (error) {
+      failed(error)
+      reset()
+    }
+  }
+
+  const failed = (error: unknown) => {
+    const denied = !(error instanceof Refusal) && (error as { code?: string }).code
+    problem.textContent = (denied && provider.denied) || problemOf(error)
+  }
+  const atHome = async () => {
+    home ??= await createHome({
+      provider,
+      api,
+      disk,
+      base: latest,
+      onNewer: () => newer(),
+      onClash: () => clash(),
+    })
+    return home
   }
 
   /** Sign in, and make a character if it's their first time. */
   async function start(pressed = true) {
     play.disabled = true
+    pick.remove()
     problem.textContent = ''
     if (pressed) wake()
     play.textContent = provider.signingIn
     try {
-      home ??= await createHome({
-        provider,
-        api,
-        disk,
-        base: latest,
-        onNewer: () => newer(),
-        onClash: () => clash(),
-      })
-      const arrival = await home.arrive()
+      const home = await atHome()
+      const arrival = await home.arrive(wanted)
       const me = arrival.other ? await choose(arrival, arrival.other) : arrival.me
       title.hidden = true
       open(home, { ...arrival, me }, back?.standing)
     } catch (error) {
-      const denied = !(error instanceof Refusal) && (error as { code?: string }).code
-      problem.textContent = (denied && provider.denied) || problemOf(error)
+      failed(error)
       play.textContent = 'Play'
       play.disabled = false
       // Pressing Play from here still goes back to where they were
-      if (!pressed) offerPlay()
+      if (!pressed) await offerPlay()
+      else if (play.isConnected) play.after(pick)
     }
   }
 
   /** They've played on two devices since either knew about the other, so they pick which to keep. */
   function choose(here: Arrival, other: NonNullable<Arrival['other']>): Promise<Me> {
     const about = (me: Me) =>
-      `${count(Object.keys(me.best).length, 'animal')}, ${coins(me.coins)}, last played ${new Date(me.spot[2] || me.last || me.began).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`
+      aboutGame({ animals: Object.keys(me.best).length, coins: me.coins, at: lastPlayed(me) })
     return new Promise((resolve, reject) => {
       const pick = (keep: () => Promise<Me>) => () => {
         for (const each of ask.querySelectorAll('button')) each.disabled = true
@@ -212,7 +264,7 @@ async function run() {
         // So that photos are checked by the rules they were taken by, but don't wait for ever
         const sent = home.backUp().catch(() => {})
         await Promise.race([sent, new Promise((done) => setTimeout(done, 4000))])
-        reloadInto(game?.standing())
+        reloadInto(home.id(), game?.standing())
       }
       messages.prepend(el('div', { className: 'newer' }, el('p', { textContent: words }), reload))
       say(words)
@@ -265,7 +317,7 @@ async function run() {
 
     if (first.me) context.me = first.me
     else {
-      const begun = await begin(context, sheet)
+      const begun = await begin(context, sheet, hasOthers)
       context.me = begun.me
     }
     const atlas = () => {

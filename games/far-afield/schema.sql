@@ -1,7 +1,8 @@
 -- Everything Far Afield keeps when it has a DATABASE_URL. The server runs this itself when a table
 -- or a column it needs isn't there. Running it again changes nothing.
 
--- A copy of each player's save. The real one is on their device. The version goes up whenever it
+-- A copy of each player's save. The real one is on their device. Someone with several games has a
+-- row for each: under their id, then their id with ~2, ~3 and so on. The version goes up whenever it
 -- changes, so that a copy from one device can't take the place of a newer one from another.
 create table if not exists saves (
   player text primary key,
@@ -21,13 +22,14 @@ create table if not exists photos (
 );
 
 -- What our server has checked for each player, and their name for the leaderboard. Only
--- src/server/check.ts decides what goes in here, never the player's device.
+-- src/server/check.ts decides what goes in here, never the player's device. Each game has a row, and
+-- the leaderboard shows the player's best.
 create table if not exists scores (
   player text primary key,
   name text not null,
   -- Where they played last, as src/play/platform.ts has it
   platform text not null,
-  -- Set this to true to take someone off the leaderboard, such as for a name nobody should see
+  -- Set this to true on any of their rows to take someone off the leaderboard, such as for a name nobody should see
   hidden boolean not null default false,
   score integer not null,
   checked json not null,
