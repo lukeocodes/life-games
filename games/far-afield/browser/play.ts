@@ -71,6 +71,15 @@ await device.addInitScript(() => {
     return digest(kind, text)
   }
 })
+// Notes each animal's call that's played. Nothing else is made at this rate
+await device.addInitScript(() => {
+  const start = AudioBufferSourceNode.prototype.start
+  AudioBufferSourceNode.prototype.start = function (...when) {
+    if (this.context instanceof AudioContext && this.buffer?.sampleRate === 32_000)
+      document.documentElement.dataset.heard = `${this.buffer.duration}`
+    start.apply(this, when)
+  }
+})
 const page = await device.newPage()
 page.setDefaultTimeout(8000)
 // Stands in for Wikipedia and GBIF, so the test needs neither
@@ -600,6 +609,7 @@ try {
       song = undefined
     }
     assert(song, 'No birds sang')
+    await game.locator('html[data-heard]').waitFor({ state: 'attached' })
     await picture('12-song')
     await press('Look for the bird')
     await page.waitForTimeout(300)

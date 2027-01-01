@@ -186,6 +186,15 @@ export function createPlay(data: GameData) {
       }
     },
 
+    /** Which bird is singing somewhere. It's only for the sound, so it leaves the save as it was. */
+    async hear(turn: Turn) {
+      const { where, spots } = placeOf(turn.save.place)
+      const spot = spots.find(({ i }) => i === turn.body.spot)
+      const found = spot && isSong(spot.kind) && (await whatsAt(turn, where, spot))
+      if (!found) throw new Refusal(404, 'nothing_there')
+      return { animal: found.animal.id }
+    },
+
     /** They've reached an animal that they already knew was there, and never saw before. */
     async meet({ save, body, now, player }: Turn) {
       const { where } = placeOf(save.place)
