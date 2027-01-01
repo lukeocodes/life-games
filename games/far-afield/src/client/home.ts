@@ -202,6 +202,18 @@ export async function createHome({ provider, api, disk, base, onNewer, onClash }
     leaving() {
       if (timer && Date.now() - sentAt > LATELY) void backUp().catch(() => {})
     },
+    /** When the cloud last had a copy from here, by its clock, and whether there's more since */
+    async backup(): Promise<{ at: number; isNew: boolean }> {
+      const here = await saves.load(player.id)
+      return { at: here?.backed?.at ?? 0, isNew: here?.isNew ?? false }
+    },
+    /** Put the copy in the cloud here, whatever's been done since. The page has to load again. */
+    async restore() {
+      clearTimeout(timer)
+      timer = undefined
+      await sending?.catch(() => {})
+      await bring()
+    },
     /** Delete their game here and in the cloud. */
     async remove() {
       clearTimeout(timer)

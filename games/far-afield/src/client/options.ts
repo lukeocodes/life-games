@@ -3,7 +3,7 @@ import { problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
-import { guestKey, moveTo } from './providers/direct.ts'
+import { guestKey } from './providers/direct.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
 import {
   ACTIONS,
@@ -180,7 +180,6 @@ export function createOptions(context: Context, sheet: Sheet) {
           again()
         }),
         heading('Your game'),
-        ...(alone ? saveKey() : []),
         ...deleting(),
       ],
       { back, icon: 'cog' },
@@ -197,42 +196,6 @@ export function createOptions(context: Context, sheet: Sheet) {
       note.textContent = ''
     }
     return [heading('Your profile'), form, note]
-  }
-
-  /** Someone playing without Life can take their game to another browser with this. */
-  function saveKey(): HTMLElement[] {
-    const note = text('', 'soft')
-    note.setAttribute('role', 'status')
-    const copy = button('Copy my save key', async () => {
-      try {
-        await navigator.clipboard.writeText(guestKey.get() ?? '')
-        note.textContent = 'Copied. Anyone with it can get your game, so keep it to yourself.'
-      } catch {
-        note.textContent = 'Your browser didn’t allow that.'
-      }
-    })
-    const field = el('input', {
-      type: 'text',
-      placeholder: 'Paste a save key',
-      autocomplete: 'off',
-    })
-    field.setAttribute('aria-label', 'Save key')
-    const use = button('Use it', async () => {
-      try {
-        // The game that's here is only safe if the cloud has it
-        await context.home.backUp()
-        await moveTo(context.api, field.value)
-      } catch (error) {
-        note.textContent = problemOf(error)
-      }
-    })
-    return [
-      text(
-        'Your game is saved on this device, and a copy goes to the cloud about every ten minutes while you play. To get it back on another device, or if you clear this browser’s data, you’ll need your save key. Copy it somewhere safe.',
-      ),
-      el('div', { className: 'links' }, copy, field, use),
-      note,
-    ]
   }
 
   function deleting(): HTMLElement[] {

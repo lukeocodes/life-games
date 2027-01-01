@@ -299,6 +299,21 @@ describe('copies in the cloud', () => {
     expect((await again.arrival.other?.bring())?.waited).toBeCloseTo(waited + 5)
   })
 
+  it('can be put back here, in place of whatever’s been done since', async () => {
+    const one = await begun()
+    expect(await one.home.backup()).toEqual({ at: 0, isNew: true })
+    await one.home.backUp()
+    expect(await one.home.backup()).toEqual({ at: Date.now(), isNew: false })
+    const { waited } = (await one.home.act('signs')).me
+    await shoot(one, 'GB-ENG-07')
+    await one.home.act('wait', { hours: 5 })
+    expect((await one.home.backup()).isNew).toBe(true)
+    await one.home.restore()
+    const { me } = (await playingOn(one.disk, one.key)).arrival
+    expect(me).toMatchObject({ waited, counts: { photos: 0 } })
+    expect((await one.home.photos()).photos).toEqual([])
+  })
+
   it('are deleted for good', async () => {
     const one = await begun()
     await shoot(one, 'GB-ENG-07')

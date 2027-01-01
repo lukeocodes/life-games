@@ -77,7 +77,8 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
         'Get your game back',
         [
           el('p', {
-            textContent: 'Your save key is in the settings on the device you played on before.',
+            textContent:
+              'On the device you played on before, open the menu, then Backup and restore. Your save key is there.',
           }),
           form,
         ],

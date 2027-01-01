@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { pretendLife } from '@life-games/dev/pretend-life'
-import { chromium, type Page } from 'playwright'
+import { chromium, type Locator, type Page } from 'playwright'
 import { dataOf, hashOf, openBase } from '../src/base.ts'
 import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
 import type { Save } from '../src/play/save.ts'
@@ -817,6 +817,7 @@ try {
       ['Leaderboard', '.board li'],
       ['How to play', 'h3'],
       ['Credits', '.links button'],
+      ['Backup and restore', 'h3'],
       ['Settings', '.keys li'],
     ] as const) {
       await press('Menu')
@@ -1178,6 +1179,12 @@ try {
     await page.locator('.where h2', { hasText: 'Edinburgh' }).waitFor()
   })
 
+  /** Minutes past midnight, from the corner of the screen */
+  const onClock = async (where: Locator) => {
+    const [, hours, minutes] = /(\d\d):(\d\d)/.exec(await where.innerText()) ?? []
+    return Number(hours) * 60 + Number(minutes)
+  }
+
   /** Someone playing away from Life, on this page */
   const alone = (page: Page) => ({
     play: async () => {
@@ -1231,6 +1238,25 @@ try {
     await other.getByText('Welcome to Far Afield').waitFor({ state: 'hidden' })
     await other.getByRole('button', { name: 'Play' }).click()
     await there.arrives()
+    // Going back to the last backup drops what's been done here since
+    const clock = other.locator('.where')
+    await there.menu('Backup and restore')
+    await other.getByText('There’s nothing new to send').waitFor()
+    await other.keyboard.press('Escape')
+    const before = await onClock(clock)
+    await there.wait('12 hours')
+    await there.menu('Backup and restore')
+    await other.getByText('You’ve done more since').waitFor()
+    await other.screenshot({ path: `${pictures}/30-backups.png` })
+    await other.setViewportSize({ width: 390, height: 780 })
+    await other.screenshot({ path: `${pictures}/30-backups-phone.png` })
+    await other.setViewportSize({ width: 1200, height: 860 })
+    await other.getByRole('button', { name: 'Restore from the cloud' }).click()
+    await other.getByRole('button', { name: 'Yes, restore it' }).click()
+    await other.getByRole('button', { name: 'Play' }).click()
+    await there.arrives()
+    const gone = ((await onClock(clock)) - before + 24 * 60) % (24 * 60)
+    assert(gone < 180, `${gone} minutes have gone by, so the wait is still there`)
     // Both go on from there, and neither knows about the other
     await there.wait('3 hours')
     await there.scores()

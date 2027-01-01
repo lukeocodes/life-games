@@ -2596,6 +2596,11 @@ legend {
   padding: 0.3rem 0.4rem 0.3rem 0.8rem;
 }
 
+/* Spaced like the rest of its page */
+.restoring {
+  display: contents;
+}
+
 .key-button {
   min-width: 3rem;
 }

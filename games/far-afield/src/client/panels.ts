@@ -6,6 +6,7 @@ import { TOGETHER } from '../play/score.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Board, Line } from '../server/app.ts'
 import { problemOf } from './api.ts'
+import { createBackups } from './backups.ts'
 import type { Context } from './context.ts'
 import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
@@ -209,8 +210,16 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       ],
       ['How to play', 'Tips and keys', 'help', () => options.openHelp(openMenu)],
       [
+        'Backup and restore',
+        context.provider.id === 'direct'
+          ? 'Your save key, and other devices'
+          : 'Copies of your game',
+        'backup',
+        () => void openBackups(openMenu),
+      ],
+      [
         'Settings',
-        context.who.own ? 'Your name, keys, sound and save' : 'Keys, sound and your save',
+        context.who.own ? 'Your name, keys and sound' : 'Keys and sound',
         'cog',
         () => options.openSettings(openMenu),
       ],
@@ -353,6 +362,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
   const quests = createQuests(context, sheet)
   const openKit = createKit(context, sheet)
   const options = createOptions(context, sheet)
+  const openBackups = createBackups(context, sheet)
 
   // Everyone else
 

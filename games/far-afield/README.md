@@ -15,7 +15,7 @@ pnpm --filter @life-games/far-afield dev
 
 Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in the browser, with a copy in `.saves`. To start again, delete it from the game's settings.
 
-To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in and nothing links to Life. The first time, it asks for a name for the leaderboard. The settings have a save key, which gets the game back in another browser.
+To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in and nothing links to Life. The first time, it asks for a name for the leaderboard. The menu's Backup and restore page has a save key, which gets the game back in another browser.
 
 To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces the copy in `.saves` with one from [`seeds/test`](seeds/test) that has coins, kit and a passport. If you've played since your last backup, the game asks which one to keep.
 
@@ -45,7 +45,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Games live on the player's device.** Every rule in `src/play` runs there, and `src/device/saves.ts` keeps the result in the browser's own database, so nobody waits for a server and the game plays on without a connection. All of it goes through the small `Disk` in `src/device/disk.ts`. An app for a phone can give it SQLite instead of IndexedDB, and nothing else changes.
 
-**The cloud has a copy.** `src/client/home.ts` sends one a minute after a new game begins, then about every ten minutes while there's something new, and tries to when they leave. Only new photos go, and it's all squeezed first. Signing in on another device brings the game back. If two devices have both moved on, the player picks which to keep. A browser can forget what a page has kept, and Safari soon does for a game inside another site's frame, so the copy matters.
+**The cloud has a copy.** `src/client/home.ts` sends one a minute after a new game begins, then about every ten minutes while there's something new, and tries to when they leave. Only new photos go, and it's all squeezed first. Signing in on another device brings the game back. If two devices have both moved on, the player picks which to keep. All of it's on one page in the menu, Backup and restore (`src/client/backups.ts`). A browser can forget what a page has kept, and Safari soon does for a game inside another site's frame, so the copy matters.
 
 **The base data comes from the database.** It's everything about the world that's the same for everyone: places, animals, prices, drawings and words. Each time the game loads, it asks which release is the latest and gets only the files that changed, under a bar that says so. Each new build adds its own release the first time anyone asks. To change facts, prices or words without a build, edit the seeds and run `DATABASE_URL=… pnpm --filter @life-games/far-afield publish-data`. That's also how to go back to older data. If you change the shape of a file, raise `FORMAT` in `src/base.ts`, so that pages from before keep the data they can read.
 
