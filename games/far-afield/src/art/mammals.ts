@@ -191,7 +191,6 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   const ears = (behind: boolean): Mark[] => {
     if (look.has('no-ears')) return []
     const x = behind ? 4 : -5
-    if (look.has('rabbit-ears')) return [ear(x, 44, 8, -10)]
     if (small) return [ear(x, 11, 9, -2)]
     if (look.has('big-ears')) return [ear(x, 46, 17, -8)]
     if (deer) return [ear(x, 28, 8, -20)]
@@ -221,7 +220,6 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
         dark,
       ),
     )
-  if (look.has('rhino')) marks.length = 0
   head.push(body(face, coat, under, -2, -4, marks))
   if (look.has('long-nose'))
     head.push(line(`M${reach + 14} 10q14 2 20 6`, coat, 6), dot(reach + 36, 16, 3, dark))
@@ -229,24 +227,6 @@ export function quad(look: Look, [coat = '#987', pale = '#dcb', dark = INK]: str
   head.push(dot(eye[0], eye[1], small ? 5 : 4, INK), dot(eye[0] + 1.4, eye[1] - 1.6, 1.3, GLINT))
   head.push(line(`M${16 + reach} 18q-10 4 -${12 + reach * 0.2} 1`, dark, 1.8), ...ears(false))
   if (look.has('tusk')) head.push(line(`M${8 + reach} 14q9 -2 9 -14`, GLINT, 5))
-  if (look.has('rhino'))
-    head.push(
-      fill(
-        limb([
-          [18 + reach, 2, 17],
-          [24 + reach, -18, 10],
-          [22 + reach, -42, 2],
-        ]),
-        '#b9ae9e',
-      ),
-      fill(
-        limb([
-          [2 + reach * 0.62, -4, 12],
-          [4 + reach * 0.62, -20, 2],
-        ]),
-        '#a1968a',
-      ),
-    )
   if (look.has('beard')) head.push(line(`M8 18q2 16 -4 26M14 18q3 12 0 22`, dark, 4))
   if (look.has('bib')) head.push(line('M-8 18Q-6 34 -18 44', pale, 12))
   if (look.has('collar')) head.push(line('M-14 14q6 10 14 6', pale, 7))
@@ -641,6 +621,300 @@ export function hippo(
       [337, -108],
       [325, -102],
     ].map(([x = 0, y = 0]) => dot(x, y, 1.5, dark)),
+  ]
+}
+
+/** A rhinoceros: wide-mouthed and low-headed like a white one, or with the hooked lip of a black one */
+export function rhino(
+  look: Look,
+  [coat = '#999088', pale = '#b5aca2', dark = '#5b514a']: string[],
+): Mark[] {
+  const hooked = look.has('hooked')
+  const under = shade(coat, -0.28)
+  const fold = shade(coat, -0.18)
+  const long = look.size('horn', 1)
+  const leg = (x: number, wide: number, colour: string): Mark =>
+    body(
+      limb(
+        [
+          [x, -104, wide * 1.6],
+          [x + 2, -56, wide],
+          [x, -18, wide * 0.82],
+          [x + 4, 0, wide * 1.06],
+        ],
+        true,
+      ),
+      colour,
+      shade(colour, -0.22),
+      -4,
+      0,
+      [-0.32, 0.03, 0.38].map((at) => dot(x + 4 + wide * at, 0, wide * 0.16, pale, 7)),
+    )
+  const ear = (x: number, y: number, colour: string): Mark =>
+    body(
+      curve([
+        [x - 6, y + 10],
+        [x - 14, y - 8],
+        [x - 8, y - 28],
+        [x + 5, y - 14],
+        [x + 7, y + 8],
+      ]),
+      colour,
+      under,
+      -1,
+      -1,
+      [dot(x - 4, y - 8, 4, dark, 11)],
+    )
+  const horn = (x: number, y: number, tall: number, wide: number): Mark =>
+    body(
+      limb([
+        [x - 2, y + 8, wide],
+        [x + tall * 0.14, y - tall * 0.42, wide * 0.6],
+        [x + tall * 0.1, y - tall, 2],
+      ]),
+      '#b9ae9e',
+      '#8f8577',
+      -2,
+      -1,
+    )
+  // The head is drawn for a white one, and a black one holds it higher
+  const turn = hooked ? -0.2 : 0
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)]
+  const [px, py] = [236, -130]
+  return [
+    body(
+      limb([
+        [8, -146, 11],
+        [-9, -122, 7],
+        [-10, -92, 6],
+      ]),
+      under,
+      shade(under, -0.2),
+      -1,
+      -1,
+    ),
+    line('M-10 -94l-3 14M-10 -94l2 15', dark, 4),
+    leg(84, 34, under),
+    leg(170, 34, under),
+    body(
+      curve([
+        [-4, -106],
+        [6, -150],
+        [46, -174],
+        [104, -164],
+        [154, -168],
+        [204, hooked ? -176 : -190],
+        [244, -168],
+        [260, -128],
+        [242, -84],
+        [192, -56],
+        [112, -46],
+        [42, -56],
+        [4, -78],
+      ]),
+      coat,
+      under,
+      -4,
+      -12,
+    ),
+    leg(38, 40, coat),
+    leg(206, 38, coat),
+    line('M178 -160q-14 34 0 66M196 -160q-10 24 -4 40', fold, 3),
+    line('M26 -48q12 6 26 2M194 -50q12 6 26 2', fold, 3),
+    {
+      move: [cos, sin, -sin, cos, px - px * cos + py * sin, py - px * sin - py * cos],
+      marks: [
+        ear(250, -160, under),
+        horn(306, -130, 44 * long, 22),
+        horn(334, -106, (hooked ? 78 : 92) * long, 26),
+        body(
+          curve([
+            [214, -140],
+            [232, -168],
+            [258, -168],
+            [284, -146],
+            [312, -126],
+            [340, -112],
+            ...((hooked
+              ? [
+                  [356, -92],
+                  [360, -68],
+                  [350, -70],
+                  [334, -64],
+                ]
+              : [
+                  [356, -96],
+                  [360, -66],
+                  [352, -54],
+                  [328, -54],
+                ]) satisfies Spot[]),
+            [300, -70],
+            [262, -82],
+            [226, -96],
+          ]),
+          coat,
+          under,
+          -3,
+          -7,
+          [
+            fill(
+              curve([
+                [306, -72],
+                [326, -82],
+                [366, -84],
+                [366, -40],
+                [306, -46],
+              ]),
+              pale,
+            ),
+          ],
+        ),
+        ear(236, -156, coat),
+        line(hooked ? 'M352 -71Q334 -72 318 -80' : 'M358 -68Q338 -66 318 -76', dark, 3),
+        dot(346, -92, 4, dark, 5),
+        dot(290, -120, 5, INK),
+        dot(291.6, -122, 1.6, GLINT),
+        line('M280 -126q9 -8 20 -1M278 -108q8 6 18 2', fold, 2.6),
+      ],
+    },
+  ]
+}
+
+/** An aardvark: an arched back, a tail as thick as a leg, tall ears and a long snout */
+export function aardvark(
+  look: Look,
+  [coat = '#b09a86', pale = '#dcc0ae', dark = '#665550']: string[],
+): Mark[] {
+  const under = shade(coat, -0.28)
+  const tall = 54 * look.size('ears', 1)
+  const ear = (x: number, colour: string, inside: string): Mark =>
+    body(
+      curve([
+        [x - 7, -100],
+        [x - 17, -104 - tall * 0.55],
+        [x - 14, -104 - tall],
+        [x + 2, -104 - tall * 0.6],
+        [x + 7, -102],
+      ]),
+      colour,
+      shade(colour, -0.25),
+      -1,
+      -1,
+      [
+        fill(
+          curve([
+            [x - 2, -102],
+            [x - 11, -104 - tall * 0.5],
+            [x - 12, -98 - tall],
+            [x - 1, -104 - tall * 0.55],
+          ]),
+          inside,
+        ),
+      ],
+    )
+  const leg = (x: number, top: number, wide: number, back: number, colour: string): Mark[] => [
+    body(
+      limb([
+        [x, top, wide],
+        [x - back, -32, 23],
+        [x + 2, -8, 18],
+        [x + 10, -6, 14],
+      ]),
+      colour,
+      shade(colour, -0.22),
+      -2,
+      -2,
+    ),
+    // It digs with these
+    line(`M${x + 4} -4l6 2M${x + 11} -5l7 3M${x + 15} -8l8 4`, dark, 4),
+  ]
+  return [
+    body(
+      limb([
+        [18, -74, 50],
+        [-26, -48, 30],
+        [-62, -22, 17],
+        [-98, -8, 5],
+      ]),
+      coat,
+      under,
+      -2,
+      -5,
+    ),
+    ...leg(48, -58, 40, 7, under),
+    ...leg(118, -60, 32, 0, under),
+    body(
+      curve([
+        [-6, -62],
+        [8, -96],
+        [44, -120],
+        [88, -120],
+        [128, -106],
+        [162, -98],
+        [172, -76],
+        [152, -52],
+        [122, -38],
+        [70, -32],
+        [16, -38],
+      ]),
+      coat,
+      under,
+      -3,
+      -8,
+      [
+        fill(
+          curve([
+            [20, -42],
+            [70, -44],
+            [124, -50],
+            [140, -36],
+            [70, -20],
+            [20, -28],
+          ]),
+          pale,
+        ),
+      ],
+    ),
+    ...leg(24, -66, 56, 7, coat),
+    ...leg(136, -66, 36, 0, coat),
+    ear(174, under, shade(pale, -0.25)),
+    body(
+      curve([
+        [146, -84],
+        [158, -108],
+        [180, -113],
+        [202, -101],
+        [228, -80],
+        [252, -64],
+        [257, -52],
+        [246, -44],
+        [222, -52],
+        [192, -64],
+        [162, -66],
+      ]),
+      coat,
+      under,
+      -2,
+      -5,
+      [
+        fill(
+          curve([
+            [216, -84],
+            [236, -84],
+            [268, -60],
+            [256, -36],
+            [226, -44],
+            [214, -62],
+          ]),
+          pale,
+        ),
+      ],
+    ),
+    ear(163, coat, shade(pale, -0.05)),
+    dot(192, -91, 4.6, INK),
+    dot(193.6, -92.8, 1.5, GLINT),
+    dot(252, -56, 3, dark, 4),
+    line('M243 -48Q230 -52 219 -58', dark, 2),
   ]
 }
 

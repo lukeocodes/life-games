@@ -332,8 +332,8 @@ ling,GB,rod,,offshore,any,,,9,,150,eel fish-tail,#765 #cba #543,
 ocean-sunfish,GB,boat,,offshore,day,summer,1,,.1,200,sunfish,#899 #bcc #677,
 african-elephant-savanna,KE,walk,savanna rainforest,open,any,,3,,.25,450,elephant,,-KE-09
 hippopotamus,KE,walk,savanna,water,any,,3,,.3,330,hippo,#7a6468 #c4938c #433,
-white-rhinoceros,KE,walk,savanna,open,day dusk,,2,,.4,360,quad long=1.2 leg=.65 fat=1.45 snout=1.4 rhino,#988 #aaa #655,KE-10 KE-08 KE-15
-black-rhinoceros,KE,walk,savanna,grass,day dusk,,1,,.8,320,quad long=1.1 leg=.7 fat=1.35 snout=1.2 rhino,#877 #998 #544,KE-10 KE-15 KE-16 KE-17 KE-19 KE-08
+white-rhinoceros,KE,walk,savanna,open,day dusk,,2,,.4,360,rhino,#999088 #b5aca2 #5b514a,KE-10 KE-08 KE-15
+black-rhinoceros,KE,walk,savanna,grass,day dusk,,1,,.8,320,rhino hooked,#857872 #9c8f87 #4a413d,KE-10 KE-15 KE-16 KE-17 KE-19 KE-08
 northern-giraffe,KE,walk,savanna,open,day,,2,,.5,480,giraffe,#ecd3a0 #a8652f,KE-08 KE-04 KE-10
 reticulated-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,,KE-02 KE-03 KE-05 KE-06 KE-07 KE-10 KE-13 KE-14
 masai-giraffe,KE,walk,savanna,open,day,,3,,.5,480,giraffe,#e6cb93 #7d4a26,KE-15 KE-16 KE-17 KE-19 KE-12
@@ -348,7 +348,7 @@ spotted-hyena,KE,walk,savanna,grass,night dusk,,3,,.6,150,quad long=1 leg=1.05 n
 aardwolf,KE,walk,savanna,grass,night,,1,,1.1,85,quad long=1 leg=1 slope mane stripes tail=.8,#c9a877 #e8d3ae #332,
 african-wild-dog,KE,walk,savanna,open,dusk day,,5,,.7,110,quad long=1 leg=1.15 tail=.8 big-ears patches,#8a6236 #e8c98f #221,KE-10 KE-15 KE-16 KE-17 KE-19 KE-13 KE-14
 bat-eared-fox,KE,walk,savanna,grass,dusk night,,2,,1,60,quad long=.95 leg=.9 tail=1.1 bushy big-ears mask,#a5906f #ddcba4 #221,
-aardvark,KE,walk,savanna,grass,night,,1,,1.1,180,quad long=1.15 leg=.65 fat=1.25 snout=1.9 rabbit-ears tail=1 thick,#b09a86 #cbb7a3 #655,
+aardvark,KE,walk,savanna,grass,night,,1,,1.1,180,aardvark,#b09a86 #dcc0ae #655,
 banded-mongoose,KE,walk,savanna,grass,day,,5,,1,60,quad low long=1.25 leg=.45 tail=.9 bands,#8c7a66 #a89680 #322,
 common-warthog,KE,walk,savanna,open,day,,3,,1,130,quad long=1.1 leg=.75 fat=1.25 snout=1.6 tusk mane tail=.6,#7d6a5e #96836f #54382a,
 blue-wildebeest,KE,walk,savanna,open,day,,6,,.8,230,quad long=1.05 leg=1 neck=.9 slope horns=bull beard mane tail=1,#6d6c74 #8a8890 #222,KE-15 KE-16 KE-11 KE-19

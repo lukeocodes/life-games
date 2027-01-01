@@ -4,11 +4,13 @@ import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
 import type { Look } from '../../games/far-afield/src/art/look'
 import {
+  aardvark,
   bat,
   hippo,
   monkey,
   quad,
   rabbit,
+  rhino,
   seal,
   whale,
 } from '../../games/far-afield/src/art/mammals'
@@ -35,7 +37,7 @@ const svgOf = (text: string) => toSvg(draw(readRecipe(text).recipe, drawings))
 describe('the list of shapes', () => {
   const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
-    ...{ quad, rabbit, hippo, monkey, bat, seal, whale, dolphin: whale },
+    ...{ quad, rabbit, hippo, rhino, aardvark, monkey, bat, seal, whale, dolphin: whale },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
     ...{ snake, lizard, newt: lizard, croc: lizard, frog, turtle },
     ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },

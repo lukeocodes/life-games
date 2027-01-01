@@ -81,6 +81,7 @@ const animal = (
 const LENGTHS: Record<string, string> = {
   long: 'Body length',
   ears: 'Ear length',
+  horn: 'Horn length',
   fat: 'Weight',
   neck: 'Neck length',
 }
@@ -112,6 +113,7 @@ const LABELS: Record<string, string> = {
   hammer: 'Hammerhead',
   hare: 'Hare build',
   hook: 'Hooked beak',
+  hooked: 'Hooked lip',
   hump: 'Humped back',
   leg: 'Leg length',
   long: 'Long',
@@ -122,7 +124,6 @@ const LABELS: Record<string, string> = {
   parrot: 'Parrot beak',
   pecker: 'Clings to trees',
   plume: 'Head plume',
-  rhino: 'Rhino horns',
   rings: 'Ringed tail',
   rump: 'Rump stripe',
   sail: 'Sail',
@@ -222,7 +223,7 @@ export const SHAPES: Record<string, Shape> = {
     'Mammals',
     'Four-legged animal',
     'Coat #998877, Underside #ddccbb, Markings #241f2b',
-    'mouse low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears rabbit-ears big-ears tufts mask rhino tusk beard bib collar quills mane bristle',
+    'mouse low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears big-ears tufts mask tusk beard bib collar quills mane bristle',
     { long: UP, leg: UP, fat: [0.6, 2, 1], neck: [0.1, 3, 0.8], tail: [0.1, 2, 0.5], snout: UP },
     choice('horns', 'Horns', HORNS),
   ),
@@ -234,6 +235,20 @@ export const SHAPES: Record<string, Shape> = {
     { ears: UP },
   ),
   hippo: animal('Mammals', 'Hippo', 'Coat #7a6468, Underside #c4938c, Markings #443333'),
+  rhino: animal(
+    'Mammals',
+    'Rhinoceros',
+    'Coat #999088, Muzzle #b5aca2, Dark parts #5b514a',
+    'hooked',
+    { horn: UP },
+  ),
+  aardvark: animal(
+    'Mammals',
+    'Aardvark',
+    'Coat #b09a86, Snout and belly #dcc0ae, Claws #665550',
+    '',
+    { ears: UP },
+  ),
   monkey: animal(
     'Mammals',
     'Monkey',
