@@ -1060,7 +1060,7 @@ aside > * {
 /* Some computers with a touchscreen say they can't hover, so one press of a key brings these back */
 @media (hover: none) {
   body:not(.typed) .cap,
-  body:not(.typed) .show-keys,
+  body:not(.typed) header .show-keys,
   body:not(.typed) .key-hint,
   body:not(.typed) .prompt kbd,
   body:not(.typed) .hud-tile kbd,
