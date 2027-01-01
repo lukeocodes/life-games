@@ -631,8 +631,12 @@ aside > * {
 
 #title h2 {
   margin-top: 0.4rem;
-  font-size: 3.2rem;
-  font-weight: 800;
+}
+
+#title h2 img {
+  display: block;
+  width: 18rem;
+  height: auto;
 }
 
 #title .problem {
@@ -793,7 +797,8 @@ aside > * {
 
 /* Where they are, their quest and what's happened: words over the map, that touches go through */
 .side {
-  --shade: rgb(24 39 32 / 0.7);
+  /* Dark enough to read brass words over snow */
+  --shade: rgb(24 39 32 / 0.82);
 
   top: 0.75rem;
   left: 0.75rem;
@@ -1359,6 +1364,20 @@ p:has(> .words) {
   position: relative;
 }
 
+/* An achievement, beside its badge */
+#messages > p:has(.badge) {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.9rem 0.35rem 0.45rem;
+  text-align: start;
+}
+
+#messages .badge {
+  width: 3rem;
+  height: 3rem;
+}
+
 #messages .good {
   border-color: #a97519;
   background: var(--brass);
@@ -1536,6 +1555,12 @@ p:has(> .words) {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
   outline: none;
+}
+
+.inside li > .badge {
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
 }
 
 .inside li > div {
@@ -3142,8 +3167,8 @@ button.pick {
     bottom: calc(45% + 0.5rem);
   }
 
-  #title h2 {
-    font-size: 2.6rem;
+  #title h2 img {
+    width: 15rem;
   }
 
   .slots {
@@ -3398,6 +3423,6 @@ button.pick {
 /* Under any messages rather than behind them, so that a thumb can reach the photo */
 @media (max-width: 44rem) {
   .map:has(#messages > *) .looking .shown {
-    top: 8rem;
+    top: 9.2rem;
   }
 }

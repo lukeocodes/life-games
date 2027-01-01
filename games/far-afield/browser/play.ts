@@ -425,6 +425,8 @@ try {
       await game.getByRole('dialog', { name: 'Achievements' }).waitFor()
       const row = sheet.locator('li[aria-current]')
       await row.getByText('First light').waitFor()
+      const drawn = (each: Element) => (each as HTMLImageElement).naturalWidth > 0
+      assert(await row.locator('.badge').evaluate(drawn), 'its badge is drawn')
       assert(await row.evaluate((each) => each === document.activeElement))
       await picture('9-achievement')
       await tap('Escape')
@@ -1352,6 +1354,12 @@ try {
   await step('plays on its own away from Life, and comes back to the same game', async () => {
     await page.setViewportSize({ width: 1200, height: 860 })
     await page.goto(GAME)
+    // Chromium reads the manifest as it would to install the game
+    const chrome = await device.newCDPSession(page)
+    const manifest = await chrome.send('Page.getAppManifest')
+    await chrome.detach()
+    assert(manifest.data?.includes('Far Afield'), 'the page’s policy lets its manifest load')
+    assert.deepEqual(manifest.errors, [])
     await page.getByRole('button', { name: 'Play' }).click()
     await page.getByRole('button', { name: 'Make your profile' }).click()
     const next = page.getByRole('button', { name: 'Make your character' })

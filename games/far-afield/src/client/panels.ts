@@ -7,6 +7,7 @@ import type { AnimalSeed } from '../seeds/types.ts'
 import type { Board, Line } from '../server/app.ts'
 import { problemOf } from './api.ts'
 import { createBackups } from './backups.ts'
+import { badge } from './badge.ts'
 import type { Context } from './context.ts'
 import { cutOut } from './cut-out.ts'
 import { button, count, el } from './dom.ts'
@@ -272,6 +273,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
           'shop',
           ...all.map(({ id, name, about, when, progress: [n, times] }) => {
             const item = row(
+              badge(id, Boolean(when)),
               el('div', {}, el('strong', { textContent: name }), text(about, 'soft')),
               when
                 ? el('span', { className: 'tag', textContent: 'Earned' })
