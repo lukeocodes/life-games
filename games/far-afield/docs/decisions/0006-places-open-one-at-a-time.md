@@ -14,6 +14,7 @@ The world has 249 places, and each needs animals, plants, music, towns and check
 ## Decision Drivers
 
 - The first release is a working UK and Kenya, and more comes in phases (Luke, 2026-12-31).
+- **Every country, region and self-governing area opens eventually** (Luke, 2027-01-01). Areas whose status isn't settled wait for a better way ([0005](0005-names-and-borders-follow-iso-and-the-un.md)).
 - The world map should still look like the world.
 - Nobody should learn what's coming by reading the page's files.
 

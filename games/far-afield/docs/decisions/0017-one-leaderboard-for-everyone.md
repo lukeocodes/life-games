@@ -36,7 +36,9 @@ Chosen option: "Ask for a name for this leaderboard". They pick a display name f
 
 - There's one line for each player, for their best game. Someone playing directly has a line for each of their save keys, because we can't tell they're the same person.
 - Until a Life player picks a name, theirs says "No name yet".
-- Nobody checks the names. Setting `hidden` on any of a player's rows in `scores` takes them off.
+- Setting `hidden` on any of a player's rows in `scores` takes them off.
+- **It's one board for all time** (Luke, 2027-01-01). New countries raise the highest possible score, and that's fine. The way photos are scored only changes if something's broken, because a checked score keeps what it was given ([0016](0016-the-server-takes-the-best-photos-again.md)).
+- **Names are guarded by rules that always give the same answer**, from libraries, and anyone can ask for one to be removed by raising an issue on the repository (Luke, 2027-01-01). The libraries aren't in yet.
 - It needs Postgres. With Netlify Blobs, people only see their own score.
 
 ### Consequences
@@ -63,5 +65,5 @@ The leaderboard and several games parts of [`src/server/app.test.ts`](../../src/
 
 ## Still open
 
-- Nobody can report a name, and nothing filters them.
+- **Add a library that checks names.** Today `nameFrom` in [`src/play/name.ts`](../../src/play/name.ts) only tidies spaces and cuts a name to 24 characters, so any word gets through.
 - No Android or iOS app exists yet, so nothing uses those two labels.

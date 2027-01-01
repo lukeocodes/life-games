@@ -44,7 +44,7 @@ Chosen options: "A viewfinder that someone aims" (Luke, 2026-12-30) and "Nothing
 - Good, because a better lens, a closer approach and a rarer animal all pay.
 - Good, because the desk gives a reason to go back for something ordinary.
 - Bad, because **changing `score.ts` only changes photos that haven't been checked yet**. Scores from before and after would sit side by side on the leaderboard.
-- Neutral, because the numbers are a first guess.
+- Neutral, because the numbers are a first guess. They only change if something's broken (Luke, 2027-01-01).
 
 ### Confirmation
 

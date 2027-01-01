@@ -29,6 +29,7 @@ Chosen option: "CSV and JSON files in the repository", which is what Luke asked 
 
 - [`seeds/base`](../../seeds/base) is the world, and [`seeds/README.md`](../../seeds/README.md) says what's in each file. [`seeds/test`](../../seeds/test) is made up, and never used in production.
 - One line is one thing: an animal, a plant, a map, a coat or a price. Adding one seldom needs any code.
+- **What people read about an animal or a place isn't in the seeds.** It's loaded from Wikipedia when they open the page (Luke, 2027-01-01). See [0028](0028-look-facts-up-in-the-players-browser.md). The seeds hold what the game needs to run: where an animal lives, when it's about, how big and how shy it is.
 - A row marked `draft` was named by a script. In `decisions.csv` and `routes.csv`, `checked` says whether someone has compared it with its source.
 - Sources have to allow it. Outlines are Natural Earth's (public domain), landscapes are from Ecoregions2017 (CC BY 4.0), names are Unicode CLDR's, and only GBIF records under CC0 or CC BY are used. The list is in the seeds' README.
 - Players' devices get the seeds as releases, which needn't wait for a build ([0014](0014-base-data-comes-in-releases.md)).
@@ -46,5 +47,5 @@ Chosen option: "CSV and JSON files in the repository", which is what Luke asked 
 
 ## Still open
 
-- **Nobody has checked the habits in `wild.csv`.** The lengths, habits and homes are from general knowledge. So are the maps, flowering times and how common each plant is in `plants.csv`.
+- **Nobody has checked the habits in `wild.csv`**, and Wikipedia doesn't correct them. The lengths, habits and homes are from general knowledge, they decide where and when an animal is found, and the guidebook shows the length. The seeds' README says to check a place's rows before opening it, and that wasn't done for the UK or Kenya. Whether it has to be hasn't been decided. So are the maps, flowering times and how common each plant is in `plants.csv`.
 - Nothing in `decisions.csv` or `routes.csv` is marked as checked yet.

@@ -36,6 +36,7 @@ Chosen option: "A base for each real kind of animal, with any coat on any body".
 
 - An animal is a line in [`wild.csv`](../../seeds/base/wild.csv) with a body, some features and colours. `lioness pattern=rosettes` is a leopard.
 - [`src/art/patterns.ts`](../../src/art/patterns.ts) has the coats, and [`src/art/shapes.ts`](../../src/art/shapes.ts) lists every base and every choice it has.
+- Any species can have males and females drawn. See [0036](0036-official-animals-and-both-sexes.md).
 - Marks and sizes vary a little for each one, by chance that always comes out the same.
 
 Chosen option for plants: "Base trunks, leaves, bark, blossom and fruit" (Luke, 2026-12-31). Each is a line in [`plants.csv`](../../seeds/base/plants.csv), and grasses and flowers have blades, stems and heads. [`src/art/living.ts`](../../src/art/living.ts) draws anything alive from its line, and the season changes it.

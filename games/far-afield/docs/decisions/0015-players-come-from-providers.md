@@ -37,6 +37,7 @@ Chosen option: "Providers". There are two, Life and Direct, in [`src/client/prov
 Chosen option: "A save key that the browser makes", because it proves a game is someone's without us holding anything about them.
 
 - A key is 20 characters, or 100 bits, without letters that look like numbers. [`src/play/key.ts`](../../src/play/key.ts) hashes it to get the player's id. **The server never stores a key.**
+- **A key should be replaceable** (Luke, 2027-01-01), with a button that makes a new one for the same game and stops the old one working. It isn't built yet.
 - Direct players give a name, which stays in the browser except for the leaderboard.
 - Life players sign in with OAuth and PKCE through `@life-games/life`, and skip the name.
 - **The session is a sealed note that the page carries**, because browsers block cookies in another site's frame.
@@ -47,7 +48,7 @@ Chosen option: "A save key that the browser makes", because it proves a game is 
 
 - Good, because there are no passwords to leak or reset.
 - Good, because another place to play is two files.
-- Bad, because whoever has a key has the game, and **a lost key can't be replaced**.
+- Bad, because whoever has a key has the game, and **a lost key can't be got back**.
 - Bad, because the server can't tell that two keys belong to one person.
 
 ### Confirmation
@@ -70,3 +71,7 @@ Chosen option: "A save key that the browser makes", because it proves a game is 
 
 - Good, because nobody could make one up.
 - Bad, because it needed the server before anyone could play. Old ones still work.
+
+## Still open
+
+- **Build the button that makes a new key.** An id is worked out from its key today, so a new key means a new id, and the game, its photos and its score have to move to it.

@@ -66,3 +66,7 @@ A preview on each pull request. [`src/server/app.test.ts`](../../src/server/app.
 ### Upload each build by hand
 
 - Bad, because what was live could differ from `main`. It was how the game went out before [#7](https://github.com/lukeocodes/life-games/pull/7) was merged.
+
+## Still open
+
+- **What happens when a free plan runs out?** Nothing is planned. It will be dealt with over time (Luke, 2027-01-01). Running games on the device and fetching only what changed has already cut requests a lot.

@@ -31,6 +31,7 @@ Chosen option: "Random waits, and fish that move about and run out" (Luke, 2027-
 - Whether a cast catches anything, what, and how long it takes are settled together, mostly from how rare the fish is. Common fish take 5 to 18 seconds and the rarest up to 52. The page gives nothing away first.
 - It lands by itself. Then the player holds it up, and takes a photo of themselves with it ([`src/play/catch.ts`](../../src/play/catch.ts)). Bigger fish pay more.
 - After two to four fish, a spot is empty for two of the game's days of real time, so waiting from the menu doesn't refill it.
+- **Every fish goes back** (Luke, 2027-01-01). See [0035](0035-nobody-and-nothing-gets-hurt.md).
 - **A spot with a quest's fish never runs out.**
 - The sea needs a boat and a stronger rod.
 
