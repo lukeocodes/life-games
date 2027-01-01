@@ -13,8 +13,8 @@ export type Who = {
 const KEY = 'far-afield-profile'
 
 /**
- * The profile of someone playing on their own. It's only for the page to greet them with, so it
- * stays in this browser, and their game never depends on it.
+ * The profile of someone playing on their own. It's for the page to greet them with and for the
+ * leaderboard, and their game never depends on it.
  */
 export const profile = {
   get name(): string {
@@ -36,7 +36,12 @@ export const whoIs = (displayName: string): Who =>
   displayName ? { name: displayName, own: false } : { name: profile.name, own: true }
 
 /** Ask for a name, or change it. Nothing happens until there is one. */
-export function profileForm(who: Who, words: string, done: () => void): HTMLFormElement {
+export function profileForm(
+  who: Who,
+  words: string,
+  done: (name: string) => void,
+  { label = 'Your name', save = true } = {},
+): HTMLFormElement {
   const name = el('input', {
     type: 'text',
     value: who.name,
@@ -49,7 +54,7 @@ export function profileForm(who: Who, words: string, done: () => void): HTMLForm
   const form = el(
     'form',
     { className: 'profile', noValidate: true },
-    el('label', {}, 'Your name', name),
+    el('label', {}, label, name),
     problem,
     button(words, () => form.requestSubmit(), 'main'),
   )
@@ -62,10 +67,12 @@ export function profileForm(who: Who, words: string, done: () => void): HTMLForm
     const given = nameFrom(name.value)
     problem.textContent = given ? '' : 'Type a name first. It can be anything you like.'
     if (!given) return name.focus()
-    who.name = given
-    profile.name = given
+    if (save) {
+      who.name = given
+      profile.name = given
+    }
     name.value = given
-    done()
+    done(given)
   }
   return form
 }

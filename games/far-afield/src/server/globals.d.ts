@@ -1,4 +1,6 @@
-declare module 'virtual:game-data' {
-  const data: import('../play/data.ts').GameData
-  export default data
+/// <reference types="vite/client" />
+
+declare module 'virtual:base-files' {
+  const files: import('../base.ts').Files
+  export default files
 }

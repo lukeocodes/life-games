@@ -1,6 +1,6 @@
+import type { Me } from '../play/play.ts'
 import { drawnFrom } from '../play/trips.ts'
 import type { MapSeed, OpenPlace, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
-import type { Me } from '../server/play.ts'
 import { type Surface, WAYS, wayColour } from './canvas.ts'
 import { linkTo } from './context.ts'
 import { CountryView } from './country.ts'
@@ -24,6 +24,7 @@ const SOURCES = [
 type Atlas = {
   provider: Provider
   world: WorldFile
+  places: Record<string, PlaceFile>
   surface: Surface
   say: (text: string) => void
   /** Where they are and have been, once they're playing */
@@ -32,7 +33,7 @@ type Atlas = {
 }
 
 /** The globe, and the page beside it. Call what it gives back to show it. */
-export function createAtlas({ provider, world, surface, say, been, close }: Atlas) {
+export function createAtlas({ provider, world, places, surface, say, been, close }: Atlas) {
   const find = <T extends HTMLElement>(selector: string) => document.querySelector(selector) as T
   const { canvas } = surface
   const view = find('#view')
@@ -191,7 +192,7 @@ export function createAtlas({ provider, world, surface, say, been, close }: Atla
   async function showPlace(place: PlaceSeed) {
     let file: PlaceFile
     try {
-      file = await getFile<PlaceFile>(place.id)
+      file = places[place.id] ?? (await getFile<PlaceFile>(place.id))
     } catch {
       say(`${place.name} didn't load. Try again.`)
       panel.prepend(

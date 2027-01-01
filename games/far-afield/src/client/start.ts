@@ -1,16 +1,17 @@
+import type { Acted } from '../device/saves.ts'
 import type { Looks } from '../play/save.ts'
-import type { Acted } from '../server/app.ts'
 import { problemOf } from './api.ts'
 import type { Context } from './context.ts'
 import { button, el } from './dom.ts'
 import { maker } from './maker.ts'
 import { portrait } from './portrait.ts'
 import { profileForm } from './profile.ts'
+import { moveTo } from './providers/direct.ts'
 import type { Sheet } from './sheet.ts'
 
 /** The first few minutes: what the game is, who they are, and where they start. */
 export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted> {
-  const { api, guide, who } = context
+  const { api, home, guide, who } = context
   const looks: Looks = {}
   return new Promise((resolve) => {
     let started = false
@@ -46,10 +47,43 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
           el('p', {
             className: 'soft',
             textContent:
-              'A nickname is best. There’s no account, email or password, and you can change your name later in the settings.',
+              'Other players see it on the leaderboard, so a nickname is best. There’s no account, email or password, and you can change your name later in the settings.',
           }),
+          button('I already have a game', returning),
         ],
         welcome,
+      )
+    }
+
+    /** Get back a game from another device, or from before this browser forgot it. */
+    function returning() {
+      const field = el('input', { type: 'text', autocomplete: 'off', spellcheck: false })
+      const problem = el('p', { className: 'problem' })
+      problem.setAttribute('role', 'status')
+      const form = el(
+        'form',
+        { className: 'profile', noValidate: true },
+        el('label', {}, 'Your save key', field),
+        problem,
+        button('Get my game', () => form.requestSubmit(), 'main'),
+      )
+      form.onsubmit = (event) => {
+        event.preventDefault()
+        problem.textContent = 'Looking for your game…'
+        moveTo(api, field.value).catch((error) => {
+          problem.textContent = problemOf(error)
+        })
+      }
+      open(
+        'Get your game back',
+        [
+          el('p', {
+            textContent:
+              'On the device you played on before, open the menu, then Backup and restore. Your save key is there.',
+          }),
+          form,
+        ],
+        naming,
       )
     }
 
@@ -67,7 +101,7 @@ export function begin(context: Omit<Context, 'me'>, sheet: Sheet): Promise<Acted
         for (const each of document.querySelectorAll<HTMLButtonElement>('.sheet .routes button'))
           each.disabled = true
         try {
-          const answer = await api.act('start', { town: id, looks })
+          const answer = await home.begin({ town: id, looks })
           started = true
           sheet.close()
           resolve(answer)

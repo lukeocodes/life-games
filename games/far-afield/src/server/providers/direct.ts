@@ -8,6 +8,7 @@ const KEY_LASTS = 2 * 365 * 24 * HOUR
 
 /** Playing on its own. There's no account: whoever has the key has the game. */
 export const createDirect = (sealer: Sealer): Provider => ({
+  platforms: ['browser', 'android', 'ios'],
   async signIn({ key }, now) {
     const given = typeof key === 'string' ? key : ''
     const expiresAt = now + 12 * HOUR

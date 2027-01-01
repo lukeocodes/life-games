@@ -1,6 +1,6 @@
 import { getStore } from '@netlify/blobs'
 import type { Photo, Save } from '../play/save.ts'
-import type { Store } from './store.ts'
+import { rank, type Standing, type Store } from './store.ts'
 
 /**
  * Saves in Netlify Blobs, which come with every plan. Each player has one save, and it's only
@@ -11,16 +11,26 @@ export function createBlobStore(): Store {
   const saveOf = (player: string) => `saves/${player}`
   const photoOf = (player: string, n: number) => `photos/${player}/${n}`
 
+  const standingOf = (player: string) => `standings/${player}`
+
   return {
+    async glance(player) {
+      const found = await blobs().getMetadata(saveOf(player))
+      if (!found?.etag) return
+      return { version: found.etag, device: String(found.metadata.device ?? '') }
+    },
     async load(player) {
       const found = await blobs().getWithMetadata(saveOf(player), { type: 'json' })
       if (!found) return
       if (!found.etag) throw new Error('Netlify gave a save without an etag')
       return { save: found.data as Save, version: found.etag }
     },
-    async keep(player, save, version) {
+    async keep(player, save, version, device = '') {
       const only = version === undefined ? { onlyIfNew: true } : { onlyIfMatch: version }
-      const { modified, etag } = await blobs().setJSON(saveOf(player), save, only)
+      const { modified, etag } = await blobs().setJSON(saveOf(player), save, {
+        ...only,
+        metadata: { device },
+      })
       return modified ? etag : undefined
     },
     async addPhotos(player, photos) {
@@ -32,11 +42,24 @@ export function createBlobStore(): Store {
       )
       return found.filter((photo): photo is Photo => Boolean(photo))
     },
+    async standing(player) {
+      const found = await blobs().get(standingOf(player), { type: 'json' })
+      return (found as Standing | null) ?? undefined
+    },
+    async setStanding(player, standing) {
+      await blobs().setJSON(standingOf(player), standing)
+    },
+    /** Blobs can't be sorted, so without a database people only see their own score */
+    async ranking(most, player) {
+      const mine = await this.standing(player)
+      return rank(mine ? [{ player, ...mine }] : [], most, player)
+    },
     async remove(player) {
       // The save goes last, so that a delete that's cut short can be asked for again
       const { blobs: photos } = await blobs().list({ prefix: `photos/${player}/` })
       for (let i = 0; i < photos.length; i += 50)
         await Promise.all(photos.slice(i, i + 50).map(({ key }) => blobs().delete(key)))
+      await blobs().delete(standingOf(player))
       await blobs().delete(saveOf(player))
     },
   }

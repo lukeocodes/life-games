@@ -1,25 +1,27 @@
-import data from 'virtual:game-data'
+import files from 'virtual:base-files'
 import { neon } from '@neondatabase/serverless'
+import schema from '../../schema.sql?raw'
 import { createApp, type Settings } from './app.ts'
+import { bundledBases, postgresBases } from './bases.ts'
 import { createBlobStore } from './blobs.ts'
 import { createMovingStore } from './moving.ts'
-import { createPostgresStore } from './postgres.ts'
-import type { Store } from './store.ts'
+import { createPostgresStore, makingTables } from './postgres.ts'
 
-/** Saves in Postgres if there's a database for them, and in Netlify Blobs if there isn't. */
-function storeOf(database: string | undefined): Store {
+/**
+ * The server as Netlify runs it, with the base data inside it. Everything's in Postgres if there's
+ * a database, and in Netlify Blobs if there isn't.
+ */
+export function createNetlifyApp(settings: Settings, database?: string) {
   const blobs = createBlobStore()
-  if (!database) return blobs
+  if (!database) return createApp(settings, { bases: bundledBases(files), store: blobs })
   const sql = neon(database)
-  return createMovingStore(
-    blobs,
-    createPostgresStore((text, values) => sql.query(text, values)),
-  )
+  const query = makingTables((text, values) => sql.query(text, values), schema)
+  return createApp(settings, {
+    bases: postgresBases(query, files),
+    store: createMovingStore(blobs, createPostgresStore(query)),
+  })
 }
-
-/** The server as Netlify runs it, with the seeds inside it. */
-export const createNetlifyApp = (settings: Settings, database?: string) =>
-  createApp(settings, { data, store: storeOf(database) })
 export { createApp } from './app.ts'
+export { bundledBases } from './bases.ts'
 export { createMemoryStore } from './store.ts'
-export { data }
+export { files }
