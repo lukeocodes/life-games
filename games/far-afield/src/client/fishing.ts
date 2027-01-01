@@ -67,7 +67,7 @@ export class Fishing {
 
   /** Put the rod away before anything's come of it */
   stop() {
-    if (this.state === 'waiting') this.log('You reeled your line in')
+    if (this.state === 'casting' || this.state === 'waiting') this.log('You reeled your line in')
     this.end()
   }
 
