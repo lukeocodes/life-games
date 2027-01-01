@@ -1,10 +1,24 @@
 import { bird, duck, fowl, marabou, owl, pelican, raptor, wader } from './birds.ts'
 import { type Box, boxOf } from './box.ts'
 import { COATS } from './coats.ts'
+import {
+  beaver,
+  cat,
+  dog,
+  hyena,
+  hyrax,
+  mole,
+  mouse,
+  pangolin,
+  porcupine,
+  shrew,
+  slinky,
+} from './furry.ts'
+import { antelope, cow, goat, pig, wildebeest } from './hoofed.ts'
 import { type Look, readLook } from './look.ts'
-import { aardvark, bat, hippo, horns, monkey, quad, rabbit, rhino, seal, whale } from './mammals.ts'
+import { aardvark, bat, hippo, horns, monkey, rabbit, rhino, seal, whale } from './mammals.ts'
 import { hornsOn, patterned } from './patterns.ts'
-import { type Mark, type Palette, shade } from './pen.ts'
+import { line, type Mark, type Palette, shade } from './pen.ts'
 import {
   butterfly,
   crab,
@@ -165,7 +179,24 @@ for (const [id, dyes] of Object.entries(MORE_DYES))
   )
 
 const SHAPES: Record<string, (look: Look, colours: string[]) => Mark[]> = {
-  quad,
+  antelope,
+  cow,
+  wildebeest,
+  goat,
+  pig,
+  cat,
+  dog,
+  hyena,
+  weasel: slinky,
+  mongoose: slinky,
+  genet: slinky,
+  mouse,
+  shrew,
+  mole,
+  beaver,
+  porcupine,
+  pangolin,
+  hyrax,
   rabbit,
   hippo,
   rhino,
@@ -301,7 +332,13 @@ function marksOf(
   // A pale nose is the only pale thing on a horse's head
   if (name === 'pony' && look.has('dark-nose')) palette.nose = palette.ink ?? INK
   const marks = patterned(drawing, name, look, palette, drawings)
-  return { marks: [...hornsOn(name, horns(look.kind('horns'), INK)), ...whole(marks)], palette }
+  // A water deer's, which hang down from under its nose
+  const tusks: Mark[] =
+    look.shape === 'hind' && look.has('tusk') ? [line('M279 -211q3 11 -3 19', '#f6eedb', 4.5)] : []
+  return {
+    marks: [...hornsOn(name, horns(look.kind('horns'), INK)), ...whole(marks), ...tusks],
+    palette,
+  }
 }
 
 /** How big an animal is on the map. Small ones are drawn bigger than life, so they can be seen. */
