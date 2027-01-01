@@ -984,29 +984,59 @@ GA-10,GA,,Congolian coastal forests near Mayumba,rainforest,small,10.49,-2.91,SW
 GA-11,GA,,Western Congolian forest-savanna near Mouila,savanna,small,11.39,-3.02,,CG-08@E38 CG-12@E75 CG-13@E63 GA-04@N46 GA-09@W17 GA-10@W46 GA-12@N62,yes
 GA-12,GA,,Northwest Congolian lowland forests near Koulamoutou,rainforest,small,11.9,-1.43,,CG-08@S72 CG-12@S57 GA-04@W17 GA-07@E21 GA-11@S38 GA-13@E52,yes
 GA-13,GA,,Western Congolian forest-savanna near Franceville,savanna,medium,13.45,-1.49,,CG-05@N84 CG-08@S21 CG-09@S68 CG-10@E55 GA-07@N40 GA-12@W48,yes
-GB-ENG-01,GB,GB-ENG,North Pennines,broadleaf,medium,-2.33,54.93,NE,GB-ENG-02@S53 GB-ENG-03@S79 GB-SCT-06@W12,no
-GB-ENG-02,GB,GB-ENG,Peak District,broadleaf,small,-2.15,53.43,W,GB-ENG-01@N47 GB-ENG-03@N87 GB-ENG-04@S54 GB-ENG-06@E76 GB-WLS-01@S16 GB-WLS-03@S28,no
-GB-ENG-03,GB,GB-ENG,Yorkshire,broadleaf,small,-1.15,54.04,NE,GB-ENG-01@W16 GB-ENG-02@S14 GB-ENG-06@S57,no
-GB-ENG-04,GB,GB-ENG,Cotswolds,broadleaf,medium,-1.96,52.29,,GB-ENG-02@N46 GB-ENG-05@S48 GB-ENG-06@E21 GB-ENG-07@E81 GB-WLS-03@W45 GB-WLS-04@W75,no
-GB-ENG-05,GB,GB-ENG,New Forest,broadleaf,medium,-2.06,51.07,S,GB-ENG-04@N52 GB-ENG-07@E38 GB-ENG-09@W64 GB-WLS-04@W17,no
-GB-ENG-06,GB,GB-ENG,The Wash,broadleaf,small,-0.76,52.86,E,GB-ENG-02@W24 GB-ENG-03@N42 GB-ENG-04@W80 GB-ENG-07@S59 GB-ENG-08@S84,no
-GB-ENG-07,GB,GB-ENG,The Weald,broadleaf,medium,-0.23,51.43,ES,GB-ENG-04@W20 GB-ENG-05@W62 GB-ENG-06@N41 GB-ENG-08@N74,no
-GB-ENG-08,GB,GB-ENG,East Anglia,broadleaf,small,0.71,52.36,NES,GB-ENG-06@W29 GB-ENG-07@W84,no
-GB-ENG-09,GB,GB-ENG,Devon and Cornwall,broadleaf,small,-4.1,50.61,NSW,GB-ENG-05@E37,no
-GB-NIR-01,GB,GB-NIR,Fermanagh Lakes,broadleaf,small,-7.29,54.56,,GB-NIR-02@E19 GB-NIR-03@E58 IE-03@W30 IE-04@S53,no
-GB-NIR-02,GB,GB-NIR,Causeway Coast,broadleaf,small,-6.55,54.9,NE,GB-NIR-01@W81 GB-NIR-03@S66 IE-03@W56,no
-GB-NIR-03,GB,GB-NIR,Mournes,broadleaf,medium,-6.21,54.43,NES,GB-NIR-01@W42 GB-NIR-02@W16 IE-04@W84,no
-GB-SCT-01,GB,GB-SCT,Shetland,broadleaf,small,-1.53,60.25,NESW,,no
-GB-SCT-02,GB,GB-SCT,Hebrides,broadleaf,medium,-6.65,58.12,NSW,GB-SCT-03@E66 GB-SCT-04@E46 GB-SCT-06@E78 GB-SCT-07@E90,no
-GB-SCT-03,GB,GB-SCT,Caledonian forest,conifer,small,-4.92,57.62,E,GB-SCT-02@W30 GB-SCT-04@N74 GB-SCT-05@S85 GB-SCT-07@S73,no
-GB-SCT-04,GB,GB-SCT,Northern Highlands,broadleaf,small,-4.2,58.25,NE,GB-SCT-02@W54 GB-SCT-03@S27,no
-GB-SCT-05,GB,GB-SCT,North East,broadleaf,small,-2.95,56.34,NES,GB-SCT-03@W16 GB-SCT-06@W84 GB-SCT-07@W28,no
-GB-SCT-06,GB,GB-SCT,Southern Scotland,broadleaf,medium,-3.47,55.58,EW,GB-ENG-01@S88 GB-SCT-02@N23 GB-SCT-05@N65 GB-SCT-07@N40,no
-GB-SCT-07,GB,GB-SCT,Cairngorms,conifer,medium,-4.06,56.88,W,GB-SCT-02@N16 GB-SCT-03@N28 GB-SCT-05@E84 GB-SCT-06@S59,no
-GB-WLS-01,GB,GB-WLS,Eryri,broadleaf,medium,-3.61,53.03,NW,GB-ENG-02@E33 GB-WLS-03@S49,no
-GB-WLS-02,GB,GB-WLS,Pembrokeshire,broadleaf,small,-4.59,51.9,NSW,GB-WLS-03@E16 GB-WLS-04@E57,no
-GB-WLS-03,GB,GB-WLS,Cambrian Mountains,broadleaf,small,-3.65,52.42,W,GB-ENG-02@N84 GB-ENG-04@E55 GB-WLS-01@N51 GB-WLS-02@S16 GB-WLS-04@S62,no
-GB-WLS-04,GB,GB-WLS,Bannau Brycheiniog,broadleaf,medium,-3.3,51.76,S,GB-ENG-04@E26 GB-ENG-05@E84 GB-WLS-02@W43 GB-WLS-03@N38,no
+GB-ENG-01,GB,GB-ENG,North Pennines,moorland,medium,-2.3,54.72,,GB-ENG-03@E84 GB-ENG-13@W65 GB-ENG-15@S58 GB-ENG-21@N54 GB-ENG-22@N77 GB-SCT-06@N24,no
+GB-ENG-02,GB,GB-ENG,Peak District,moorland,small,-1.87,53.27,,GB-ENG-03@N80 GB-ENG-15@N45 GB-ENG-23@S59 GB-ENG-25@E46 GB-ENG-26@N15,no
+GB-ENG-03,GB,GB-ENG,Vale of York,farmland,small,-0.89,54.0,E,GB-ENG-01@W17 GB-ENG-02@S20 GB-ENG-06@S64 GB-ENG-14@N51 GB-ENG-15@W47 GB-ENG-22@N34 GB-ENG-25@S47,no
+GB-ENG-04,GB,GB-ENG,Cotswolds,grassland,medium,-1.82,51.83,,GB-ENG-12@S53 GB-ENG-17@S15 GB-ENG-23@N55 GB-ENG-24@W16 GB-ENG-27@E50,no
+GB-ENG-05,GB,GB-ENG,New Forest,broadleaf,medium,-1.49,50.96,S,GB-ENG-11@E48 GB-ENG-12@N32 GB-ENG-20@W63,no
+GB-ENG-06,GB,GB-ENG,The Fens,fen,small,-0.2,52.88,N,GB-ENG-03@W25 GB-ENG-08@S71 GB-ENG-18@E62 GB-ENG-19@E74 GB-ENG-23@W57 GB-ENG-25@W13,no
+GB-ENG-07,GB,GB-ENG,The Weald,broadleaf,medium,-0.32,51.28,,GB-ENG-08@N86 GB-ENG-10@E54 GB-ENG-11@S16 GB-ENG-12@W49 GB-ENG-27@N36,no
+GB-ENG-08,GB,GB-ENG,East Anglia,farmland,small,0.66,51.93,ES,GB-ENG-06@N29 GB-ENG-07@W84 GB-ENG-18@N79 GB-ENG-19@N56 GB-ENG-27@W55,no
+GB-ENG-09,GB,GB-ENG,Dartmoor,moorland,small,-3.76,50.77,NS,GB-ENG-16@W69 GB-ENG-17@E27,no
+GB-ENG-10,GB,GB-ENG,White Cliffs of Dover,downland,small,1.01,51.2,NES,GB-ENG-07@W46,no
+GB-ENG-11,GB,GB-ENG,South Downs,downland,small,-0.74,50.99,S,GB-ENG-05@W52 GB-ENG-07@N85 GB-ENG-12@W31,no
+GB-ENG-12,GB,GB-ENG,Salisbury Plain,grassland,medium,-1.75,51.3,,GB-ENG-04@N47 GB-ENG-05@S68 GB-ENG-07@E51 GB-ENG-11@E69 GB-ENG-17@W61 GB-ENG-20@S20 GB-ENG-27@E21,no
+GB-ENG-13,GB,GB-ENG,Lake District,mountain,medium,-3.11,54.54,W,GB-ENG-01@E35 GB-ENG-15@E80 GB-ENG-26@S62,no
+GB-ENG-14,GB,GB-ENG,North York Moors,moorland,small,-0.87,54.4,NE,GB-ENG-03@S49 GB-ENG-22@W16,no
+GB-ENG-15,GB,GB-ENG,Yorkshire Dales,grassland,small,-2.05,54.05,,GB-ENG-01@N42 GB-ENG-02@S55 GB-ENG-03@E53 GB-ENG-13@W20 GB-ENG-26@W69,no
+GB-ENG-16,GB,GB-ENG,Cornwall,sea-cliff,small,-4.68,50.47,NSW,GB-ENG-09@E31,no
+GB-ENG-17,GB,GB-ENG,Somerset Levels,fen,small,-2.9,51.1,W,GB-ENG-04@E16 GB-ENG-09@S16 GB-ENG-12@E40 GB-ENG-20@S83 GB-ENG-24@N57,no
+GB-ENG-18,GB,GB-ENG,Norfolk Broads,fen,small,1.46,52.58,NES,GB-ENG-06@W39 GB-ENG-08@W84 GB-ENG-19@W51,no
+GB-ENG-19,GB,GB-ENG,Breckland,heath,small,0.82,52.59,,GB-ENG-06@W32 GB-ENG-08@S44 GB-ENG-18@E51,no
+GB-ENG-20,GB,GB-ENG,Dorset Heaths,heath,small,-2.43,50.76,S,GB-ENG-05@E37 GB-ENG-12@N80 GB-ENG-17@N16,no
+GB-ENG-21,GB,GB-ENG,Kielder Forest,conifer,small,-2.19,55.34,,GB-ENG-01@S46 GB-ENG-22@E74 GB-SCT-06@W44,no
+GB-ENG-22,GB,GB-ENG,Northumberland Coast,sea-cliff,small,-1.73,55.18,NE,GB-ENG-01@S23 GB-ENG-03@S65 GB-ENG-14@S77 GB-ENG-21@W27 GB-SCT-06@W39,no
+GB-ENG-23,GB,GB-ENG,The Midlands,farmland,small,-1.64,52.72,,GB-ENG-02@N41 GB-ENG-04@S45 GB-ENG-06@E43 GB-ENG-24@W82 GB-ENG-25@N75 GB-ENG-26@N27 GB-ENG-27@S76 GB-WLS-03@W50,no
+GB-ENG-24,GB,GB-ENG,Forest of Dean,broadleaf,small,-2.58,52.25,,GB-ENG-04@E84 GB-ENG-17@S43 GB-ENG-23@E19 GB-WLS-03@N12 GB-WLS-04@W63 GB-WLS-05@S19,no
+GB-ENG-25,GB,GB-ENG,Sherwood Forest,broadleaf,small,-0.97,53.33,,GB-ENG-02@W54 GB-ENG-03@N53 GB-ENG-06@E87 GB-ENG-23@S25,no
+GB-ENG-26,GB,GB-ENG,Morecambe Bay,fen,small,-2.75,53.85,W,GB-ENG-02@S84 GB-ENG-13@N38 GB-ENG-15@E31 GB-ENG-23@S72,no
+GB-ENG-27,GB,GB-ENG,The Chilterns,broadleaf,small,-0.64,51.83,,GB-ENG-04@W50 GB-ENG-07@S63 GB-ENG-08@E45 GB-ENG-12@W79 GB-ENG-23@N23,no
+GB-SCT-01,GB,GB-SCT,Shetland,sea-cliff,small,-1.53,60.25,NESW,,no
+GB-SCT-02,GB,GB-SCT,Hebrides,grassland,medium,-6.65,58.12,NW,GB-SCT-10@S59,no
+GB-SCT-03,GB,GB-SCT,Caledonian forest,conifer,small,-4.85,57.43,,GB-SCT-04@N47 GB-SCT-07@E77 GB-SCT-10@W53 GB-SCT-11@S53,no
+GB-SCT-04,GB,GB-SCT,Northern Highlands,mountain,small,-4.93,58.06,NW,GB-SCT-03@S53 GB-SCT-05@S84 GB-SCT-08@E30,no
+GB-SCT-05,GB,GB-SCT,Aberdeenshire,farmland,small,-2.57,57.08,NES,GB-SCT-04@W21 GB-SCT-07@W54 GB-SCT-13@W84,no
+GB-SCT-06,GB,GB-SCT,Southern Uplands,moorland,medium,-3.12,55.42,,GB-ENG-01@S75 GB-ENG-21@E56 GB-ENG-22@E68 GB-SCT-12@W72 GB-SCT-13@W12,no
+GB-SCT-07,GB,GB-SCT,Cairngorms,mountain,medium,-3.76,57.02,,GB-SCT-03@W24 GB-SCT-05@E46 GB-SCT-11@W74 GB-SCT-13@S41,no
+GB-SCT-08,GB,GB-SCT,Flow Country,moorland,small,-3.85,58.37,NES,GB-SCT-04@W70,no
+GB-SCT-09,GB,GB-SCT,Argyll,temperate-rainforest,medium,-5.6,56.68,NSW,GB-SCT-11@E49 GB-SCT-13@E82,no
+GB-SCT-10,GB,GB-SCT,Isle of Skye,mountain,small,-6.3,57.36,SW,GB-SCT-02@N41 GB-SCT-03@E47 GB-SCT-11@E80,no
+GB-SCT-11,GB,GB-SCT,Ben Nevis and Glen Coe,mountain,medium,-4.73,56.68,,GB-SCT-03@N47 GB-SCT-07@E26 GB-SCT-09@W51 GB-SCT-10@W20 GB-SCT-13@S67,no
+GB-SCT-12,GB,GB-SCT,Galloway Forest,conifer,small,-4.44,55.0,SW,GB-SCT-06@E29 GB-SCT-13@N55,no
+GB-SCT-13,GB,GB-SCT,Central Lowlands,farmland,small,-4.19,56.02,EW,GB-SCT-05@N82 GB-SCT-06@S88 GB-SCT-07@N59 GB-SCT-09@N16 GB-SCT-11@N33 GB-SCT-12@S45,no
+GB-WLS-01,GB,GB-WLS,Eryri,mountain,medium,-3.82,53.12,NE,GB-WLS-03@S76 GB-WLS-06@W29 GB-WLS-07@S47,no
+GB-WLS-02,GB,GB-WLS,Pembrokeshire,sea-cliff,small,-4.7,51.93,NSW,GB-WLS-03@E15 GB-WLS-04@E45 GB-WLS-05@E64,no
+GB-WLS-03,GB,GB-WLS,Cambrian Mountains,moorland,small,-3.34,52.71,,GB-ENG-23@E50 GB-ENG-24@S88 GB-WLS-01@N23 GB-WLS-02@W86 GB-WLS-04@S41 GB-WLS-07@W66,no
+GB-WLS-04,GB,GB-WLS,Bannau Brycheiniog,mountain,medium,-3.62,52.02,,GB-ENG-24@E37 GB-WLS-02@W55 GB-WLS-03@N59 GB-WLS-05@S62,no
+GB-WLS-05,GB,GB-WLS,Vale of Glamorgan,farmland,small,-3.41,51.63,S,GB-ENG-24@N82 GB-WLS-02@W36 GB-WLS-04@N38,no
+GB-WLS-06,GB,GB-WLS,Anglesey,sea-cliff,small,-4.31,53.29,NSW,GB-WLS-01@E71,no
+GB-WLS-07,GB,GB-WLS,Meirionnydd,temperate-rainforest,small,-3.88,52.58,W,GB-WLS-01@N53 GB-WLS-03@E35,no
+GB-NIR-01,GB,GB-NIR,Fermanagh Lakes,broadleaf,small,-7.56,54.35,,GB-NIR-04@N74 GB-NIR-05@E37 IE-03@N27 IE-04@S65,no
+GB-NIR-02,GB,GB-NIR,Causeway Coast,sea-cliff,small,-6.67,55.04,NE,GB-NIR-04@S15 GB-NIR-05@S52 GB-NIR-06@S81 IE-03@W63,no
+GB-NIR-03,GB,GB-NIR,Mournes,mountain,small,-6.33,54.21,ES,GB-NIR-05@N30 GB-NIR-06@N75 IE-04@W80,no
+GB-NIR-04,GB,GB-NIR,Sperrins,moorland,small,-7.12,54.75,,GB-NIR-01@S26 GB-NIR-02@N86 GB-NIR-05@E78,no
+GB-NIR-05,GB,GB-NIR,Lough Neagh,fen,small,-6.63,54.54,,GB-NIR-01@W63 GB-NIR-02@N48 GB-NIR-03@S70 GB-NIR-04@W22 GB-NIR-06@E50,no
+GB-NIR-06,GB,GB-NIR,Strangford Lough,farmland,small,-5.96,54.54,NES,GB-NIR-02@W16 GB-NIR-03@W84 GB-NIR-05@W50,no
 GD-01,GD,,Caribbean shrublands,desert,small,-61.76,12.01,ESW,GD-03@N74,yes
 GD-02,GD,,Windward Islands moist forests,rainforest,small,-61.68,12.13,ESW,GD-03@N74,yes
 GD-03,GD,,Lesser Antillean dry forests,dry-forest,small,-61.48,12.46,NW,GD-01@S38 GD-02@S26 GD-04@E19,yes

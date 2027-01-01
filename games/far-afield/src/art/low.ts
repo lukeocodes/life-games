@@ -1,4 +1,4 @@
-import { type Land, seaTiles, TILE } from '../world/land.ts'
+import { type Land, seaTiles, TILE, wetPast } from '../world/land.ts'
 import type { LowPlace } from '../world/plants.ts'
 import { roll } from '../world/random.ts'
 import { drawLiving } from './living.ts'
@@ -127,9 +127,12 @@ export function drawWaterside(
   const sea = seaOf(land)
   const depthAt = (x: number, y: number) =>
     ((wet[y * (size + 1) + x] ?? 0) + (wet[(y + 1) * (size + 1) + x + 1] ?? 0)) >> 1
+  const isPast = (x: number, y: number) => x < 0 || y < 0 || x >= size || y >= size
   for (const [left, top, tile] of tiles) {
     const [x, y] = [tile % size, Math.trunc(tile / size)]
     const depth = depthAt(x, y)
+    // Where the sea goes on past the edge, there's no bank for them
+    if (isPast(left, top) && wetPast(land, left, top) > 0) continue
     if (depth < -3 || sea[tile] || sea[tile + 1] || sea[tile + size]) continue
     let crossed = false
     for (let j = -1; j <= 1; j++)

@@ -45,7 +45,7 @@ test('animals only call where they live, when they’re about', () => {
   expect(heard('KE-15', 'night', 200, 'dry')).toContain('lion')
   expect(heard('KE-15', 'day', 200, 'dry')).not.toContain('lion')
   expect(heard('KE-09', 'night', 200, 'dry')).not.toContain('lion')
-  const night = heard('GB-ENG-04', 'night', 200, 'summer')
+  const night = heard('GB-ENG-23', 'night', 200, 'summer')
   expect(night).toEqual(expect.arrayContaining(['tawny-owl', 'long-eared-owl', 'red-fox']))
   for (const roosting of ['common-wood-pigeon', 'rook', 'canada-goose'])
     expect(night).not.toContain(roosting)
@@ -53,8 +53,8 @@ test('animals only call where they live, when they’re about', () => {
   expect(heard('GB-NIR-02', 'night', 200, 'summer')).toContain('red-fox')
   // There are no tawny owls in Northern Ireland, and cuckoos have gone by winter
   expect(heard('GB-NIR-01', 'night', 200, 'summer')).not.toContain('tawny-owl')
-  expect(heard('GB-ENG-04', 'day', 130, 'spring')).toContain('common-cuckoo')
-  expect(heard('GB-ENG-04', 'day', 20, 'winter')).not.toContain('common-cuckoo')
+  expect(heard('GB-ENG-23', 'day', 130, 'spring')).toContain('common-cuckoo')
+  expect(heard('GB-ENG-23', 'day', 20, 'winter')).not.toContain('common-cuckoo')
 })
 
 test('from a boat near the shore there are gulls and seals, and further out nobody', () => {

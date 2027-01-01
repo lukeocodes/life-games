@@ -13,7 +13,7 @@ import type { Where } from '../play/data.ts'
 import type { Member } from '../play/meet.ts'
 import type { Looks } from '../play/save.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
-import { type Land, type Thing, TILE } from '../world/land.ts'
+import { type Land, type Thing, TILE, wetPast } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
 import { BUILDINGS } from '../world/town.ts'
 import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
@@ -158,6 +158,8 @@ export class Scene {
   /** What's past the edge of the map: whatever grows inside it, as in a mirror, and nobody can go there. */
   private past(): Item[] {
     const long = this.land.size * TILE
+    const isWet = (x: number, y: number) =>
+      wetPast(this.land, Math.round(x / TILE), Math.round(y / TILE)) > -10
     const list: Item[] = []
     for (const each of this.things) {
       const { thing, x, y } = each
@@ -168,7 +170,8 @@ export class Scene {
       const down = [y, ...(y < BEYOND ? [-y] : y > long - BEYOND ? [2 * long - y] : [])]
       for (const x of across)
         for (const y of down)
-          if (x !== each.x || y !== each.y) list.push({ ...still, x, y, thing: { ...thing, x, y } })
+          if ((x !== each.x || y !== each.y) && !isWet(x, y))
+            list.push({ ...still, x, y, thing: { ...thing, x, y } })
     }
     return list
   }

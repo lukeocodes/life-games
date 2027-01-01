@@ -2,7 +2,7 @@
 
 A wildlife photography game for [Life](https://lifespace.social), set in the real world. You walk around wild places, find real animals and photograph them. The photos earn coins for better cameras, lenses, boats and travel.
 
-**The UK and Kenya are open**, with 42 maps, 7 towns and 13 areas of sea. More places will open later.
+**The UK and Kenya are open**, with 72 maps, 7 towns and 13 areas of sea. More places will open later.
 
 ## Try it on your machine
 
@@ -39,7 +39,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Places open one at a time.** `seeds/base/places.csv` says which ones are open. A locked place is grey on the globe, and the build leaves out the names of its maps and towns, so there's nothing to find by looking through the page's files. They're still in this repository for anyone to read.
 
-**Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
+**Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. If you change a map's line, put the old one in `maps-before.csv`, and the photos that were taken there still look as they did. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
 
 **People can have several games.** The title's Your games page lists them, last played first, and starts new ones. Nothing is kept for a new one until they've picked a town, and it never touches the others. Someone signed in with Life has up to six, numbered in `src/play/games.ts`, each with its own save, backup and score. Someone playing directly has a save key for each game, all remembered by the browser (`src/client/providers/direct.ts`), so each has its own name too.
 
@@ -93,7 +93,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Walking.** On a computer people walk with keys. On a touch screen they have a joystick that appears wherever a thumb is held down and dragged (`src/client/stick.ts`), and a mouse never starts it. Everyone walks at one speed however they do it, and a bicycle is the only way to go faster on land: `WALK` and `CYCLE` in `src/client/game.ts`. Pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
 
-**Nobody's lost behind a panel.** By the edge of a map the view goes past it, so whoever's walking stays out of the corners, where the panels are (`src/client/follow.ts`). What's out there is the map again, as in a mirror. It's never in a photo, apart from its ground, and nobody can go there. Where there's still not enough room, such as on a phone on its side, a panel they come close to fades. Panels are only measured when one changes size, so it costs nothing while they walk.
+**Nobody's lost behind a panel.** By the edge of a map the view goes past it, so whoever's walking stays out of the corners, where the panels are (`src/client/follow.ts`). What's out there is the map again, as in a mirror, except that sea goes on. It's never in a photo, apart from its ground, and nobody can go there. Where there's still not enough room, such as on a phone on its side, a panel they come close to fades. Panels are only measured when one changes size, so it costs nothing while they walk.
 
 **Everything has a key, and nothing needs a mouse.** `ACTIONS` in `src/client/settings.ts` lists what keys do, and people can change any of them, arrows, Enter and Escape included. So never look for a key by name: ask `actionFor` what it does, and write it with `keyFor`. In a panel, `src/client/reach.ts` moves between whatever can be pressed, and can show a key on each. It finds them for itself as long as they're real buttons, links or fields. For a button with its own key, add an action and wrap it in `keyed`. On the world map the same keys go from one country, or one of its maps, to the next. `pnpm --filter @life-games/far-afield test:keys` plays with only a keyboard, and fails if there's anything it can't reach.
 

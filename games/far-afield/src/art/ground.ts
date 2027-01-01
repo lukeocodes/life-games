@@ -1,4 +1,4 @@
-import { foldedTile, type Land, TILE } from '../world/land.ts'
+import { CLIFF, foldedCorner, foldedTile, type Land, TILE, wetPast } from '../world/land.ts'
 import { at, roll } from '../world/random.ts'
 import { drawLow, drawWaterside } from './low.ts'
 import type { Season } from './palette.ts'
@@ -40,7 +40,13 @@ export function drawGround(
   layer(land.patches[0], 146, 'g1')
   layer(land.patches[1], 158, 'g3')
 
-  const { paved, size } = land
+  const { paved, bare, fields, cliff, size } = land
+  if (fields) drawFields(context, land, fields, palette, tilesIn(land, px, py, 0))
+  if (bare) {
+    layer(bare, 0, 'rockS')
+    layer(bare, 7, 'rock')
+    scree(context, bare, land, seed, tilesIn(land, px, py, 1), colour('rockS'), colour('g2'))
+  }
   /** Streets go straight on past the edge, or a mirror would show a square with no buildings */
   const isPaved = (x: number, y: number) => {
     const keep = (n: number) => Math.max(0, Math.min(size - 1, n))
@@ -72,7 +78,7 @@ export function drawGround(
   const isBare = (x: number, y: number) => roll(seed + 89, x, y, 100) >= lush
   const buried = (x: number, y: number) => roll(seed + 99, x, y, 100) < deep * 85
   for (const [x, y, tile] of tilesIn(land, px, py, 1)) {
-    if (land.path[tile] || isPaved(x, y) || buried(x, y)) continue
+    if (land.path[tile] || isPaved(x, y) || fields?.[tile] || buried(x, y)) continue
     const kind = roll(seed + 90, x, y, 100)
     // Rocks stay, whatever grows
     if (kind < 14 && isBare(x, y)) continue
@@ -97,9 +103,16 @@ export function drawGround(
   }
 
   const open = [...tilesIn(land, px, py, 1)].filter(
-    ([x, y]) => !isPaved(x, y) && !buried(x, y) && !isBare(x, y),
+    ([x, y, tile]) => !isPaved(x, y) && !buried(x, y) && !isBare(x, y) && !fields?.[tile],
   )
   drawLow(context, land, seed, season, open, colour('g3'))
+
+  if (cliff) {
+    layer(cliff, CLIFF - 7, 'g4')
+    layer(cliff, CLIFF, 'cliffL')
+    layer(cliff, CLIFF + 5, 'cliff')
+    cracks(context, land, cliff, seed, tilesIn(land, px, py, 1), colour('cliffS'))
+  }
 
   const trails = trailsOf(land)
   context.lineCap = 'round'
@@ -135,6 +148,110 @@ export function drawGround(
   context.strokeStyle = colour('plankS')
   context.lineWidth = 2
   context.stroke(trails.boards)
+}
+
+/** The corner at the top left of a tile */
+const cornerOf = (tile: number, size: number) => tile + Math.trunc(tile / size)
+
+/** Each field in its crop's colour, with the rows it's sown in */
+function drawFields(
+  context: CanvasRenderingContext2D,
+  land: Land,
+  fields: Uint8Array,
+  palette: Palette,
+  tiles: Iterable<readonly [x: number, y: number, tile: number]>,
+) {
+  context.lineWidth = 3
+  for (const [x, y, tile] of tiles) {
+    const crop = fields[tile]
+    if (!crop || (land.wet[cornerOf(tile, land.size)] ?? 0) > -4) continue
+    const [left, top] = [x * TILE, y * TILE]
+    context.fillStyle = palette[`crop${crop}`] ?? '#f0f'
+    context.fillRect(left, top, TILE + 0.6, TILE + 0.6)
+    // Grass isn't sown in rows
+    if (crop === 1) continue
+    context.strokeStyle = palette[`rows${crop}`] ?? '#f0f'
+    context.beginPath()
+    for (const at of [5.3, 16, 26.7])
+      if (crop % 2) {
+        context.moveTo(left + at, top)
+        context.lineTo(left + at, top + TILE + 0.6)
+      } else {
+        context.moveTo(left, top + at)
+        context.lineTo(left + TILE + 0.6, top + at)
+      }
+    context.stroke()
+  }
+}
+
+/** Loose stones, and tufts of grass that have got a hold */
+function scree(
+  context: CanvasRenderingContext2D,
+  bare: Int16Array,
+  land: Land,
+  seed: number,
+  tiles: Iterable<readonly [x: number, y: number, tile: number]>,
+  stone: string,
+  grass: string,
+) {
+  for (const [x, y, tile] of tiles) {
+    const corner = cornerOf(tile, land.size)
+    if ((bare[corner] ?? 0) < 4 || (land.wet[corner] ?? 0) > -16) continue
+    for (let i = 0; i < 3; i++) {
+      const [sx, sy] = [
+        x * TILE + roll(seed + 101, x * 3 + i, y, TILE),
+        y * TILE + roll(seed + 102, x * 3 + i, y, TILE),
+      ]
+      if (!roll(seed + 103, x * 3 + i, y, 5)) {
+        tuft(context, sx, sy, at(seed + 104, x, y), grass)
+        continue
+      }
+      context.fillStyle = stone
+      context.beginPath()
+      context.ellipse(sx, sy, 3 + (sx % 4), 2 + (sx % 3), 0, 0, 7)
+      context.fill()
+    }
+  }
+}
+
+/** Dark lines down a cliff's face, which is all that shows how far down it goes */
+function cracks(
+  context: CanvasRenderingContext2D,
+  land: Land,
+  cliff: Int16Array,
+  seed: number,
+  tiles: Iterable<readonly [x: number, y: number, tile: number]>,
+  colour: string,
+) {
+  const { size } = land
+  context.strokeStyle = colour
+  context.lineWidth = 2.5
+  context.lineCap = 'round'
+  context.beginPath()
+  for (const [x, y, tile] of tiles) {
+    const i = cornerOf(tile, size)
+    const here = cliff[i] ?? -999
+    if (here < CLIFF + 6 || here > -8) continue
+    // Towards the water, whichever way that is
+    const right = (cliff[i + 1] ?? here) - (cliff[i - 1] ?? here)
+    const down = (cliff[i + size + 1] ?? here) - (cliff[i - size - 1] ?? here)
+    const far = Math.hypot(right, down) || 1
+    // Past the edge it's all the other way round
+    const [dx, dy] = [
+      foldedTile(x, size) === x ? right : -right,
+      foldedTile(y, size) === y ? down : -down,
+    ]
+    for (let n = 0; n < 2; n++) {
+      const [sx, sy] = [
+        x * TILE - 12 + roll(seed + 105, x * 2 + n, y, 24),
+        y * TILE - 12 + roll(seed + 106, x * 2 + n, y, 24),
+      ]
+      const long = 8 + roll(seed + 107, x * 2 + n, y, 14)
+      context.moveTo(sx, sy)
+      context.lineTo(sx + (dx / far) * long, sy + (dy / far) * long)
+    }
+  }
+  context.stroke()
 }
 
 /** Short lines of light on open water */
@@ -242,9 +359,6 @@ function trailsOf(land: Land): Trails {
   return trails
 }
 
-/** Which of the map's corners is at a place past its edge */
-const folded = (n: number, size: number) => (n < 0 ? -n : n > size ? 2 * size - n : n)
-
 /** The shape of everywhere in a square that's over a limit, with smooth edges. */
 function contour(
   land: Land,
@@ -256,7 +370,9 @@ function contour(
 ): Path2D | undefined {
   const { size } = land
   const corner = (x: number, y: number) =>
-    field[folded(y, size) * (size + 1) + folded(x, size)] as number
+    field === land.wet
+      ? wetPast(land, x, y)
+      : (field[foldedCorner(y, size) * (size + 1) + foldedCorner(x, size)] as number)
   const weights = (t: number) => [
     (1 - t) ** 3 / 6,
     (3 * t ** 3 - 6 * t * t + 4) / 6,
@@ -347,9 +463,15 @@ export function overhead(land: Land, palette: Palette): HTMLCanvasElement {
               : 'water'
             : depth > -12
               ? 'waterL'
-              : (land.patches[0][i] ?? 0) > 146
-                ? 'g1'
-                : 'g2'
+              : (land.cliff?.[i] ?? -999) > CLIFF
+                ? 'cliff'
+                : (land.bare?.[i] ?? 0) > 0
+                  ? 'rock'
+                  : land.fields?.[y * size + x]
+                    ? `crop${land.fields[y * size + x]}`
+                    : (land.patches[0][i] ?? 0) > 146
+                      ? 'g1'
+                      : 'g2'
       dot(name, x, y)
     }
   for (const thing of land.things)
