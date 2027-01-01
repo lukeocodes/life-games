@@ -304,6 +304,7 @@ export async function createHome({ provider, api, disk, base, onNewer, onClash }
     },
     photos: (which: { before?: number | undefined; only?: number[] } = {}) =>
       saves.photos(mine, which),
+    photosOn: (map: string) => saves.photosOn(mine, map),
     /** They're leaving, and may not be back, so send what there is. */
     leaving() {
       if (timer && Date.now() - sentAt > LATELY) void backUp().catch(() => {})
