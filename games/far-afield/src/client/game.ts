@@ -1105,7 +1105,7 @@ export class Game {
       Math.max(-before, Math.min(long - seen + after, middle - seen / 2))
     return {
       x: keep(this.me.x, wide),
-      y: keep(this.me.y - 30, tall, above / zoom, below / zoom),
+      y: keep(this.me.y - 30 + (below - above) / zoom / 2, tall, above / zoom, below / zoom),
       wide,
       tall,
       zoom,
