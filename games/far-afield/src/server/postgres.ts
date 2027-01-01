@@ -1,6 +1,7 @@
 import type { Photo, Save } from '../play/save.ts'
+import type { Checked } from './check.ts'
 import { pack, unpack } from './pack.ts'
-import type { Store } from './store.ts'
+import type { Ranked, Standing, Store } from './store.ts'
 
 /** Runs one statement and gives its rows */
 export type Query = (text: string, values: unknown[]) => Promise<Record<string, unknown>[]>
@@ -16,6 +17,32 @@ const PACK = 128
 const packOf = (n: number) => -Math.ceil(n / PACK)
 type PhotoRow = { n: number; photo: Photo | { pack: string } }
 const isPack = (photo: PhotoRow['photo']): photo is { pack: string } => 'pack' in photo
+
+/**
+ * Makes any tables that are missing, the first time something needs one. So a release that wants a
+ * new table can go live without anyone having to do anything to the database first.
+ */
+export function makingTables(query: Query, schema: string): Query {
+  let making: Promise<void> | undefined
+  const make = async () => {
+    for (const statement of schema.split(/;\s*$/m))
+      if (statement.replace(/^--.*$/gm, '').trim()) await query(statement, [])
+  }
+  return async (text, values) => {
+    try {
+      return await query(text, values)
+    } catch (error) {
+      if (!LACKING.includes((error as { code?: string }).code ?? '')) throw error
+      making ??= make()
+      // If another copy of the server was making them too, they're there now
+      await making.catch((problem) => console.error(problem))
+      making = undefined
+      return query(text, values)
+    }
+  }
+}
+/** What Postgres says when there's no such table, or no such column */
+const LACKING = ['42P01', '42703']
 
 /** How many saves to remember */
 const REMEMBERED = 100
@@ -87,6 +114,12 @@ export function createPostgresStore(query: Query): PostgresStore {
     )) as PhotoRow[]
 
   return {
+    async glance(player) {
+      const [row] = await query('select version::text, device from saves where player = $1', [
+        player,
+      ])
+      return row && { version: row.version as string, device: row.device as string }
+    },
     async load(player) {
       const last = known.get(player)
       const [row] = await query(
@@ -103,19 +136,20 @@ export function createPostgresStore(query: Query): PostgresStore {
       else if (last) remember(player, version, last.save)
       return { save: JSON.parse(known.get(player)?.save ?? '') as Save, version }
     },
-    async keep(player, save, version) {
+    async keep(player, save, version, device = '') {
       const text = JSON.stringify(save)
       const [row] =
         version === undefined
           ? await query(
-              `insert into saves (player, save, version) values ($1, $2::json, ${FIRST})
+              `insert into saves (player, save, device, version) values ($1, $2::json, $3, ${FIRST})
                on conflict (player) do nothing returning version::text`,
-              [player, text],
+              [player, text, device],
             )
           : await query(
-              `update saves set save = $2::json, version = version + 1, changed_at = now()
+              `update saves set save = $2::json, device = $4, version = version + 1,
+               changed_at = now()
                where player = $1 and version = $3::bigint returning version::text`,
-              [player, text, version],
+              [player, text, version, device],
             )
       if (!row) return
       remember(player, row.version as string, text)
@@ -156,8 +190,37 @@ export function createPostgresStore(query: Query): PostgresStore {
         [player, JSON.stringify(save), JSON.stringify(photos)],
       )
     },
+    async standing(player) {
+      const [row] = await query(
+        'select name, platform, score, checked from scores where player = $1',
+        [player],
+      )
+      return row as Standing | undefined
+    },
+    async setStanding(player, { name, platform, score, checked }) {
+      await query(
+        `insert into scores (player, name, platform, score, checked)
+         values ($1, $2, $3, $4::integer, $5::json)
+         on conflict (player) do update set name = excluded.name, platform = excluded.platform,
+         score = excluded.score, checked = excluded.checked, changed_at = now()`,
+        [player, name, platform, score, JSON.stringify(checked satisfies Checked)],
+      )
+    },
+    async ranking(most, player) {
+      const rows = (await query(
+        `select player, name, platform, score, rank::integer from (
+           select player, name, platform, score, rank() over (order by score desc) from scores
+           where score > 0 and not hidden
+         ) as ranked where rank <= $1::integer or player = $2
+         order by score desc, name limit $1::integer + 1`,
+        [most, player],
+      )) as Ranked[]
+      const you = rows.find((row) => row.player === player)
+      return { top: rows.slice(0, most), ...(you ? { you } : {}) }
+    },
     async remove(player) {
       known.delete(player)
+      await query('delete from scores where player = $1', [player])
       await query('delete from saves where player = $1', [player])
     },
   }

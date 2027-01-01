@@ -8,7 +8,7 @@ export function meter(total: number, show: (part: number) => void) {
     came(bytes: number) {
       got += bytes
       // Never full until everything's ready to use
-      show(Math.min(0.99, got / total))
+      show(Math.min(0.99, got / Math.max(1, total)))
     },
     done: () => show(1),
   }
@@ -22,32 +22,33 @@ export function loadingBar(bar: HTMLElement) {
   fill.style.scale = getComputedStyle(fill).scale
   fill.style.animation = 'none'
   void fill.offsetWidth
+  let doing = 'Loading'
+  let at = 0
   const show = (part: number) => {
+    at = part
     const full = CODE + (1 - CODE) * part
     const percent = Math.round(full * 100)
     fill.style.scale = `${full} 1`
     bar.setAttribute('aria-valuenow', `${percent}`)
-    words.textContent = `Loading… ${percent}%`
+    words.textContent = `${doing}… ${percent}%`
   }
   show(0)
   return {
     show,
+    /** What to call it from now on, such as an update */
+    call: (words: string) => {
+      doing = words
+      show(at)
+    },
     say: (text: string) => {
       words.textContent = text
     },
   }
 }
 
-/** Get a file from the seeds, hearing about each piece of it as it lands. */
-export async function getFile<T>(name: string, came?: (bytes: number) => void): Promise<T> {
+/** Get the outline of a place that isn't open, which sits beside the page. */
+export async function getFile<T>(name: string): Promise<T> {
   const response = await fetch(`/seeds/${name}.json`)
   if (!response.ok) throw new Error(`Couldn't get ${name}`)
-  if (!came || !response.body) return response.json()
-  const heard = new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
-    transform(piece, on) {
-      came(piece.length)
-      on.enqueue(piece)
-    },
-  })
-  return new Response(response.body.pipeThrough(heard)).json()
+  return response.json()
 }

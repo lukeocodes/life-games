@@ -13,11 +13,11 @@ pnpm install
 pnpm --filter @life-games/far-afield dev
 ```
 
-Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in `.saves`, so delete that folder to start again.
+Open <http://localhost:4402/games/far-afield>. That's pretend Life, with made-up players. Your game is kept in the browser, with a copy in `.saves`. To start again, delete it from the game's settings.
 
-To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in, nothing links to Life, and there's no leaderboard. The first time, it asks for a name, which stays in the browser. The browser also keeps a sealed key to the save, and the settings can copy it to another browser.
+To play without Life, open <http://localhost:5182> instead. Opened outside Life's frame, the game stands on its own: nobody signs in and nothing links to Life. The first time, it asks for a name for the leaderboard. The settings have a save key, which gets the game back in another browser.
 
-To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces your saved game with one from [`seeds/test`](seeds/test) that has coins, kit and a passport.
+To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`. It replaces the copy in `.saves` with one from [`seeds/test`](seeds/test) that has coins, kit and a passport. If you've played since your last backup, the game asks which one to keep.
 
 ## How it's made
 
@@ -28,9 +28,10 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 | `src/seeds`         | Turns the seeds into the files the page asks for                       |
 | `src/world`         | Grows a map from its line in the seeds, and tells the time             |
 | `src/art`           | Every drawing, and the colours for each season                         |
-| `src/play`          | The rules, which the page and the server share                         |
+| `src/play`          | The rules, which run on the player's device                            |
+| `src/device`        | Saves and the base data, as the device keeps them                      |
 | `src/client`        | Everything you see, on a canvas with no libraries                      |
-| `src/server`        | Signing in, saves, and the last word on every rule                     |
+| `src/server`        | Signing in, backups, the base data, and checking scores                |
 | `netlify`, `*.toml` | What Netlify needs                                                     |
 | `browser`           | Plays the whole game in a real browser                                 |
 
@@ -38,13 +39,19 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Maps aren't stored.** Each one grows from its line in `seeds/base/maps.csv`, and comes out the same every time, on the page or on a server. If you change anything in `src/world/land.ts` that would move a tree or a river, raise `VERSION` there. `minutesPerGameDay` in `seeds/base/settings.json` sets how long a day lasts.
 
-**Whoever runs the game says who's playing.** Each way in is a provider, with a file in `src/client/providers` for the page and one in `src/server/providers` for the server. Life is one, and it also has the leaderboard. Direct is the other, for anyone who opens the game's own address. To add another service, write its two files, then add it to `here.ts`, to `createApp` and, if it puts the game in a frame, to `frame-ancestors` in `src/server/headers.ts`. Put its name in front of its players' ids, because a save belongs to an id.
+**Whoever runs the game says who's playing.** Each way in is a provider, with a file in `src/client/providers` for the page and one in `src/server/providers` for the server. Life is one, and it also gets its own players' scores. Direct is the other, for anyone who opens the game's own address. To add another service, write its two files, then add it to `here.ts`, to `createApp` and, if it puts the game in a frame, to `frame-ancestors` in `src/server/headers.ts`. Put its name in front of its players' ids, because a save belongs to an id.
 
-**Playing directly needs no account.** The page makes a save key such as `7KQ2M-XW4RT-9BHCE-0ZNVA`, and `src/play/key.ts` works out the player's id from it. Whoever has the key has the game, so the server never stores it. When a provider gives no name, the page asks for one (`src/client/profile.ts`) and keeps it in the browser.
+**Playing directly needs no account.** The page makes a save key such as `7KQ2M-XW4RT-9BHCE-0ZNVA`, and `src/play/key.ts` works out the player's id from it. Whoever has the key has the game, so the server never stores it. When a provider gives no name, the page asks for one (`src/client/profile.ts`), and it only leaves the browser for the leaderboard.
 
-**The server decides.** It says what's at each spot, what a photo is worth and which fish bites. The page only finds out what an animal is once you're near it, so reading the page's code won't find the rare ones.
+**Games live on the player's device.** Every rule in `src/play` runs there, and `src/device/saves.ts` keeps the result in the browser's own database, so nobody waits for a server and the game plays on without a connection. All of it goes through the small `Disk` in `src/device/disk.ts`. An app for a phone can give it SQLite instead of IndexedDB, and nothing else changes.
 
-**It asks for as little as it can**, because free hosting limits how often a page can ask. When someone finds an animal, the server also says what else is in that area, and that holds until the animals move on. Answers carry only what changed in the save, which `src/play/changes.ts` works out and the page puts back together. The page works out each photo itself with `src/play/shoot.ts`, and most wait up to 45 seconds to go along with whatever it asks next. The server then does every sum again, and has the last word.
+**The cloud has a copy.** `src/client/home.ts` sends one a minute after a new game begins, then about every ten minutes while there's something new, and tries to when they leave. Only new photos go, and it's all squeezed first. Signing in on another device brings the game back. If two devices have both moved on, the player picks which to keep. A browser can forget what a page has kept, and Safari soon does for a game inside another site's frame, so the copy matters.
+
+**The base data comes from the database.** It's everything about the world that's the same for everyone: places, animals, prices, drawings and words. Each time the game loads, it asks which release is the latest and gets only the files that changed, under a bar that says so. Each new build adds its own release the first time anyone asks. To change facts, prices or words without a build, edit the seeds and run `DATABASE_URL=… pnpm --filter @life-games/far-afield publish-data`. That's also how to go back to older data. If you change the shape of a file, raise `FORMAT` in `src/base.ts`, so that pages from before keep the data they can read.
+
+**Scores are checked.** What's at a spot is worked out from the player's id, the place and the time (`src/play/nature.ts`). So each backup says what its best photos were made from, and `src/server/check.ts` takes them again: whether that animal was there for that player, whether they could have got there in time, and what it's worth. Only that counts on the leaderboard, whatever the save says. It stops edited saves, made-up photos, other people's photos and impossible speeds. It can't tell a person from a program that plays by the rules, and coins aren't checked, so someone who edits their save can own a better camera than they've paid for.
+
+**There's one leaderboard for everyone.** It shows where each person plays, from the list in `src/play/platform.ts`. Every score goes there first, and then to the provider's own leaderboard if it has one, as Life does. Everyone picks their own name for it. A Life player is asked when they first open it, and until then it says "No name yet", because their Life name only goes to Life. Nobody checks the names people choose. To take someone off, set `hidden` to true on their row in the `scores` table.
 
 **Quests are made for each player.** `src/play/quests.ts` writes them from where someone is, what they've photographed and what they own, so no two people follow the same line. Any fare is paid for, and the animal they're looking for will be there.
 
@@ -60,7 +67,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **Graphics quality has five levels**, all in `src/client/quality.ts`: how sharp and how smooth it is, and how much of the plants, shadows and weather is drawn. Until someone moves the slider, the game chooses. It starts from what the browser says about the device, with phones at Medium because they have no fan, and goes down a level if pictures keep coming late while they walk. A level can change only how things look, never what can be found, walked into or hidden behind, and photos are always drawn in full.
 
-**Loading.** The title's bar counts the bytes of the files needed before anyone can play, listed as `FIRST` in `src/seeds/plugin.ts`, so add to both that and `load` in `src/client/main.ts`. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
+**Loading.** The title's bar counts the bytes of the base data that this device doesn't have yet, which is usually none. When there's a new version, Reload skips the title and goes back to the same spot. Sound then waits for the first press, because browsers insist.
 
 **Fitting a phone.** The page is pinned and never scrolls. The map runs under a phone's notch and the browser's bars, and whatever's read or pressed is inset by `--clear-top` and its siblings in `styles.css`. Safari drags even a page that fits, so `src/client/touch.ts` stops any swipe that isn't on something meant to scroll.
 
@@ -82,9 +89,9 @@ Follow the steps for [Dot and the Endless Scroll](../endless-scroll/README.md#pu
 
 Ours is linked to this repository, so whatever's merged to `main` goes live, and each pull request gets a preview. Releases that don't change the game are skipped.
 
-Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. To keep them in Postgres instead, as ours does on [Neon](https://neon.com)'s free plan:
+Saves go in [Netlify Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/), which needs no setting up. Blobs can't put scores in order, so each player only sees their own there. To have the whole leaderboard and keep everything in Postgres, as ours does on [Neon](https://neon.com)'s free plan:
 
-1. Make a database, and run [`schema.sql`](schema.sql) on it.
+1. Make a database. The server makes the tables in [`schema.sql`](schema.sql) itself when it first needs them.
 2. Add its connection string to the Netlify project as a secret called `DATABASE_URL`, and deploy again.
 
 **Previews** use the same Netlify project with their own values, so they never touch real games. Make a `staging` branch of the database, then give `DATABASE_URL`, `SESSION_SECRET` and `LIFE_CLIENT_SECRET` a separate value for Deploy Previews. If your project isn't linked to a repository, upload a zip to Netlify's [build API](https://open-api.netlify.com/#tag/build/operation/createSiteBuild) with `draft=true` to get a preview instead of a live deploy.

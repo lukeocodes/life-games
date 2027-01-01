@@ -618,6 +618,21 @@ aside > * {
   font-variant-numeric: tabular-nums;
 }
 
+/* When they've played on two devices */
+.two-games {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  max-width: 26rem;
+  padding: 1rem;
+  border-radius: 0.8rem;
+  background: var(--card);
+  color: var(--ink);
+}
+.two-games p {
+  margin: 0;
+}
+
 #title button {
   min-width: 12rem;
   min-height: 3.3rem;
@@ -2587,7 +2602,16 @@ legend {
 
 .inside .board li {
   display: grid;
-  grid-template-columns: 2.2rem 1fr auto;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto auto;
+}
+.board strong {
+  overflow-wrap: anywhere;
+}
+.board .platform {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  font-size: 0.8em;
 }
 
 .board [aria-current] {

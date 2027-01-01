@@ -13,20 +13,10 @@ const names = new Intl.ListFormat('en-GB')
 
 /** Photos that have been fetched, by their number. A save only knows what's in each. */
 const fetched = new Map<number, Photo>()
-/** At most this many pages, for anyone who has kept a few photos for a very long time */
-const PAGES = 4
-
-/** Get the photos with these numbers. They come in pages, from the newest back. */
-async function fetchPhotos({ api }: Shop['context'], numbers: number[]) {
-  const lacking = () => numbers.filter((n) => !fetched.has(n))
-  let before = Math.max(...lacking()) + 1
-  for (let page = 0; page < PAGES && lacking().length; page++) {
-    const { photos } = await api.call<{ photos: Photo[] }>('photos', { before })
-    for (const each of photos) fetched.set(each.n, each)
-    const next = Math.max(...lacking().filter((n) => n < before)) + 1
-    before = Math.min(next, before - 1)
-    if (before < 2 || !photos.length) return
-  }
+/** Get the photos with these numbers. */
+async function fetchPhotos({ home }: Shop['context'], numbers: number[]) {
+  const { photos } = await home.photos({ only: numbers.filter((n) => !fetched.has(n)) })
+  for (const each of photos) fetched.set(each.n, each)
 }
 
 type Desk = Shop & {

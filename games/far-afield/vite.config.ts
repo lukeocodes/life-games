@@ -1,8 +1,8 @@
 import { gameApi, pretendLifePlugin } from '@life-games/dev/vite'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { buildName } from './src/seeds/build.ts'
-import { bytesFirst, seedData, seedFiles } from './src/seeds/plugin.ts'
-import { gameData, readSeeds } from './src/seeds/read.ts'
+import { baseFiles, seedData, seedFiles } from './src/seeds/plugin.ts'
+import { readSeeds } from './src/seeds/read.ts'
 import { headersFor } from './src/server/headers.ts'
 
 const PRETEND_PORT = 4402
@@ -23,12 +23,11 @@ export default defineConfig(({ command, mode }) => {
   const lifeOrigin = new URL(settings.LIFE_ORIGIN).origin
 
   return {
-    // The page needs to know which site may frame it, which build it is, and how much there is to
-    // load. Nothing else here reaches the browser.
+    // The page needs to know which site may frame it, and which build it is. Nothing else here
+    // reaches the browser.
     define: {
       __LIFE_ORIGIN__: JSON.stringify(lifeOrigin),
       __BUILD__: JSON.stringify(buildName()),
-      __TO_LOAD__: JSON.stringify(bytesFirst()),
     },
     // The page's security policy allows files, not data in the styles, so inline nothing.
     build: { outDir: 'dist/page', assetsInlineLimit: 0 },
@@ -44,10 +43,13 @@ export default defineConfig(({ command, mode }) => {
         const { createMemoryStore } = (await load(
           '/src/server/store.ts',
         )) as typeof import('./src/server/store.ts')
+        const { bundledBases } = (await load(
+          '/src/server/bases.ts',
+        )) as typeof import('./src/server/bases.ts')
         // Kept in a file, so that saves last from one day to the next
         const store = createMemoryStore(`${import.meta.dirname}/.saves/players.json`)
         return createApp(settings as Parameters<typeof createApp>[0], {
-          data: gameData(readSeeds()),
+          bases: bundledBases(baseFiles(readSeeds())),
           store,
         })
       }),
@@ -72,7 +74,10 @@ function netlifyHeaders(lifeOrigin: string): Plugin {
       const lines = Object.entries(headersFor(lifeOrigin)).map(
         ([name, value]) => `  ${name}: ${value}`,
       )
-      this.emitFile({ type: 'asset', fileName: '_headers', source: `/*\n${lines.join('\n')}\n` })
+      // Everything in there is named after what's in it, so it never has to be asked for again
+      const assets = '/assets/*\n  cache-control: public, max-age=31536000, immutable\n'
+      const source = `/*\n${lines.join('\n')}\n${assets}`
+      this.emitFile({ type: 'asset', fileName: '_headers', source })
     },
   }
 }

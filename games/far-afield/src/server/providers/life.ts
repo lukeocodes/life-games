@@ -1,11 +1,12 @@
 import { createLife, LifeError, type LifeSettings } from '@life-games/life/server'
-import { Refusal } from '../refusal.ts'
+import { Refusal } from '../../play/refusal.ts'
 import type { Provider } from './provider.ts'
 
 /** Playing in Life's frame, as whoever they are on Life */
 export function createLifeProvider(settings: LifeSettings, clock: () => number): Provider {
   const life = createLife(settings)
   return {
+    platforms: ['life'],
     async signIn({ code, codeVerifier }) {
       if (typeof code !== 'string' || typeof codeVerifier !== 'string')
         throw new Refusal(400, 'bad_request')
@@ -18,7 +19,6 @@ export function createLifeProvider(settings: LifeSettings, clock: () => number):
     },
     scores: {
       submit: (grant, score, playthrough) => asking(life.submitScore(grant, score, playthrough)),
-      board: (grant) => asking(life.leaderboard(grant, 20)),
     },
   }
 }

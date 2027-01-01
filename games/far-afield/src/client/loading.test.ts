@@ -13,15 +13,6 @@ it('fills up as pieces land, and is only full when it’s told that everything�
   expect(shown).toEqual([0.25, 0.75, 0.99, 1])
 })
 
-it('counts every byte of a file, and still reads it', async () => {
-  const text = JSON.stringify({ name: 'São Tomé', many: 'x'.repeat(5000) })
-  vi.stubGlobal('fetch', async () => new Response(text))
-  let bytes = 0
-  const file = await getFile<{ name: string }>('world', (more) => (bytes += more))
-  expect(file.name).toBe('São Tomé')
-  expect(bytes).toBe(new TextEncoder().encode(text).length)
-})
-
 it('says when a file isn’t there', async () => {
   vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
   await expect(getFile('world')).rejects.toThrow('world')

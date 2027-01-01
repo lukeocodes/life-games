@@ -1,19 +1,20 @@
 import { createSealer } from '@life-games/life/seal'
+import { FORMAT, type Release } from '../base.ts'
 import { BUILD } from '../build.ts'
-import { type Changes, changesTo } from '../play/changes.ts'
-import type { GameData } from '../play/data.ts'
-import type { News, Photo, Save } from '../play/save.ts'
-import { createPlay, type Me, type Turn } from './play.ts'
+import { nameFrom } from '../play/name.ts'
+import type { Platform } from '../play/platform.ts'
+import { Refusal } from '../play/refusal.ts'
+import type { Bases } from './bases.ts'
+import { type Backup, type Copy, createCloud, type Who } from './cloud.ts'
 import { createDirect } from './providers/direct.ts'
 import { createLifeProvider } from './providers/life.ts'
 import type { Person, Provider } from './providers/provider.ts'
-import { Refusal } from './refusal.ts'
-import type { Store } from './store.ts'
+import type { Ranked, Store } from './store.ts'
 
 /**
- * The game's server: a function from a web Request to a web Response, so it runs on any
- * host. A session is a sealed note that the page carries. Everything a player has is in the
- * store, and only the rules in `play.ts` can change it.
+ * The game's server: a function from a web Request to a web Response, so it runs on any host. The
+ * game itself runs on people's devices. This signs them in, hands out the base data, keeps copies
+ * of their saves, and checks their scores. A session is a sealed note that the page carries.
  */
 
 export type Settings = {
@@ -27,38 +28,44 @@ export type Settings = {
 }
 
 /** Who signed them in, and what it gave us to act for them, if anything */
-type Session = { provider: string; grant?: string | undefined; player: Person }
+type Session = {
+  provider: string
+  platform: Platform
+  grant?: string | undefined
+  player: Person
+}
 
-/** `me` is null until they've made a character. */
-export type SignedIn = { session: string; player: Person; now: number; key?: string } & Latest
-/** Their game, and which version of it this is. The page says which one it has when it asks again. */
-type Latest = { me: Me | null; rev: string }
-/** What every action answers with, besides its own news */
-export type Acted = {
-  me: Me
+/** `copy` is what the cloud has of their game, if it has one */
+export type SignedIn = {
+  session: string
+  player: Person
   now: number
   build: string
-  news?: News[]
-  /** Why the action itself couldn't happen, when the photos that came with it did */
-  refused?: string
-  /** How many of those photos couldn't be kept */
-  missed?: number
+  copy?: Copy | undefined
+  /** To sign in with next time, if the provider gives one */
+  key?: string
 }
-/** How that's sent: only what changed, if the page has the version from just before */
-export type Sent = Omit<Acted, 'me'> & {
-  rev: string
-} & ({ me: Me } | { from: string; changes: Changes })
+/** One line of the leaderboard. Nobody's told anyone else's id. */
+export type Line = Omit<Ranked, 'player'> & { isYou: boolean }
+/** `scoreId` is for sharing a score wherever else it went, such as Life */
+export type Board = {
+  /** What they've chosen to be called on it, or nothing if they haven't yet */
+  name: string
+  score: number
+  top: Line[]
+  you?: Line
+  scoreId?: string
+}
 
 const LONGEST_BODY = 8_000
-/** With photos in it as well, which bring a note for each animal */
-const WITH_PHOTOS = 40_000
-/** The most photos to bring at once, and how long ago they can be from */
-const MOST_PHOTOS = 12
-const LATE = 30 * 60_000
-const PAGE = 24
+/** A backup, once it's unpacked */
+const LONGEST_BACKUP = 2_000_000
+const HOUR = 3_600_000
+/** Scores to show at once */
+const SHOWN = 20
 
 export type Options = {
-  data: GameData
+  bases: Bases
   store: Store
   fetch?: typeof fetch
   clock?: () => number
@@ -73,9 +80,9 @@ export function createApp(settings: Settings, options: Options) {
   ] as const)
     if (!settings[name]) throw new Error(`Set ${name}`)
 
-  const { data, store, clock = Date.now } = options
+  const { bases, store, clock = Date.now } = options
   const sealer = createSealer(settings.SESSION_SECRET)
-  const play = createPlay(data, sealer, settings.SESSION_SECRET)
+  const cloud = createCloud(store, bases, clock)
   /** Every way in. The page says which one it's using. */
   const providers: Record<string, Provider> = {
     direct: createDirect(sealer),
@@ -96,189 +103,132 @@ export function createApp(settings: Settings, options: Options) {
   async function sessionOf(request: Request): Promise<Session> {
     const sealed = request.headers.get('authorization')?.replace(/^Bearer /, '') ?? ''
     const session = await sealer.open<Session>('session', sealed, clock())
-    if (!session?.provider) throw new Refusal(401, 'signed_out')
+    if (!session?.platform) throw new Refusal(401, 'signed_out')
     return session
   }
 
   /**
-   * Take the photos that the page has been holding on to, in order, as if each had come when it was
-   * taken. Every rule holds, so one that breaks any is left out, and the rest still count.
+   * Everyone picks their own name for the leaderboard. One from a provider, such as Life, never
+   * goes on it, because people didn't choose to show it here.
    */
-  async function catchUp(player: string, save: Save, held: Record<string, unknown>[], now: number) {
-    const done = { save, news: [] as News[], photos: [] as Photo[], missed: 0 }
-    for (const body of held) {
-      const at = typeof body.at === 'number' && Number.isFinite(body.at) ? body.at : now
-      const turn: Turn = {
-        player,
-        save: structuredClone(done.save),
-        body,
-        now: Math.min(now, Math.max(now - LATE, at)),
-        photos: [],
-      }
-      try {
-        const { news } = await play.actions.photo(turn)
-        done.save = turn.save
-        done.news.push(...news)
-        done.photos.push(...turn.photos)
-      } catch (error) {
-        if (!(error instanceof Refusal)) throw error
-        done.missed++
-      }
-    }
-    return done
-  }
-
-  /**
-   * Load a save, do one thing to it, and keep it. Nothing is kept if anything goes wrong, except
-   * photos that came with it.
-   */
-  async function act(
-    player: string,
-    action: string,
-    run: (turn: Turn) => Promise<object>,
-    body: Record<string, unknown>,
-  ): Promise<Sent> {
-    const held = Array.isArray(body.photos)
-      ? body.photos.filter((each) => each && typeof each === 'object').slice(0, MOST_PHOTOS)
-      : []
-    // If another tab got in first, start again from what it left
-    for (let tries = 0; tries < 3; tries++) {
-      const kept = await store.load(player)
-      if (!kept) throw new Refusal(409, 'no_save')
-      const before = JSON.stringify(kept.save)
-      const now = clock()
-      play.ready(kept.save, player, now, action)
-      const early = await catchUp(player, kept.save, held, now)
-      let turn: Turn = { player, save: early.save, body, now, photos: [] }
-      let answer: { news?: News[]; refused?: string } = {}
-      if (held.length) turn.save = structuredClone(early.save)
-      try {
-        answer = await run(turn)
-      } catch (error) {
-        if (!held.length || !(error instanceof Refusal)) throw error
-        turn = { ...turn, save: early.save, photos: [] }
-        answer = { refused: error.code }
-      }
-      const photos = [...early.photos, ...turn.photos]
-      const news = [...early.news, ...(answer.news ?? [])]
-      const changed = JSON.stringify(turn.save) !== before
-      const rev = changed ? await store.keep(player, turn.save, kept.version) : kept.version
-      if (!rev) continue
-      if (photos.length) await store.addPhotos(player, photos)
-      const me = play.view(turn.save)
-      const from = kept.version
-      return {
-        ...answer,
-        ...(news.length || answer.news ? { news } : {}),
-        ...(early.missed ? { missed: early.missed } : {}),
-        now,
-        build: BUILD,
-        rev,
-        ...(body.rev === from
-          ? { from, changes: changesTo(play.view(JSON.parse(before)), me) }
-          : { me }),
-      }
-    }
-    throw new Refusal(409, 'busy')
-  }
-
-  /** Their game as the page sees it, or null before they've made a character */
-  async function gameOf(player: string): Promise<Latest> {
-    const kept = await store.load(player)
-    if (!kept) return { me: null, rev: '' }
-    const before = JSON.stringify(kept.save)
-    play.ready(kept.save, player, clock())
-    // What getting it ready changed isn't kept yet, so the page has no version of it to name
-    const rev = JSON.stringify(kept.save) === before ? kept.version : ''
-    return { me: play.view(kept.save), rev }
-  }
-
-  async function signIn(name: unknown, credentials: Record<string, unknown>): Promise<SignedIn> {
-    const provider = providerOf(name)
-    if (!provider) throw new Refusal(400, 'bad_request')
-    const { player, grant, key, expiresAt } = await provider.signIn(credentials, clock())
-    const session: Session = { provider: String(name), grant, player }
-    return {
-      session: await sealer.seal('session', session, expiresAt),
-      player,
-      ...(key ? { key } : {}),
-      ...(await gameOf(player.id)),
-      now: clock(),
-    }
-  }
+  const whoIs = ({ player, platform }: Session, name?: unknown): Who => ({
+    id: player.id,
+    platform,
+    name: nameFrom(typeof name === 'string' ? name : ''),
+  })
 
   const routes: Record<string, (request: Request) => Promise<unknown>> = {
-    'POST /api/session': async (request) => {
-      // Pages from before there were providers don't say, and only Life signed in here
-      const { provider = 'life', ...credentials } = await bodyOf(request)
-      return signIn(provider, credentials)
+    'POST /api/session': async (request): Promise<SignedIn> => {
+      const { provider, platform, ...credentials } = await bodyOf(request)
+      const now = clock()
+      const through = providerOf(provider)
+      if (!through) throw new Refusal(400, 'bad_request')
+      const known = await through.signIn(credentials, now)
+      const { player, grant, key, expiresAt } = known
+      const session: Session = {
+        provider: String(provider),
+        platform: through.platforms.find((each) => each === platform) ?? through.platforms[0],
+        grant,
+        player,
+      }
+      return {
+        session: await sealer.seal('session', session, expiresAt),
+        ...(key ? { key } : {}),
+        player,
+        copy: await cloud.glance(player.id),
+        now,
+        build: BUILD,
+      }
     },
 
-    /** How those pages sign in without Life */
-    'POST /api/guest': async (request) => signIn('direct', await bodyOf(request)),
+    /** Keep a copy of their game, and check their new photos for the leaderboard. */
+    'POST /api/backup': async (request) => {
+      const session = await sessionOf(request)
+      const { name, base, build, ...body } = await bodyOf(request, LONGEST_BACKUP)
+      const done = await cloud.backUp(whoIs(session, name), body as unknown as Backup)
+      const latest = await bases.latest(FORMAT)
+      // The page offers to load again if it's behind
+      return { ...done, newer: build !== BUILD || base !== latest?.name }
+    },
 
-    'POST /api/start': async (request): Promise<Sent> => {
-      const { player } = await sessionOf(request)
-      const now = clock()
-      const save = play.begin(await bodyOf(request), player.id, now)
-      const rev = await store.keep(player.id, save)
-      if (!rev) throw new Refusal(409, 'have_save')
-      return { me: play.view(save), rev, now, build: BUILD }
+    'POST /api/restore': async (request) => {
+      const session = await sessionOf(request)
+      const { before } = await bodyOf(request)
+      return cloud.restore(whoIs(session), typeof before === 'number' ? before : undefined)
     },
 
     'POST /api/delete': async (request) => {
       const { player } = await sessionOf(request)
       if ((await bodyOf(request)).sure !== true) throw new Refusal(400, 'bad_request')
-      await store.remove(player.id)
+      await cloud.remove(player.id)
       return {}
     },
 
     /** Whether saves can be read. It says nothing about anyone's. */
     'GET /api/health': async () => {
-      await store.load('nobody')
+      await store.glance('nobody')
       return { ok: true }
     },
 
-    /** A page of the album, from the newest back */
-    'POST /api/photos': async (request): Promise<{ photos: Photo[]; more: boolean }> => {
-      const { player } = await sessionOf(request)
-      const { before, only } = await bodyOf(request)
-      const kept = await store.load(player.id)
-      if (!kept) throw new Refusal(409, 'no_save')
-      const most = kept.save.counts.photos
-      if (typeof only === 'number')
-        return { photos: await store.photos(player.id, [Math.trunc(only)]), more: false }
-      const from = typeof before === 'number' ? Math.min(most, Math.trunc(before) - 1) : most
-      const waiting = new Set(kept.save.film.shots.map(({ n }) => n))
-      const numbers: number[] = []
-      let n = from
-      for (; n > 0 && numbers.length < PAGE; n--) if (!waiting.has(n)) numbers.push(n)
-      return { photos: await store.photos(player.id, numbers), more: n > 0 }
-    },
-
-    /** Everyone's scores. It sends ours first, so that the board is never behind. */
-    'POST /api/board': async (request) => {
-      const { player, provider, grant } = await sessionOf(request)
-      const scores = providerOf(provider)?.scores
-      if (!scores || !grant) throw new Refusal(403, 'no_board')
-      const kept = await store.load(player.id)
-      const score = kept?.save.score ?? 0
-      const saved = score
-        ? await scores.submit(grant, score, `far-afield-${kept?.save.began}-${score}`)
-        : undefined
-      return { board: await scores.board(grant), scoreId: saved?.id }
+    /**
+     * Everyone's scores, wherever they play. A provider with a leaderboard of its own gets theirs
+     * too, and only ever the one that we've checked. Ours has it first, whatever happens there.
+     */
+    'POST /api/board': async (request): Promise<Board> => {
+      const session = await sessionOf(request)
+      const { name } = await bodyOf(request)
+      const who = whoIs(session, name)
+      const { name: chosen, score, checked } = await cloud.standingOf(who)
+      const { top, you } = await cloud.ranking(who, SHOWN)
+      const line = ({ player, ...rest }: Ranked): Line => ({ ...rest, isYou: player === who.id })
+      const scoreId = score ? await shared(session, score, checked.last) : undefined
+      return {
+        name: chosen,
+        score,
+        top: top.map(line),
+        ...(you ? { you: line(you) } : {}),
+        ...(scoreId ? { scoreId } : {}),
+      }
     },
   }
-  for (const [name, run] of Object.entries(play.actions))
-    routes[`POST /api/${name}`] = async (request) => {
-      const { player } = await sessionOf(request)
-      return act(player.id, name, run, await bodyOf(request, WITH_PHOTOS))
+
+  /** Send a score to their provider's own leaderboard, if it has one. */
+  async function shared({ provider, grant }: Session, score: number, last: number) {
+    const scores = providerOf(provider)?.scores
+    if (!scores || !grant) return
+    try {
+      return (await scores.submit(grant, score, `far-afield-${last}-${score}`)).id
+    } catch (error) {
+      // They only have to sign in again. Anything else can wait for the next time they look
+      if (error instanceof Refusal && error.status === 401) throw error
+      console.error(error)
     }
+  }
+
+  /** The base data. It's the same for everyone, so Netlify keeps it and seldom has to ask us. */
+  async function baseData(url: URL): Promise<Response | undefined> {
+    const [, hash] = /^\/api\/base\/(\w+)$/.exec(url.pathname) ?? []
+    if (hash) {
+      const file = await bases.file(hash)
+      if (file === undefined) throw new Refusal(404, 'not_found')
+      return new Response(file, { headers: { ...JSON_TYPE, ...keepFor(FOR_EVER, 'immutable') } })
+    }
+    if (url.pathname !== '/api/base') return
+    const release = await bases.latest(Number(url.searchParams.get('format')))
+    if (!release) throw new Refusal(404, 'not_found')
+    return new Response(JSON.stringify(release satisfies Release), {
+      headers: { ...JSON_TYPE, ...keepFor(5 * 60, `stale-while-revalidate=${HOUR / 1000}`, 0) },
+    })
+  }
 
   return async function handle(request: Request): Promise<Response> {
-    const route = routes[`${request.method} ${new URL(request.url).pathname}`]
-    if (!route) return answer(404, { error: 'not_found' })
+    const url = new URL(request.url)
+    const route = routes[`${request.method} ${url.pathname}`]
     try {
+      if (!route) {
+        const file = request.method === 'GET' ? await baseData(url) : undefined
+        return file ?? answer(404, { error: 'not_found' })
+      }
       return answer(200, await route(request))
     } catch (error) {
       if (error instanceof Refusal) return answer(error.status, { error: error.code })
@@ -291,12 +241,42 @@ export function createApp(settings: Settings, options: Options) {
 const answer = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
+const JSON_TYPE = { 'content-type': 'application/json' }
+const FOR_EVER = 365 * 24 * 3600
+/** How long a host's own cache can keep an answer, and how long a browser can, in seconds */
+const keepFor = (shared: number, how: string, browser = shared) => ({
+  'cache-control': `public, max-age=${browser}, ${browser ? how : 'must-revalidate'}`,
+  'netlify-cdn-cache-control': `public, durable, max-age=${shared}, ${how}`,
+  'netlify-vary': 'query=format',
+})
+
 async function bodyOf(request: Request, longest = LONGEST_BODY): Promise<Record<string, unknown>> {
-  const text = await request.text()
-  if (text.length > longest) throw new Refusal(413, 'too_long')
+  const text = await textOf(request, longest)
   try {
     const body = JSON.parse(text)
     if (body && typeof body === 'object') return body
   } catch {}
   throw new Refusal(400, 'bad_request')
+}
+
+/** What was sent, unpacked if it was packed. It stops reading once it's too long. */
+async function textOf({ body, headers }: Request, longest: number): Promise<string> {
+  if (!body) return ''
+  const packed = headers.get('x-packed') === 'gzip'
+  const pieces = packed ? body.pipeThrough(new DecompressionStream('gzip')) : body
+  const decoder = new TextDecoder()
+  let [text, size] = ['', 0]
+  const reader = pieces.getReader()
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw new Refusal(400, 'bad_request')
+    })
+    if (done) return text + decoder.decode()
+    size += value.length
+    if (size > longest) {
+      void reader.cancel().catch(() => {})
+      throw new Refusal(413, 'too_long')
+    }
+    text += decoder.decode(value, { stream: true })
+  }
 }

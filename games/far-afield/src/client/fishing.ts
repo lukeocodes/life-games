@@ -1,6 +1,7 @@
+import type { Hooked } from '../play/nature.ts'
 import type { Spot } from '../play/spots.ts'
-import type { Answer } from './api.ts'
 import type { Context } from './context.ts'
+import type { Answer } from './home.ts'
 import { play } from './sound.ts'
 
 /** How long the line takes to come in */
@@ -16,7 +17,7 @@ export class Fishing {
   private readonly me: { x: number; y: number }
   private readonly done: (caught?: Answer<'land'>) => void
   private state: 'casting' | 'waiting' | 'reeling' | 'landing' | 'over' = 'casting'
-  private note = ''
+  private note: Hooked | undefined
   private since = 0
   private until = 0
 

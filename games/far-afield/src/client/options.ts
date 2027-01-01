@@ -1,10 +1,9 @@
 import { SPECIES_TIMES } from '../play/desk.ts'
-import type { SignedIn } from '../server/app.ts'
-import { ApiError, problemOf } from './api.ts'
+import { problemOf } from './api.ts'
 import { type Context, linkTo } from './context.ts'
 import { button, el } from './dom.ts'
 import { profile, profileForm } from './profile.ts'
-import { guestKey } from './providers/direct.ts'
+import { guestKey, moveTo } from './providers/direct.ts'
 import { chooseForMe, level, levelOf, MOST } from './quality.ts'
 import {
   ACTIONS,
@@ -207,7 +206,7 @@ export function createOptions(context: Context, sheet: Sheet) {
     const copy = button('Copy my save key', async () => {
       try {
         await navigator.clipboard.writeText(guestKey.get() ?? '')
-        note.textContent = 'Copied. Anyone with it can play your game, so keep it to yourself.'
+        note.textContent = 'Copied. Anyone with it can get your game, so keep it to yourself.'
       } catch {
         note.textContent = 'Your browser didn’t allow that.'
       }
@@ -220,23 +219,16 @@ export function createOptions(context: Context, sheet: Sheet) {
     field.setAttribute('aria-label', 'Save key')
     const use = button('Use it', async () => {
       try {
-        const { me, key = '' } = await context.api.call<SignedIn>('session', {
-          provider: 'direct',
-          key: field.value.trim(),
-        })
-        if (!me) throw new ApiError('no_save')
-        guestKey.set(key)
-        location.reload()
+        // The game that's here is only safe if the cloud has it
+        await context.home.backUp()
+        await moveTo(context.api, field.value)
       } catch (error) {
-        note.textContent =
-          error instanceof ApiError && error.code === 'no_save'
-            ? 'There’s no game for that key.'
-            : problemOf(error)
+        note.textContent = problemOf(error)
       }
     })
     return [
       text(
-        'Your game is saved for this browser. If you clear its data you’ll lose the way back, so copy your save key somewhere safe. It opens your game in any other browser too.',
+        'Your game is saved on this device, and a copy goes to the cloud about every ten minutes while you play. To get it back on another device, or if you clear this browser’s data, you’ll need your save key. Copy it somewhere safe.',
       ),
       el('div', { className: 'links' }, copy, field, use),
       note,
@@ -248,7 +240,7 @@ export function createOptions(context: Context, sheet: Sheet) {
       'Yes, delete my game',
       async () => {
         try {
-          await context.api.call('delete', { sure: true })
+          await context.home.remove()
           if (alone) guestKey.forget()
           if (context.who.own) profile.forget()
           location.reload()
@@ -266,7 +258,7 @@ export function createOptions(context: Context, sheet: Sheet) {
     })
     return [
       text(
-        `We keep your game and its photos so that you can carry on. Deleting takes everything, and it can’t be undone.${provider.scores ? ` Scores you’ve sent stay on ${provider.scores.at}.` : ''}`,
+        `Deleting takes your game and its photos off this device and out of the cloud, and it can’t be undone.${provider.scores ? ` Scores you’ve sent stay on ${provider.scores.at}.` : ''}`,
       ),
       el('div', { className: 'links' }, ask, sure),
     ]

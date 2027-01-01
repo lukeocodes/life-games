@@ -1,19 +1,21 @@
 // First, so that anything with styles of its own comes after them
 import '@fontsource-variable/national-park'
 import './styles.css'
-import type { Drawings } from '../art/beasts.ts'
-import { BUILD } from '../build.ts'
-import { type GameData, type Guide, guideTo } from '../play/data.ts'
+import { type Base, type Files, guideOf, openBase } from '../base.ts'
+import { latestBase } from '../device/base.ts'
+import { browserDisk, type Disk, memoryDisk } from '../device/disk.ts'
+import type { Me } from '../play/play.ts'
+import { Refusal } from '../play/refusal.ts'
 import type { News } from '../play/save.ts'
-import type { PlaceFile, WorldFile } from '../seeds/types.ts'
-import type { SignedIn } from '../server/app.ts'
-import { ApiError, createApi, problemOf } from './api.ts'
+import { createApi, problemOf } from './api.ts'
 import { createAtlas } from './atlas.ts'
 import { Surface } from './canvas.ts'
 import type { Context } from './context.ts'
-import { button, el } from './dom.ts'
+import { button, count, el } from './dom.ts'
 import { Game } from './game.ts'
-import { getFile, loadingBar, meter } from './loading.ts'
+import { type Arrival, createHome, type Home } from './home.ts'
+import { readAbout } from './learn.ts'
+import { loadingBar, meter } from './loading.ts'
 import { Log } from './log.ts'
 import { coins } from './panels.ts'
 import { drawPoster } from './photo.ts'
@@ -22,7 +24,6 @@ import { providerHere } from './providers/here.ts'
 import { reloadInto, returning, type Standing } from './return.ts'
 import { isCalm, onSettings, settings } from './settings.ts'
 import { Sheet } from './sheet.ts'
-import { Shots } from './shots.ts'
 import { play as sound, wake, wakeWhenPressed } from './sound.ts'
 import { begin } from './start.ts'
 import { holdStill } from './touch.ts'
@@ -40,15 +41,6 @@ holdStill()
 // Anyone with a keyboard sees which keys do what
 window.addEventListener('keydown', () => document.body.classList.add('typed'), { once: true })
 void run()
-
-function guideFrom(world: WorldFile, files: PlaceFile[]): Guide {
-  const places: GameData['places'] = {}
-  files.forEach((file, i) => {
-    if (file.open)
-      places[i ? 'KE' : 'GB'] = { maps: file.maps, animals: file.animals, plants: file.plants }
-  })
-  return guideTo({ world, places })
-}
 
 async function run() {
   const provider = providerHere()
@@ -73,30 +65,37 @@ async function run() {
   const bar = find('#loading')
   const loading = loadingBar(bar)
 
-  type Files = [WorldFile, Drawings, PlaceFile, PlaceFile]
-  let files: Files
+  let disk: Disk
+  /** The base data, as it came and as it's used */
+  let latest: { name: string; files: Files }
+  let base: Base
   // They pressed Reload in the middle of a game, so they go straight back to it
   const back = returning()
   void load()
 
-  /** Get everything the game needs, then offer to play. */
+  /** Make sure the game has the latest of everything it needs, then offer to play. */
   async function load() {
     problem.textContent = ''
     again.replaceWith(bar)
-    const { came, done } = meter(__TO_LOAD__, loading.show)
+    let bytes = meter(1, loading.show)
     try {
-      files = await Promise.all([
-        getFile<WorldFile>('world', came),
-        getFile<Drawings>('drawings', came),
-        getFile<PlaceFile>('GB', came),
-        getFile<PlaceFile>('KE', came),
-      ])
+      // A browser that won't keep anything can still play, and the cloud has a copy
+      disk ??= await browserDisk().catch(memoryDisk)
+      latest = await latestBase(disk, {
+        start(total, isNew) {
+          if (!isNew) loading.call('Updating')
+          bytes = meter(total, loading.show)
+        },
+        came: (many) => bytes.came(many),
+      })
+      base = openBase(latest.files)
     } catch {
       problem.textContent = 'The game didn’t load. Check your connection, then try again.'
       bar.replaceWith(again)
       return
     }
-    done()
+    bytes.done()
+    readAbout(base.articles)
     if (back) {
       wakeWhenPressed()
       loading.say('Going back to your game…')
@@ -106,8 +105,7 @@ async function run() {
   }
 
   function offerPlay() {
-    const [world, drawings, ...places] = files
-    drawPoster(find<HTMLCanvasElement>('#poster'), guideFrom(world, places), drawings)
+    drawPoster(find<HTMLCanvasElement>('#poster'), guideOf(base), base.drawings)
     bar.replaceWith(play)
   }
 
@@ -118,12 +116,20 @@ async function run() {
     if (pressed) wake()
     play.textContent = provider.signingIn
     try {
-      const signedIn = await api.signIn()
-      const [world, drawings, ...places] = files
+      home ??= await createHome({
+        provider,
+        api,
+        disk,
+        base: latest,
+        onNewer: () => newer(),
+        onClash: () => clash(),
+      })
+      const arrival = await home.arrive()
+      const me = arrival.other ? await choose(arrival, arrival.other) : arrival.me
       title.hidden = true
-      open(world, drawings, places, signedIn, back?.standing)
+      open(home, { ...arrival, me }, back?.standing)
     } catch (error) {
-      const denied = !(error instanceof ApiError) && (error as { code?: string }).code
+      const denied = !(error instanceof Refusal) && (error as { code?: string }).code
       problem.textContent = (denied && provider.denied) || problemOf(error)
       play.textContent = 'Play'
       play.disabled = false
@@ -132,16 +138,43 @@ async function run() {
     }
   }
 
-  async function open(
-    world: WorldFile,
-    drawings: Drawings,
-    files: PlaceFile[],
-    first: SignedIn,
-    standing?: Standing,
-  ) {
-    const guide = guideFrom(world, files)
+  /** They've played on two devices since either knew about the other, so they pick which to keep. */
+  function choose(here: Arrival, other: NonNullable<Arrival['other']>): Promise<Me> {
+    const about = (me: Me) =>
+      `${count(Object.keys(me.best).length, 'animal')}, ${coins(me.coins)}, last played ${new Date(me.spot[2] || me.last || me.began).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`
+    return new Promise((resolve, reject) => {
+      const pick = (keep: () => Promise<Me>) => () => {
+        for (const each of ask.querySelectorAll('button')) each.disabled = true
+        keep()
+          .then(resolve, reject)
+          .finally(() => ask.replaceWith(play))
+      }
+      const ask = el(
+        'div',
+        { className: 'two-games' },
+        el('p', {
+          textContent:
+            'You’ve also played on another device. Choose which game to carry on with. The other one goes.',
+        }),
+        button('The game on this device', pick(other.keep), 'main'),
+        el('p', { className: 'soft', textContent: here.me ? about(here.me) : '' }),
+        button('The game from the other device', pick(other.bring), 'main'),
+        el('p', { className: 'soft', textContent: about(other.me) }),
+      )
+      // After Reload there's a bar where the button would be
+      ;(play.isConnected ? play : bar).replaceWith(ask)
+    })
+  }
+
+  let home: Home | undefined
+  // These need the game to be on the screen, so they're set once it is
+  let newer = () => {}
+  let clash = () => {}
+
+  async function open(home: Home, first: Arrival, standing?: Standing) {
+    const guide = guideOf(base)
+    const { world, drawings } = base
     const surface = new Surface(find<HTMLCanvasElement>('#view canvas'))
-    let ahead = first.now - Date.now()
 
     const messages = find('#messages')
     const log = new Log()
@@ -167,7 +200,7 @@ async function run() {
       if (kind !== 'step') sound('good')
     }
 
-    /** This page is older than the server, so say so until they load it again. */
+    /** There's a newer game than this page has, so say so until they load it again. */
     let offered = false
     const offerNew = () => {
       if (offered) return
@@ -176,44 +209,45 @@ async function run() {
       const reload = button('Reload', () => void renew(), 'main')
       const renew = async () => {
         reload.disabled = true
-        // Photos that haven't been sent would be lost, but don't wait for them for ever
-        await Promise.race([shots.send(), new Promise((done) => setTimeout(done, 4000))])
+        // So that photos are checked by the rules they were taken by, but don't wait for ever
+        const sent = home.backUp().catch(() => {})
+        await Promise.race([sent, new Promise((done) => setTimeout(done, 4000))])
         reloadInto(game?.standing())
       }
       messages.prepend(el('div', { className: 'newer' }, el('p', { textContent: words }), reload))
       say(words)
     }
 
+    newer = offerNew
+    clash = () => tell(problemOf(new Refusal(409, 'newer_copy')), 'risk')
+
     let game: Game | undefined
     const shared = {
       provider,
       api,
+      home,
       who: whoIs(first.player.displayName),
       guide,
       drawings,
-      outlines: [world, ...files].map(({ outline }) => outline),
-      now: () => Date.now() + ahead,
+      outlines: [world, ...Object.values(base.places)].map(({ outline }) => outline),
+      now: home.now,
       say,
       tell,
       log,
     }
     const context = shared as unknown as Context
-    const shots = new Shots(context)
-    context.shots = shots
-    api.carry(shots)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') home.leaving()
+    })
     context.act = async (name, body, quiet = []) => {
       try {
-        const answer = await api.act(name, body)
-        context.me = shots.on(answer.me)
-        ahead = answer.now - Date.now()
-        if (answer.build !== BUILD) offerNew()
-        for (const each of answer.news ?? []) announce(each)
-        if (answer.missed) tell('The last photo couldn’t be saved.')
+        const answer = await home.act(name, body)
+        context.me = answer.me
+        for (const each of (answer as { news?: News[] }).news ?? []) announce(each)
         game?.refresh()
-        if (answer.refused) throw new ApiError(answer.refused)
-        return answer as never
+        return answer
       } catch (error) {
-        const code = error instanceof ApiError ? error.code : ''
+        const code = error instanceof Refusal ? error.code : ''
         if (!quiet.includes(code)) tell(problemOf(error))
         return
       }
@@ -222,6 +256,7 @@ async function run() {
     const showAtlas = createAtlas({
       provider,
       world,
+      places: base.places,
       surface,
       say,
       been: () => context.me,
@@ -232,7 +267,6 @@ async function run() {
     else {
       const begun = await begin(context, sheet)
       context.me = begun.me
-      ahead = begun.now - Date.now()
     }
     const atlas = () => {
       game?.pause()
