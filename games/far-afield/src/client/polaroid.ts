@@ -34,6 +34,21 @@ const WAYS: [at: string, turn: number][][] = [
   ],
 ]
 
+/** An animal's photo in real life, tucked behind the player's own. Pressing it swaps them over. */
+export function tuckedIn(name: string, picture: HTMLElement, swap: () => boolean): HTMLElement {
+  const photo = el(
+    'button',
+    { type: 'button', className: 'polaroid real', ariaLabel: `${name} in real life, in front` },
+    picture,
+    el('span', { className: 'caption', textContent: 'In real life' }),
+  )
+  photo.ariaPressed = 'false'
+  photo.onclick = () => {
+    photo.ariaPressed = `${swap()}`
+  }
+  return photo
+}
+
 /** A photo stuck in with tape. Each is stuck in its own way, which is always the same for it. */
 export function stuckIn(
   id: string,

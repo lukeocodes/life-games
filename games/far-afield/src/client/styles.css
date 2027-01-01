@@ -118,10 +118,25 @@ body,
   margin: 0;
 }
 
+/*
+ * iOS 26 makes an installed app's window too short, by the height of its clock, and cuts off anything
+ * below that. It gives the whole screen only to a page that's at least as tall, so the page is, while
+ * the game in it stays pinned to the window. A page that's hidden past its window can't grow.
+ * See https://github.com/frappe/frappe-ui/pull/1289
+ */
 @media (display-mode: standalone), (display-mode: fullscreen) {
-  body,
+  html {
+    min-height: min(100lvh, calc(100% + var(--safe-top)));
+    overflow: visible;
+  }
+
+  body {
+    inset: 0;
+    height: auto;
+  }
+
   #game {
-    height: 100lvh;
+    height: 100%;
   }
 }
 
@@ -2006,24 +2021,58 @@ canvas.animal {
 }
 
 /* An animal's own page, with a photo stuck in */
-.animal-page .holder,
-.animal-page > .space {
+.holder {
+  --mine: 16rem;
+  --real: 12rem;
+  --aside: 5rem;
+
   display: grid;
   flex: none;
   place-items: center;
   align-self: center;
-  width: min(100%, 21rem);
-  min-height: 19.5rem;
+  width: 100%;
+  min-height: 20rem;
 }
 
+.holder > * {
+  grid-area: 1 / 1;
+  transition: translate 0.35s ease-out;
+}
+
+/* Both photos fit side by side, with one a little behind the other */
+.holder.both > :not(.real) {
+  translate: calc(var(--aside) * -1);
+}
+
+.holder > .real {
+  z-index: 1;
+  width: var(--real);
+  translate: calc(var(--aside) * 1.5) 1rem;
+  rotate: 5deg;
+}
+
+.holder > .stuck {
+  z-index: 2;
+}
+
+/* The other end is behind their photo */
+.polaroid.real .caption {
+  justify-content: end;
+}
+
+.holder.swapped > .real {
+  z-index: 3;
+}
+
+/* Where a photo goes. It's a little bigger than one, so it shows round the edges */
 .space {
   display: grid;
   gap: 0.6rem;
   place-content: center;
   place-items: center;
-  width: 17rem;
-  min-height: 17rem;
-  border: 2px dashed var(--edge);
+  width: calc(var(--mine) + 1.6rem);
+  min-height: calc(var(--mine) + 2.4rem);
+  border: 2px dashed color-mix(in srgb, var(--soft) 55%, transparent);
   border-radius: 0.2rem;
   color: var(--soft);
 }
@@ -2036,7 +2085,7 @@ canvas.animal {
 
 .stuck {
   position: relative;
-  width: min(100% - 2rem, 18rem);
+  width: var(--mine);
 }
 
 .polaroid {
@@ -2101,6 +2150,8 @@ canvas.animal {
 .tape.side {
   top: 55%;
   right: -2.8rem;
+  /* The list beside the map is a side too */
+  left: auto;
 }
 
 .animal-page dl {
@@ -2193,6 +2244,7 @@ canvas.animal {
   color: var(--main-words);
 }
 
+.animal-page .credit,
 .reading .credit {
   flex: none;
   padding-right: 3rem;
@@ -2325,14 +2377,17 @@ canvas.animal {
     padding: 1rem;
   }
 
+  .animal-page .credit,
   .reading .credit {
     padding-right: 0;
   }
 
-  .animal-page .holder,
-  .animal-page > .space {
-    width: 14rem;
-    min-height: 14rem;
+  .holder {
+    --mine: 11.5rem;
+    --real: 8.5rem;
+    --aside: 3.2rem;
+
+    min-height: 15rem;
   }
 
   .edges button {
