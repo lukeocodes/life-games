@@ -80,6 +80,7 @@ const animal = (
 /** Some words mean a number for one shape, and yes or no for another */
 const LENGTHS: Record<string, string> = {
   long: 'Body length',
+  ears: 'Ear length',
   fat: 'Weight',
   neck: 'Neck length',
 }
@@ -221,10 +222,18 @@ export const SHAPES: Record<string, Shape> = {
     'Mammals',
     'Four-legged animal',
     'Coat #998877, Underside #ddccbb, Markings #241f2b',
-    'mouse hare low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears rabbit-ears big-ears short tufts mask rhino tusk beard bib collar quills mane bristle',
+    'mouse low deer cat slope stripes few-stripes bands spots patches scales side saddle cape rump socks no-tail bushy thick tip rings paddle blunt long-nose no-ears rabbit-ears big-ears tufts mask rhino tusk beard bib collar quills mane bristle',
     { long: UP, leg: UP, fat: [0.6, 2, 1], neck: [0.1, 3, 0.8], tail: [0.1, 2, 0.5], snout: UP },
     choice('horns', 'Horns', HORNS),
   ),
+  rabbit: animal(
+    'Mammals',
+    'Rabbit or hare',
+    'Coat #998877, Underside #e8dfcc, Markings #3a2e28',
+    'hare tips white-tail',
+    { ears: UP },
+  ),
+  hippo: animal('Mammals', 'Hippo', 'Coat #7a6468, Underside #c4938c, Markings #443333'),
   monkey: animal(
     'Mammals',
     'Monkey',
