@@ -22,27 +22,26 @@ export function snake(
   look: Look,
   [back = '#765', belly = '#cb9', dark = '#432']: string[],
 ): Mark[] {
-  const fat = look.has('fat') ? 24 : 15
+  const wide = 15
   const spine: Joint[] = [
     [0, -6, 4],
-    [28, -16, fat * 0.8],
-    [58, -6, fat],
-    [92, -18, fat],
-    [124, -7, fat],
-    [150, -16, fat * 0.9],
-    [168, look.has('hood') ? -54 : -30, look.has('hood') ? 24 : fat * 0.7],
-    [186, look.has('hood') ? -66 : -34, fat * 0.75],
+    [28, -16, wide * 0.8],
+    [58, -6, wide],
+    [92, -18, wide],
+    [124, -7, wide],
+    [150, -16, wide * 0.9],
+    [168, -30, wide * 0.7],
+    [186, -34, wide * 0.75],
   ]
   const on: Mark[] = []
-  let marks = ''
-  for (let x = 14; x < 156; x += 11) {
-    const y = -12 + Math.sin(x / 16) * 5
-    if (look.has('zigzag')) marks += `M${x} ${y - 6}l6 7l5 -7`
-    else if (look.has('chevrons')) marks += `M${x - 4} ${y - 9}l6 8l-6 8`
-    else if (look.has('blotches')) marks += `M${x} ${y - 5}l3 2`
-    else if (look.has('spots')) marks += `M${x} ${y - 4}h.1M${x + 5} ${y + 4}h.1`
+  if (look.has('spots')) {
+    let marks = ''
+    for (let x = 14; x < 156; x += 11) {
+      const y = Math.round(-12 + Math.sin(x / 16) * 5)
+      marks += `M${x} ${y - 4}h.1M${x + 5} ${y + 4}h.1`
+    }
+    on.push(line(marks, dark, 4))
   }
-  if (marks) on.push(line(marks, dark, look.has('blotches') ? 11 : 4))
   const [hx, hy] = [spine[7]?.[0] ?? 0, spine[7]?.[1] ?? 0]
   return [
     body(limb(spine), back, shade(back, -0.3), -1, -4, on),
@@ -65,219 +64,10 @@ export function snake(
   ]
 }
 
-export function lizard(
-  look: Look,
-  [back = '#765', belly = '#cb9', dark = '#432']: string[],
-): Mark[] {
-  const croc = look.shape === 'croc'
-  const newt = look.shape === 'newt'
-  const agama = look.has('agama')
-  const deep = croc ? 30 : 22
-  const under = shade(back, -0.3)
-  const legs = croc ? shade(back, -0.12) : under
-  const on: Mark[] = [
-    fill(
-      curve([
-        [-60, 2],
-        [60, -10],
-        [190, -8],
-        [190, 16],
-        [-60, 16],
-      ]),
-      belly,
-    ),
-  ]
-  const roll = dice(17)
-  if (look.has('spots'))
-    for (let i = 0; i < 40; i++)
-      on.push(dot(-40 + roll() * 200, -34 + roll() * 28, 2 + roll() * 2, dark))
-  if (look.has('stripes')) on.push(line('M-60 -14Q60 -30 190 -20M-60 -8Q60 -20 190 -12', dark, 3))
-  const head = agama ? belly : back
-  const marks: Mark[] = [
-    fill(
-      limb([
-        [34, -18, 14],
-        [46, -8, 8],
-        [40, 0, 8],
-        [52, 1, 4],
-      ]),
-      under,
-    ),
-    fill(
-      limb([
-        [112, -18, 14],
-        [124, -8, 8],
-        [118, 0, 8],
-        [130, 1, 4],
-      ]),
-      under,
-    ),
-    body(
-      limb([
-        [croc ? -84 : -104, -4, 3],
-        [-40, -9, deep * 0.5],
-        [16, -17, deep * 0.85],
-        [66, -20, deep],
-        [112, -22, deep * 0.9],
-        [140, -26, deep * 0.7],
-      ]),
-      agama ? dark : back,
-      under,
-      -1,
-      -5,
-      on,
-    ),
-  ]
-  if (croc || look.has('crest')) {
-    let ridge = ''
-    for (let x = croc ? -70 : -30; x < 130; x += 11)
-      ridge += `M${x} ${-13 - Math.max(0, x + 40) * 0.12}l5 -9l6 9z`
-    marks.push(fill(ridge, croc ? under : dark))
-  }
-  marks.push(
-    body(
-      limb([
-        [26, -14, 15],
-        [14, -4, 9],
-        [22, 1, 8],
-        [34, 1, 4],
-      ]),
-      legs,
-      under,
-      -1,
-      -2,
-    ),
-    body(
-      limb([
-        [104, -16, 15],
-        [94, -4, 9],
-        [102, 1, 8],
-        [114, 1, 4],
-      ]),
-      legs,
-      under,
-      -1,
-      -2,
-    ),
-    croc
-      ? body(
-          curve([
-            [132, -40],
-            [150, -46],
-            [168, -32],
-            [212, -24],
-            [218, -16],
-            [210, -8],
-            [160, -8],
-            [134, -12],
-          ]),
-          back,
-          under,
-          -1,
-          -5,
-          [line('M158 -15l6 5l6 -5l6 5l6 -5l6 5l6 -5l6 5l6 -5', GLINT, 3)],
-        )
-      : body(
-          curve([
-            [130, -36],
-            [150, -42],
-            [172, -32],
-            [178, -22],
-            [168, -14],
-            [134, -14],
-          ]),
-          head,
-          shade(head, -0.28),
-          -1,
-          -4,
-        ),
-    dot(croc ? 152 : 156, croc ? -40 : -32, newt ? 2.4 : 3.2, INK),
-  )
-  return marks
-}
-
-export function frog(look: Look, [back = '#785', belly = '#dda', dark = '#453']: string[]): Mark[] {
-  const under = shade(back, -0.28)
-  const wide = look.has('fat') ? 1.18 : 1
-  return [
-    {
-      move: [wide, 0, 0, 1, 0, 0],
-      marks: [
-        fill(
-          limb([
-            [22, -16, 24],
-            [-6, -8, 15],
-            [18, -2, 10],
-            [38, 0, 8],
-          ]),
-          under,
-        ),
-        body(
-          curve([
-            [2, -18],
-            [22, -44],
-            [58, -62],
-            [86, -56],
-            [98, -38],
-            [86, -16],
-            [46, -4],
-            [14, -6],
-          ]),
-          back,
-          under,
-          -2,
-          -5,
-          [
-            fill(
-              curve([
-                [60, -26],
-                [104, -36],
-                [104, 4],
-                [40, 6],
-              ]),
-              belly,
-            ),
-            line('M20 -36h.1M34 -48h.1M44 -34h.1M28 -24h.1M58 -46h.1', dark, 9),
-            ...(look.has('stripe') ? [line('M8 -26Q40 -58 88 -58', belly, 6)] : []),
-          ],
-        ),
-        body(
-          limb([
-            [24, -14, 24],
-            [2, -4, 13],
-            [28, 0, 9],
-          ]),
-          back,
-          under,
-          -1,
-          -3,
-        ),
-        body(
-          limb([
-            [72, -18, 14],
-            [78, -6, 9],
-            [84, 0, 9],
-            [94, 0, 5],
-          ]),
-          back,
-          under,
-          -1,
-          -2,
-        ),
-        dot(78, -60, 10, back),
-        dot(79, -61, 7, '#e2b53c'),
-        dot(80, -61, 3.6, INK),
-        line('M66 -34Q84 -26 98 -38', dark, 2),
-      ],
-    },
-  ]
-}
-
 export function butterfly(
   look: Look,
   [wing = '#e94', edge = '#322', spot = '#fff']: string[],
 ): Mark[] {
-  const moth = look.shape === 'moth'
   const side = (sign: number): Mark[] => {
     const at = (x: number, y: number, corner?: 'c'): Spot =>
       corner ? [sign * x, y, 'c'] : [sign * x, y]
@@ -298,7 +88,7 @@ export function butterfly(
       ragged ? at(34, -14, 'c') : at(28, -4),
       at(8, -22),
     ])
-    const trim = (d: string, on: Mark[]) => body(d, wing, edge, sign * -6, moth ? 0 : 5, on)
+    const trim = (d: string, on: Mark[]) => body(d, wing, edge, sign * -6, 5, on)
     const top: Mark[] = []
     const base: Mark[] = []
     if (look.has('eyes')) {
@@ -322,7 +112,6 @@ export function butterfly(
     if (look.has('tips')) top.push(fill(`M${sign * 50} -104h${sign * 40}v60z`, edge))
     if (look.has('bright')) top.push(fill(`M${sign * 32} -104h${sign * 50}v56z`, spot))
     const marks: Mark[] = [trim(lower, base), trim(upper, top)]
-    if (look.has('tails')) marks.unshift(line(`M${sign * 38} -10l${sign * 8} 16`, edge, 6))
     return marks
   }
   return [
@@ -332,10 +121,10 @@ export function butterfly(
     body(
       limb([
         [0, -62, 8],
-        [0, -44, moth ? 14 : 9],
-        [0, -16, moth ? 8 : 4],
+        [0, -44, 9],
+        [0, -16, 4],
       ]),
-      shade(edge, moth ? 0.25 : 0),
+      edge,
       INK,
       -1,
       -1,
@@ -369,29 +158,6 @@ export function insect(look: Look, colours: string[]): Mark[] {
         dot(82, -28, 10, INK),
         line('M86 -36l10 -12M50 -12l4 12M36 -12l-3 12M64 -12l6 12', INK, 2.4),
         dot(86, -30, 2.6, GLINT),
-      ]
-    case 'dragonfly':
-      return [
-        dot(46, -58, 46, `#ffffff8c`, 8),
-        dot(52, -40, 42, `#ffffff8c`, 8),
-        ...(look.has('bands') ? [] : [dot(16, -58, 5, third), dot(82, -58, 5, third)]),
-        body(
-          limb([
-            [-46, -40, 5],
-            [0, -44, 7],
-            [40, -48, 11],
-            [66, -50, 19],
-          ]),
-          main,
-          second,
-          -1,
-          -2,
-          look.has('bands')
-            ? [line('M-34 -60v30M-18 -60v30M-2 -60v30M14 -60v30M30 -60v30', second, 5)]
-            : [],
-        ),
-        dot(78, -52, 10, second === '#222' ? second : shade(second, -0.2)),
-        dot(81, -54, 3, GLINT),
       ]
     case 'hopper':
       return [
@@ -537,7 +303,7 @@ export function spider(
     on.push(line('M46 -36h.1M46 -26h.1M38 -28h.1M54 -28h.1M46 -16h.1', second, 5))
   if (look.has('stripe')) on.push(line('M34 -44v50M58 -44v50', second, 4))
   return [
-    line(legs, third, look.has('hairy') ? 7 : 4),
+    line(legs, third, 4),
     dot(46, -46, 11, shade(main, -0.25), 12),
     body(
       curve([
@@ -738,92 +504,6 @@ export const jelly = ([main = '#cde', second = '#edf', third = '#b8c']: string[]
     ),
   },
 ]
-
-export function turtle(
-  look: Look,
-  [shell = '#674', skin = '#cb8', dark = '#432']: string[],
-): Mark[] {
-  const flat = look.has('flat') ? 0.55 : 1
-  const sea = look.has('sea')
-  const under = shade(skin, -0.25)
-  return [
-    ...(sea
-      ? [
-          body(
-            limb([
-              [104, -18, 22],
-              [128, 4, 16],
-              [150, 16, 4],
-            ]),
-            skin,
-            under,
-            -1,
-            -2,
-          ),
-          body(
-            limb([
-              [24, -12, 14],
-              [2, 0, 11],
-              [-16, 6, 3],
-            ]),
-            skin,
-            under,
-            -1,
-            -2,
-          ),
-        ]
-      : [
-          fill(
-            limb([
-              [30, -14, 18],
-              [24, 0, 14],
-            ]),
-            under,
-          ),
-          fill(
-            limb([
-              [96, -14, 18],
-              [102, 0, 14],
-            ]),
-            under,
-          ),
-        ]),
-    body(
-      limb([
-        [106, -22, 18],
-        [126, -28, 15],
-        [142, -32, 17],
-      ]),
-      skin,
-      under,
-      -1,
-      -3,
-    ),
-    body(
-      curve([
-        [4, -12],
-        [18, -46 * flat],
-        [60, -66 * flat],
-        [102, -48 * flat],
-        [120, -14],
-        [60, -6],
-      ]),
-      shell,
-      shade(shell, -0.3),
-      -2,
-      -7,
-      [
-        line(
-          `M34 -70L42 -8M62 -70V-4M90 -70L82 -6M10 ${-30 * flat}Q60 ${-44 * flat} 112 ${-30 * flat}`,
-          dark,
-          3,
-        ),
-      ],
-    ),
-    dot(144, -35, 3, INK),
-    ...(look.has('hook') ? [fill('M148 -34l8 5l-9 4z', dark)] : []),
-  ]
-}
 
 /** Carp, roach, herring and other plain fish. It faces right, lying along 0. */
 export function fish(look: Look, [back = '#567', side = '#dde', fin = '#789']: string[]): Mark[] {

@@ -187,7 +187,7 @@ const UP: [number, number, number] = [0.3, 2, 1]
 const SLINKY_DYES = 'Coat #775544, Pale parts #e6d2b0, Dark parts #33261f'
 const SLINKY = 'thick bushy tip rings bib mask cape bands spots'
 const SLINKY_SIZES = { long: UP, leg: UP, tail: UP, fat: UP }
-const WINGS = 'ragged eyes spots bands tips bright tails'
+const WINGS = 'ragged eyes spots bands tips bright'
 const FISH = 'Back #556677, Side #ddddee, Fins #778899'
 /** What can be on the side of a fish */
 const FLANK = 'spots bars stripes band scales'
@@ -336,12 +336,15 @@ export const SHAPES: Record<string, Shape> = {
     '',
     { ears: UP },
   ),
-  monkey: animal(
+  monkey: animal('Mammals', 'Monkey', 'Coat #776655, Underside #ccbbaa, Face #222222'),
+  baboon: animal('Mammals', 'Baboon', 'Coat #7d7453, Underside #9a916c, Face #3a3230'),
+  bushbaby: animal(
     'Mammals',
-    'Monkey',
-    'Coat #776655, Underside #ccbbaa, Face #222222',
-    'baboon big-eyes ears',
+    'Bushbaby',
+    'Coat #9a8f86, Underside #d6cdc2, Eyes #b5762a',
+    'thick-tail',
   ),
+  'fruit-bat': animal('Mammals', 'Fruit bat', 'Body #b08a50, Ruff #d0b070, Wings #443333'),
   bat: animal('Mammals', 'Bat', 'Body #664433, Wings #886644, Dark parts #332222', 'ears'),
   elephant: animal('Mammals', 'Elephant', 'Coat #8f8a86, Tusks #f6eedb'),
   giraffe: animal('Mammals', 'Giraffe', 'Coat #f0d9a8, Patches #b25f2c'),
@@ -365,6 +368,7 @@ export const SHAPES: Record<string, Shape> = {
   fox: animal('Mammals', 'Fox', 'Coat #dd6a2a, Pale parts #f6eedb, Dark parts #241f2b'),
   badger: animal('Mammals', 'Badger', 'Coat #8d8c93, Pale parts #f6eedb, Dark parts #241f2b'),
   squirrel: animal('Mammals', 'Squirrel', 'Tail #dc7436, Body #c75a2a'),
+  'ground-squirrel': animal('Mammals', 'Ground squirrel', 'Coat #a98656, Tail #8a6a40', 'stripe'),
   hedgehog: animal('Mammals', 'Hedgehog', 'Spines #6e5444, Face #cba47b'),
   unicorn: animal('Mammals', 'Unicorn'),
 
@@ -497,37 +501,70 @@ export const SHAPES: Record<string, Shape> = {
     'Reptiles and frogs',
     'Snake',
     'Back #776655, Belly #ccbb99, Markings #443322',
-    'fat hood zigzag chevrons blotches spots collar',
+    'spots collar',
   ),
+  viper: animal(
+    'Reptiles and frogs',
+    'Viper or adder',
+    'Back #aa9988, Belly #ccbbaa, Markings #332222',
+    'slim',
+  ),
+  python: animal('Reptiles and frogs', 'Python', 'Back #a8824a, Belly #d9bf8a, Markings #4a3320'),
+  cobra: animal('Reptiles and frogs', 'Cobra', 'Back #7a5c3a, Belly #c8a874, Markings #3c2c1c'),
   lizard: animal(
     'Reptiles and frogs',
     'Lizard',
     'Back #776655, Belly #ccbb99, Markings #443322',
-    'agama spots stripes crest',
+    'spots',
   ),
+  agama: animal('Reptiles and frogs', 'Agama', 'Back #3a4fae, Head #f07a2e, Legs #2b3a86'),
+  gecko: animal('Reptiles and frogs', 'Gecko', 'Back #cbb9a0, Toes #e6dac6, Markings #8a7660'),
+  monitor: animal(
+    'Reptiles and frogs',
+    'Monitor lizard',
+    'Back #5c5a40, Belly #c9bf72, Dark parts #333326',
+  ),
+  skink: animal('Reptiles and frogs', 'Skink', 'Back #3a2f28, Sides #e87a2c, Tail #2f8ac0'),
   newt: animal(
     'Reptiles and frogs',
     'Newt',
-    'Back #776655, Belly #ccbb99, Markings #443322',
-    'agama spots stripes crest',
+    'Back #776655, Belly #ee9944, Markings #554433',
+    'spots crest',
   ),
-  croc: animal(
-    'Reptiles and frogs',
-    'Crocodile',
-    'Back #776655, Belly #ccbb99, Markings #443322',
-    'agama spots stripes',
-  ),
+  croc: animal('Reptiles and frogs', 'Crocodile', 'Back #6a6a46, Belly #b8b083, Markings #44452e'),
   frog: animal(
     'Reptiles and frogs',
     'Frog',
     'Back #778855, Belly #ddddaa, Markings #445533',
-    'fat stripe',
+    'fat',
+  ),
+  toad: animal(
+    'Reptiles and frogs',
+    'Toad',
+    'Back #886655, Belly #ccbb99, Warts #664433',
+    'stripe',
+  ),
+  'clawed-frog': animal(
+    'Reptiles and frogs',
+    'Clawed frog',
+    'Back #6a6a4e, Stitches #d9d2b0, Markings #4a4a36',
+  ),
+  'reed-frog': animal(
+    'Reptiles and frogs',
+    'Reed frog',
+    'Back #e8d48a, Belly #f6efc9, Stripes #5a2f22',
   ),
   turtle: animal(
     'Reptiles and frogs',
-    'Turtle',
+    'Terrapin',
     'Shell #667744, Skin #ccbb88, Markings #443322',
-    'flat sea hook',
+    'flat',
+  ),
+  'sea-turtle': animal(
+    'Reptiles and frogs',
+    'Sea turtle',
+    'Shell #667744, Skin #ccbb88, Markings #443322',
+    'hook',
   ),
   tortoise: animal(
     'Reptiles and frogs',
@@ -543,9 +580,34 @@ export const SHAPES: Record<string, Shape> = {
     'Wings #ee9944, Edges #332222, Spots #ffffff',
     WINGS,
   ),
-  moth: animal('Small things', 'Moth', 'Wings #ee9944, Edges #332222, Spots #ffffff', WINGS),
-  bee: animal('Small things', 'Bee', INSECT),
-  dragonfly: animal('Small things', 'Dragonfly', INSECT, 'bands'),
+  swallowtail: animal(
+    'Small things',
+    'Swallowtail',
+    'Wings #ffee77, Edges #222222, Spots #4488cc',
+    'tails plain bands spots',
+  ),
+  moth: animal(
+    'Small things',
+    'Moth',
+    'Wings #998877, Edges #332222, Spots #ffffff',
+    'narrow eyes blotches spots',
+  ),
+  hawkmoth: animal('Small things', 'Hawk-moth', 'Stripes #dd5588, Wings #8a8a4a, Feelers #eeaabb'),
+  honeybee: animal('Small things', 'Honeybee', 'Body #aa7722, Stripes #553322, Fur #eecc88'),
+  bee: animal('Small things', 'Bumblebee', INSECT),
+  dragonfly: animal(
+    'Small things',
+    'Dragonfly',
+    'Body #2288cc, Second #55aa44, Veins #ccddee',
+    'bands',
+  ),
+  demoiselle: animal('Small things', 'Demoiselle', 'Body #2266aa, Band #113366, Wings #a8c8e0'),
+  'dung-beetle': animal(
+    'Small things',
+    'Dung beetle',
+    'Body #2a2624, Head #1c1918, Ridges #4a4440',
+  ),
+  tarantula: animal('Small things', 'Tarantula', 'Body #d9882c, Second #a85f1f, Legs #3a2a1c'),
   hopper: animal('Small things', 'Grasshopper', INSECT),
   ant: animal('Small things', 'Ant', INSECT),
   mantis: animal('Small things', 'Mantis', INSECT),
@@ -554,7 +616,7 @@ export const SHAPES: Record<string, Shape> = {
     'Small things',
     'Spider',
     'Body #aa6644, Second #ffeedd, Third #332211',
-    'long-leg bands spots stripe hairy',
+    'long-leg bands spots stripe',
   ),
   snail: animal('Small things', 'Snail', 'Shell #aa8855, Skin #aa9988, Markings #665533', 'tall'),
 
@@ -622,6 +684,11 @@ export const SHAPES: Record<string, Shape> = {
   dugong: animal('Sea life', 'Dugong', 'Coat #8a8078, Belly #a39a90, Tail #665c55'),
   seal: animal('Sea life', 'Seal', 'Coat #777788, Belly #aaaabb, Dark parts #333344', 'plain'),
   crab: animal('Sea life', 'Crab', 'Shell #aa5533, Second #cc7755, Dark parts #332222', 'eyes'),
+  'coconut-crab': animal(
+    'Sea life',
+    'Coconut crab',
+    'Shell #6a4a6a, Second #a8603a, Dark parts #3a2a3c',
+  ),
   lobster: animal('Sea life', 'Lobster', 'Shell #223355, Second #335577, Feelers #ee7722'),
   jelly: animal('Sea life', 'Jellyfish', 'Bell #ccddee, Second #eeddff, Third #bb88cc'),
 

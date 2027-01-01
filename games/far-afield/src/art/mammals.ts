@@ -748,40 +748,18 @@ export function horns(kind: string, dark: string): Mark[] {
 }
 
 export function monkey(
-  look: Look,
+  _look: Look,
   [coat = '#765', pale = '#cba', face = '#222']: string[],
 ): Mark[] {
   const under = shade(coat, -0.28)
-  const heavy = look.has('baboon')
-  const big = look.has('big-eyes')
-  const eyes: Mark[] = big
-    ? [
-        dot(100, -106, 9, face),
-        dot(118, -106, 9, face),
-        dot(100, -106, 5, INK),
-        dot(118, -106, 5, INK),
-      ]
-    : [dot(108, -106, 3.2, big ? INK : '#c9812f'), dot(108, -106, 1.8, INK)]
-  const ears = look.has('ears')
-    ? [dot(84, -130, 13, under, 16), dot(116, -132, 13, coat, 16)]
-    : [dot(84, -108, 9, face, 11)]
   return [
     body(
-      limb(
-        heavy
-          ? [
-              [16, -62, 11],
-              [-16, -92, 9],
-              [-38, -52, 8],
-              [-34, -20, 5],
-            ]
-          : [
-              [16, -40, 11],
-              [-22, -44, 9],
-              [-50, -84, 9],
-              [-36, -118, 8],
-            ],
-      ),
+      limb([
+        [16, -40, 11],
+        [-22, -44, 9],
+        [-50, -84, 9],
+        [-36, -118, 8],
+      ]),
       coat,
       under,
       -1,
@@ -854,7 +832,7 @@ export function monkey(
       -2,
     ),
     line('M22 -3h16M76 -3h14', face, 8),
-    ...ears,
+    dot(84, -108, 9, face, 11),
     body(
       curve([
         [80, -92],
@@ -880,39 +858,22 @@ export function monkey(
           ]),
           pale,
         ),
-        ...(big
-          ? []
-          : [
-              fill(
-                curve([
-                  [100, -112],
-                  [120, -114],
-                  [134, -96],
-                  [120, -84],
-                  [102, -90],
-                ]),
-                face,
-              ),
-            ]),
+
+        fill(
+          curve([
+            [100, -112],
+            [120, -114],
+            [134, -96],
+            [120, -84],
+            [102, -90],
+          ]),
+          face,
+        ),
       ],
     ),
-    ...(heavy
-      ? [
-          body(
-            limb([
-              [112, -98, 24],
-              [132, -90, 18],
-              [148, -84, 14],
-            ]),
-            face,
-            INK,
-            -1,
-            -2,
-          ),
-          dot(150, -86, 3, INK),
-        ]
-      : [dot(126, -96, 2.6, INK)]),
-    ...eyes,
+    dot(126, -96, 2.6, INK),
+    dot(108, -106, 3.2, '#c9812f'),
+    dot(108, -106, 1.8, INK),
   ]
 }
 
