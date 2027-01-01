@@ -1,8 +1,11 @@
-import { CALLS, type Call, call, nextCaller } from './calls.ts'
+import { CALLS, type Call, call, longOf, nextCaller } from './calls.ts'
 import { Band, room } from './music/band.ts'
 import { onSettings, settings } from './settings.ts'
 
 /** Every sound is made here as it's needed, so there are no files to load and nothing to license. */
+
+/** How loud each thing is next to the others, before the player's own sliders */
+export const BASE = { music: 2.4, wind: 0.25, waves: 0.15, rain: 0.1, insects: 0.3, animals: 0.6 }
 
 let audio: AudioContext | undefined
 let out: GainNode
@@ -10,6 +13,8 @@ let out: GainNode
 let effects: GainNode
 let nature: GainNode
 let music: GainNode
+/** Animals calling a long way off */
+let animals: GainNode
 /** Music steps back while a bird that's really there is singing close by */
 let hush: GainNode
 let band: Band | undefined
@@ -36,6 +41,7 @@ export function wake() {
   nature = audio.createGain()
   music = audio.createGain()
   hush = audio.createGain()
+  animals = audio.createGain()
   for (const each of [effects, nature, music]) each.connect(out)
   hush.connect(music)
   band = new Band(audio, hush)
@@ -43,6 +49,7 @@ export function wake() {
   outdoors = audio.createBiquadFilter()
   outdoors.type = 'lowpass'
   outdoors.connect(wall).connect(nature)
+  animals.connect(outdoors)
   noise = audio.createBuffer(1, audio.sampleRate * 3, audio.sampleRate)
   const data = noise.getChannelData(0)
   let last = 0
@@ -67,7 +74,10 @@ export function wake() {
   thin.frequency.value = 1300
   rain.gain.value = 0
   source.connect(thin).connect(rain).connect(outdoors)
-  air = { wind, tone, rain, insects: insects(audio), far: distance(audio) }
+  const insects = audio.createGain()
+  insects.gain.value = 0
+  insects.connect(outdoors)
+  air = { wind, tone, rain, insects, far: distance(audio, animals) }
   level()
   indoors(inside)
   onSettings(level)
@@ -95,58 +105,48 @@ export function wakeWhenPressed() {
 
 const level = () => {
   if (!audio) return
-  for (const [each, percent] of [
-    [out, settings.volume],
-    [effects, settings.effects],
-    [nature, settings.ambience],
-    [music, settings.music],
+  for (const [each, percent, base] of [
+    [out, settings.volume, 1],
+    [effects, settings.effects, 1],
+    [nature, settings.ambience, 1],
+    [music, settings.music, BASE.music],
+    [animals, 100, BASE.animals],
   ] as const)
-    each.gain.setTargetAtTime((percent / 100) ** 1.6, audio.currentTime, 0.05)
+    each.gain.setTargetAtTime(base * (percent / 100) ** 1.6, audio.currentTime, 0.05)
   if (!settings.music || !settings.volume) band?.stop()
   // With everything off there's nothing to work out, which saves a phone's battery
   if (settings.volume && !document.hidden) void audio.resume()
   else if (!settings.volume) void audio.suspend()
 }
 
-/** Crickets, each with its own note and its own time, on a loop that's played twice at once */
-function insects(audio: AudioContext): GainNode {
-  const rate = 24_000
-  const loop = audio.createBuffer(1, rate * 7, rate)
-  const data = loop.getChannelData(0)
-  for (let each = 0; each < 6; each++) {
-    const hz = 3700 + each * 170 + Math.random() * 90
-    // A whole number of chirps, so the loop has no seam
-    const chirps = 6 + each * 2
-    const loud = 0.16 / (1 + each * 0.4)
-    for (let n = 0; n < chirps * 4; n++) {
-      if (n % 4 === 3) continue
-      const from = Math.floor(((Math.floor(n / 4) + 0.2) / chirps) * data.length + (n % 4) * 1300)
-      for (let i = 0; i < 850; i++) {
-        const at = (from + i) % data.length
-        data[at] =
-          (data[at] as number) +
-          loud * Math.sin((2 * Math.PI * hz * i) / rate) * Math.sin((Math.PI * i) / 850)
-      }
+/** One cricket, off to one side, chirps a few times and stops. Returns how long it goes on. */
+function cricket(audio: AudioContext, into: AudioNode): number {
+  const hz = 3700 + Math.random() * 900
+  const many = 2 + Math.floor(Math.random() * 3)
+  const apart = 0.55 + Math.random() * 0.35
+  const voice = audio.createOscillator()
+  voice.frequency.value = hz
+  const wings = audio.createGain()
+  wings.gain.value = 0
+  const pan = audio.createStereoPanner()
+  pan.pan.value = Math.random() * 1.6 - 0.8
+  const loud = 0.08 + Math.random() * 0.08
+  const from = audio.currentTime + 0.1
+  for (let chirp = 0; chirp < many; chirp++)
+    for (let pulse = 0; pulse < 3; pulse++) {
+      const at = from + chirp * apart + pulse * 0.054
+      wings.gain.setValueAtTime(0, at)
+      wings.gain.linearRampToValueAtTime(loud, at + 0.018)
+      wings.gain.linearRampToValueAtTime(0, at + 0.036)
     }
-  }
-  const all = audio.createGain()
-  all.gain.value = 0
-  for (const side of [-0.7, 0.7]) {
-    const source = audio.createBufferSource()
-    source.buffer = loop
-    source.loop = true
-    source.playbackRate.value = side < 0 ? 1 : 0.937
-    const pan = audio.createStereoPanner()
-    pan.pan.value = side
-    source.connect(pan).connect(all)
-    source.start()
-  }
-  all.connect(outdoors)
-  return all
+  voice.connect(wings).connect(pan).connect(into)
+  voice.start(from)
+  voice.stop(from + many * apart)
+  return many * apart
 }
 
 /** Anything put into this comes out dull, faint and echoing, as if it's a mile away. */
-export function distance(audio: BaseAudioContext, into: AudioNode = outdoors): AudioNode {
+export function distance(audio: BaseAudioContext, into: AudioNode): AudioNode {
   const dull = audio.createBiquadFilter()
   dull.type = 'lowpass'
   dull.frequency.value = 1100
@@ -263,13 +263,19 @@ export function play(name: keyof typeof EFFECTS) {
 export function sample(what: 'effects' | 'ambience' | 'music') {
   if (what === 'effects') play('coins')
   if (what === 'music') band?.soon()
-  if (what === 'ambience' && audio) callAt = Math.min(callAt, audio.currentTime + 0.2)
+  // Whoever's about, even if they've just called or it's pouring
+  if (what === 'ambience') asked = true
 }
 
 let next = 0
 /** When the levels were last set. A few times a second is plenty */
 let setAt = -1
 let callAt = 0
+let chirpAt = 0
+/** How loud the crickets are, which is nothing when it's cold or wet */
+let chirping = 0
+/** Whether they've asked to hear an animal now */
+let asked = false
 const called = new Map<string, number>()
 /** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
 type Singer = { i: number; near: number; side: number; loud: number }
@@ -299,29 +305,44 @@ export function around(here: Air) {
   if (now - setAt > 0.25) {
     setAt = now
     const gust = 0.6 + 0.4 * Math.sin(now * (sea ? 0.7 : 0.19)) * Math.sin(now * 0.07)
-    const loud = (sea ? 0.3 + 0.4 * wind : 0.07 + 0.6 * wind) * gust
+    const loud = (sea ? BASE.waves * (0.3 + 0.4 * wind) : BASE.wind * (0.07 + 0.6 * wind)) * gust
     air.wind.gain.setTargetAtTime(loud, now, 0.6)
     air.tone.frequency.setTargetAtTime(
       (sea ? 700 : 380) * (0.6 + 0.4 * gust + 0.8 * wind),
       now,
       0.6,
     )
-    air.rain.gain.setTargetAtTime(0.9 * rain, now, 0.8)
-    const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 11) / 11))
-    const loudest = here.biome === 'town' ? 0.06 : 0.16
-    const chirping = warm * loudest * (night ? 1 : 0.18) * (1 - rain) * (1 - 0.7 * wind)
-    air.insects.gain.setTargetAtTime(chirping, now, 2)
+    air.rain.gain.setTargetAtTime(BASE.rain * 0.9 * rain, now, 0.8)
+    const warm = sea ? 0 : Math.max(0, Math.min(1, (heat - 9) / 9))
+    const loudest = here.biome === 'town' ? 0.2 : 0.5
+    chirping = BASE.insects * warm * loudest * (night ? 1 : 0.4) * (1 - rain) * (1 - 0.7 * wind)
+    air.insects.gain.setTargetAtTime(chirping, now, 0.5)
     hush.gain.setTargetAtTime(1 - 0.6 * (song?.near ?? 0), now, 0.8)
   }
-  if (now > callAt && settings.ambience && settings.volume) {
-    if (callAt && rain < 0.6 && wind < 0.75) {
+  if (!callAt) callAt = now + 5 + Math.random() * 5
+  // One thing at a time: fewer of these during a tune, and none over a bird that's close by
+  const calm = band?.busy ? 2.5 : 1
+  if ((now > callAt || asked) && settings.ambience && settings.volume) {
+    let long = 0
+    if (asked || (rain < 0.6 && wind < 0.75 && (song?.near ?? 0) < 0.4)) {
+      if (asked) called.clear()
       const id = nextCaller(here.callers(), now, called, Math.random)
       if (id) {
+        const caller = CALLS[id] as Call
         called.set(id, now)
-        call(audio, CALLS[id] as Call, noise, air.far, now + 0.1)
+        call(audio, caller, noise, air.far, now + 0.1)
+        long = longOf(caller)
       }
     }
-    callAt = now + 16 + Math.random() * 26
+    asked = false
+    callAt = now + long + (16 + Math.random() * 24) * calm
+    // The crickets wait for it to finish
+    if (long) chirpAt = Math.max(chirpAt, now + long + 2)
+  }
+  if (now > chirpAt && settings.ambience && settings.volume) {
+    const long = chirping > 0.004 ? cricket(audio, air.insects) : 0
+    chirpAt = now + long + (5 + Math.random() * 9) * calm
+    if (long) callAt = Math.max(callAt, now + long + 1)
   }
   if (flash > 0.5 && now > struck && settings.ambience) {
     // Thunder rolls in a moment after the light
