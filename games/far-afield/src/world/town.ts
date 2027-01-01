@@ -36,6 +36,12 @@ export const BUILDINGS: Record<string, Building> = {
   tusks: { wide: 430, high: 360, arch: true },
 }
 
+/** How high a landmark is as it's drawn, and half how wide. Nothing else counts as one */
+export function landmarkSize(thing?: Pick<Thing, 'kind' | 'scale'>): [high: number, half: number] {
+  const { high = 0, wide = 0 } = BUILDINGS[thing?.kind ?? ''] ?? {}
+  return high && thing ? [(high * thing.scale) / 100, (wide * thing.scale) / 200] : [270, 0]
+}
+
 type Around = {
   sea: string
   trains: boolean

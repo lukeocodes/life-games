@@ -1,3 +1,4 @@
+import { solid } from './limbs.ts'
 import type { Look } from './look.ts'
 import {
   body,
@@ -384,6 +385,22 @@ export function fowl(look: Look, colours: string[]): Mark[] {
         [line(`M0 ${up - 40}v40M-18 ${up - 40}v40M-36 ${up - 40}v40M-54 ${up - 40}v40`, INK, 3)],
       ),
     )
+  else if (look.has('comb'))
+    for (const [x, y] of [
+      [-24, -52],
+      [-10, -70],
+      [4, -78],
+    ] as const)
+      marks.push(
+        solid(
+          limb([
+            [26, up - 30, 18],
+            [x + 14, up + y + 18, 15],
+            [x, up + y, 5],
+          ]),
+          wing,
+        ),
+      )
   else
     marks.push(
       fill(
@@ -460,6 +477,16 @@ export function fowl(look: Look, colours: string[]): Mark[] {
         ]),
         head,
       ),
+    )
+  // A chicken's comb, and the wattle under its chin
+  if (look.has('comb'))
+    marks.push(
+      ...[
+        [-7, -13, 6],
+        [1, -17, 7],
+        [9, -14, 6],
+        [13, 14, 5.5],
+      ].map(([x = 0, y = 0, r = 6]) => dot(hx + x, hy + y, r, '#cf3b2c', r * 1.25)),
     )
   const reach = 13 * look.size('bill', 1)
   marks.push(

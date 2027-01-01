@@ -38,8 +38,9 @@ const TOGETHER: [RegExp, string][] = [
   [/mongoose$/, 'band'],
   [/rhinoceros$/, 'crash'],
   [/(rabbit|mole-rat|hyrax|\bbat|pipistrelle|seal)$/, 'colony'],
-  [/(elephant|giraffe|zebra|buffalo|cattle|pony|goat|deer|gazelle|wildebeest)$/, 'herd'],
+  [/(elephant|giraffe|zebra|buffalo|cattle|pony|horse|goat|deer|gazelle|wildebeest)$/, 'herd'],
   [/(impala|kudu|eland|dik-dik|gerenuk|oryx|topi|hartebeest|hirola|buck|klipspringer)$/, 'herd'],
+  [/sheep$/, 'flock'],
   [/ goose$/, 'gaggle'],
   [/common starling$/, 'murmuration'],
   [/(puffin|guillemot|razorbill|auk|gannet|kittiwake|cormorant|shag)$/, 'colony'],
@@ -52,7 +53,10 @@ const TOGETHER: [RegExp, string][] = [
 const KINDS: Record<string, string> = { Bird: 'flock', Fish: 'shoal' }
 
 /** Names that only work for several of them */
-const ALONE: Record<string, string> = { 'Domestic cattle': 'Domestic cow' }
+const ALONE: Record<string, string> = {
+  'Domestic cattle': 'Domestic cow',
+  'Highland cattle': 'Highland cow',
+}
 
 /** `a red fox`, `a pair of mute swans`, `a pride of lions` */
 export function caughtWords(

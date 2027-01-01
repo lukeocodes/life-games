@@ -11,7 +11,7 @@ insect,Photograph an insect,photo group=Insect times=2,60
 reptile,Photograph a reptile,photo group=Reptile times=1,60
 uncommon,Photograph something uncommon,photo rarity=Uncommon times=2,90
 rare,Photograph something rare,photo rarity=Rare times=1,250
-town,Photograph an animal in a town,photo home=town times=2,30
+town,Photograph an animal in a town or city,photo home=town times=2,30
 water,Photograph an animal at the water's edge,photo home=water times=3,70
 fish,Catch three fish,photo group=Fish times=3,70
 big-fish,Catch a fish at least 50 cm long,photo group=Fish cm=50 times=1,120

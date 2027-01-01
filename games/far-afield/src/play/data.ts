@@ -139,7 +139,7 @@ export function whereIs(guide: Guide, id: string, edition?: number): Where | und
 const ELSEWHERE: Record<string, string> = {
   inshore: 'Inshore sea',
   offshore: 'Open sea',
-  town: 'Town',
+  town: 'Towns and cities',
 }
 
 /** The habitat somewhere is, and what to call it */

@@ -29,6 +29,20 @@ animal,domestic-cattle,Cattle
 animal,domestic-dog,Dog
 animal,feral-goat,Feral goat
 animal,new-forest-pony,New Forest pony
+animal,domestic-cat,Cat
+animal,domestic-sheep,Sheep
+animal,domestic-horse,Horse
+animal,domestic-goat,Goat
+animal,domestic-chicken,Chicken
+animal,highland-cattle,Highland cattle
+animal,shetland-pony,Shetland pony
+landmark,GB-ENG-T1,Big Ben
+landmark,GB-SCT-T1,Edinburgh Castle
+landmark,GB-SCT-T2,Broch of Clickimin
+landmark,GB-WLS-T1,Cardiff Castle
+landmark,GB-NIR-T1,Samson and Goliath (cranes)
+landmark,KE-T1,Kenyatta International Convention Centre
+landmark,KE-T2,Mombasa tusks
 animal,heraldic-lion,Lion (heraldry)
 animal,unicorn,Unicorn
 animal,welsh-dragon,Welsh Dragon

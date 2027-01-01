@@ -59,7 +59,18 @@ export const HABITS: Record<string, Habit> = {
   'african-fish-eagle': { often: 3, rest: 100, when: DAY },
 }
 
-const SPOTS: SpotKind[] = ['grass', 'open', 'tree', 'song', 'water', 'shore', 'town', 'flowers']
+const SPOTS: SpotKind[] = [
+  'grass',
+  'open',
+  'tree',
+  'song',
+  'water',
+  'shore',
+  'town',
+  'pet',
+  'pen',
+  'flowers',
+]
 
 /** In metres. Anything quieter is never heard from far off, unless it has a habit above */
 const CARRIES = 500

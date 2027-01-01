@@ -5,6 +5,7 @@ import { type Spot, spotsOn } from '../play/spots.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { type Land, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
+import { BUILDINGS, landmarkSize } from '../world/town.ts'
 import { cutOut } from './cut-out.ts'
 import { el } from './dom.ts'
 import { sceneOf } from './photo.ts'
@@ -241,12 +242,16 @@ function glow(canvas: HTMLCanvasElement, dots: number) {
   brush.drawImage(canvas, 0, 0)
 }
 
-/** A view of an area as it is in the game, for when there's no photo of it */
-export function drawArea(canvas: HTMLCanvasElement, guide: Guide, id: string) {
+/** A view of an area as it is in the game, for when there's no photo of it. Or else, of its landmark */
+export function drawArea(canvas: HTMLCanvasElement, guide: Guide, id: string, landmark = false) {
   const scene = sceneOf(guide, id)
-  const { start, size } = scene.land
-  const wide = 520
-  const tall = (wide * canvas.height) / canvas.width
+  const { size, things } = scene.land
+  const famous = landmark && things.find(({ kind }) => BUILDINGS[kind]?.high)
+  const [high, half] = famous ? landmarkSize(famous) : [0, 0]
+  const shape = canvas.height / canvas.width
+  const wide = famous ? Math.max(half * 2 + 60, (high + 90) / shape) : 520
+  const tall = wide * shape
+  const start = famous ? { x: famous.x, y: famous.y + 40 - tall / 2 } : scene.land.start
   const keep = (at: number, far: number) => Math.max(0, Math.min(size * TILE - far, at - far / 2))
   const view = { x: keep(start.x, wide), y: keep(start.y, tall), wide, tall }
   const k = canvas.width / wide

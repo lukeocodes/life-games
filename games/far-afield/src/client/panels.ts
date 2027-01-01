@@ -3,6 +3,7 @@ import { habitatOf, whereIs } from '../play/data.ts'
 import { PLATFORMS } from '../play/platform.ts'
 import { jobsOn, type Photo, progressOf, progressOfJob } from '../play/save.ts'
 import { TOGETHER } from '../play/score.ts'
+import { sortsOf } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import type { Board, Line } from '../server/app.ts'
 import { problemOf } from './api.ts'
@@ -119,6 +120,19 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
 
   // Getting about
 
+  /** What's known about a town's landmark */
+  function openLandmark() {
+    const town = guide.towns.get(context.me.place)
+    if (!town?.landmark) return
+    sheet.open(town.landmark, [
+      text(
+        `The famous landmark of ${town.name}, ${town.nation || world.places.find(({ id }) => id === guide.placeOf(town.id))?.name}.`,
+        'soft',
+      ),
+      learnMore(context, 'landmark', town.id, town.landmark),
+    ])
+  }
+
   function openBus() {
     const { me } = context
     const town = guide.towns.get(me.place)
@@ -140,7 +154,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       : []
     sheet.open('Bus stop', [
       text('Every bus is free.', 'soft'),
-      towns.length > 0 && el('h3', { textContent: 'Towns' }),
+      towns.length > 0 && el('h3', { textContent: sortsOf(towns) }),
       towns.length > 0 && list('routes', ...towns.map(({ id }) => ride(id))),
       maps.length > 0 && el('h3', { textContent: 'Countryside' }),
       maps.length > 0 && list('routes', ...maps.map(ride)),
@@ -473,6 +487,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
     openMenu,
     openJobs,
     openBus,
+    openLandmark,
     openWait,
     openKit,
     openQuests: quests,

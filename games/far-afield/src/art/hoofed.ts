@@ -169,6 +169,10 @@ export function cow(
   const under = shade(coat, -0.28)
   const bones: [number, number] = [52, 17]
   const top = -102
+  const shaggy = look.has('shaggy')
+  /** Long hair, hanging along a line */
+  const fringe = (along: [number, number][], long: number) =>
+    shaggy ? [hair(along, -long, 3, shade(coat, -0.12), 6)] : []
   return [
     line('M4 -136Q-16 -120 -13 -66', under, 7),
     line('M-13 -66l-1 16', dark, 10),
@@ -183,6 +187,22 @@ export function cow(
       coat,
       [-3, -7],
     ),
+    ...(look.has('hump')
+      ? [
+          solid(
+            curve([
+              [112, -130],
+              [130, -158],
+              [150, -171],
+              [166, -164],
+              [184, -130],
+              [150, -110],
+            ]),
+            coat,
+            [-3, -6],
+          ),
+        ]
+      : []),
     solid(
       curve([
         [-4, -126],
@@ -198,6 +218,15 @@ export function cow(
       ]),
       coat,
       [-3, -10],
+    ),
+    ...fringe(
+      [
+        [6, -92],
+        [50, -78],
+        [100, -72],
+        [176, -86],
+      ],
+      34,
     ),
     ...hoofed(20, top, bones, true, coat, dark),
     ...hoofed(162, top, bones, false, coat, dark),
@@ -236,6 +265,14 @@ export function cow(
       dot(50, 22, 3, dark, 4),
       line('M47 34q-8 0 -13 -5', dark, 2),
       ...eyeAt(18, -5, 4.4),
+      ...fringe(
+        [
+          [-12, -20],
+          [4, -26],
+          [22, -21],
+        ],
+        19,
+      ),
     ]),
   ]
 }
@@ -342,6 +379,108 @@ export function wildebeest(
       ),
       ...eyeAt(12, -4, 4),
       dot(40, 42, 2.4, shade(dark, 0.35), 3),
+    ]),
+  ]
+}
+
+/** A sheep. `smooth` ones have hair instead of wool, as most do where it's hot */
+export function sheep(
+  look: Look,
+  [coat = '#eee6d6', pale = '#dccdb8', dark = '#3a3230']: string[],
+): Mark[] {
+  const smooth = look.has('smooth')
+  const face = look.has('dark-face') ? dark : pale
+  const legs = look.has('dark-face') ? dark : shade(pale, -0.12)
+  const bones: [number, number] = [34, 11]
+  const top = -62
+  const wool = (cx: number, cy: number, rx: number, ry: number, many: number): [number, number][] =>
+    Array.from({ length: many * 2 }, (_, i) => {
+      const angle = (i / many) * Math.PI
+      const out = i % 2 ? 0.9 : 1.04
+      return [cx + Math.cos(angle) * rx * out, cy + Math.sin(angle) * ry * out]
+    })
+  const curl = (x: number, y: number) =>
+    line(`M${x} ${y}q5 -9 11 -2q3 7 -4 7`, shade(coat, -0.16), 3)
+  const trunk = smooth
+    ? curve([
+        [-5, -84],
+        [8, -108],
+        [62, -106],
+        [112, -110],
+        [132, -96],
+        [130, -68],
+        [108, -50],
+        [56, -44],
+        [12, -52],
+      ])
+    : curve(wool(64, -80, 78, 41, 14))
+  return [
+    // A thick tail on the smooth ones, which is where they keep their fat
+    smooth
+      ? solid(
+          limb([
+            [4, -94, 20],
+            [-10, -76, 22],
+            [-10, -52, 10],
+          ]),
+          coat,
+        )
+      : solid(curve(wool(-8, -72, 11, 17, 5)), coat),
+    ...hoofed(28, top, bones, true, shade(legs, -0.24), dark),
+    ...hoofed(98, top, bones, false, shade(legs, -0.24), dark),
+    solid(
+      limb([
+        [108, -92, 40],
+        [126, -108, 34],
+        [136, -120, 28],
+      ]),
+      coat,
+      [-2, -5],
+    ),
+    ...(smooth ? [] : hoofed(12, top, bones, true, legs, dark)),
+    ...(smooth ? [] : hoofed(112, top, bones, false, legs, dark)),
+    solid(
+      trunk,
+      coat,
+      [-3, -8],
+      smooth
+        ? []
+        : [
+            [12, -92],
+            [40, -102],
+            [68, -96],
+            [96, -102],
+            [26, -72],
+            [54, -76],
+            [84, -74],
+            [110, -80],
+          ].map(([x = 0, y = 0]) => curl(x, y)),
+    ),
+    ...(smooth ? hoofed(12, top - 10, bones, true, coat, dark) : []),
+    ...(smooth ? hoofed(116, top - 10, bones, false, coat, dark) : []),
+    headAt(142, -122, 0.92, [
+      earAt([-2, -6], [-28, 2], 13, shade(face, -0.24), shade(face, -0.1)),
+      ...horns(look.kind('horns'), '#8d7a62'),
+      solid(
+        curve([
+          [-16, -4],
+          [-6, -20],
+          [14, -20],
+          [32, -5],
+          [44, 12],
+          [45, 23],
+          [34, 28],
+          [16, 21],
+          [-8, 16],
+        ]),
+        face,
+        [-2, -4],
+      ),
+      ...(smooth ? [] : [solid(curve(wool(-3, -17, 19, 12, 6)), coat)]),
+      dot(41, 16, 3, shade(dark, -0.3), 2.4),
+      line('M38 25q-7 0 -11 -3', shade(dark, -0.3), 1.8),
+      earAt([-8, -4], [-36, 8], 14, face, shade(face, 0.18)),
+      ...eyeAt(15, -5, 4.2),
     ]),
   ]
 }

@@ -265,7 +265,7 @@ export function createOptions(context: Context, sheet: Sheet) {
           'On a phone, put your thumb anywhere on the map and drag. Everyone walks at the same speed.',
           `On a computer, walk with ${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or whichever keys you choose in the settings. You never need a mouse.`,
           `Press an animal, a sign or the water when you’re near it to use it, or press ${keyFor('use')}.`,
-          `A bicycle goes twice as fast, on any map outside a town. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
+          `A bicycle goes twice as fast, anywhere but in a town or city. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
         ),
         ...part(
           'Finding animals',
@@ -297,7 +297,8 @@ export function createOptions(context: Context, sheet: Sheet) {
           'With a rod, you can fish wherever there are rings on the water. Cast, and in a few seconds a fish comes up. Then take a photo of yourself holding it: get you both in, or go close on the fish. A stronger rod finds bigger fish.',
         ),
         ...part(
-          'Towns',
+          'Towns and cities',
+          'Each one has a famous landmark, and you can press it to read about it. Farm animals live in the fields round the edge, and cats and dogs are in the streets. None of them minds you coming close.',
           'To go into a shop, walk up to its door, then push up again.',
           'Boots and jackets only work while you’re wearing them. Put them on in your kit.',
         ),

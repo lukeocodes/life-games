@@ -103,8 +103,7 @@ export const PLANS: Record<string, Plan> = {
     ],
     buildings: [
       ['harbour', 6, 13],
-      ['house', 14, 13],
-      ['house', 19, 13],
+      ['airport', 14, 13],
       ['house', 24, 13],
       ['camera', 35, 13],
       ['clothes', 45, 13],

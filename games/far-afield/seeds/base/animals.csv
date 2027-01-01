@@ -1035,13 +1035,13 @@ cyprus-warbler,Cyprus warbler,Curruca melanothorax,Bird,Wild,Uncommon,25,,,medit
 dama-gazelle,Dama gazelle,Nanger dama,Mammal,Wild,Once in a lifetime,2000,,,desert,Desert,DE ES NE TD,,NE TD
 dibatag,Dibatag,Ammodorcas clarkei,Mammal,Wild,Very rare,400,,,desert,Desert,SO,,SO
 dodo,Dodo,Raphus cucullatus,Bird,Extinct,Once in a lifetime,2000,,,rainforest,Moist tropical forest,MU,MU,MU
-domestic-cat,Domestic cat,Felis catus,Mammal,Farm or pet,Common,10,Siamese; Turkish Angora; Manx,,,Around towns,IM TH TR,TR,IM TH TR
-domestic-cattle,Domestic cattle,Bos taurus,Mammal,Farm or pet,Common,10,Zebu; Spanish fighting bull; Swiss brown; Hungarian grey; Highland; Jersey; Guernsey; Friesian,,,Around towns,CH ES GB GG HU IN JE MG NL NP,CH ES MG NP,CH ES GB GG HU IN JE MG NL NP
-domestic-chicken,Domestic chicken,Gallus gallus domesticus,Bird,Farm or pet,Common,10,Gallic rooster,,,Around towns,FR,FR,FR
-domestic-dog,Domestic dog,Canis familiaris,Mammal,Farm or pet,Common,10,Bulldog; Kangal; Pharaoh hound; Canaan; Xoloitzcuintli; Pungsan; Dalmatian; Irish wolfhound; Greenland; Alabai; Sarplaninac,,,Around towns,GB GL HR IE IL KP MK MT MX TM TR,GB IL KP MT MX TR,GB GL HR IE IL KP MK MT MX TM TR
-domestic-goat,Domestic goat,Capra hircus,Mammal,Farm or pet,Common,10,,,,Around towns,IQ,IQ,IQ
-domestic-horse,Domestic horse,Equus caballus,Mammal,Farm or pet,Common,10,Karabakh; Canadian; Fjord; Akhal-Teke; Icelandic; Lipizzaner; Lusitano; Basotho; Mustang,,,Around towns,AZ CA IS LS NO PT SI TM US,AZ CA NO,AZ CA IS LS NO PT SI TM US
-domestic-sheep,Domestic sheep,Ovis aries,Mammal,Farm or pet,Common,10,Faroe; Loaghtan,,,Around towns,FO IM NZ,,FO IM NZ
+domestic-cat,Domestic cat,Felis catus,Mammal,Farm or pet,Common,10,Siamese; Turkish Angora; Manx,,,Around towns,GB IM KE TH TR,TR,IM TH TR
+domestic-cattle,Domestic cattle,Bos taurus,Mammal,Farm or pet,Common,10,Zebu; Spanish fighting bull; Swiss brown; Hungarian grey; Highland; Jersey; Guernsey; Friesian,,,Around towns,CH ES GB GG HU IN JE KE MG NL NP,CH ES MG NP,CH ES GB GG HU IN JE MG NL NP
+domestic-chicken,Domestic chicken,Gallus gallus domesticus,Bird,Farm or pet,Common,10,Gallic rooster,,,Around towns,FR GB KE,FR,FR
+domestic-dog,Domestic dog,Canis familiaris,Mammal,Farm or pet,Common,10,Bulldog; Kangal; Pharaoh hound; Canaan; Xoloitzcuintli; Pungsan; Dalmatian; Irish wolfhound; Greenland; Alabai; Sarplaninac,,,Around towns,GB GL HR IE IL KE KP MK MT MX TM TR,GB IL KP MT MX TR,GB GL HR IE IL KP MK MT MX TM TR
+domestic-goat,Domestic goat,Capra hircus,Mammal,Farm or pet,Common,10,,,,Around towns,IQ KE,IQ,IQ
+domestic-horse,Domestic horse,Equus caballus,Mammal,Farm or pet,Common,10,Karabakh; Canadian; Fjord; Akhal-Teke; Icelandic; Lipizzaner; Lusitano; Basotho; Mustang,,,Around towns,AZ CA GB IS KE LS NO PT SI TM US,AZ CA NO,AZ CA IS LS NO PT SI TM US
+domestic-sheep,Domestic sheep,Ovis aries,Mammal,Farm or pet,Common,10,Faroe; Loaghtan,,,Around towns,FO GB IM KE NZ,,FO IM NZ
 dorcas-gazelle,Dorcas gazelle,Gazella dorcas,Mammal,Wild,Uncommon,25,,,desert,Desert,DJ DZ EG EH ES IL LY MA ML MR NE TD TN,,DJ DZ EG EH LY MA ML MR TN
 double-headed-eagle,Double-headed eagle,,Legendary,Legendary,Once in a lifetime,2000,,,broadleaf taiga,"Taiga, broadleaf woodland",RS RU,RS RU,RS RU
 double-tailed-lion,Double-tailed lion,,Legendary,Legendary,Once in a lifetime,2000,,,broadleaf,Broadleaf woodland,CZ,CZ,CZ
@@ -1245,7 +1245,9 @@ harvest-mouse,Harvest mouse,Micromys minutus,Mammal,Wild,Rare,100,,,broadleaf,,G
 reeves-muntjac,Reeves' muntjac,Muntiacus reevesi,Mammal,Wild,Common,10,,,broadleaf,,GB,,
 reindeer,Reindeer,Rangifer tarandus,Mammal,Wild,Rare,100,,,conifer,,GB,,
 feral-goat,Feral goat,Capra hircus,Mammal,Farm or pet,Uncommon,25,,,broadleaf conifer,,GB,,
+highland-cattle,Highland cattle,Bos taurus,Mammal,Farm or pet,Common,10,,,grassland moorland mountain,,GB,,
 new-forest-pony,New Forest pony,Equus caballus,Mammal,Farm or pet,Common,10,,,broadleaf,,GB,,
+shetland-pony,Shetland pony,Equus caballus,Mammal,Farm or pet,Common,10,,,sea-cliff,,GB,,
 common-pipistrelle,Common pipistrelle,Pipistrellus pipistrellus,Mammal,Wild,Common,10,,,broadleaf conifer,,GB,,
 brown-long-eared-bat,Brown long-eared bat,Plecotus auritus,Mammal,Wild,Uncommon,25,,,broadleaf conifer,,GB,,
 greater-horseshoe-bat,Greater horseshoe bat,Rhinolophus ferrumequinum,Mammal,Wild,Very rare,400,,,broadleaf,,GB,,

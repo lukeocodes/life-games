@@ -180,12 +180,14 @@ export type InviteArt = { drawings: Drawings; plants: PlantSeed[]; letterings: L
 const AFLOAT =
   /^(duck|swan|pelican|grebe|diver|coot|dolphin|porpoise|orca|rorqual|humpback|blue-whale|sperm-whale)\b/
 
+const LAND = new Set(['grass', 'open', 'tree', 'flowers', 'town', 'pet', 'pen'])
+
 /** Where it is when someone finds it */
 function settingOf({ home, seen, group, land, id, look }: AnimalSeed) {
   if (AFLOAT.test(look)) return 'afloat'
   if (group === 'Jellyfish') return 'sea'
   const inSea = home.some((each) => ['inshore', 'offshore', 'surf'].includes(each))
-  const onLand = home.some((each) => ['grass', 'open', 'tree', 'flowers', 'town'].includes(each))
+  const onLand = home.some((each) => LAND.has(each))
   const swims = group === 'Fish' || seen === 'rod'
   if (swims || (inSea && !onLand && group !== 'Bird' && !/seal/.test(id)))
     return inSea ? 'sea' : 'river'

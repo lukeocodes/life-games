@@ -15,7 +15,7 @@ import type { Looks } from '../play/save.ts'
 import { type Light, lightAt, type Moment } from '../world/clock.ts'
 import { type Land, type Thing, TILE } from '../world/land.ts'
 import { hashOf } from '../world/random.ts'
-import { BUILDINGS } from '../world/town.ts'
+import { BUILDINGS, landmarkSize } from '../world/town.ts'
 import { flashAt, gustAt, type Lying, lyingAt, type Weather, weatherAt } from '../world/weather.ts'
 import { FULL, type Quality } from './quality.ts'
 import { drawWeather } from './sky.ts'
@@ -92,6 +92,8 @@ export class Scene {
   private readonly things: Item[]
   private readonly lamps: Item[]
   /** The weather in the picture being drawn, if things in it can move */
+  /** How high the highest thing here is */
+  private readonly highest: number
   private wind: Weather | undefined
   /** How the trees and the ground are dressed, before any snow: the season, or its bare winter */
   painted: Season = 'summer'
@@ -133,6 +135,7 @@ export class Scene {
         ...(plant ? { bends: bendOf(plant.look) } : {}),
       }
     })
+    this.highest = Math.max(270, ...land.things.map((each) => landmarkSize(each)[0]))
     this.lamps = this.things.filter(({ key }) => key.startsWith('lamp'))
   }
 
@@ -420,8 +423,11 @@ export class Scene {
     const list: Item[] = [...extra]
     for (const each of this.things) {
       if (each.y < view.y - deep) continue
-      if (each.y > view.y + view.tall + Math.max(deep, 270)) break
-      if (each.x < view.x - far || each.x > view.x + view.wide + far) continue
+      if (each.y > view.y + view.tall + Math.max(deep, this.highest)) break
+      // A landmark shows over the edge from further off than anything else
+      const [high, wide] = landmarkSize(each.thing)
+      if (each.y > view.y + view.tall + Math.max(deep, high)) continue
+      if (each.x < view.x - far - wide || each.x > view.x + view.wide + far + wide) continue
       list.push(each)
     }
     return list.sort((a, b) => a.y - b.y)

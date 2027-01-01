@@ -277,7 +277,7 @@ try {
   await step('starts with a title, and signs in with Life', async () => {
     // Hold one file back to see the bar part full, then lose it, and try again
     let lost = false
-    const { files } = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const { files } = await (await fetch(`${GAME}/api/base?format=3`)).json()
     await page.route(`**/api/base/${files['place-KE'].hash}`, async (route) => {
       if (lost) return route.continue()
       lost = true
@@ -399,8 +399,9 @@ try {
 
   await step('walks out of town and into the country', async () => {
     const { land } = mapOf('GB-ENG-T1')
-    await skip((save) => (save.spot = [400, 27 * TILE + 16, 1]))
-    await walkTo('GB-ENG-T1', { x: 20, y: 27 * TILE + 16 }, 30).catch(() => {})
+    const out = (land.ways[0]?.y ?? 0) * TILE + 16
+    await skip((save) => (save.spot = [400, out, 1]))
+    await walkTo('GB-ENG-T1', { x: 20, y: out }, 30).catch(() => {})
     await page.keyboard.down('ArrowLeft')
     await place.getByText('The Weald').waitFor()
     await page.keyboard.up('ArrowLeft')
@@ -1701,7 +1702,7 @@ try {
   })
 
   await step('gets new base data while it loads, and plays without a connection', async () => {
-    const release = await (await fetch(`${GAME}/api/base?format=2`)).json()
+    const release = await (await fetch(`${GAME}/api/base?format=3`)).json()
     const world = JSON.parse(
       await (await fetch(`${GAME}/api/base/${release.files.world.hash}`)).text(),
     )

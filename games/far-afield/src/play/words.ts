@@ -1,4 +1,4 @@
-import type { AnimalSeed } from '../seeds/types.ts'
+import type { AnimalSeed, TownSeed } from '../seeds/types.ts'
 
 /** Where to look for each kind of animal */
 export const HOMES: Record<string, string> = {
@@ -13,12 +13,30 @@ export const HOMES: Record<string, string> = {
   surf: 'off the beach, with a rod',
   inshore: 'at sea near port',
   offshore: 'in the open sea',
-  town: 'in towns',
+  town: 'in the streets',
+  pen: 'in fields at the edge of towns',
+  pet: 'in the streets',
 }
 export const TIMES: Record<string, string> = {
   day: 'by day',
   night: 'at night',
   dusk: 'at dawn or dusk',
+}
+
+const SORTS: [TownSeed['kind'], string][] = [
+  ['city', 'cities'],
+  ['town', 'towns'],
+  ['village', 'villages'],
+  ['camp', 'camps'],
+]
+/** What some places are, for a heading: `City`, `Towns`, or `Cities and towns` */
+export function sortsOf(towns: Pick<TownSeed, 'kind'>[]): string {
+  const names = SORTS.flatMap(([kind, several]) => {
+    const many = towns.filter((town) => town.kind === kind).length
+    return many ? [many > 1 || towns.length > many ? several : kind] : []
+  })
+  const all = new Intl.ListFormat('en-GB').format(names)
+  return all.charAt(0).toUpperCase() + all.slice(1)
 }
 
 const or = (words: string[]) =>
@@ -35,7 +53,7 @@ export function whereWords({ home, active }: AnimalSeed): string {
 
 /** First words of species' names that are names themselves, so they keep their capital */
 const NAMES =
-  /^(\S*’s?|Abyssinian|African|Alpine|Angolan|Arctic|Atlantic|Baltic|Bohemian|Canada|Cape|Egyptian|Eurasian|European|Gaboon|Goliath|Indo-Pacific|Magadi|Manx|Masai|Moorish|Mwanza|Namaqua|New|Nile|North|Nubian|Old|Picasso|Roman|Scottish|Senegal|Sokoke|Sudan|Victoria|Von|Welsh|Zanj)$/
+  /^(\S*’s?|Abyssinian|African|Alpine|Angolan|Arctic|Atlantic|Baltic|Bohemian|Canada|Cape|Egyptian|Eurasian|European|Gaboon|Goliath|Highland|Indo-Pacific|Magadi|Manx|Masai|Moorish|Mwanza|Namaqua|New|Nile|North|Nubian|Old|Picasso|Roman|Scottish|Senegal|Shetland|Sokoke|Sudan|Victoria|Von|Welsh|Zanj)$/
 
 /** A species' name inside a sentence: `red fox`, but `European hedgehog` */
 export const plain = (name: string) =>
