@@ -5,7 +5,7 @@ import { drawGround, overhead, PIECE } from '../art/ground.ts'
 import { bendOf, drawLiving, plantReach } from '../art/living.ts'
 import { paletteFor, type Season, seasonOf, snowyFor } from '../art/palette.ts'
 import { type Mark, type Palette, paint } from '../art/pen.ts'
-import { boat, type Facing, PERSON_REACH, type Pose, person } from '../art/person.ts'
+import { boat, type Facing, PERSON_REACH, type Pose, person, RIDER_REACH } from '../art/person.ts'
 import { REACH, thing } from '../art/scenery.ts'
 import { poseOf } from '../play/catch.ts'
 import { isOver, LEANING } from '../play/cover.ts'
@@ -884,7 +884,7 @@ export function personItem(
   return {
     key: `person${JSON.stringify([looks, pose])}`,
     drawing: () => person(looks, pose),
-    reach: PERSON_REACH,
+    reach: rest.ride === undefined ? PERSON_REACH : RIDER_REACH,
     x,
     y,
     scale: PERSON,

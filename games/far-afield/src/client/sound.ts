@@ -1,6 +1,8 @@
-import { CALLS, type Call, call, longOf, nextCaller } from './calls.ts'
+import type { AnimalSeed } from '../seeds/types.ts'
+import { type Caller, nextCaller } from './calls.ts'
 import { Band, room } from './music/band.ts'
 import { onSettings, settings } from './settings.ts'
+import { type Take, Voices } from './voices/voice.ts'
 
 /** Every sound is made here as it's needed, so there are no files to load and nothing to license. */
 
@@ -223,6 +225,10 @@ function puff(
 
 const EFFECTS = {
   step: () => puff(420 + Math.random() * 260, 0, 0.09, 0.32),
+  /** A freewheel, ticking over */
+  pedal() {
+    for (const after of [0, 0.07, 0.14]) puff(3600, after, 0.02, 0.16)
+  },
   shutter() {
     puff(3200, 0, 0.035, 1.5)
     puff(2100, 0.07, 0.05, 1.2)
@@ -277,8 +283,12 @@ let chirping = 0
 /** Whether they've asked to hear an animal now */
 let asked = false
 const called = new Map<string, number>()
-/** A bird that's really there: which one, how near from 0 to 1, and which side from −1 to 1 */
-type Singer = { i: number; near: number; side: number; loud: number }
+const voices = new Voices()
+/** Whoever's about to call, while it's being made */
+let waiting: { animal: AnimalSeed; since: number } | undefined
+
+/** A bird that's really there: which spot it's at, what it is, how near from 0 to 1, and which side from −1 to 1 */
+type Singer = { i: number; animal: AnimalSeed; near: number; side: number; loud: number }
 type Air = {
   sea: boolean
   night: boolean
@@ -293,8 +303,23 @@ type Air = {
   home: string
   biome: string
   /** Everything that could be calling from far away */
-  callers: () => string[]
+  callers: () => Caller[]
 }
+/** Play one into something that makes it sound far away. */
+export function faraway(audio: BaseAudioContext, { buffer, far }: Take, into: AudioNode) {
+  const gain = audio.createGain()
+  gain.gain.value = far
+  again(audio, buffer).connect(gain).connect(into)
+}
+/** The same call again, but never at quite the same pitch */
+function again(audio: BaseAudioContext, buffer: AudioBuffer) {
+  const voice = audio.createBufferSource()
+  voice.buffer = buffer
+  voice.playbackRate.value = 0.985 + Math.random() * 0.03
+  voice.start()
+  return voice
+}
+
 let struck = 0
 /** The air around them: wind or waves, crickets, the nearest bird, and whoever's calling far off. */
 export function around(here: Air) {
@@ -323,22 +348,24 @@ export function around(here: Air) {
   // One thing at a time: fewer of these during a tune, and none over a bird that's close by
   const calm = band?.busy ? 2.5 : 1
   if ((now > callAt || asked) && settings.ambience && settings.volume) {
-    let long = 0
     if (asked || (rain < 0.6 && wind < 0.75 && (song?.near ?? 0) < 0.4)) {
       if (asked) called.clear()
-      const id = nextCaller(here.callers(), now, called, Math.random)
-      if (id) {
-        const caller = CALLS[id] as Call
-        called.set(id, now)
-        call(audio, caller, noise, air.far, now + 0.1)
-        long = longOf(caller)
-      }
+      const caller = nextCaller(here.callers(), now, called, Math.random)
+      if (caller) waiting = { animal: caller.animal, since: now }
     }
     asked = false
-    callAt = now + long + (16 + Math.random() * 24) * calm
-    // The crickets wait for it to finish
-    if (long) chirpAt = Math.max(chirpAt, now + long + 2)
+    callAt = now + (16 + Math.random() * 24) * calm
   }
+  const call = waiting && voices.get(waiting.animal)
+  if (waiting && call) {
+    const { duration } = call.buffer
+    called.set(waiting.animal.id, now)
+    faraway(audio, call, air.far)
+    callAt += duration
+    // The crickets wait for it to finish
+    chirpAt = Math.max(chirpAt, now + duration + 2)
+    waiting = undefined
+  } else if (waiting && now - waiting.since > 8) waiting = undefined
   if (now > chirpAt && settings.ambience && settings.volume) {
     const long = chirping > 0.004 ? cricket(audio, air.insects) : 0
     chirpAt = now + long + (5 + Math.random() * 9) * calm
@@ -351,27 +378,46 @@ export function around(here: Air) {
     for (let i = 0; i < 5; i++)
       puff(90 + Math.random() * 60, after + i * 0.32, 0.9, 1.5 / (i + 1), 'bandpass', outdoors)
   }
-  // Birds keep quiet in the worst of it
-  if (!settings.ambience || sea || now < next || rain > 0.75) return
-  if (song) {
-    // Each has its own tune, so that following one doesn't lead to another
-    next = now + 1.6 + Math.random() * 2
-    const own = (n: number) => ((song.i * 7919 + n * 104_729) % 997) / 997
-    const hz = 1900 + own(1) * 1900
-    const many = 3 + Math.floor(own(2) * 4)
-    for (let n = 0; n < many; n++) {
-      const from = hz * (0.8 + own(3 + n) * 0.5)
-      const to = from * (own(20 + n) < 0.5 ? 1.3 : 0.75)
-      note(
-        from,
-        n * (0.1 + own(9) * 0.09),
-        0.1,
-        (0.012 + 0.07 * song.near ** 2) * song.loud,
-        'sine',
-        to,
-        song.side,
-        outdoors,
-      )
+  sing(audio, here)
+}
+
+/** The bird singing close by, and where the sound of it is coming from */
+let singing:
+  | { i: number; until: number; level: number; gain: GainNode; pan: StereoPannerNode }
+  | undefined
+/** How loud a bird is, from how near it is */
+const nearness = ({ near, loud }: Singer) => (0.04 + 0.23 * near ** 2) * loud
+
+/** Each bird has its own song, and it gets louder and moves across as they walk. */
+function sing(audio: AudioContext, { sea, song, rain }: Air) {
+  const { currentTime: now } = audio
+  if (singing && now > singing.until) singing = undefined
+  if (singing) {
+    // It stops when they've found it or it's flown, and they can't walk away from its echo
+    const still = song?.i === singing.i ? song : undefined
+    singing.gain.gain.setTargetAtTime(
+      still ? nearness(still) * singing.level : 0,
+      now,
+      still ? 0.1 : 0.15,
+    )
+    if (still) singing.pan.pan.setTargetAtTime(still.side, now, 0.1)
+    else {
+      singing = undefined
+      next = now + 0.8
     }
+    return
   }
+  // Birds keep quiet in the worst of it
+  if (!song || !settings.ambience || !settings.volume || sea || now < next || rain > 0.75) return
+  const call = voices.get(song.animal)
+  if (!call) return
+  const voice = again(audio, call.buffer)
+  const gain = audio.createGain()
+  gain.gain.value = nearness(song) * call.near
+  const pan = audio.createStereoPanner()
+  pan.pan.value = song.side
+  voice.connect(gain).connect(pan).connect(outdoors)
+  const until = now + call.buffer.duration / voice.playbackRate.value
+  singing = { i: song.i, until, level: call.near, gain, pan }
+  next = until + 1.6 + Math.random() * 2
 }

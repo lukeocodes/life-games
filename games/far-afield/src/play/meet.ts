@@ -170,7 +170,7 @@ export function membersOf(
 }
 
 /** A stag keeps company with hinds, and a lion with lionesses. */
-const partnerOf = (look: string) =>
+export const partnerOf = (look: string) =>
   look === 'lion' ? 'lioness' : look.startsWith('deer') ? look.replace('deer', 'hind') : look
 
 /** The box round an animal on the map: left, top, right and bottom. */

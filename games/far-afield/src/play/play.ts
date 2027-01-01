@@ -56,11 +56,11 @@ export type Me = Omit<Save, 'film'> & {
 
 /** How many photos the page is told about, so that it knows when one is of the same animals */
 const LATELY = 40
-/** The faster of running and cycling, in units a second, with some to spare */
+/** Faster than anyone goes, in units a second. Saves from when people could run on a bicycle went at 570 */
 export const FASTEST = 680
 /** How close a spot has to be before they're told what's there */
 const REACH = 520
-/** How far round them they're told about at the same time. Running there takes a second or two */
+/** How far round them they're told about at the same time. Cycling there takes a second or two */
 const AREA = 1000
 /** The hour a new player's first day begins */
 const MORNING = 9
@@ -184,6 +184,15 @@ export function createPlay(data: GameData) {
         ...tellOf(found),
         near: near.map(tellOf),
       }
+    },
+
+    /** Which bird is singing somewhere. It's only for the sound, so it leaves the save as it was. */
+    async hear(turn: Turn) {
+      const { where, spots } = placeOf(turn.save.place)
+      const spot = spots.find(({ i }) => i === turn.body.spot)
+      const found = spot && isSong(spot.kind) && (await whatsAt(turn, where, spot))
+      if (!found) throw new Refusal(404, 'nothing_there')
+      return { animal: found.animal.id }
     },
 
     /** They've reached an animal that they already knew was there, and never saw before. */

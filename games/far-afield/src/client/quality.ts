@@ -114,9 +114,17 @@ const device = (): Device => ({
   memory: (navigator as { deviceMemory?: number }).deviceMemory,
 })
 
-/** How low the game has turned itself down on this device, kept so that it needn't struggle again */
+/**
+ * How low the game has turned itself down on this device, and when. It's kept so that it needn't
+ * struggle again each time it's opened, but only for a day, because a phone that was hot cools down.
+ */
 const KEY = 'far-afield-quality'
-let turned = Number(keep.get(KEY)) || MOST
+const DAY = 24 * 60 * 60 * 1000
+export function turnedTo(kept: string | null, now: number): number {
+  const [low, at] = (kept ?? '').split('@').map(Number)
+  return low && at && now - at < DAY ? low : MOST
+}
+let turned = turnedTo(keep.get(KEY), Date.now())
 let start: number | undefined
 
 /** The level in use, from 1 to 5: theirs if they've set one, and otherwise the game's own choice */
@@ -139,7 +147,7 @@ export function turnDown(): boolean {
   const now = level()
   if (settings.quality || now <= 1) return false
   turned = now - 1
-  keep.set(KEY, String(turned))
+  keep.set(KEY, `${turned}@${Date.now()}`)
   // So that everything that follows the settings looks again
   change({})
   return true
@@ -148,6 +156,8 @@ export function turnDown(): boolean {
 /** How long it watches before it makes up its mind, in milliseconds, and how many times running */
 const WATCH = 4000
 const TIMES = 2
+/** How many of the screen's own frames it goes by */
+const FRAMES = 12
 
 /**
  * Watches how far apart pictures come while someone's walking. One slow moment means nothing, such as
@@ -158,6 +168,32 @@ export class Pace {
   private many = 0
   private late = 0
   private slow = 0
+  private seen = 0
+  private drew = true
+  /** How long the screen's last few frames were, when nothing was drawn to hold them up */
+  private readonly frames: number[] = []
+
+  /**
+   * Hear about every frame, whether it was drawn or not. Low Power Mode shows a page half as many as
+   * usual, and drawing less wouldn't bring any back, so those pictures aren't late.
+   */
+  frame(now: number) {
+    if (!this.drew) this.frames.unshift(now - this.seen)
+    this.frames.length = Math.min(this.frames.length, FRAMES)
+    this.seen = now
+    this.drew = false
+  }
+
+  /** Call it when this frame's being drawn, because that can hold up the next. */
+  draws() {
+    this.drew = true
+  }
+
+  /** How long each of the screen's frames is, leaving out any that were held up */
+  private get usual(): number {
+    if (this.frames.length < FRAMES) return 0
+    return this.frames.toSorted((a, b) => a - b)[FRAMES / 4] ?? 0
+  }
 
   /** Count the time since the last picture, and say whether the device can't keep up. */
   isStruggling(gap: number, wanted: number): boolean {
@@ -165,7 +201,7 @@ export class Pace {
     if (gap > 400) return false
     this.spent += gap
     this.many++
-    if (gap > (1000 / wanted) * 1.6) this.late++
+    if (gap > Math.max(1000 / wanted, this.usual) * 1.6) this.late++
     if (this.spent < WATCH) return false
     this.slow = this.late > this.many * 0.3 ? this.slow + 1 : 0
     this.spent = this.many = this.late = 0
