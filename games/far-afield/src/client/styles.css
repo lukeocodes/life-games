@@ -562,7 +562,8 @@ aside > * {
 }
 
 #title canvas {
-  width: min(38rem, 88vw);
+  /* Small enough to leave room for the buttons, even on a phone on its side */
+  width: min(38rem, 88vw, max(0rem, (100dvh - 19rem) * 1.76));
   height: auto;
   border: 0.5rem solid var(--thread);
   border-radius: 0.4rem;
@@ -640,6 +641,66 @@ aside > * {
   background: var(--brass);
   color: #1d1206;
   font-size: 1.25rem;
+}
+
+/* Less than the button to play */
+#title button.quiet {
+  min-height: 2.75rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--thread);
+  font-size: 1.05rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Picking a saved game, in place of the poster */
+#title.picking > canvas,
+#title.picking > h2,
+#title.picking > p:not(.problem) {
+  display: none;
+}
+
+.saved {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: center;
+  width: min(28rem, 88vw);
+  min-height: 0;
+  max-height: 100%;
+}
+
+.saved h3 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.saved ul {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-height: 40dvh;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  list-style: none;
+}
+
+#title .saved li button {
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  border-color: var(--canvas-high);
+  background: var(--canvas-low);
+  color: var(--thread);
+  font-size: 1.1rem;
+  text-align: left;
+}
+
+.saved li span {
+  color: var(--thread-soft);
+  font-size: 0.9rem;
+  font-weight: 400;
 }
 
 /* Over the map */

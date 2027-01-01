@@ -31,6 +31,12 @@ export function createMovingStore(old: Store, now: PostgresStore): Store {
       await now.bring(player, left.save, photos)
       return now.load(player)
     },
+    async games(players) {
+      // Only ever one from back then, and it has to come over before it can be listed
+      const [first] = players
+      if (first) await this.glance(first)
+      return now.games(players)
+    },
     async remove(player) {
       await old.remove(player)
       await now.remove(player)

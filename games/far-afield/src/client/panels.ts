@@ -366,6 +366,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
       // So that their newest photos count
       await context.home.backUp()
       const { name, top, you, score, scoreId } = await api.call<Board>('board', {
+        game: context.home.game(),
         name: picked ?? (context.who.own ? context.who.name : ''),
       })
       const line = ({ rank, score, name, platform, isYou }: Line) => {
@@ -403,7 +404,7 @@ export function createPanels(context: Context, sheet: Sheet, doing: Doing) {
         'Leaderboard',
         [
           text(
-            'Your score is your best photo of every species, added up. Everyone’s here, wherever they play.',
+            `Your score is your best photo of every species, added up. Everyone’s here, wherever they play.${context.provider.games ? '' : ' If you have several games, your best one counts.'}`,
             'soft',
           ),
           score < context.me.score &&
