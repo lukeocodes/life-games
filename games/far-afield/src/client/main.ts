@@ -297,7 +297,7 @@ async function run() {
       }[kind]
       const act = achievement && kind === 'achievement' ? () => game?.showAward(id) : undefined
       tell(words, 'good', act, act && badge(id, true))
-      log.add(words, 'good', act)
+      log.add(words, 'good', { act })
       if (kind !== 'step') sound('good')
     }
 
