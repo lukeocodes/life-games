@@ -82,10 +82,12 @@ function each(tape: Tape, last: Photo | undefined, photo?: Photo): Photo {
         2 * Number(photo.portrait ?? false) +
         4 * Number(Boolean(photo.from)) +
         8 * Number(Boolean(photo.fish)) +
-        16 * Number(Boolean(photo.fish?.at)),
+        16 * Number(Boolean(photo.fish?.at)) +
+        32 * Number(Boolean(photo.land)),
   )
   const has = (flag: number) => (flags & flag) > 0
   const map = word('map', photo?.map)
+  const land = has(32) ? number('land', photo?.land) : 0
   const camera = word('camera', photo?.camera)
 
   const many = number('seen', photo?.seen.length)
@@ -113,6 +115,7 @@ function each(tape: Tape, last: Photo | undefined, photo?: Photo): Photo {
     n,
     at: second * 1000,
     map,
+    ...(land ? { land } : {}),
     day: day || 365,
     hour: (((clock % DAY) + DAY) % DAY) / 100,
     x: tenths('x', photo?.x, right),

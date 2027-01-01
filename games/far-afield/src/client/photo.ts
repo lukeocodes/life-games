@@ -17,14 +17,15 @@ const WEATHER_BEGAN = Date.UTC(2026, 11, 31, 19, 40)
 const scenes = new Map<string, Scene>()
 
 /** A map ready to draw. The last few are kept, because growing one takes a moment. */
-export function sceneOf(guide: Guide, id: string): Scene {
-  let scene = scenes.get(id)
+export function sceneOf(guide: Guide, id: string, edition?: number): Scene {
+  const key = edition && guide.mapBefore(id, edition) ? `${id}@${edition}` : id
+  let scene = scenes.get(key)
   if (!scene) {
-    const where = whereIs(guide, id) as Where
+    const where = whereIs(guide, id, edition) as Where
     scene = new Scene(where, landAt(guide, where) as Land)
   }
-  scenes.delete(id)
-  scenes.set(id, scene)
+  scenes.delete(key)
+  scenes.set(key, scene)
   for (const old of scenes.keys()) {
     if (scenes.size <= 4) break
     scenes.delete(old)
@@ -40,7 +41,7 @@ export function drawPhoto(
   drawings: Drawings,
   width: number,
 ) {
-  const scene = sceneOf(guide, photo.map)
+  const scene = sceneOf(guide, photo.map, photo.land ?? 1)
   const weather = photo.at >= WEATHER_BEGAN
   // What grows round an animal depends on the season, so put the map in the photo's first
   scene.dress(photo.day, weather)

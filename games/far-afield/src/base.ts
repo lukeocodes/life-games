@@ -8,7 +8,7 @@ import type { Article, PlaceFile, WorldFile } from './seeds/types.ts'
  */
 
 /** How the files are laid out. Raise it if older code couldn't read them, and it keeps the last it can. */
-export const FORMAT = 1
+export const FORMAT = 2
 
 /** What's in each file */
 export type Base = {
@@ -78,7 +78,17 @@ export function dataOf({ world, places }: Pick<Base, 'world' | 'places'>): GameD
     places: Object.fromEntries(
       Object.entries(places).flatMap(([id, file]) =>
         file.open
-          ? [[id, { maps: file.maps, animals: file.animals, plants: file.plants }] as const]
+          ? [
+              [
+                id,
+                {
+                  maps: file.maps,
+                  before: file.before ?? [],
+                  animals: file.animals,
+                  plants: file.plants,
+                },
+              ] as const,
+            ]
           : [],
       ),
     ),

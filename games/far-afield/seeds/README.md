@@ -8,8 +8,9 @@ Everything Far Afield knows about the world, as plain text you can read and corr
 | `base/nations.csv`      | England, Scotland, Wales and Northern Ireland                                                                                                                  |
 | `base/regions.csv`      | Regions that run some of their own affairs, and what they're made of                                                                                           |
 | `base/decisions.csv`    | Our own list of names and disputed places, with what we decided and why                                                                                        |
-| `base/biomes.csv`       | The 14 landscapes                                                                                                                                              |
+| `base/biomes.csv`       | The 23 landscapes                                                                                                                                              |
 | `base/maps.csv`         | Every map: its landscape, its size, the sides that are sea, and the maps you can walk to. `KE-05@E38` means Samburu is on the east side, 38% of the way down   |
+| `base/maps-before.csv`  | Maps as they were before they were redrawn. Photos say which edition of a map they were taken on, and are drawn with it                                        |
 | `base/towns.csv`        | Towns, and camps where nobody lives                                                                                                                            |
 | `base/routes.csv`       | Flights and trains between open towns                                                                                                                          |
 | `base/animals.csv`      | Every animal, how rare it is and where it lives                                                                                                                |
@@ -49,7 +50,19 @@ python seeds.py .cache
 
 Unzip [Ecoregions2017](https://storage.googleapis.com/teow2016/Ecoregions2017.zip) into `.cache/eco` first. The rest downloads itself.
 
-**Don't do this once players have saved photos.** A photo remembers its map's id, and running the tools again can change them.
+**Don't do this for a place once players have saved photos there.** A photo remembers its map's id, and running the tools again can change them.
+
+### More areas in a country
+
+`world.py` finds areas by itself. For more of them, and real ones, choose them by hand as we did for the UK:
+
+1. List them in `tools/world/areas/GB.csv`, with a landscape, a size and a few points inside each. Everywhere goes to the nearest point. `areas/GB.json` has the country's parts and the few things a program can't see, such as ferries.
+2. Run `python areas.py .cache GB`. If the country's already open, add `--released`, so that old maps go into `maps-before.csv` and old photos still look as they did.
+3. Keep an area's id if it's the same place, even if its name or its edges change. New ones get new ids.
+4. If there's a new landscape, give it a row in `biomes.csv`, a way to grow in `src/world/biomes.ts` and colours in `src/art/palette.ts`. Landscapes belong to no country, so the next one can use them too.
+5. Say what lives there in `wild.csv` and what grows there in `plants.csv`, and give each new area and landscape a line in `articles.csv`.
+
+The tests say if anything's missing, such as a kind of spot with no animals.
 
 ## Where it comes from
 
