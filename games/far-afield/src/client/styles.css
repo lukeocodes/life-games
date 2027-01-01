@@ -1965,13 +1965,24 @@ canvas.animal {
   font-weight: 400;
 }
 
-/* A habitat across both pages */
+/* An area across both pages, with everything that lives there */
 .page.scene {
+  display: block;
   padding: 0;
+  overscroll-behavior: contain;
+}
+
+/* Both pages scroll as one, so the left has no bar of its own */
+.leaf.left .scene {
+  scrollbar-width: none;
+}
+
+.living {
+  position: relative;
   overflow: hidden;
 }
 
-.scene .land {
+.living .land {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1980,13 +1991,13 @@ canvas.animal {
 
 .plaque {
   position: absolute;
-  top: 1rem;
-  left: 1rem;
+  top: 0.8rem;
+  left: 0.8rem;
   z-index: 1;
   display: grid;
   gap: 0.3rem;
-  max-width: 17rem;
-  padding: 0.8rem 1rem;
+  width: 17rem;
+  padding: 0.7rem 0.9rem;
   border-radius: 0.3rem;
   background: var(--card);
   box-shadow: 0 0.3rem 0.9rem rgb(0 0 0 / 0.35);
@@ -1994,30 +2005,64 @@ canvas.animal {
 
 .lives {
   position: absolute;
+  display: grid;
+  place-items: center;
   min-height: 0;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
-  translate: -50% -78%;
+  translate: -50% -50%;
 }
 
 .lives:active {
-  translate: -50% -74%;
+  translate: -50% -46%;
 }
 
+/* Big animals spill out of their own space, and a press there is still for whoever's space it is */
 .lives canvas {
+  pointer-events: none;
+}
+
+.lives:hover,
+.lives:focus-visible {
+  z-index: 1;
+}
+
+.lives:hover canvas,
+.lives:focus-visible canvas {
+  filter: drop-shadow(0 0 5px #fffaf0);
+  scale: 1.25;
+}
+
+/* About a real place */
+.view {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0.7rem 0.7rem 0;
+  background: #fffdf6;
+  box-shadow: 0 0.4rem 1rem -0.3rem rgb(34 51 43 / 0.5);
+  color: #22332b;
+}
+
+.view canvas {
   display: block;
   width: 100%;
+  aspect-ratio: 1.75;
+  object-fit: cover;
 }
 
-/* So that an outline shows up against dark leaves */
-.lives.outline canvas {
-  filter: drop-shadow(0 0 2px rgb(255 250 240 / 0.9));
+.view figcaption {
+  padding: 0.5rem 0;
 }
 
-.lives:hover canvas {
-  filter: drop-shadow(0 0 5px #fffaf0);
+.back-to {
+  display: flex;
+  flex: none;
+  align-items: center;
+  align-self: start;
+  gap: 0.4rem;
 }
 
 /* An animal's own page, with a photo stuck in */
@@ -2154,22 +2199,26 @@ canvas.animal {
   left: auto;
 }
 
-.animal-page dl {
+.animal-page dl,
+.area-page dl {
   display: grid;
   grid-template-columns: 5.2rem minmax(0, 1fr);
   gap: 0.4rem 0.8rem;
   margin: 0;
 }
 
-.animal-page dl div {
+.animal-page dl div,
+.area-page dl div {
   display: contents;
 }
 
-.animal-page dt {
+.animal-page dt,
+.area-page dt {
   color: var(--soft);
 }
 
-.animal-page dd {
+.animal-page dd,
+.area-page dd {
   margin: 0;
 }
 

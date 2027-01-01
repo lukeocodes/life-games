@@ -1,8 +1,9 @@
 import type { Keep } from './keep.ts'
-import { askWikipedia, type Facts } from './library.ts'
+import { ask, askWikipedia, type Facts, PICTURE, WIKIPEDIA } from './library.ts'
 
 /**
- * Photos of animals in real life, from the top of their Wikipedia articles. The player's own
+ * Photos of animals and areas in real life, from their Wikipedia articles. An animal's is the one
+ * at the top. An area often has a map or a flag there, so its first real photo will do. The player's own
  * browser gets each one and keeps it, so it's still there without a connection. Their licences
  * ask us to say who took them.
  */
@@ -19,9 +20,12 @@ export type RealPhoto = {
 export type Stuck = { file: string; photo?: RealPhoto }
 
 const PATIENCE = 15_000
+/** How many photos in an article to try */
+const TRIES = 3
 
 type About = {
   imageinfo?: {
+    thumburl?: string
     descriptionurl?: string
     extmetadata?: Record<string, { value?: unknown } | undefined>
   }[]
@@ -62,10 +66,11 @@ export function createAlbum(
   get: typeof fetch = (...args) => fetch(...args),
   keep?: Keep<Stuck>,
 ) {
-  async function fetchPhoto(file: string, url: string): Promise<RealPhoto | undefined> {
+  async function fetchPhoto(file: string, url?: string): Promise<RealPhoto | undefined> {
     const page = await askWikipedia<About>(get, {
       prop: 'imageinfo',
       iiprop: 'url|extmetadata',
+      ...(url ? {} : { iiurlwidth: `${PICTURE}` }),
       iiextmetadatafilter: 'Artist|LicenseShortName|Categories',
       titles: `File:${file}`,
     })
@@ -75,11 +80,32 @@ export function createAlbum(
     // Without these there's no knowing if it can be shown, so try again another time
     if (!source || !licence) throw new Error(`Nobody says who took ${file}`)
     if (!isPhoto(file, say('Categories'))) return
-    const answer = await get(url, { signal: AbortSignal.timeout(PATIENCE) })
-    if (!answer.ok) throw new Error(`${new URL(url).host} answered ${answer.status}`)
+    const from = url ?? info?.thumburl
+    if (!from) return
+    const answer = await get(from, { signal: AbortSignal.timeout(PATIENCE) })
+    if (!answer.ok) throw new Error(`${new URL(from).host} answered ${answer.status}`)
     const bytes = await answer.arrayBuffer()
     const type = answer.headers.get('content-type') ?? ''
     return { bytes, type, by: nameIn(say('Artist')), licence, source }
+  }
+
+  /** The first photo in an article that isn't a map, a flag or someone's signature */
+  async function firstPhotoIn(title: string): Promise<RealPhoto | undefined> {
+    const { items = [] } = await ask<{ items?: { title?: string; type?: string }[] }>(
+      get,
+      `${WIKIPEDIA}/api/rest_v1/page/media-list/${encodeURIComponent(title.replaceAll(' ', '_'))}`,
+      {},
+    )
+    const files = items
+      .filter(({ type, title = '' }) => type === 'image' && /\.jpe?g$/i.test(title))
+      .map(({ title = '' }) => title.replace(/^File:/, ''))
+      .filter((file) => isPhoto(file))
+    // What it's filed under can still say it's a map, so there's a second chance or two
+    for (const file of files.slice(0, TRIES)) {
+      const photo = await fetchPhoto(file)
+      if (photo) return photo
+    }
+    return
   }
 
   /** The photo of something in real life, if its article has one */
@@ -87,11 +113,16 @@ export function createAlbum(
     const key = `photo/${id}`
     const before = await keep?.get(key)
     try {
-      const { picture } = await about(id, asking)
+      const { picture: top, title } = await about(id, asking)
+      const isArea = id.startsWith('area/')
+      // With no picture at the top, there can still be a photo further down
+      const picture = top ?? (isArea ? { file: '', url: '' } : undefined)
       if (!picture) return asking ? undefined : before?.photo
       if (before?.file === picture.file) return before.photo
       if (!asking) return before?.photo
-      const photo = await fetchPhoto(picture.file, picture.url)
+      const photo =
+        (picture.file ? await fetchPhoto(picture.file, picture.url) : undefined) ??
+        (isArea ? await firstPhotoIn(title) : undefined)
       void keep?.set(key, { file: picture.file, ...(photo ? { photo } : {}) })
       return photo
     } catch {

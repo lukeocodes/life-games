@@ -8,7 +8,7 @@ import { createLibrary, type Facts, type Kept } from './library.ts'
 import { whenSeen } from './when-seen.ts'
 
 type Here = Pick<Context, 'provider'>
-type Kind = 'animal' | 'habitat'
+type Kind = 'animal' | 'habitat' | 'area'
 
 let articles: Record<string, Article> = {}
 /** Say what to look things up as, which comes with the base data. */
@@ -28,12 +28,13 @@ const statusLine = (status: string) =>
     el('span', { className: 'soft', textContent: ' (IUCN Red List, from GBIF)' }),
   )
 /** The licence asks for this much. It's the only link, and the words themselves have none */
-const credit = (provider: Here['provider'], source: string) =>
+const credit = (provider: Here['provider'], source: string, about = '') =>
   el(
     'p',
     { className: 'soft credit' },
     'Shortened from ',
     linkTo(provider, 'Wikipedia', source),
+    about && ` on ${about}`,
     ', CC BY-SA 4.0',
   )
 const lines = (many: number) => [
@@ -137,7 +138,7 @@ export function readingPage(
 ): HTMLElement {
   const page = el('section', { className: 'page reading' })
 
-  function show({ intro, parts, status, source }: Facts) {
+  function show({ title, intro, parts, status, source }: Facts) {
     const all = [...(intro.length ? [{ name: 'About', words: intro }] : []), ...parts]
     const words = el('div', { className: 'words', tabIndex: 0, role: 'region' })
     const choices = all.map((part) =>
@@ -160,7 +161,8 @@ export function readingPage(
     page.replaceChildren(
       words,
       ...(choices.length > 1 ? [el('div', { className: 'parts' }, ...choices)] : []),
-      credit(provider, source),
+      // An area's article can be about something a little different, such as the moor in its middle
+      credit(provider, source, kind === 'area' ? title : ''),
     )
   }
 

@@ -25,3 +25,65 @@ animal,unicorn,Unicorn
 animal,welsh-dragon,Welsh Dragon
 animal,wood-warbler,Wood warbler
 animal,elephant-snout-fish,Mormyrus
+area,GB-ENG-01,North Pennines
+area,GB-ENG-02,Peak District
+area,GB-ENG-03,Yorkshire
+area,GB-ENG-04,Cotswolds
+area,GB-ENG-05,New Forest
+area,GB-ENG-06,The Wash
+area,GB-ENG-07,Weald
+area,GB-ENG-08,East Anglia
+area,GB-ENG-09,Dartmoor
+area,GB-NIR-01,Lough Erne
+area,GB-NIR-02,Giant's Causeway
+area,GB-NIR-03,Mourne Mountains
+area,GB-SCT-01,Shetland
+area,GB-SCT-02,Hebrides
+area,GB-SCT-03,Caledonian Forest
+area,GB-SCT-04,Scottish Highlands
+area,GB-SCT-05,Aberdeenshire
+area,GB-SCT-06,Southern Uplands
+area,GB-SCT-07,Cairngorms
+area,GB-WLS-01,Snowdonia
+area,GB-WLS-02,Pembrokeshire
+area,GB-WLS-03,Cambrian Mountains
+area,GB-WLS-04,Brecon Beacons
+area,KE-01,Turkana County
+area,KE-02,Chalbi Desert
+area,KE-03,Mandera County
+area,KE-04,Turkwel River
+area,KE-05,Samburu National Reserve
+area,KE-06,"Buna, Kenya"
+area,KE-07,Wajir County
+area,KE-08,Lake Victoria
+area,KE-09,Mau Forest
+area,KE-10,Laikipia County
+area,KE-11,Mount Kenya
+area,KE-12,Mwingi
+area,KE-13,Isiolo County
+area,KE-14,Garissa County
+area,KE-15,Maasai Mara
+area,KE-16,Amboseli National Park
+area,KE-17,Tsavo East National Park
+area,KE-18,Arabuko Sokoke National Park
+area,KE-19,Tsavo West National Park
+area,GB-ENG-T1,London
+area,GB-NIR-T1,Belfast
+area,GB-SCT-T1,Edinburgh
+area,GB-SCT-T2,Lerwick
+area,GB-WLS-T1,Cardiff
+area,KE-T1,Nairobi
+area,KE-T2,Mombasa
+area,SEA-01,Thames Estuary
+area,SEA-02,North Sea
+area,SEA-03,Firth of Forth
+area,SEA-04,North Sea
+area,SEA-05,Bristol Channel
+area,SEA-06,Celtic Sea
+area,SEA-07,Belfast Lough
+area,SEA-08,Irish Sea
+area,SEA-09,Yell Sound
+area,SEA-10,Faroe–Shetland Channel
+area,SEA-11,Mombasa Marine National Park and Reserve
+area,SEA-12,Indian Ocean
+area,SEA-13,Somali Current

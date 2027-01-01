@@ -1,14 +1,15 @@
 import { type Chapter, chaptersOf, livingAt, pageFor, placesIn } from '../play/chapters.ts'
-import { whereIs } from '../play/data.ts'
+import { habitatOf, whereIs } from '../play/data.ts'
 import type { Photo } from '../play/save.ts'
 import { type Way, waysFrom, wayWords } from '../play/ways.ts'
 import { placeName, whereWords } from '../play/words.ts'
 import type { AnimalSeed } from '../seeds/types.ts'
 import { problemOf } from './api.ts'
+import { areaScene, drawArea, type Left } from './area-scene.ts'
 import { Book, type Spread } from './book.ts'
 import type { Context } from './context.ts'
 import { button, count, el } from './dom.ts'
-import { habitatScene } from './habitat-scene.ts'
+import { icon } from './icons.ts'
 import { readingPage, realPhoto, whenStopped } from './learn.ts'
 import { drawPhoto } from './photo.ts'
 import { stuckIn, tuckedIn } from './polaroid.ts'
@@ -38,8 +39,9 @@ const page = (className: string, ...children: (Node | string | false | undefined
   el('section', { className: `page ${className}` }, ...children)
 
 /**
- * A book for each country. It has a contents page, then a chapter for each habitat that opens on
- * a view of it, then two pages for every animal, and an index at the back.
+ * A book for each country. It has a contents page, then a chapter for each habitat: where it is,
+ * then every area of it, then every animal. An area has two pages with everything that lives there
+ * and two about the real place, and an animal has two. There's an index at the back.
  */
 export function createGuidebook(context: Context, sheet: Sheet, { picture, openPhoto }: With) {
   const { guide, drawings, home } = context
@@ -55,10 +57,14 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   /** The photo they pressed to get here, whose page it's on, and the way back to it */
   let from: { photo: Photo; id: string; back: (() => void) | undefined } | undefined
 
+  /** The area they pressed an animal in, and how far down its pages they were */
+  let cameFrom: { area: string; left: Left } | undefined
+
   let animals: AnimalSeed[] = []
   let chapters: Chapter[] = []
   let ways = new Map<string, Way>()
   const homes = new Map<string, string[]>()
+  const living = new Map<string, AnimalSeed[]>()
 
   const edges = el('nav', { className: 'edges', ariaLabel: 'Chapters' })
   const look = el('input', {
@@ -68,6 +74,8 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
   })
   const book = new Book((spread) => {
     if (!spread.id.startsWith('found/')) left.set(country, spread.id)
+    // Anywhere but an animal's page, they've moved on
+    if (!spread.id.startsWith('animal/')) cameFrom = undefined
     context.say(spread.title)
     markEdge(spread.id)
   })
@@ -228,20 +236,24 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
 
   // The front of the book
 
+  /** Somewhere else in the book to turn to */
+  function line(name: string, about: string, tag: string, id: string, colour = '') {
+    const go = el(
+      'button',
+      { type: 'button', onclick: () => book.goTo(id) },
+      el('span', {}, el('strong', { textContent: name }), text(about, 'soft')),
+      el('span', { className: 'tag', textContent: tag }),
+    )
+    if (colour) go.style.setProperty('--tab', colour)
+    go.classList.toggle('marked', Boolean(colour))
+    return el('li', {}, go)
+  }
+  const tally = (all: AnimalSeed[]) =>
+    `${all.filter(({ id }) => context.me.best[id]).length} of ${all.length} photographed`
+
   function contents(): Spread {
     const { me } = context
     const placeOf = world.places.find(({ id }) => id === country)?.name ?? ''
-    const line = (name: string, about: string, tag: string, id: string, colour = '') => {
-      const go = el(
-        'button',
-        { type: 'button', onclick: () => book.goTo(id) },
-        el('span', {}, el('strong', { textContent: name }), text(about, 'soft')),
-        el('span', { className: 'tag', textContent: tag }),
-      )
-      if (colour) go.style.setProperty('--tab', colour)
-      go.classList.toggle('marked', Boolean(colour))
-      return el('li', {}, go)
-    }
     return {
       id: 'contents',
       title: placeOf,
@@ -258,9 +270,9 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
             ...chapters.map((chapter) =>
               line(
                 chapter.name,
-                `${chapter.animals.filter(({ id }) => me.best[id]).length} of ${chapter.animals.length} photographed`,
-                `${pageOf(`scene/${chapter.id}`)}`,
-                `scene/${chapter.id}`,
+                tally(chapter.animals),
+                `${pageOf(`about/${chapter.id}`)}`,
+                `about/${chapter.id}`,
                 colourOf(chapter.id),
               ),
             ),
@@ -268,6 +280,22 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
         ),
         page(
           'contents',
+          ...(living.has(me.place)
+            ? [
+                el('h3', { textContent: 'Where you are' }),
+                el(
+                  'ul',
+                  {},
+                  line(
+                    nameOf(me.place),
+                    tally(living.get(me.place) ?? []),
+                    `${pageOf(`scene/${me.place}`)}`,
+                    `scene/${me.place}`,
+                    colourOf(habitatOf(guide, me.place)?.id ?? ''),
+                  ),
+                ),
+              ]
+            : []),
           el('h3', { textContent: 'Where to look next' }),
           el(
             'ul',
@@ -290,7 +318,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       .filter(({ here }) => here.length)
       .slice(0, 6)
   const leftAt = (id: string) =>
-    livingAt(guide, id, animals)
+    (living.get(id) ?? [])
       .filter((animal) => !context.me.best[animal.id] && can(animal))
       // Those that live in the fewest other places first, as they're why anyone would come
       .sort(
@@ -304,59 +332,120 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
 
   // A chapter
 
-  function chapterPages(chapter: Chapter): Spread[] {
-    const { me } = context
-    const { id, name, places } = chapter
+  function chapterPages({ id, name, places, animals: its }: Chapter): Spread[] {
     const near = places.toSorted((a, b) => cost(a) - cost(b))
-    // Where they are, then somewhere they've been, then anywhere
-    const view = near.find((each) => me.maps.includes(each)) ?? near[0] ?? ''
     return [
       {
-        id: `scene/${id}`,
-        title: name,
-        pages: () => {
-          const both = habitatScene(guide, drawings, chapter, view, known, (animal) =>
-            openAnimal(animal.id),
-          )
-          both[0].prepend(
-            el(
-              'div',
-              { className: 'plaque' },
-              el('h3', { textContent: name }),
-              text(`${nameOf(view)}. Press an animal to read about it.`),
-            ),
-          )
-          return both
-        },
-      },
-      {
         id: `about/${id}`,
-        title: `About ${name.toLowerCase()}`,
+        title: name,
         pages: () => [
           page(
             'contents',
-            el('h3', { textContent: `Where to find ${name.toLowerCase()}` }),
+            el('h3', { textContent: name }),
             el(
               'ul',
-              { className: 'reach' },
-              ...near
-                .slice(0, 10)
-                .map((each) =>
-                  el(
-                    'li',
-                    {},
-                    el('strong', { textContent: nameOf(each) }),
-                    text(wayTo(each) || 'You can’t get there yet', 'soft'),
-                  ),
+              {},
+              ...near.map((each) =>
+                line(
+                  nameOf(each),
+                  `${tally(living.get(each) ?? [])}. ${wayTo(each) || 'You can’t get there yet'}`,
+                  `${pageOf(`scene/${each}`)}`,
+                  `scene/${each}`,
                 ),
-              near.length > 10 && el('li', {}, text(`And ${near.length - 10} more.`, 'soft')),
+              ),
             ),
           ),
           readingPage(context, 'habitat', id, () => book.still()),
         ],
       },
-      ...plates(`list/${id}`, `In ${name.toLowerCase()}`, '', chapter.animals),
+      ...places.toSorted((a, b) => nameOf(a).localeCompare(nameOf(b))).flatMap(areaPages),
+      ...plates(`list/${id}`, `In ${name.toLowerCase()}`, '', its),
     ]
+  }
+
+  // An area
+
+  function areaPages(id: string): Spread[] {
+    const name = nameOf(id)
+    const here = living.get(id) ?? []
+    return [
+      {
+        id: `scene/${id}`,
+        title: name,
+        pages: () =>
+          areaScene(guide, drawings, id, here, {
+            plaque: el(
+              'div',
+              { className: 'plaque' },
+              el('h3', { textContent: name }),
+              text(`${tally(here)}. Press an animal to read about it.`),
+            ),
+            isFound: (animal) => known(animal) === 2,
+            open(animal, left) {
+              cameFrom = { area: id, left }
+              openAnimal(animal.id)
+            },
+            left: cameFrom?.area === id ? cameFrom.left : undefined,
+          }),
+      },
+      {
+        id: `area/${id}`,
+        title: `About ${placeName(name)}`,
+        pages: () => [realPlace(id, name), readingPage(context, 'area', id, () => book.still())],
+      },
+    ]
+  }
+
+  /** A photo of the real place, and how it fits into the game */
+  function realPlace(id: string, name: string): HTMLElement {
+    const where = whereIs(guide, id)
+    const list = (ids: string[]) =>
+      new Intl.ListFormat('en-GB').format(ids.filter((each) => whereIs(guide, each)).map(nameOf))
+    const towns = list(guide.townsOn(id).map((town) => town.id))
+    const seas = list(guide.seasFrom(id).map((sea) => sea.id))
+    const next = list([...new Set(where?.nextTo.map(({ to }) => to))])
+    const port = guide.seas.get(id)?.town
+    const view = el('canvas', { width: 800, height: 530 })
+    const caption = el('figcaption', { textContent: 'As it is in the game' })
+    const frame = el('figure', { className: 'view' }, view, caption)
+    view.role = 'img'
+    view.ariaLabel = `${name}, as it is in the game`
+    whenStopped(
+      frame,
+      () => book.still(),
+      async () => {
+        const real = await realPhoto(context, `area/${id}`)
+        if (!real) return drawArea(view, guide, id)
+        real.picture.role = 'img'
+        real.picture.ariaLabel = `${name} in real life`
+        view.replaceWith(real.picture)
+        caption.textContent = 'In real life'
+        frame.after(real.credit)
+      },
+    )
+    const facts: [string, string][] = [
+      ['Habitat', habitatOf(guide, id)?.name ?? ''],
+      ['Town', towns],
+      [where?.kind === 'town' ? 'Round it' : 'Next to', next],
+      ['Out to sea', seas],
+      ['Sail from', port ? nameOf(port) : ''],
+      ['Travel', wayTo(id) || 'You can’t get there yet'],
+      ['Animals', tally(living.get(id) ?? [])],
+    ]
+    return page(
+      'area-page',
+      el('h3', { textContent: name }),
+      frame,
+      el(
+        'dl',
+        {},
+        ...facts
+          .filter(([, words]) => words)
+          .map(([label, words]) =>
+            el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: words })),
+          ),
+      ),
+    )
   }
 
   // An animal
@@ -450,6 +539,19 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
       : new Intl.ListFormat('en-GB').format(names)
   }
 
+  /** The way back to the area they pressed it in, at the same spot */
+  function backToArea() {
+    if (!cameFrom) return
+    const { area, left } = cameFrom
+    const back = button(
+      `Back to ${placeName(nameOf(area))}`,
+      () => book.goTo(`scene/${area}`, left.side),
+      'back-to',
+    )
+    back.prepend(icon('back'))
+    return back
+  }
+
   function animalPages(animal: AnimalSeed): Spread {
     const { id, name, scientific, rarity, cm } = animal
     return {
@@ -463,6 +565,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
         return [
           page(
             'animal-page',
+            backToArea(),
             el(
               'div',
               { className: 'name' },
@@ -558,10 +661,11 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
 
   const chapterAt = (id: string): string => {
     if (id.startsWith('index')) return 'index/0'
-    const [kind, of] = id.split('/')
+    const [kind = '', of = ''] = id.split('/')
     if (kind === 'animal')
-      return `scene/${chapters.find((each) => each.animals.some((animal) => animal.id === of))?.id}`
-    return ['scene', 'about', 'list'].includes(kind ?? '') ? `scene/${of}` : 'contents'
+      return `about/${chapters.find((each) => each.animals.some((animal) => animal.id === of))?.id}`
+    if (['scene', 'area'].includes(kind)) return `about/${habitatOf(guide, of)?.id}`
+    return ['about', 'list'].includes(kind) ? `about/${of}` : 'contents'
   }
   function markEdge(id: string) {
     for (const edge of edges.children)
@@ -585,7 +689,7 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     edges.replaceChildren(
       edge('Contents', 'contents', '#b98a3a'),
       edge('A to Z', 'index/0', '#8d8379'),
-      ...chapters.map(({ id, name }) => edge(name, `scene/${id}`, colourOf(id))),
+      ...chapters.map(({ id, name }) => edge(name, `about/${id}`, colourOf(id))),
     )
   }
 
@@ -602,9 +706,12 @@ export function createGuidebook(context: Context, sheet: Sheet, { picture, openP
     chapters = chaptersOf(guide, country, animals)
     ways = waysFrom(guide, me.place, me)
     homes.clear()
-    for (const id of placesIn(guide, country))
-      for (const animal of livingAt(guide, id, animals))
-        homes.set(animal.id, [...(homes.get(animal.id) ?? []), id])
+    living.clear()
+    for (const id of placesIn(guide, country)) {
+      const here = livingAt(guide, id, animals)
+      living.set(id, here)
+      for (const animal of here) homes.set(animal.id, [...(homes.get(animal.id) ?? []), id])
+    }
     drawEdges()
   }
 

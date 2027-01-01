@@ -10,6 +10,7 @@ import { mkdirSync } from 'node:fs'
 import { pretendLife } from '@life-games/dev/pretend-life'
 import { chromium, type Locator, type Page } from 'playwright'
 import { dataOf, hashOf, openBase } from '../src/base.ts'
+import { livingAt } from '../src/play/chapters.ts'
 import { guideTo, landAt, type Where, whereIs } from '../src/play/data.ts'
 import type { Save } from '../src/play/save.ts'
 import { type SpotKind, spotsOn } from '../src/play/spots.ts'
@@ -829,17 +830,33 @@ try {
     await picture('20-book-contents')
     await sheet.locator('.edges').getByText('Broadleaf woodland').click()
     await turnTo('Broadleaf woodland')
-    await sheet.locator('.lives').first().waitFor()
-    await page.waitForTimeout(300)
-    await picture('20-book-scene')
-    await tap('ArrowRight')
-    await turnTo('Where to find broadleaf woodland')
     await sheet.locator('.reading .words p').first().waitFor()
     await picture('20-book-habitat')
-    await sheet.getByRole('button', { name: 'Next page' }).click()
-    await turnTo('In broadleaf woodland')
-    await page.waitForTimeout(300)
-    await picture('20-book-list')
+    // Every area has all of its animals on two pages, then two about the real place
+    const areaOf = (name: string) => sheet.locator('.contents li button', { hasText: name }).first()
+    const goToArea = async (name: string) => {
+      await areaOf(name).click()
+      await turnTo(name)
+      await sheet.locator('.lives').first().waitFor()
+      await page.waitForTimeout(300)
+    }
+    await goToArea('The Weald')
+    const living = livingAt(guide, 'GB-ENG-07', guide.animalsIn('GB')).filter(
+      ({ rarity }) => rarity !== 'Once in a lifetime',
+    )
+    const shown = await sheet.locator('.lives').count()
+    assert(shown >= living.length, `${shown} of ${living.length} animals in the Weald`)
+    await picture('20-book-scene')
+    // Pressing one goes to its page, and there's a way back
+    await sheet.getByRole('button', { name: 'European badger' }).click()
+    await turnTo('European badger')
+    await sheet.getByRole('button', { name: 'Back to the Weald' }).click()
+    await turnTo('The Weald')
+    await tap('ArrowRight')
+    await sheet.locator('.area-page').waitFor()
+    await sheet.getByText('This is a pretend article about Weald').first().waitFor()
+    await sheet.getByText('In real life').waitFor()
+    await picture('20-book-area')
     // Look one up, and there's their best photo, stuck in, beside something to read
     await look.fill('fox mammal')
     await turnTo('Looking up “fox mammal”')
@@ -889,8 +906,7 @@ try {
     await sheet.locator('.reading .words p').first().waitFor()
     await picture('20-book-phone-reading')
     await sheet.locator('.edges').getByText('Broadleaf woodland').click()
-    await sheet.locator('.lives').first().waitFor()
-    await page.waitForTimeout(300)
+    await goToArea('The Weald')
     await picture('20-book-phone-scene')
     // It's clear there's more: the page number and both ways to turn
     const [back, next] = ['Back', 'Next'].map((words) =>
@@ -913,8 +929,7 @@ try {
     await sheet.getByRole('button', { name: 'Kenya' }).click()
     await turnTo('Kenya')
     await sheet.locator('.edges').getByText('Savanna').click()
-    await sheet.locator('.lives').first().waitFor()
-    await page.waitForTimeout(300)
+    await goToArea('Masai Mara')
     await picture('20-book-kenya')
     // What's been read is still there after coming back to the game
     await skip(() => {})
