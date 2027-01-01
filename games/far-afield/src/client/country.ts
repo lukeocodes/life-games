@@ -2,6 +2,7 @@ import type { LonLat, PlaceFile, PlaceSeed, WorldFile } from '../seeds/types.ts'
 import type { Surface } from './canvas.ts'
 import type { Travels } from './globe.ts'
 import { type Flat, flatten, type Point, shortWay } from './projection.ts'
+import { towards, type Way } from './reach.ts'
 import { boundsOf, type Shape, shapesOf } from './shapes.ts'
 
 /** Close enough to press the smallest map with a thumb */
@@ -139,6 +140,31 @@ export class CountryView {
     for (const [id, path] of this.paths)
       if (context.isPointInPath(path, x * dots, y * dots, 'evenodd')) return id
     return
+  }
+
+  private middleOf({ bounds }: Shape): Point {
+    return this.flat.project((bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2)
+  }
+
+  /** The next map that way from the one they've chosen, or the one nearest the middle */
+  next(way: Way): string | undefined {
+    const { width, height } = this.surface
+    const maps = this.shapes.filter(({ id }) => this.paths.has(id))
+    const from = maps.find(({ id }) => id === this.chosen)
+    const [fx, fy] = from ? this.middleOf(from) : [width / 2, height / 2]
+    const spots = maps.flatMap((shape) => {
+      const [x, y] = this.middleOf(shape)
+      return shape === from ? [] : [{ it: shape, x: x - fx, y: y - fy }]
+    })
+    return towards(spots, from && way)?.id
+  }
+
+  /** Bring a map to the middle, as far as it can go */
+  face(id: string) {
+    const shape = this.shapes.find((each) => each.id === id)
+    if (!shape) return
+    const [x, y] = this.middleOf(shape)
+    this.turn(this.surface.width / 2 - x, this.surface.height / 2 - y)
   }
 
   turn(dx: number, dy: number) {
