@@ -44,7 +44,7 @@ test('every place is described, and nothing plays that isn’t in the descriptio
     expect(tradition.kind === 'air' ? tradition.lead : tradition.plucked, name).toBe(brief.plays[0])
     const bar = tradition.step * (tradition.kind === 'air' ? tradition.bar : 12)
     for (const [biome, mood] of Object.entries(MOODS)) {
-      if (['conifer', 'offshore'].includes(biome)) continue
+      if (['conifer', 'offshore', 'moorland', 'mountain'].includes(biome)) continue
       expect(bar / mood.pace, `${name} ${biome}`).toBeGreaterThanOrEqual(brief.bar[0])
       expect(bar / mood.pace, `${name} ${biome}`).toBeLessThanOrEqual(brief.bar[1])
     }

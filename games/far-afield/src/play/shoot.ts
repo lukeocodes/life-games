@@ -94,6 +94,7 @@ export function compose(
   return {
     at: now,
     map: where.id,
+    ...(where.edition && { land: where.edition }),
     day: moment.day,
     hour: Math.round(moment.hour * 100) / 100,
     x: Math.round(frame.x * 10) / 10,
