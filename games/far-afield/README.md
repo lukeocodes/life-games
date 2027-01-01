@@ -66,7 +66,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **So is everything that grows.** Each one is a line in `seeds/base/plants.csv`, such as `tree trunk=forked leaves=layered`, built from a base trunk, leaves, bark, blossom and fruit. Grasses and flowers have base blades, stems and heads. The season changes them all. `src/art/living.ts` draws anything alive from its line, and `src/art/shapes.ts` lists every choice.
 
-**People are layers.** `src/art/person.ts` draws someone from any of eight sides. Each part says how near it is from there and the nearest is drawn last, so give anything new a depth and don't rely on the order of the code. In a wheelchair, legs are kept apart because the rest of them sits lower. `person.test.ts` checks that left and right match, and that nothing covers a hand or a face.
+**People are layers.** `src/art/person.ts` draws someone from any of eight sides. Each part says how near it is from there and the nearest is drawn last, so give anything new a depth and don't rely on the order of the code. In a wheelchair, legs are kept apart because the rest of them sits lower. `src/art/bike.ts` has the bicycle, and the wheel that clips to a wheelchair instead. `person.test.ts` checks that left and right match, and that nothing covers a hand or a face.
 
 **The weather is worked out, never saved.** `src/world/weather.ts` turns a day, an hour and a place into wind, cloud, rain, snow, fog and storms, and how much snow is lying. Everyone somewhere shares it, and a photo is drawn again in the weather it was taken in, so changing those sums changes old photos.
 
@@ -84,7 +84,7 @@ To skip ahead, stop the game and run `pnpm --filter @life-games/far-afield seed`
 
 **The icon, the manifest and the badges are pictures.** They're made in the Far Afield design system and copied here: `public` has the icons, the link preview and what `site.webmanifest` needs to install the game, and `src/client/badges` has one picture for each achievement. A new achievement needs one too, named after its id, and until it has one it gets a plain badge. Keep `display` in the manifest at `standalone`, because `full-screen.ts` looks for it. Netlify's `URL` fills in the address that a link preview needs.
 
-**Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). How far it's pushed sets the pace, and pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
+**Walking.** People walk with keys or with a joystick that appears wherever a thumb or mouse is held down and dragged (`src/client/stick.ts`). Everyone walks at one speed however they do it, and a bicycle is the only way to go faster on land: `WALK` and `CYCLE` in `src/client/game.ts`. Pressing the map never walks anyone anywhere. On a phone, only buttons take touches: where they are, their quest and the feed let a thumb through, apart from an achievement in the feed, which opens where it's listed, so keep it that way when adding anything over the map.
 
 **Pinching.** `src/client/gestures.ts` turns fingers into drags, pinches, presses, double presses and flicks. Two fingers zoom the camera, the globe and a country's map, and whatever's under them stays under them. There's always a button or a slider that does the same.
 

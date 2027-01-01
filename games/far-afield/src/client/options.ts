@@ -24,7 +24,7 @@ const heading = (words: string) => el('h3', { textContent: words })
 /** Help, settings and credits */
 export function createOptions(context: Context, sheet: Sheet) {
   const { provider } = context
-  type Switch = 'run' | 'arrow'
+  type Switch = 'arrow'
   const toggle = (name: Switch, words: string) => {
     const input = el('input', { type: 'checkbox', checked: settings[name] })
     input.onchange = () => change({ [name]: input.checked })
@@ -139,7 +139,6 @@ export function createOptions(context: Context, sheet: Sheet) {
         slider('effects', 'Footsteps, coins and kit'),
         text('Birds you can find sing louder as you get closer, so nature helps you look.', 'soft'),
         heading('Playing'),
-        toggle('run', `Always run, and hold ${keyFor('run')} to walk`),
         toggle('arrow', 'Point an arrow at the nearest thing to find'),
         heading('Screen'),
         ...graphics(),
@@ -234,13 +233,14 @@ export function createOptions(context: Context, sheet: Sheet) {
       [
         ...part(
           'Getting about',
-          'On a phone, put your thumb anywhere on the map and drag. The further you push, the faster you go, and right out to the edge you run. You can hold and drag with a mouse too.',
+          'On a phone, put your thumb anywhere on the map and drag. Everyone walks at the same speed.',
+          `A bicycle goes twice as fast, on any map outside a town. The outdoor shop sells them. Get on and off with its slot, or with ${keyFor('bike')}.`,
           'Press an animal, a sign or the water when you’re near it to use it.',
         ),
         ...part(
           'Finding animals',
           'A map looks empty when you arrive. Look for yellow marks over long grass, tracks and trees, then walk up slowly. Orange marks are for your quest. An arrow at the edge of the screen points to the nearest.',
-          'Running scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
+          'Cycling scares animals, and so does getting too close. A ? means one is nervous, and a ! means it’s about to go. Stand still and it takes much longer to go. Back away and it calms down.',
         ),
         ...part(
           'The wind',
@@ -276,7 +276,7 @@ export function createOptions(context: Context, sheet: Sheet) {
         ),
         ...part(
           'Keys',
-          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or the arrow keys walk, and ${keyFor('run')} runs. 1 to 8 use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} a bigger map of where you are and Escape the menu, which has the world map. You can change them in the settings.`,
+          `${['up', 'left', 'down', 'right'].map(keyFor).join(', ')} or the arrow keys walk, and ${keyFor('bike')} gets on and off your bicycle. 1 to 8 use what’s in your slots. ${keyFor('camera')} raises your camera, ${keyFor('shutter')} takes the photo and ${keyFor('use')} uses whatever’s in reach. ${keyFor('kit')} opens your kit, ${keyFor('quests')} your quests, ${keyFor('guide')} your guidebook, ${keyFor('album')} your album, ${keyFor('awards')} your achievements, ${keyFor('map')} a bigger map of where you are and Escape the menu, which has the world map. You can change them in the settings.`,
         ),
       ],
       { back, icon: 'help' },

@@ -1193,9 +1193,9 @@ canvas.thing {
 .stick span {
   content: "";
   position: absolute;
-  width: 9.75rem;
-  height: 9.75rem;
-  margin: -4.875rem;
+  width: 7.5rem;
+  height: 7.5rem;
+  margin: -3.75rem;
   border: 2px solid rgb(255 255 255 / 0.55);
   border-radius: 50%;
   background: rgb(24 39 32 / 0.25);
@@ -1207,11 +1207,6 @@ canvas.thing {
   margin: -1.7rem;
   border-color: #fff;
   background: rgb(24 39 32 / 0.6);
-}
-
-.stick.running::before,
-.stick.running span {
-  border-color: var(--brass);
 }
 
 .hud .more {

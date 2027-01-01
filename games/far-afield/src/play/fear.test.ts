@@ -32,9 +32,9 @@ function stays(away: number, how: Partial<Approach> = {}) {
   return 60
 }
 
-it('lets nobody walk right up to an ordinary animal, or run anywhere near it', () => {
+it('lets nobody walk right up to an ordinary animal, or cycle anywhere near it', () => {
   expect(nearest({})).toBeGreaterThan(35)
-  expect(nearest({}, 300)).toBeGreaterThan(100)
+  expect(nearest({}, 320)).toBeGreaterThan(100)
   expect(nearest({ shy: 1.3 })).toBeGreaterThan(nearest({}))
   // Town animals are used to people
   expect(nearest({ shy: 0.2 })).toBe(0)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pushOf, RUNNING } from './stick.ts'
+import { pushOf } from './stick.ts'
 
 describe('the joystick', () => {
   it('does nothing until it’s really dragged', () => {
@@ -7,11 +7,8 @@ describe('the joystick', () => {
     expect(pushOf(5, -5)).toBeUndefined()
   })
 
-  it('creeps, walks, then runs, the further it’s pushed', () => {
-    const [creep, walk, run] = [pushOf(12, 0), pushOf(50, 0), pushOf(RUNNING + 1, 0)]
-    expect(creep?.share).toBeLessThan(0.5)
-    expect(walk).toMatchObject({ share: 1, run: false })
-    expect(run).toMatchObject({ share: 1, run: true })
+  it('asks for the same however far it’s pushed', () => {
+    for (const far of [12, 50, 400]) expect(pushOf(far, 0)).toEqual({ x: 1, y: 0 })
   })
 
   it('goes any way, not only along the lines of the keys', () => {

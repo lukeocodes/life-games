@@ -1,3 +1,4 @@
+import { TURNS } from '../art/bike.ts'
 import { TOWN_REACH, townThing } from '../art/buildings.ts'
 import type { Season } from '../art/palette.ts'
 import { type Facing, facingOf } from '../art/person.ts'
@@ -31,9 +32,12 @@ import type { Sheet } from './sheet.ts'
 import { around, play } from './sound.ts'
 import { Stick } from './stick.ts'
 
+/** How fast people go, in units a second. It's the same with keys as with the joystick */
 const WALK = 160
-const RUN = 300
-const CYCLE = 1.9
+const CYCLE = 320
+const SAIL = 216
+/** How far a bicycle goes for each part of a turn of the pedals that's drawn */
+const PEDAL = 24
 const CHANGES: Record<string, string> = {
   thunderstorm: 'A thunderstorm has started',
   rain: 'It’s raining. Animals won’t hear you so easily',
@@ -297,7 +301,7 @@ export class Game {
     document.querySelector('#game')?.classList.add('walking')
     this.view.setAttribute(
       'aria-label',
-      `You, walking. Use the arrow keys, and hold ${keyFor('run')} to run. ${keyFor('camera')} raises your camera and Escape opens the menu`,
+      `You, walking. Use the arrow keys. ${keyFor('bike')} gets on and off a bicycle, ${keyFor('camera')} raises your camera and Escape opens the menu`,
     )
     this.surface.draw = this.draw
     this.surface.due = this.due
@@ -546,6 +550,7 @@ export class Game {
     else if (item.kind === 'rod') this.fish()
     else if (id === 'binoculars') this.raise('binoculars')
     else if (SWITCHED.includes(id)) {
+      if (id === 'bicycle') return this.ride()
       const off = me.off.includes(id)
       void use(
         { off: off ? me.off.filter((each) => each !== id) : [...me.off, id] },
@@ -554,12 +559,29 @@ export class Game {
     }
   }
 
+  /** Get on a bicycle, or off it. */
+  private ride() {
+    const { context } = this
+    const { kit, off } = context.me
+    if (!kit.includes('bicycle'))
+      return context.tell('You need a bicycle. The outdoor shop sells them')
+    if (this.where.kind !== 'map')
+      return context.tell(`You can’t cycle ${this.where.kind === 'sea' ? 'at sea' : 'in town'}`)
+    play('put')
+    const on = off.includes('bicycle')
+    const next = on ? off.filter((id) => id !== 'bicycle') : [...off, 'bicycle']
+    void context
+      .act('use', { off: next })
+      .then((done) => done && context.tell(`${on ? 'On' : 'Off'} your bicycle`))
+  }
+
   /** Do what a key asks for, whether or not a camera's up. Says whether it did anything. */
   private act(action: string): boolean {
     const slot = /^slot(\d)$/.exec(action)?.[1]
     if (slot) this.useSlot(Number(slot) - 1)
     else if (action === 'camera' || action === 'binoculars') this.raise(action)
     else if (action === 'fish') this.fish()
+    else if (action === 'bike') this.ride()
     else return this.openScreen(action)
     return true
   }
@@ -937,10 +959,10 @@ export class Game {
         const press = event.key === 'Enter' || event.key === ' '
         if (press && on.closest?.('button')) return
         const action = event.key === 'Enter' ? 'use' : actionFor(event)
-        if (action === 'run' || MOVES[action]) {
+        if (MOVES[action]) {
           if (event.repeat) return event.preventDefault()
           // Walking off, or Escape, puts the rod away
-          if (MOVES[action]) this.fishing?.stop()
+          this.fishing?.stop()
           this.held.set(event.code, action)
           if (action === 'up') this.pushIn()
         } else if (event.repeat) return
@@ -1032,14 +1054,15 @@ export class Game {
   private uses = (id: string) =>
     this.context.me.kit.includes(id) && !this.context.me.off.includes(id)
 
+  private get cycling() {
+    return this.where.kind === 'map' && this.uses('bicycle')
+  }
+
   private move(seconds: number) {
-    const { me, land } = this
-    const cycling = this.where.kind === 'map' && this.uses('bicycle')
+    const { me, land, cycling } = this
     const actions = [...this.held.values()]
     const { push } = this.stick
-    const running = push ? push.run : actions.includes('run') !== settings.run
-    let left = (running ? RUN * (cycling ? CYCLE : 1) : WALK * (push?.share ?? 1)) * seconds
-    if (this.where.kind === 'sea') left *= 1.35
+    const left = (this.where.kind === 'sea' ? SAIL : cycling ? CYCLE : WALK) * seconds
     let [dx, dy] = push ? [push.x, push.y] : [0, 0]
     for (const action of push ? [] : new Set(actions)) {
       const move = MOVES[action]
@@ -1067,7 +1090,7 @@ export class Game {
     this.strode += gone
     if (this.strode > (cycling ? 150 : 54)) {
       this.strode = 0
-      play('step')
+      play(cycling ? 'pedal' : 'step')
     }
   }
 
@@ -1130,10 +1153,14 @@ export class Game {
       )
       return sailorItem(looks, me.x, me.y, me.facing, size)
     }
+    const cold = isCold(this.scene, moment.day)
+    if (this.cycling) {
+      const ride = me.stride ? 1 + (Math.floor(me.stride / PEDAL) % TURNS) : 0
+      return personItem(looks, me.x, me.y, me.facing, { ride, cold })
+    }
     const step = me.stride ? 1 + (Math.floor(me.stride / 26) % 4) : 0
     const hop = me.stride && !isCalm() ? Math.abs(Math.sin((me.stride / 52) * Math.PI)) * 3 : 0
-    const pose = { step, cold: isCold(this.scene, moment.day) }
-    const item = personItem(looks, me.x, me.y, me.facing, pose)
+    const item = personItem(looks, me.x, me.y, me.facing, { step, cold })
     return { ...item, up: hop }
   }
 
