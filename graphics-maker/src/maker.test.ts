@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { type Drawings, drawAnimal } from '../../games/far-afield/src/art/beasts'
 import { bird, duck, fowl, owl, pelican, raptor, wader } from '../../games/far-afield/src/art/birds'
+import * as fishes from '../../games/far-afield/src/art/fishes'
 import * as furry from '../../games/far-afield/src/art/furry'
+import * as giants from '../../games/far-afield/src/art/giants'
 import * as hoofed from '../../games/far-afield/src/art/hoofed'
 import {
   falcon,
@@ -20,7 +22,6 @@ import {
   rabbit,
   rhino,
   seal,
-  whale,
 } from '../../games/far-afield/src/art/mammals'
 import { PATTERNS } from '../../games/far-afield/src/art/patterns'
 import type { Mark } from '../../games/far-afield/src/art/pen'
@@ -49,11 +50,12 @@ describe('the list of shapes', () => {
   const { snake, lizard, frog, butterfly, insect, spider, snail, crab, turtle } = small
   const { slinky, ...furryShapes } = furry
   const { beeEater, ...trees } = treebirds
+  const { whaleShark, baskingShark, ...swimmers } = giants
   const drawnBy: Record<string, (look: Look, colours: string[]) => Mark[]> = {
     ...hoofed,
     ...furryShapes,
     ...{ weasel: slinky, mongoose: slinky, genet: slinky },
-    ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal, whale, dolphin: whale },
+    ...{ rabbit, hippo, rhino, aardvark, monkey, bat, seal },
     ...{ bird, wader, duck, swan: duck, fowl, raptor, 'perched-owl': owl, pelican },
     ...{ ...seabirds, ...trees, 'bee-eater': beeEater, ...waterbirds },
     ...{ 'ground-hornbill': groundHornbill, sandgrouse, guineafowl, vulture, falcon },
@@ -61,7 +63,8 @@ describe('the list of shapes', () => {
     ...{ butterfly, moth: butterfly, bee: insect, dragonfly: insect, hopper: insect },
     ...{ ant: insect, mantis: insect, beetle: insect, spider, snail, crab },
     ...{ fish: small.fish, eel: small.eel, flatfish: small.flatfish },
-    ...{ shark: small.shark, ray: small.ray },
+    ...{ shark: small.shark, ray: small.ray, ...fishes, ...swimmers },
+    ...{ 'whale-shark': whaleShark, 'basking-shark': baskingShark },
   }
 
   it.each(Object.keys(drawnBy))('offers every word that %s looks for, and no others', (shape) => {

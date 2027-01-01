@@ -121,7 +121,10 @@ const LABELS: Record<string, string> = {
   fat: 'Fat',
   flat: 'Flat shell',
   fork: 'Forked tail',
-  hammer: 'Hammerhead',
+  'low-blow': 'Small blow, white band',
+  broad: 'Sword, not a spear',
+  sickles: 'Long curved fins',
+  blotch: 'Thumbprint',
   hare: 'Hare build',
   hook: 'Hooked beak',
   hooked: 'Hooked lip',
@@ -185,6 +188,9 @@ const SLINKY_DYES = 'Coat #775544, Pale parts #e6d2b0, Dark parts #33261f'
 const SLINKY = 'thick bushy tip rings bib mask cape bands spots'
 const SLINKY_SIZES = { long: UP, leg: UP, tail: UP, fat: UP }
 const WINGS = 'ragged eyes spots bands tips bright tails'
+const FISH = 'Back #556677, Side #ddddee, Fins #778899'
+/** What can be on the side of a fish */
+const FLANK = 'spots bars stripes band scales'
 const INSECT = 'Body #332222, Second #ffcc33, Third #dddddd'
 const TRUNKS = 'straight leaning forked spreading many buttress bottle stilts twisted'
 const TIMES = 'always spring summer autumn winter dry rains'
@@ -554,10 +560,31 @@ export const SHAPES: Record<string, Shape> = {
 
   fish: animal(
     'Sea life',
-    'Fish',
-    'Back #556677, Side #ddddee, Fins #778899',
-    'long slim deep fat hump flat-head trunk jaw barbels big-fin sail spiny tuna spear spots bars stripes band zigzag scales',
+    'Carp, roach or herring',
+    FISH,
+    `slim deep long-fin jaw barbels ${FLANK}`,
   ),
+  salmon: animal('Sea life', 'Salmon or trout', FISH, `big-fin pale-spots ${FLANK}`),
+  perch: animal('Sea life', 'Perch, bass or grouper', FISH, `slim deep hump fan ${FLANK}`),
+  cod: animal('Sea life', 'Cod or haddock', FISH, `slim whisker dark-line blotch ${FLANK}`),
+  pike: animal('Sea life', 'Pike', FISH, FLANK),
+  barracuda: animal('Sea life', 'Barracuda', FISH, FLANK),
+  catfish: animal('Sea life', 'Catfish', FISH, `fat long-fin spine ${FLANK}`),
+  tuna: animal('Sea life', 'Tuna or mackerel', FISH, `slim sickles wavy ${FLANK}`),
+  trevally: animal('Sea life', 'Trevally', FISH, FLANK),
+  billfish: animal('Sea life', 'Marlin, sailfish or swordfish', FISH, `sail broad ${FLANK}`),
+  mahi: animal('Sea life', 'Mahi-mahi', FISH, FLANK),
+  gurnard: animal('Sea life', 'Gurnard', FISH),
+  lumpfish: animal('Sea life', 'Lumpfish', FISH),
+  coelacanth: animal('Sea life', 'Coelacanth', FISH),
+  elephantfish: animal('Sea life', 'Elephant-snout fish', FISH),
+  lungfish: animal('Sea life', 'Lungfish', 'Back #556677, Side #ddddee, Dark parts #334455'),
+  garfish: animal('Sea life', 'Garfish', FISH),
+  angelfish: animal('Sea life', 'Angelfish', `${FISH}, Dark parts #222233`, 'banner'),
+  tang: animal('Sea life', 'Tang', `${FISH}, Face #222233`),
+  triggerfish: animal('Sea life', 'Triggerfish', `${FISH}, Marks #222233`, 'clown'),
+  wrasse: animal('Sea life', 'Wrasse or parrotfish', FISH, `hump beak ${FLANK}`),
+  lionfish: animal('Sea life', 'Lionfish', FISH),
   eel: animal('Sea life', 'Eel', 'Back #555533, Side #cccc88, Fins #444422', 'fat bill fish-tail'),
   flatfish: animal(
     'Sea life',
@@ -565,26 +592,34 @@ export const SHAPES: Record<string, Shape> = {
     'Back #776655, Edge #998877, Spots #dd8844',
     'round spots',
   ),
-  shark: animal(
+  shark: animal('Sea life', 'Shark', 'Back #667788, Belly #ddddee, Fins #556677', 'long tips'),
+  ray: animal(
     'Sea life',
-    'Shark',
-    'Back #667788, Belly #ddddee, Fins #556677',
-    'long hammer tips spots',
+    'Ray',
+    'Back #aa8866, Edge #ddbbaa, Markings #775544',
+    'manta round thorns spots',
   ),
-  ray: animal('Sea life', 'Ray', 'Back #aa8866, Edge #ddbbaa, Markings #775544', 'manta spots'),
   sunfish: animal('Sea life', 'Sunfish', 'Back #889999, Side #bbcccc, Fins #667777'),
-  whale: animal(
-    'Sea life',
-    'Whale',
-    'Back #445566, Belly #ccccdd, Dark parts #223344',
-    'side patch scars long-fin',
-  ),
+  'whale-shark': animal('Sea life', 'Whale shark', 'Back #4a5d70, Belly #e6ebee, Fins #3c4c5c'),
+  'basking-shark': animal('Sea life', 'Basking shark', 'Back #666677, Belly #999988, Fins #444455'),
+  catshark: animal('Sea life', 'Catshark', 'Back #ccaa88, Belly #eeddcc, Spots #aa7755'),
+  hammerhead: animal('Sea life', 'Hammerhead', 'Back #8a8a80, Belly #e6e4da, Fins #6a6a62'),
   dolphin: animal(
     'Sea life',
     'Dolphin',
-    'Back #445566, Belly #ccccdd, Dark parts #223344',
-    'side patch scars blunt short long-fin',
+    'Back #445566, Belly #ccccdd, Side #223344',
+    'side scars blunt long-beak',
   ),
+  porpoise: animal('Sea life', 'Porpoise', 'Back #444455, Belly #cccccc, Dark parts #333344'),
+  orca: animal('Sea life', 'Orca', 'Back #111122, Pale parts #ffffff, Saddle #333344'),
+  rorqual: animal(
+    'Sea life',
+    'Minke or fin whale',
+    'Back #445566, Belly #ccccdd, Dark parts #334455',
+    'low-blow',
+  ),
+  humpback: animal('Sea life', 'Humpback whale', 'Back #333344, Belly #ccccdd, Flippers #222233'),
+  dugong: animal('Sea life', 'Dugong', 'Coat #8a8078, Belly #a39a90, Tail #665c55'),
   seal: animal('Sea life', 'Seal', 'Coat #777788, Belly #aaaabb, Dark parts #333344', 'plain'),
   crab: animal('Sea life', 'Crab', 'Shell #aa5533, Second #cc7755, Dark parts #332222', 'eyes'),
   lobster: animal('Sea life', 'Lobster', 'Shell #223355, Second #335577, Feelers #ee7722'),

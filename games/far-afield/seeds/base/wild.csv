@@ -51,7 +51,7 @@ house-sparrow,GB,walk,broadleaf town,town,day,,4,,.6,15,bird small stout bib,#a7
 grey-heron,GB,walk,broadleaf conifer coast town,water,any,,1,,.9,95,heron plume cap streaks,#9ab #eee #eee #678 #dc6 #876,
 osprey,GB,walk,broadleaf conifer,water,day,summer,1,,1.2,58,raptor stripe,#543 #fff #eee #432 #333 #bba,GB-SCT GB-ENG-01 GB-ENG-05 GB-WLS
 baltic-herring,GB,rod,,surf,any,,,6,,30,fish slim,#357 #dee #89a,
-basking-shark,GB,boat,,inshore,day,summer,1,,.2,800,shark,#667 #998 #445,
+basking-shark,GB,boat,,inshore,day,summer,1,,.2,800,basking-shark,#667 #998 #445,
 black-tailed-godwit,GB,binoculars,broadleaf coast,shore,any,,3,,1.1,42,wader bill=1.6,#a86 #eee #b63 #875 #e94 #222,
 common-blackbird,GB,walk,broadleaf conifer town,open grass song,day dusk,,1,,.8,25,bird,#222 #222 #222 #222 #e92 #543,
 common-bottlenose-dolphin,GB,boat,,inshore,any,,4,,.3,300,dolphin,#678 #bcc #456,
@@ -61,7 +61,7 @@ domestic-cattle,GB,walk,broadleaf,open,day,,4,,.1,250,cow horns=short,#995533 #e
 domestic-dog,GB,walk,town,town,any,,1,,.1,80,dog floppy,#cc9955 #eeddbb #443322,
 eurasian-oystercatcher,GB,walk,coast,open water shore,any,,3,,1,43,wader bill=1 leg=.7,#222 #fff #222 #222 #e52 #e78,
 eurasian-skylark,GB,binoculars,broadleaf,shore,day,,1,,1,18,bird small crest,#a86 #edc #a86 #865 #765 #b98,
-european-perch,GB,rod,,river,any,,,5,,40,fish deep bars spiny,#786a3a #cc8 #d52,
+european-perch,GB,rod,,river,any,,,5,,40,perch deep bars,#786a3a #cc8 #d52,
 european-rabbit,GB,walk,broadleaf coast,grass,dusk day,,4,,1,42,rabbit,#987 #ccb #432,
 fallow-deer,GB,walk,broadleaf,grass,dusk day,,5,,.8,150,deer spots,#b74 #edb,GB-ENG GB-WLS
 goldcrest,GB,binoculars,broadleaf conifer,song,any,,2,,.8,9,bird small stripe,#7a7a4a #ddc #fc2 #665 #333 #865,
@@ -72,9 +72,9 @@ little-owl,GB,walk,broadleaf,tree,dusk night,,1,,.8,23,perched-owl,#865 #dcc #75
 mallard,GB,walk,broadleaf conifer town,water,any,,4,,.3,56,duck,#987 #a75 #163 #765 #dc4 #e72,
 northern-gannet,GB,binoculars,coast,shore,day,summer,4,,.8,95,gannet,#fff #fff #ec9 #222 #abc #333,
 northern-lapwing,GB,walk,broadleaf,open water shore,day,,4,,1.1,30,plover crest bib face,#354 #fff #222 #243 #222 #a55 #222,
-orca,GB,boat,,inshore,any,,3,,.2,650,whale patch,#112 #fff #112,
+orca,GB,boat,,inshore,any,,3,,.2,650,orca,#112 #fff #334,
 red-kite,GB,binoculars,broadleaf,song,day,,1,,.9,63,raptor fork,#a53 #b64 #ccc #743 #dc4 #dc4,GB-WLS GB-ENG GB-SCT-05 GB-SCT-06 GB-NIR-03
-short-beaked-common-dolphin,GB,boat,,inshore offshore,any,,5,,.2,220,dolphin side,#345 #dca #eee,
+short-beaked-common-dolphin,GB,boat,,inshore offshore,any,,5,,.2,220,dolphin side long-beak,#345 #eee #dcb060,
 small-tortoiseshell,GB,walk,broadleaf town,flowers,day,summer,1,,.8,5,butterfly,#e72 #432 #fc5,
 two-spotted-ladybird,GB,walk,broadleaf town,flowers,day,summer,1,,.1,1.2,beetle round pair,#c22 #111 #111,
 unicorn,GB,walk,broadleaf conifer,open,night,,1,,1.4,230,unicorn,,GB-SCT
@@ -98,10 +98,10 @@ common-pipistrelle,GB,walk,broadleaf conifer town,tree,night,summer,2,,.6,20,bat
 brown-long-eared-bat,GB,walk,broadleaf conifer,tree,night,summer,1,,.7,25,bat ears,#865 #ba8 #433,-GB-SCT-01
 greater-horseshoe-bat,GB,walk,broadleaf,tree,night,summer,1,,.9,35,bat,#976 #cba #433,GB-ENG-05 GB-ENG-09 GB-WLS-02 GB-WLS-04
 brown-rat,GB,walk,broadleaf town,town,night dusk,,2,,.8,25,mouse ears=.85,#776655 #aa9988 #dd9999,
-harbour-porpoise,GB,boat,,inshore,any,,2,,.5,160,dolphin short,#445 #ccc #334,
-minke-whale,GB,boat,,inshore offshore,any,,1,,.2,800,whale long,#345 #ccd #234,
+harbour-porpoise,GB,boat,,inshore,any,,2,,.5,160,porpoise,#445 #ccc #334,
+minke-whale,GB,boat,,inshore offshore,any,,1,,.2,800,rorqual low-blow,#345 #ccd #234,
 risso-s-dolphin,GB,boat,,inshore offshore,any,,4,,.3,320,dolphin blunt scars,#99a #ddd #667,
-fin-whale,GB,boat,,offshore,any,,1,,.1,2000,whale long,#456 #dde #345,
+fin-whale,GB,boat,,offshore,any,,1,,.1,2000,rorqual,#456 #dde #345,
 common-wood-pigeon,GB,walk,broadleaf conifer town,open grass song,any,,2,,.6,41,pigeon flash,#89a #c9a #789 #789 #e93 #d56,
 eurasian-collared-dove,GB,walk,broadleaf town,open grass song,any,,2,,.6,32,pigeon collar,#cba #dcc #dcc #ba9 #333 #a45,
 stock-dove,GB,binoculars,broadleaf,song,any,,2,,.9,33,pigeon,#79a #b9a #79a #689 #dc8 #d56,
@@ -284,51 +284,51 @@ european-shore-crab,GB,walk,coast,water,any,,2,,.7,10,crab,#675 #a96 #453,
 european-lobster,GB,rod,,surf,any,,,4,,45,lobster,#235 #357 #e72,
 edible-crab,GB,walk,coast,water,any,,1,,.6,20,crab,#a53 #c75 #222,
 moon-jellyfish,GB,walk,coast,water,day,summer,3,,0,25,jelly,#cde #edf #b8c,
-brown-trout,GB,rod,,river,any,,,6,,60,fish spots,#875 #dc7 #a75,
-atlantic-salmon,GB,rod,,river,any,,,10,,110,fish spots,#567 #dde #789,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-09
-rainbow-trout,GB,rod,,river,any,,,7,,65,fish spots band,#687 #dcd #d78,
-european-grayling,GB,rod,,river,any,,,6,,45,fish slim big-fin,#789 #ccc #a57,GB-ENG GB-WLS GB-SCT-06
-arctic-char,GB,rod,,river,any,,,6,,55,fish spots,#465 #e64 #fff,GB-SCT GB-WLS-01 GB-ENG-01
-northern-pike,GB,rod,,river,any,,,9,,120,fish long jaw spots,#675 #dd9 #a75,
-common-roach,GB,rod,,river,any,,,4,,35,fish,#578 #dde #d53,
+brown-trout,GB,rod,,river,any,,,6,,60,salmon spots,#875 #dc7 #a75,
+atlantic-salmon,GB,rod,,river,any,,,10,,110,salmon spots,#567 #dde #789,GB-SCT GB-WLS GB-NIR GB-ENG-01 GB-ENG-09
+rainbow-trout,GB,rod,,river,any,,,7,,65,salmon spots band,#687 #dcd #d78,
+european-grayling,GB,rod,,river,any,,,6,,45,salmon big-fin,#789 #ccc #a57,GB-ENG GB-WLS GB-SCT-06
+arctic-char,GB,rod,,river,any,,,6,,55,salmon spots pale-spots,#465 #e64 #fff,GB-SCT GB-WLS-01 GB-ENG-01
+northern-pike,GB,rod,,river,any,,,9,,120,pike spots,#675 #dd9 #a75,
+common-roach,GB,rod,,river,any,,,4,,35,fish scales,#578 #dde #d53,
 common-rudd,GB,rod,,river,any,,,4,,38,fish deep,#874 #dc6 #d42,
 common-bream,GB,rod,,river,any,,,4,,60,fish deep,#765 #ba7 #543,
-common-carp,GB,rod,,river,any,,,8,,85,fish deep scales barbels,#874 #cb6 #754,
+common-carp,GB,rod,,river,any,,,8,,85,fish deep long-fin scales barbels,#874 #cb6 #754,
 tench,GB,rod,,river,any,,,6,,60,fish deep,#574 #9a5 #453,
-crucian-carp,GB,rod,,river,any,,,4,,35,fish deep,#a73 #dc6 #a63,GB-ENG
+crucian-carp,GB,rod,,river,any,,,4,,35,fish deep long-fin,#a73 #dc6 #a63,GB-ENG
 european-chub,GB,rod,,river,any,,,5,,55,fish,#775 #ddb #d64,GB-ENG GB-WLS GB-SCT-06
-common-barbel,GB,rod,,river,any,,,8,,80,fish long barbels,#875 #dcb #d85,GB-ENG GB-WLS
+common-barbel,GB,rod,,river,any,,,8,,80,fish slim barbels,#875 #dcb #d85,GB-ENG GB-WLS
 common-dace,GB,rod,,river,any,,,3,,25,fish slim,#678 #dee #cb8,GB-ENG GB-WLS
 common-minnow,GB,rod,,river,any,,,1,,9,fish slim spots,#685 #dc9 #d54,
-zander,GB,rod,,river,any,,,7,,80,fish long bars spiny,#786 #ddc #876,GB-ENG
-ruffe,GB,rod,,river,any,,,2,,16,fish spiny spots,#885 #cc9 #764,GB-ENG GB-SCT-06
+zander,GB,rod,,river,any,,,7,,80,perch slim bars,#786 #ddc #876,GB-ENG
+ruffe,GB,rod,,river,any,,,2,,16,perch slim spots,#885 #cc9 #764,GB-ENG GB-SCT-06
 european-eel,GB,rod,,river,any,,,6,,80,eel,#553 #cc8 #442,
-wels-catfish,GB,rod,,river,any,,,10,,180,fish long flat-head barbels,#454 #997 #343,GB-ENG
-atlantic-mackerel,GB,rod,,surf,any,,,6,,45,fish slim zigzag,#276 #dee #567,
-european-seabass,GB,rod,,surf,any,,,7,,80,fish spiny,#678 #dee #567,
-pollack,GB,rod,,surf,any,,,7,,80,fish,#764 #cb7 #653,
-atlantic-cod,GB,rod,,surf offshore,any,,,8,,110,fish spots barbels,#874 #dcb #764,
-haddock,GB,rod,,offshore,any,,,6,,70,fish spots,#667 #ddd #445,
-whiting,GB,rod,,surf,any,,,4,,45,fish slim,#986 #dde #765,
+wels-catfish,GB,rod,,river,any,,,10,,180,catfish,#454 #997 #343,GB-ENG
+atlantic-mackerel,GB,rod,,surf,any,,,6,,45,tuna slim wavy,#276 #dee #567,
+european-seabass,GB,rod,,surf,any,,,7,,80,perch slim,#678 #dee #567,
+pollack,GB,rod,,surf,any,,,7,,80,cod dark-line,#764 #cb7 #653,
+atlantic-cod,GB,rod,,surf offshore,any,,,8,,110,cod spots whisker,#874 #dcb #764,
+haddock,GB,rod,,offshore,any,,,6,,70,cod blotch dark-line,#667 #ddd #445,
+whiting,GB,rod,,surf,any,,,4,,45,cod,#986 #dde #baa,
 thicklip-grey-mullet,GB,rod,,surf,any,,,6,,60,fish,#678 #ccd #567,
 european-flounder,GB,rod,,surf,any,,,4,,40,flatfish,#765 #987 #d84,
 european-plaice,GB,rod,,surf,any,,,5,,55,flatfish spots,#875 #e72 #654,
 turbot,GB,rod,,inshore offshore,any,,,8,,80,flatfish round,#987 #ba9 #654,
 atlantic-halibut,GB,rod,,offshore,any,,,10,,220,flatfish,#554 #776 #443,
-ballan-wrasse,GB,rod,,surf,any,,,6,,45,fish deep spots,#863 #ca6 #d64,
-cuckoo-wrasse,GB,rod,,surf,any,,,4,,35,fish band,#e83 #e94 #27c,
-garfish,GB,rod,,surf,any,,,5,,75,eel bill,#386 #dee #275,
-red-gurnard,GB,rod,,surf inshore,any,,,4,,35,fish spiny big-fin,#d53 #edc #e74,
-lumpfish,GB,rod,,surf,any,,,4,,40,fish deep,#579 #9bc #468,
+ballan-wrasse,GB,rod,,surf,any,,,6,,45,wrasse spots,#863 #ca6 #d64,
+cuckoo-wrasse,GB,rod,,surf,any,,,4,,35,wrasse stripes,#e83 #e94 #27c,
+garfish,GB,rod,,surf,any,,,5,,75,garfish,#386 #dee #275,
+red-gurnard,GB,rod,,surf inshore,any,,,4,,35,gurnard,#d53 #edc #e74,
+lumpfish,GB,rod,,surf,any,,,4,,40,lumpfish,#579 #9bc #468,
 european-conger,GB,rod,,surf,any,,,10,,180,eel,#556 #998 #334,
-small-spotted-catshark,GB,rod,,surf,any,,,5,,70,shark spots,#ca8 #edc #a75,
+small-spotted-catshark,GB,rod,,surf,any,,,5,,70,catshark,#ca8 #edc #a75,
 common-smooth-hound,GB,rod,,surf inshore,any,,,8,,120,shark,#999 #ddd #777,
 tope-shark,GB,rod,,inshore,any,,,9,,170,shark,#888 #ddd #666,
 blue-shark,GB,rod,,offshore,any,,,10,,280,shark long,#36a #dde #258,
 porbeagle,GB,rod,,offshore,any,,,10,,250,shark,#456 #eee #345,
-thornback-ray,GB,rod,,surf inshore,any,,,7,,85,ray spots,#a86 #dba #754,
-atlantic-bluefin-tuna,GB,rod,,offshore,any,,,10,,260,fish slim tuna,#235 #ccd #dc3,
-ling,GB,rod,,offshore,any,,,9,,150,eel fish-tail,#765 #cba #543,
+thornback-ray,GB,rod,,surf inshore,any,,,7,,85,ray spots thorns,#a86 #dba #754,
+atlantic-bluefin-tuna,GB,rod,,offshore,any,,,10,,260,tuna,#235 #ccd #dc3,
+ling,GB,rod,,offshore,any,,,9,,150,cod slim whisker,#765 #cba #543,
 ocean-sunfish,GB,boat,,offshore,day,summer,1,,.1,200,sunfish,#899 #bcc #677,
 african-elephant-savanna,KE,walk,savanna rainforest,open,any,,3,,.25,450,elephant,,-KE-09
 hippopotamus,KE,walk,savanna,water,any,,3,,.3,330,hippo,#7a6468 #c4938c #433,
@@ -403,12 +403,12 @@ egyptian-cobra,KE,walk,savanna,grass,dusk night,,1,,.7,160,snake hood,#7a5c3a #c
 great-white-pelican,KE,walk,savanna,water,day,,5,,.5,160,pelican,#f8f1ea #fff #f3e2d6 #333 #ecc04a #e2a06a,KE-10 KE-04 KE-08 KE-16
 grey-headed-kingfisher,KE,binoculars,savanna,song,day,,1,,.8,21,kingfisher,#30343c #a8502c #b9b4ae #2a6ed0 #d43 #d43,
 hawksbill-turtle,KE,boat,,inshore,any,,1,,.5,85,turtle sea hook,#8a5a2c #e8c98a #4a2f1a,
-humpback-whale,KE,boat,,inshore offshore,any,,1,,.2,1400,whale long-fin,#334 #ccd #223,
+humpback-whale,KE,boat,,inshore offshore,any,,1,,.2,1400,humpback,#334 #ccd #223,
 kori-bustard,KE,walk,savanna,open,day,,1,,.8,120,bustard crest neck=1.1,#a48a68 #e4ddd0 #b9b4ac #947a58 #997 #cb8,
 steppe-eagle,KE,binoculars,savanna,song,day,winter,1,,1,75,raptor,#5b4230 #6a4d38 #7a5a40 #4a3426 #333 #dc4,
 striped-hyena,KE,walk,savanna,grass,night,,1,,1,120,hyena mane pattern=stripes pattern-size=.9 pattern-colour=#3a3230,#b0a088 #cfc2aa #332222,KE-01 KE-02 KE-04 KE-05 KE-10 KE-17 KE-13
 tawny-eagle,KE,binoculars,savanna,song,day,,1,,.9,66,raptor,#a67c4e #b98e5e #b08656 #6b4c32 #443 #dc4,
-whale-shark,KE,boat,,inshore offshore,day,,1,,.1,900,shark spots,#4a5d70 #e6ebee #dde,
+whale-shark,KE,boat,,inshore offshore,day,,1,,.1,900,whale-shark,#4a5d70 #e6ebee #3c4c5c,
 thomson-s-gazelle,KE,walk,savanna,open,day,,6,,1.1,100,antelope neck=1.1 horns=ring side,#c78a4c #ffffff #2a2020,KE-15 KE-16 KE-10 KE-08
 grant-s-gazelle,KE,walk,savanna,open,day,,4,,1,140,antelope neck=1.1 horns=ring,#d2a273 #ffffff #332211,
 gerenuk,KE,walk,savanna,open,day,,2,,1.1,150,antelope leg=1.1 neck=2.3 horns=lyre big-ears,#b0713f #f0dcc0 #332211,KE-01 KE-02 KE-03 KE-05 KE-06 KE-07 KE-13 KE-14 KE-16 KE-17 KE-19
@@ -452,9 +452,9 @@ zorilla,KE,walk,savanna,grass,night,,1,,.9,35,weasel leg=1.05 tail=.95 bushy cap
 zanj-elephant-shrew,KE,walk,rainforest,grass,day,,1,,1.3,28,shrew long-legs,#7c2f1c #c0602c #b07a6a,KE-18
 rufous-elephant-shrew,KE,walk,savanna,grass,day,,1,,1.3,13,shrew long-legs,#b08055 #efe2cc #cf9a86,
 straw-coloured-fruit-bat,KE,walk,rainforest town,tree,night,,4,,.4,75,bat ears,#b08a50 #d0b070 #433,
-indo-pacific-bottlenose-dolphin,KE,boat,,inshore,any,,4,,.3,250,dolphin,#677480 #ccd2d6 #456,
-spinner-dolphin,KE,boat,,inshore offshore,any,,6,,.3,200,dolphin side,#4a545f #a9b2b8 #eee,
-dugong,KE,boat,,inshore,any,,1,,.7,270,seal plain fat,#8a8078 #a39a90 #665c55,
+indo-pacific-bottlenose-dolphin,KE,boat,,inshore,any,,4,,.3,250,dolphin long-beak,#677480 #ccd2d6 #456,
+spinner-dolphin,KE,boat,,inshore offshore,any,,6,,.3,200,dolphin side long-beak,#4a545f #e4e6e8 #7f8a94,
+dugong,KE,boat,,inshore,any,,1,,.7,270,dugong,#8a8078 #a39a90 #665c55,
 hadada-ibis,KE,walk,savanna rainforest town,open,day,,2,,.4,75,ibis sheen leg=.75,#8a8478 #9a9488 #8f897d #4a7a5a #433 #433,
 glossy-ibis,KE,walk,savanna,water,day,,3,,.9,58,ibis sheen,#6a2f2a #6a2f2a #5a2a2a #2f4a3a #765 #654,
 yellow-billed-stork,KE,walk,savanna,water,day,,3,,.7,100,stork face bill=1.05,#fff #fbe9ea #fff #222 #f0c030 #d66,
@@ -625,47 +625,47 @@ baboon-spider,KE,walk,savanna,grass,night,,1,,.4,12,spider hairy,#d9882c #a85f1f
 giant-african-land-snail,KE,walk,rainforest town,grass,any,,1,,0,15,snail tall,#a87a4a #6a5a4c #5f3d22,KE-18 KE-11
 ghost-crab,KE,walk,coast,water,night dusk,,3,,1.1,8,crab eyes,#d9cfa8 #efe8cc #8a8266,KE-18
 coconut-crab,KE,walk,coast,tree,night,,1,,.2,45,crab,#6a4a6a #a8603a #3a2a3c,KE-18
-nile-perch,KE,rod,,river,any,,,10,,180,fish deep spiny,#9aa0a4 #dde0e2 #7d8488,KE-08 KE-01
-nile-tilapia,KE,rod,,river,any,,,5,,45,fish deep bars spiny,#8a8c80 #c9c8b8 #c66,
-victoria-tilapia,KE,rod,,river,any,,,5,,35,fish deep spiny,#7a7a6a #b9ac90 #a54,KE-08
-magadi-tilapia,KE,rod,,river,any,,,2,,10,fish deep spiny,#7a9aa0 #cfe0dc #e8c84a,KE-15 KE-16
-north-african-catfish,KE,rod,,river,any,,,8,,120,fish long flat-head barbels,#5a5a4a #cfcab4 #44443a,
-marbled-lungfish,KE,rod,,river,any,,,9,,140,eel fat,#7a6a50 #cbb98f #4f4431,KE-08
-redbelly-tilapia,KE,rod,,river,any,,,4,,27,fish deep bars spiny,#7a7a4a #c2543a #5a5a36,
+nile-perch,KE,rod,,river,any,,,10,,180,perch fan,#9aa0a4 #dde0e2 #7d8488,KE-08 KE-01
+nile-tilapia,KE,rod,,river,any,,,5,,45,perch deep bars fan,#8a8c80 #c9c8b8 #c66,
+victoria-tilapia,KE,rod,,river,any,,,5,,35,perch deep fan,#7a7a6a #b9ac90 #a54,KE-08
+magadi-tilapia,KE,rod,,river,any,,,2,,10,perch deep,#7a9aa0 #cfe0dc #e8c84a,KE-15 KE-16
+north-african-catfish,KE,rod,,river,any,,,8,,120,catfish long-fin,#5a5a4a #cfcab4 #44443a,
+marbled-lungfish,KE,rod,,river,any,,,9,,140,lungfish,#7a6a50 #cbb98f #4f4431,KE-08
+redbelly-tilapia,KE,rod,,river,any,,,4,,27,perch deep bars fan,#7a7a4a #c2543a #5a5a36,
 tigerfish,KE,rod,,river,any,,,9,,75,fish slim stripes jaw,#8a9aa4 #e2e8ea #e25a3a,KE-01 KE-04
 silver-cyprinid,KE,rod,,river,any,,,1,,8,fish slim,#8a9ab0 #e8eef0 #e8d06a,KE-08
 ripon-barbel,KE,rod,,river,any,,,7,,70,fish barbels scales,#8a7a4a #cfc08a #a87a3a,KE-08 KE-15
-largemouth-black-bass,KE,rod,,river,any,,,6,,55,fish band jaw,#5f7a3f #dcdcae #3f5229,KE-10 KE-11
-elephant-snout-fish,KE,rod,,river,any,,,6,,80,fish long trunk,#6a5f58 #a89a8c #544a44,KE-08 KE-01 KE-04
-sudan-squeaker,KE,rod,,river,any,,,5,,40,fish spiny barbels,#7a7468 #c2baa8 #5f594e,KE-01 KE-04
-electric-catfish,KE,rod,,river,any,,,7,,90,fish fat barbels spots,#b0988c #dcc6b8 #4a403c,KE-01
+largemouth-black-bass,KE,rod,,river,any,,,6,,55,perch band,#5f7a3f #dcdcae #3f5229,KE-10 KE-11
+elephant-snout-fish,KE,rod,,river,any,,,6,,80,elephantfish,#6a5f58 #a89a8c #544a44,KE-08 KE-01 KE-04
+sudan-squeaker,KE,rod,,river,any,,,5,,40,catfish spine,#7a7468 #c2baa8 #5f594e,KE-01 KE-04
+electric-catfish,KE,rod,,river,any,,,7,,90,catfish fat spots,#b0988c #dcc6b8 #4a403c,KE-01
 milkfish,KE,rod,,surf,any,,,8,,110,fish slim,#6a8a9a #e6ecee #5a7a8a,
-giant-trevally,KE,rod,,surf inshore,any,,,10,,140,fish deep tuna,#8a969c #d6dcde #4a5458,
-bluefin-trevally,KE,rod,,surf inshore,any,,,7,,80,fish deep spots tuna,#4a9ab0 #c6dcd8 #2a6ad0,
-emperor-angelfish,KE,rod,,surf,any,,,3,,35,fish deep stripes,#f0c83a #2a4ab0 #f0b02a,
-blue-barred-parrotfish,KE,rod,,surf,any,,,5,,60,fish scales,#3aa89a #e8a86a #4a7ad0,
-humphead-wrasse,KE,rod,,inshore,any,,,9,,180,fish deep hump,#3a8a8a #6ab09a #2a6a6e,
-powder-blue-tang,KE,rod,,surf,any,,,3,,25,fish deep,#4a8ae0 #6aa4ea #f4d43a,
-clown-triggerfish,KE,rod,,surf,any,,,4,,40,fish deep spots,#23242a #f4f4ec #f0c82a,
-picasso-triggerfish,KE,rod,,surf,any,,,3,,25,fish deep band,#b9a47a #f6f2e6 #2a4a9a,
-moorish-idol,KE,rod,,surf,any,,,2,,22,fish deep bars big-fin,#f4e8a0 #fbf6dc #222,
-red-lionfish,KE,rod,,surf,any,,,3,,35,fish bars spiny big-fin,#b04a34 #f2dccc #7a2c1f,
-honeycomb-stingray,KE,rod,,surf inshore,any,,,9,,150,ray spots,#b99a62 #e6d3a4 #5a4426,
+giant-trevally,KE,rod,,surf inshore,any,,,10,,140,trevally,#8a969c #d6dcde #4a5458,
+bluefin-trevally,KE,rod,,surf inshore,any,,,7,,80,trevally spots,#4a9ab0 #c6dcd8 #2a6ad0,
+emperor-angelfish,KE,rod,,surf,any,,,3,,35,angelfish,#f0c83a #2a4ab0 #f0b02a #1f2a4a,
+blue-barred-parrotfish,KE,rod,,surf,any,,,5,,60,wrasse beak scales,#3aa89a #e8a86a #4a7ad0,
+humphead-wrasse,KE,rod,,inshore,any,,,9,,180,wrasse hump scales,#3a8a8a #6ab09a #2a6a6e,
+powder-blue-tang,KE,rod,,surf,any,,,3,,25,tang,#4a8ae0 #6aa4ea #f4d43a #1c2030,
+clown-triggerfish,KE,rod,,surf,any,,,4,,40,triggerfish clown,#23242a #f4f4ec #f0c82a #c9a83a,
+picasso-triggerfish,KE,rod,,surf,any,,,3,,25,triggerfish,#b9a47a #f6f2e6 #2a4a9a #2a2a30,
+moorish-idol,KE,rod,,surf,any,,,2,,22,angelfish banner,#f0d23a #fbf6dc #222 #222,
+red-lionfish,KE,rod,,surf,any,,,3,,35,lionfish,#b04a34 #f2dccc #7a2c1f,
+honeycomb-stingray,KE,rod,,surf inshore,any,,,9,,150,ray round spots,#b99a62 #e6d3a4 #5a4426,
 blacktip-reef-shark,KE,rod,,surf inshore,any,,,9,,150,shark tips,#a8987f #efe8dc #222,
-snubnose-emperor,KE,rod,,surf,any,,,4,,35,fish deep,#9a8a6a #dcd2b8 #c9762c,
-mangrove-red-snapper,KE,rod,,surf,any,,,7,,90,fish deep spiny,#a8483a #d88a74 #8a3a2f,
-brown-marbled-grouper,KE,rod,,inshore,any,,,9,,95,fish deep spots spiny,#9a7a56 #cbb08a #5a4330,
-giant-grouper,KE,rod,,inshore,any,,,10,,240,fish deep spots spiny,#6a6348 #a89c70 #3a3626,
+snubnose-emperor,KE,rod,,surf,any,,,4,,35,perch deep,#9a8a6a #dcd2b8 #c9762c,
+mangrove-red-snapper,KE,rod,,surf,any,,,7,,90,perch,#a8483a #d88a74 #8a3a2f,
+brown-marbled-grouper,KE,rod,,inshore,any,,,9,,95,perch spots fan,#9a7a56 #cbb08a #5a4330,
+giant-grouper,KE,rod,,inshore,any,,,10,,240,perch deep spots fan,#6a6348 #a89c70 #3a3626,
 cobia,KE,rod,,inshore offshore,any,,,9,,160,fish slim stripes,#5a4a3f #e0d8cc #43372f,
-great-barracuda,KE,rod,,inshore,any,,,9,,150,fish long jaw spots,#7a8a90 #dfe5e6 #3a4448,
-narrow-barred-spanish-mackerel,KE,rod,,inshore offshore,any,,,8,,150,fish slim bars tuna,#5a7a90 #dbe4e8 #3f5a6e,
-mahi-mahi,KE,rod,,offshore,any,,,9,,140,fish long hump spots,#2aa06a #f0d83a #2a7ac0,
-wahoo,KE,rod,,offshore,any,,,10,,170,fish slim bars tuna,#2a5a8a #cfdce4 #2f7ab8,
-yellowfin-tuna,KE,rod,,offshore,any,,,10,,180,fish slim tuna,#23426a #dfe4e6 #f4d22c,
-skipjack-tuna,KE,rod,,offshore,any,,,7,,80,fish slim stripes tuna,#2f3f6a #d9dfe4 #4a5a80,
-indo-pacific-sailfish,KE,rod,,offshore,any,,,10,,300,fish long sail spear,#23407a #c2ccd6 #2f5fc0,
-black-marlin,KE,rod,,offshore,any,,,10,,420,fish long spear tuna,#263652 #cfd6dc #1f2b44,
-swordfish,KE,rod,,offshore,any,,,10,,380,fish long spear,#4f4f5c #a8a8b2 #3f3f4a,
+great-barracuda,KE,rod,,inshore,any,,,9,,150,barracuda spots,#7a8a90 #dfe5e6 #3a4448,
+narrow-barred-spanish-mackerel,KE,rod,,inshore offshore,any,,,8,,150,tuna slim bars,#5a7a90 #dbe4e8 #3f5a6e,
+mahi-mahi,KE,rod,,offshore,any,,,9,,140,mahi spots,#2aa06a #f0d83a #2a7ac0,
+wahoo,KE,rod,,offshore,any,,,10,,170,tuna slim bars,#2a5a8a #cfdce4 #2f7ab8,
+yellowfin-tuna,KE,rod,,offshore,any,,,10,,180,tuna sickles,#23426a #dfe4e6 #f4d22c,
+skipjack-tuna,KE,rod,,offshore,any,,,7,,80,tuna stripes,#2f3f6a #d9dfe4 #4a5a80,
+indo-pacific-sailfish,KE,rod,,offshore,any,,,10,,300,billfish sail,#23407a #c2ccd6 #2f5fc0,
+black-marlin,KE,rod,,offshore,any,,,10,,420,billfish,#263652 #cfd6dc #1f2b44,
+swordfish,KE,rod,,offshore,any,,,10,,380,billfish broad,#4f4f5c #a8a8b2 #3f3f4a,
 oceanic-manta-ray,KE,boat,,inshore offshore,day,,1,,.2,500,ray manta,#26282e #f2f2f0 #1a1b20,
-scalloped-hammerhead,KE,rod,,offshore,any,,,10,,300,shark hammer,#8a8a80 #e6e4da #6a6a62,
-coelacanth,KE,rod,,offshore,any,,,9,,170,fish deep spots scales,#2f3f66 #5a6c94 #cfd6e4,
+scalloped-hammerhead,KE,rod,,offshore,any,,,10,,300,hammerhead,#8a8a80 #e6e4da #6a6a62,
+coelacanth,KE,rod,,offshore,any,,,9,,170,coelacanth,#2f3f66 #5a6c94 #cfd6e4,
