@@ -33,13 +33,17 @@ const GBIF = 'https://api.gbif.org/v1/species'
 const PATIENCE = 6000
 const PARAGRAPHS = 3
 /** How wide to have pictures. Wikipedia only makes certain sizes */
-const PICTURE = 500
+export const PICTURE = 500
 /** Articles change, so ask again once an answer's this old */
 const FRESH = 30 * 24 * 60 * 60_000
 
 /** The parts of an article worth reading in a game. The rest is lists, history and names. */
 const WORTH_READING =
   /^(general )?(description|appearance|identification|characteristics|physical|anatomy|distribution|geographic|range|habitat|ecology|behaviou?r|diet|feeding|food|hunting|predat|breeding|reproduction|life ?cycle|life history|migration|voice|vocali[sz]|calls?\b|song|conservation|status|threats|climate|flora|fauna|plants|vegetation|trees|animals|wildlife|biodiversity|adaptations|zonation)/i
+
+/** An area's article says more about the place and its past, which is worth reading too */
+const WORTH_READING_OF_PLACES =
+  /^(physical |natural )?(geography|geology|topography|landscape|landforms|hydrology|nature|natural|environment|protected|national park|history|prehistory|etymology|toponymy|landmarks|attractions|tourism|culture|islands|lakes|rivers|features|extent|marine|oceanography)/i
 
 const STATUS: Record<string, string> = {
   LEAST_CONCERN: 'Least concern',
@@ -71,13 +75,14 @@ export function tidy(text: string): string[] {
 }
 
 /** The top of an article and the parts worth reading, from its plain text */
-export function readArticle(text: string): Pick<Facts, 'intro' | 'parts'> {
+export function readArticle(text: string, ofPlace = false): Pick<Facts, 'intro' | 'parts'> {
   const [top = '', ...rest] = text.split(/^== *(?=[^=])/m)
   const parts = rest.flatMap((part) => {
     const [, name = '', words = ''] = /^(.+?) *==[^\S\n]*\n?([\s\S]*)$/.exec(part) ?? []
     // Smaller headings go, and the words under them stay
     const kept = tidy(words.replace(/^=+.*=+[^\S\n]*$/gm, '')).slice(0, PARAGRAPHS)
-    return WORTH_READING.test(name) && kept.length ? [{ name, words: kept }] : []
+    const isWorth = WORTH_READING.test(name) || (ofPlace && WORTH_READING_OF_PLACES.test(name))
+    return isWorth && kept.length ? [{ name, words: kept }] : []
   })
   return { intro: tidy(top).slice(0, PARAGRAPHS), parts }
 }
@@ -128,7 +133,7 @@ export function createLibrary(
 ) {
   const kept = new Map<string, Promise<Facts>>()
 
-  async function wordsOn(title: string) {
+  async function wordsOn(title: string, ofPlace: boolean) {
     const page = await askWikipedia<Page>(get, {
       prop: 'extracts|pageimages',
       explaintext: '1',
@@ -140,7 +145,7 @@ export function createLibrary(
       titles: title,
     })
     if (!page || page.missing) throw new ApiError('nothing_known')
-    const read = readArticle(page.extract ?? '')
+    const read = readArticle(page.extract ?? '', ofPlace)
     if (!read.intro.length && !read.parts.length) throw new ApiError('nothing_known')
     const source = `${WIKIPEDIA}/wiki/${encodeURIComponent(page.title.replaceAll(' ', '_'))}`
     const { pageimage: file, thumbnail } = page
@@ -166,9 +171,9 @@ export function createLibrary(
     return STATUS[category]
   }
 
-  async function lookUp({ title, wild }: Article): Promise<Facts> {
+  async function lookUp({ title, wild }: Article, ofPlace: boolean): Promise<Facts> {
     const [words, status] = await Promise.all([
-      wordsOn(title),
+      wordsOn(title, ofPlace),
       // The words are worth having without it
       wild ? statusOf(wild).catch(() => undefined) : undefined,
     ])
@@ -188,7 +193,7 @@ export function createLibrary(
     const article = Object.hasOwn(all, id) ? all[id] : undefined
     if (!article) throw new ApiError('nothing_known')
     try {
-      const facts = await lookUp(article)
+      const facts = await lookUp(article, id.startsWith('area/'))
       void keep?.set(id, { at: now(), facts })
       return facts
     } catch (error) {

@@ -87,9 +87,10 @@ export class Book {
     this.lay()
   }
 
-  goTo(id: string) {
+  /** Turn to some pages. On a phone, `side` says which of the two */
+  goTo(id: string, side = 0) {
     const to = this.spreads.findIndex((each) => each.id === id)
-    if (to >= 0 && (to !== this.at || this.side)) this.flip(to, 0, to >= this.at)
+    if (to >= 0 && (to !== this.at || this.side !== side)) this.flip(to, side, to >= this.at)
   }
 
   private turn(by: number) {

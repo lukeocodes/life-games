@@ -191,7 +191,7 @@ const plantsOf = (seeds: Seeds, place: string): PlantSeed[] =>
     }))
 
 /**
- * What to read about each habitat, and each animal in an open place. Animals are looked up by
+ * What to read about each habitat, each area, and each animal in an open place. Animals are looked up by
  * scientific name, unless `articles.csv` knows a better title.
  */
 export function articlesFile(seeds: Seeds): Record<string, Article> {
@@ -199,7 +199,7 @@ export function articlesFile(seeds: Seeds): Record<string, Article> {
   const chosen = new Map(seeds.articles.map((row) => [`${row.kind}/${row.id}`, row.title ?? '']))
   const wild = new Set(seeds.animals.filter(({ kind }) => kind === 'Wild').map(({ id }) => id))
   const articles: Record<string, Article> = {}
-  for (const [key, title] of chosen) if (key.startsWith('habitat/')) articles[key] = { title }
+  for (const [key, title] of chosen) if (/^(habitat|area)\//.test(key)) articles[key] = { title }
   for (const { id, scientific } of Object.values(places).flatMap(({ animals }) => animals)) {
     const key = `animal/${id}`
     articles[key] = {

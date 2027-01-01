@@ -22,6 +22,57 @@ it('reads who took it as words alone', () => {
   ).toBe("Jo Bloggs & Al's")
 })
 
+describe('the photo of an area', () => {
+  const look = (id: string, picture: Facts['picture']) => {
+    const asked: string[] = []
+    const photo = createAlbum(
+      async () => ({
+        title: 'East Anglia',
+        intro: [],
+        parts: [],
+        picture: picture ?? null,
+        source: '',
+      }),
+      async (input) => {
+        const url = new URL(String(input))
+        if (url.pathname.startsWith('/api/rest_v1/')) {
+          expect(url.pathname).toBe('/api/rest_v1/page/media-list/East_Anglia')
+          const titles = ['Locator_Map.svg', 'Old_map.jpg', 'Chart.jpg', 'Fens.jpg', 'Ely.jpg']
+          return Response.json({
+            items: titles.map((title) => ({ title: `File:${title}`, type: 'image' })),
+          })
+        }
+        if (url.host === 'thumb.wikimedia.org') return new Response('picture')
+        const file = url.searchParams.get('titles') ?? ''
+        asked.push(file)
+        const info = {
+          descriptionurl: `https://commons.wikimedia.org/wiki/${file}`,
+          thumburl: 'https://thumb.wikimedia.org/some.jpg',
+          extmetadata: {
+            LicenseShortName: { value: 'CC0' },
+            Categories: { value: file.includes('Chart') ? 'Maps of England' : 'Fens' },
+          },
+        }
+        return Response.json({ query: { pages: [{ imageinfo: [info] }] } })
+      },
+    )(id)
+    return photo.then((found) => ({ source: found?.source, asked }))
+  }
+
+  it('is the first real one when there’s a map, or nothing, at the top', async () => {
+    const fens = 'https://commons.wikimedia.org/wiki/File:Fens.jpg'
+    const map = { file: 'Locator_Map.svg', url: 'https://thumb.wikimedia.org/map.png' }
+    expect((await look('area/GB-ENG-08', map)).source).toBe(fens)
+    const { source, asked } = await look('area/GB-ENG-08', null)
+    expect(source).toBe(fens)
+    expect(asked).toEqual(['File:Chart.jpg', 'File:Fens.jpg'])
+  })
+
+  it('is only looked for further down when it’s an area', async () => {
+    expect(await look('animal/red-fox', null)).toEqual({ source: undefined, asked: [] })
+  })
+})
+
 describe('getting a photo', () => {
   const THUMB = 'https://thumb.wikimedia.org/fox.jpg'
   const facts = (picture: Facts['picture']): Facts => ({

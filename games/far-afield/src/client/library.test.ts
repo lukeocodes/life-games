@@ -41,6 +41,13 @@ describe('reading an article', () => {
     })
   })
 
+  it('keeps the past of a place as well', () => {
+    const words = 'People have cut peat from these hills for more than a thousand years.'
+    const text = `\n\n== Geology ==\n${words}\n\n== History ==\n${words}\n\n== Transport ==\n${words}`
+    expect(readArticle(text, true).parts.map(({ name }) => name)).toEqual(['Geology', 'History'])
+    expect(readArticle(text).parts).toEqual([])
+  })
+
   it('takes out footnotes and empty brackets', () => {
     expect(tidy('A long enough line about a hedgehog ( ), which sleeps all winter[12] .')).toEqual([
       'A long enough line about a hedgehog, which sleeps all winter.',
@@ -196,6 +203,8 @@ describe('asking about something', () => {
 it('has something to read about every animal, map, town and sea', () => {
   const guide = guideTo(gameData(seeds))
   for (const id of guide.animals.keys()) expect(articles[`animal/${id}`]?.title, id).toBeTruthy()
-  for (const id of [...guide.maps.keys(), ...guide.towns.keys()])
+  for (const id of [...guide.maps.keys(), ...guide.towns.keys()]) {
+    expect(articles[`area/${id}`]?.title, id).toBeTruthy()
     expect(articles[`habitat/${habitatOf(guide, id)?.id}`]?.title, id).toBeTruthy()
+  }
 })
